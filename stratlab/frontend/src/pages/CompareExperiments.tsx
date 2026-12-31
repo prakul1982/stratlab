@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { fmtDate, money, monthYear, num, pct, TF_NAME } from "../lib/format";
 import { changes, apart as differ, BOLD_NOTE, compareLine, longestWait, onDates } from "../lib/compare";
+import { runLabel } from "../lib/runView";
 import type { Experiment } from "../lib/types";
 import { XYChart } from "../components/Charts";
 import { pctTick } from "../lib/chartFormat";
@@ -32,7 +33,7 @@ export function CompareExperiments() {
   const { shown: exps, legacy } = splitLegacy(nb.experiments);
   const va = Number(params.get("a")), vb = Number(params.get("b"));
   const a = exps.find((e) => e.v === va) ?? exps[exps.length - 2], b = exps.find((e) => e.v === vb) ?? exps[exps.length - 1];
-  const to = (e: Experiment) => `/n/${nb.id}/e/${e.v}`, nameOf = (e: Experiment) => `Test ${e.v}${e.label ? `: ${e.label}` : ""}`, pair = (x: Experiment, y: Experiment) => { const [p, q] = x.v < y.v ? [x, y] : [y, x]; nav(`?a=${p.v}&b=${q.v}`); window.scrollTo({ top: 0 }); };
+  const to = (e: Experiment) => `/n/${nb.id}/e/${e.v}`, nameOf = (e: Experiment) => `Test ${e.v}${e.label && runLabel(e.label) !== `Test ${e.v}` ? `: ${runLabel(e.label)}` : ""}`, pair = (x: Experiment, y: Experiment) => { const [p, q] = x.v < y.v ? [x, y] : [y, x]; nav(`?a=${p.v}&b=${q.v}`); window.scrollTo({ top: 0 }); };
   // the notebook's other tests, each to put beside one of the two; a run whose figures contradict each other says why it can't be
   const rest = nb.experiments.filter((e) => e !== a && e !== b).sort((x, y) => y.v - x.v);
   const notShown = rest.length > 0 && (
@@ -149,7 +150,7 @@ export function CompareExperiments() {
         {apart && <p className="k-note" data-testid="compare-windows">The two tests cover different dates: test {a.v}, {spanA}; test {b.v}, {spanB}. Each line is drawn over its own test's dates{hold ? `, holding over test ${long.v}'s` : ""}.</p>}
         {!same && <p className="k-note">The two tests are on different things, so holding has no line of its own here: each one's is in "Every number".</p>}
       </Box>
-      <Box title="What changed" note={`${moved.length} numbers`} testId="moved" tools={<CsvButton name="experiments compared" label="Compared numbers" columns={cols} rows={lines} />}>
+      <Box title="What changed" note={`${moved.length} numbers`} testId="moved" tools={<CsvButton name="tests compared" label="Compared numbers" columns={cols} rows={lines} />}>
         <FigureTiles label="What changed between the two tests" cols={4} tiles={moved} />
       </Box>
       <TradeBoxes page="compare-tests" label="More about the two tests" rows={[

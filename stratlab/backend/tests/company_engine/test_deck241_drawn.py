@@ -196,7 +196,7 @@ def test_the_coins_page_is_followed_by_the_bridge_under_its_own_title():
 def test_the_peers_circles_are_followed_by_their_table():
     m, d = spec_of("tcs")
     pages = [p for p in files.pages_of(to_json(d)) if p.meta["section"] == "peers"]
-    assert pages[0].meta["headline"] == "Tata Consultancy Services earns the most on its capital, yet only two peers are priced lower"
+    assert pages[0].meta["headline"] == "Tata Consultancy Services earns the most on its capital, yet only two peers are priced lower on P/E"
     first, second = words_of(pages[:1]), words_of(pages[1:2])
     for s in ("TCS", *FX.TCS_PEERS):
         name = S.ref_cell and next(b for sec in d.sections if sec.id == "peers" for b in sec.blocks if b.id == "peer_table")

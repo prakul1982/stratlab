@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import { unread, type Unread } from "../lib/http";
 import { useApp } from "../lib/app";
 import { download as saveFile } from "../lib/share";
 import { pct, pctPlain } from "../lib/format";
 import { capText, downloadPath, peText, sortPeers, wholeOnly, type PeerKey, type PeerRow, type Peers, type Region } from "../lib/companyTables";
-import { Card, CardHead, CardNote, CsvIcon, DataTable, EmptyState, ErrorState, PlanNote, Select, Signed, Skeleton, usePhone, type Column } from "./kit";
+import { Card, CardHead, CardNote, CsvIcon, DataTable, EmptyState, ReadFailed, PlanNote, Select, Signed, Skeleton, usePhone, type Column } from "./kit";
 import "./companyTables.css";
 
 /* Peers (lane c-f2): the companies of the same industry nearest in market value, with the company's own row in bold and the median of the
@@ -14,7 +15,7 @@ import "./companyTables.css";
 export function PeersCard({ region, symbol }: { region: Region; symbol: string }) {
   const { fail } = useApp();
   const [v, setV] = useState<Peers | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Unread | null>(null);
   const [tries, setTries] = useState(0);
   const [sort, setSort] = useState<{ key: PeerKey; desc: boolean } | null>(null);
   const [getting, setGetting] = useState(false);
@@ -25,7 +26,7 @@ export function PeersCard({ region, symbol }: { region: Region; symbol: string }
     setV(null); setError(null);
     api<Peers>(`/research/company/${region}/${encodeURIComponent(symbol)}/peers`)
       .then((x) => { if (live) setV(x); })
-      .catch((e) => { if (live) setError(e instanceof Error ? e.message : "The peers couldn't be read."); });
+      .catch((e) => { if (live) setError(unread(e, "The peers couldn't be read.")); });
     return () => { live = false; };
   }, [region, symbol, tries]);
 
@@ -40,7 +41,7 @@ export function PeersCard({ region, symbol }: { region: Region; symbol: string }
   const head = (actions?: React.ReactNode) => <CardHead title="Peers" actions={actions}
     info="Listed companies of the same industry (its sector when the industry has too few) with a market value between 1/20 of the company's own and 20 times it, nearest first. Sales growth is compounded over 3 years; EBITDA margin, net margin and the return are of the latest reported year; P/E at the last close. A lender is compared on return on equity." />;
 
-  if (error) return <Card>{head()}<ErrorState title="The peers couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState></Card>;
+  if (error) return <Card>{head()}<ReadFailed title="The peers couldn't be read" none="No peers are stored for this company" why={error} again={() => setTries((n) => n + 1)} /></Card>;
   if (!v) return <Card>{head()}<Skeleton label="Reading the peers" lines={4} /></Card>;
   if (!v.total) return <Card>{head()}<EmptyState title="No peers to compare yet">{`${v.basis_words[0].toUpperCase()}${v.basis_words.slice(1)}.`}</EmptyState></Card>;
 

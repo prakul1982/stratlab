@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { bigMoney, fmtDate, pct, price } from "../lib/format";
+import { groupFor } from "../lib/breadthPick";
 import { dayLine, type Tile } from "../lib/heatmap";
 import { fullOf, overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf } from "../lib/periods";
 import { useTilesOver } from "../lib/ownPeriod";
@@ -94,7 +95,7 @@ export function SectorRows({ region, onDay }: { region: Region; onDay: (d: strin
   const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: VIEW[k] });
   const rowsAre = GROUPS.map((g) => ({ ...g, label: g.value === "sector" ? "Sectors" : "Industries" }));
   const chips = filterChips([
-    { label: "Period", value: v.p, fallback: "1m", options: PERIOD_OPTIONS, onRemove: drop("p") }, { label: "Companies", value: v.u && heatmap ? heatmap.universe ?? "" : "", fallback: region === "IN" ? "nifty500" : "sp500", options: heatmap?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
+    { label: "Period", value: v.p, fallback: "1m", options: PERIOD_OPTIONS, onRemove: drop("p") }, { label: "Companies", value: groupFor(region, v.u) && heatmap ? heatmap.universe ?? "" : "", fallback: region === "IN" ? "nifty500" : "sp500", options: heatmap?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
     { label: "Rows are", value: v.g, fallback: "sector", options: rowsAre, onRemove: () => set({ g: "sector", sec: "" }) }, { label: v.g === "industry" ? "Industries" : "Sectors", value: picked, onRemove: drop("sec") },
     { label: "A row has at least", value: v.least, fallback: "10", options: LEAST, unit: "companies", onRemove: drop("least") }, { label: "Market value", value: min, options: MINS[region], unit: CAP_IN[region], onRemove: drop("min") }, { label: "Company", value: v.q, onRemove: drop("q") }]);
   const n = rows.reduce((x, r) => x + r.tiles.length, 0), all = heatmap?.tiles.length ?? 0;

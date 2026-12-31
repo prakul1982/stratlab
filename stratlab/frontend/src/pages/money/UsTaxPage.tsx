@@ -6,7 +6,7 @@ import { ET, ago, dateOnly, dayIn, qty as qtyText } from "../../lib/format";
 import { Trash, Upload } from "../../components/Icons";
 import { track } from "../../lib/analytics";
 import { movedYearNote } from "../../lib/fy";
-import { useAskedFy } from "../../lib/useFy";
+import { useAskedFy, useTellFy } from "../../lib/useFy";
 import { useEvenPairs } from "../../lib/evenPairs";
 import { tradeProblems } from "../../lib/validate";
 import type { Trade, UsView } from "../../lib/usTax";
@@ -55,7 +55,7 @@ function UsTaxPageInner() {
       .catch((e) => { if (n === seq.current) setReloadError({ message: (e as Error).message, fy, cy }); });
   }, []);
   const [movedFrom, setMovedFrom] = useState<number | null>(null);      // the empty year it opened past, if it did
-  const asked = useAskedFy();             // a link's year ("?fy=2025") is the year it opens on
+  const tellFy = useTellFy(), asked = useAskedFy();             // a link's year ("?fy=2025") is the year it opens on
   // The Money pages' one rule (lib/fy openFy): the year a link asked for, else the year being
   // filed; when that year has no sales and another has, the latest year with sales, said in one line.
   useEffect(() => {
@@ -184,7 +184,7 @@ function UsTaxPageInner() {
     <div className="k-page ut-page">
       <CalmHead eyebrow="Money · Tax" title="Tax on your US shares" label="US stocks tax" asOf={v?.as_of} asOfLabel="Rates up to" asOfPending={!v && !error}
         info="Your US share sales in rupees, long or short term under the 24-month rule, US dividends with the foreign tax credit, and the Schedule FA table. Sales are converted the way the Income-tax Rules say; the calendar-year Schedule FA table is for the return. Only you can see these figures." infoLabel="What this page covers">
-        <Pick label="Tax year" testId="us-tax-year" value={y ? String(y.fy) : ""} disabled={!y} options={v?.years.length ? v.years.map((x) => ({ value: String(x.fy), label: x.label })) : [{ value: "", label: "…" }]} onChange={(x) => { setMovedFrom(null); void load(Number(x), v?.cy); }} />
+        <Pick label="Tax year" testId="us-tax-year" value={y ? String(y.fy) : ""} disabled={!y} options={v?.years.length ? v.years.map((x) => ({ value: String(x.fy), label: x.label })) : [{ value: "", label: "…" }]} onChange={(x) => { setMovedFrom(null); void load(Number(x), v?.cy); tellFy(Number(x)); }} />
         {/* with nothing added the box stands open on the page, and the button leads to it: the title row is the same from the first frame */}
         {v && !some ? <button type="button" className="viz-pick pop-btn" data-filled="" onClick={toForm}><Upload size={16} />Add US trades</button> : <PopButton label="Add US trades" text="Add US trades" icon={<Upload size={16} />} wide="form" filled disabled={!v} at={[adding, setAdding]} testId="us-add-trades">
           <div className="hold-box" data-arrange="off"><CardHead title="Add US trades" info={TRADES_INFO} actions={upload} />{addBox}</div></PopButton>}

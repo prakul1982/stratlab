@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { confirmMatches } from "../lib/account";
 import { LIMITS } from "../lib/plans";
-import { forgetFamily, keepMember, useFamily, type Family, type Member } from "../lib/member";
+import { keepMember, useFamily, type Family, type Member } from "../lib/member";
 import { Card, CardHead, Field, FormActions, FormGrid, Notice, TitleNote } from "./kit";
 import { Tag } from "./kit/blocks";
 import { FactLines, SetBox, SetBoxes } from "./SetBox";
@@ -23,7 +23,6 @@ export function FamilyCard() {
   const [adding, setAdding] = useState(false);
   const limit = family?.limit ?? me?.plan_info?.family_members ?? 0;
   const full = !!family && family.members.length >= limit;
-  const changed = () => { forgetFamily(); reload(); };
   return (
     <Card id="family" label="Family">
       <CardHead title={<>Your family {family && limit > 0 && <TitleNote>{family.members.length} of {limit} on your plan{full ? ". Delete one to add another." : ""}</TitleNote>}</>} info="Keep a family member's holdings, mutual funds, net worth, money calendar and tax next to your own, each person's figures apart. Tax is always one person at a time, by PAN: it is never added up. Pick whose figures a page shows with the switcher at the top of it."
@@ -34,7 +33,7 @@ export function FamilyCard() {
         </Notice>
       )}
       {failed && <p className="k-small k-muted">Couldn't read your family members. Try again in a moment.</p>}
-      {adding && family && <AddMember family={family} onClose={() => setAdding(false)} onDone={() => { changed(); setAdding(false); notify("Family member added."); }} fail={fail} />}
+      {adding && family && <AddMember family={family} onClose={() => setAdding(false)} onDone={() => { reload(); setAdding(false); notify("Family member added."); }} fail={fail} />}
       {family && (limit > 0 || family.members.length > 0) && (
         <SetBoxes n={family.members.length ? 2 : 1} label="Family members">
           <You />
@@ -42,7 +41,7 @@ export function FamilyCard() {
         </SetBoxes>
       )}
       <p className="k-small k-muted k-hint-line">Each person's holdings, funds, net worth, money dates and tax stay apart. Tax is always one person at a time and never added up.</p>
-      {asking && <RemoveMember member={asking} onClose={() => setAsking(null)} onDone={() => { changed(); setAsking(null); notify(`${asking.name} and their data are deleted.`); }} fail={fail} />}
+      {asking && <RemoveMember member={asking} onClose={() => setAsking(null)} onDone={() => { reload(); setAsking(null); notify(`${asking.name} and their data are deleted.`); }} fail={fail} />}
     </Card>
   );
 }

@@ -181,7 +181,7 @@ export function EarningsCallsPage() {
   const lede = IN
     ? "Results calls and meetings with analysts or investors, from the companies' own notices to the exchange: the day, the time as filed, and the notice and webcast or dial-in link when the filing gives one. After a call, its transcript, recording and presentation once they are filed."
     : "The days US companies report their results and the session they announced, before the open or after the close, with the earnings release once it is filed. A day's largest companies come first.";
-  const tableName = past ? "Earnings calls and meetings held" : "Earnings calls and meetings coming up", noun = IN ? "calls and meetings" : "results days";
+  const tableName = past ? "Earnings calls and meetings held" : "Earnings calls and meetings coming up", nounOf = (n: number) => (IN ? (n === 1 ? "call or meeting" : "calls and meetings") : n === 1 ? "results day" : "results days"), noun = nounOf(2);
   const nothing = data?.scope === "mine" ? "None of your stocks has a call or meeting in these days." : q ? "No company by that name has a call in these days." : narrowed ? "Nothing in these days meets the filters." : "Nothing in these days.";
   const pending = !!data?.pending && !data.rows.length;
   return (
@@ -193,7 +193,7 @@ export function EarningsCallsPage() {
         {full && <Seg label="Companies" value={scope} onChange={(v) => setScope(v)} options={SCOPE_OPTIONS} />}
       </CalmHead>
       <Lead ready={!!data || !!error} testId="calls-count">
-        {data ? `${data.matching.toLocaleString("en-IN")} ${noun} ${data.when === "past" ? "held " : ""}from ${fmtDate(data.from, { weekday: true, year: false })} to ${fmtDate(data.to, { weekday: true, year: false })}${data.scope === "mine" ? ". Your holdings, watchlist, notebooks and paper sessions." : "."}` : !error ? "Reading the calendar…" : null}
+        {data ? `${data.matching.toLocaleString("en-IN")} ${nounOf(data.matching)} ${data.when === "past" ? "held " : ""}from ${fmtDate(data.from, { weekday: true, year: false })} to ${fmtDate(data.to, { weekday: true, year: false })}${data.scope === "mine" ? ". Your holdings, watchlist, notebooks and paper sessions." : "."}` : !error ? "Reading the calendar…" : null}
       </Lead>
       <FilterBar onReset={clear} chips={chips} moreSet={full ? [f.index, f.fo].filter(Boolean).length : 0} more={[{ name: "The company", children: <>
         <Pick label="Index" value={full ? f.index : ""} fallback="" disabled={off} onChange={(v) => set({ index: v })} options={indices} />

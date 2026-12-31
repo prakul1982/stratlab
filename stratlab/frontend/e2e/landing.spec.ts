@@ -64,7 +64,7 @@ test("landing: the three spaces with Trade first, alerts, plans, FAQ and markets
   await expect(portfolio).toContainText("Not a filed return");
   const trade = await box("trade");
   for (const t of ["Walk-forward test", "Options, live", "Paper trading", "Strategy library", "Positioning", "Trade journal", "Greeks and what-if", "F&O changes",
-    "Stock futures", "Closing auction", "Market events", "Chart replay", "Forward test", "Compare experiments"]) await expect(trade.getByText(t, { exact: true })).toBeVisible();
+    "Stock futures", "Closing auction", "Market events", "Chart replay", "Forward test", "Compare tests"]) await expect(trade.getByText(t, { exact: true })).toBeVisible();
   await expect((await box("markets")).locator(".lp-market")).toHaveCount(11);
   const alerts = await box("alerts");
   for (const t of ["Stock alerts", "Results and corporate actions", "Market breadth", "Advance tax", "Money calendar", "Newsletters", "F&O changes", "ETF price vs NAV", "IPOs", "Market events", "Stock futures and margin funding"]) await expect(alerts.getByText(t, { exact: true })).toBeVisible();

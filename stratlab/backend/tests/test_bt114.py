@@ -133,3 +133,16 @@ def test_backtest_reports_buy_and_hold_with_dividends_and_the_matched_line():
     assert 0 < got["stats"]["exposure"] <= 100
     assert got["stats"]["buy_hold_matched_ret"] == pytest.approx(got["stats"]["exposure"] / 100 * 2.0)
     assert len(got["buy_hold_matched"]) == len(got["buy_hold"])
+
+
+def test_the_unseen_part_is_held_against_buying_and_holding_from_the_same_day():
+    # lane T, 31 Dec 2026: a screen up 126.4% by the split added 71.0% of the START there, i.e. 31.4% on what it then held, while the
+    # benchmark made 39.2% over the same days. "+71.0% against +39.2%, passed" compared two different bases.
+    trades = [{"pnl": 126400.0}] + [{"pnl": 71000.0 / 5} for _ in range(5)]
+    got = V.unseen_check(trades, [], 100000, [True] + [False] * 5, [False] * 6, ("2016", "2023", "2023", "2026"), 10, hold=39.2)
+    assert got["status"] == "fail" and "+31.4% against +39.2%" in got["detail"]
+    d = got["data"]
+    assert round(d["unseen_ret"], 1) == 71.0 and round(d["unseen_own"], 1) == 31.4 and round(d["excess"], 1) == -7.8
+    # after a loss before the split the same rule works the other way: 10% of the start is 20% of what was left
+    down = V.unseen_check([{"pnl": -50000.0}] + [{"pnl": 2000.0}] * 5, [], 100000, [True] + [False] * 5, [False] * 6, ("2016", "2023", "2023", "2026"), 10, hold=15.0)
+    assert down["status"] == "pass" and "+20.0% against +15.0%" in down["detail"]

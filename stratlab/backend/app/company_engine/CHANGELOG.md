@@ -91,6 +91,17 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 22, under the same versions: a comparison whose highest net margin or return on equity is not from the business alone (docs/per100.outside)
   does not title its page with it: the EBITDA margin does, over bars of it, or the figures are set side by side, and the note names the company and why. One
   company's line drawn alone keeps its own colour.
+- 2026-12-31, round 25, under the same versions: two amounts that print the same are never set one above the other: the net profit is said once ("Net profit of ₹15 cr
+  is above the operating profit (EBITDA)"), and the last check (adds_up) leaves such a line out.
+- 2026-12-31, round 26, under the same versions: a US company's papers are "filed with the SEC", and no shareholding pattern is claimed for it (docs/refs.filed_with);
+  an industry is named without "the ... industry" around a plural ("The industry's own measures: banks").
+- 2026-12-31, round 27, under the same versions: a lender by its filed industry and its accounts is one whatever theme lists it (ISF, which lends for consumer durables,
+  was read as a maker of them); the peers' title names the multiple it counts by ("every peer is priced lower on P/B"), as the P/E can say otherwise.
+- 2026-12-31, round 28, under the same versions: a company filed as an asset manager is read as one whatever its theme (SBI Funds Management, "a company of the
+  exchanges and brokers family"); a loss of which half or more lies outside running costs, wear and interest is said as lost, not spent (Cannae Holdings).
+- 2026-12-31, round 29, under the same versions: a comparison says the companies' latest period once where it is one, and under the picture where it is too long for
+  its caption (three fund houses' page of their industry's measures was left out for it); a company with neither figure of the peers' circles is set beside them by
+  bars of the figure its title names (Ryerson, a loss maker).
 - 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
   figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
   itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.

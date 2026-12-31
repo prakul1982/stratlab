@@ -78,7 +78,7 @@ CAVEATS = [
     f"Annual-statement fields (sales growth 3Y, net margin, EBITDA margin, ROE, ROCE, debt to equity) are used on the day each report counts as filed: its stored filing date for the newest report, otherwise {LAG_DAYS} days after its year ended (later than the legal limit). Only the last five annual reports are kept, so a screen using them is tested on the years they cover.",
     "P/E, P/B and market value on a past day are that day's close times today's share count, over the profit and equity of the report filed by then: a company that bought back or issued shares since is measured on today's count. P/E uses the latest full year's profit, not the last four quarters.",
     "Each rebalance reads the screen on the day before, from prices up to that close, and trades at the open of the rebalance day with slippage. Fractions of a share are allowed.",
-    "Tax is the rough estimate of the experiment page (India shares, a financial year at a time); the shares still held at the end are not taxed.",
+    "Tax is the rough estimate of a test's page (India shares, a financial year at a time); the shares still held at the end are not taxed.",
 ]
 
 

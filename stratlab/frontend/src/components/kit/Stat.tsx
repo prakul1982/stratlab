@@ -125,7 +125,7 @@ function useDuo(ref: { current: HTMLDivElement | null }) {
 
 /** Stats side by side; they wrap to the width (about three across on a desktop card, one on a phone). */
 export function StatRow({ children, label }: { children: ReactNode; label?: string }) {
-  const ref = useNoOrphan<HTMLDivElement>();      // 4 + 1 and 5 + 1 become 3 + 2 and 3 + 3 (UI-FIX-1, R9)
+  const ref = useNoOrphan<HTMLDivElement>(false, true);      // 4 + 1 and 5 + 1 become 3 + 2 and 3 + 3 (UI-FIX-1, R9), and a line of two fills its row
   useDuo(ref);
   return <div className="k-stats" ref={ref} role={label ? "list" : undefined} aria-label={label}><InList.Provider value={!!label}>{children}</InList.Provider></div>;
 }

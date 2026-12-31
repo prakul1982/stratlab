@@ -68,6 +68,23 @@ test("/faq draws the questions with its heading, not the whole landing page (RC2
   expect(errors).toEqual([]);
 });
 
+test("nor when the page's next frame comes only after they began to scroll, as on a slow phone (31 Dec 2026)", async ({ page }) => {
+  const errors = await quiet(page);
+  // every frame asked for waits until it is let go
+  await page.addInitScript(() => { const w = window as unknown as { wait: FrameRequestCallback[] | null }; w.wait = []; const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => (w.wait ? w.wait.push(f) : real(f)); });
+  await page.goto("/features/");
+  await expect(page.locator("#trade")).toBeInViewport({ timeout: 30_000 });
+  const top = await page.evaluate(() => document.getElementById("trade")!.offsetTop);
+  await page.waitForTimeout(400);
+  await page.mouse.wheel(0, -2000);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(top - 500);
+  const y = await page.evaluate(() => window.scrollY);
+  await page.evaluate(() => { const w = window as unknown as { wait: FrameRequestCallback[] | null }, held = w.wait ?? []; w.wait = null; held.forEach((f) => f(performance.now())); });
+  await page.waitForTimeout(300);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - y)).toBeLessThan(2);
+  expect(errors).toEqual([]);
+});
+
 test("a visitor who scrolls is not pulled back to the section (R12-008)", async ({ page }) => {
   const errors = await quiet(page);
   await page.goto("/features/");           // the landing page at its Trade section (/faq and /pricing draw only their own part since RC2B-032)

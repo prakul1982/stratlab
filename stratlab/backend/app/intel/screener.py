@@ -3,7 +3,6 @@
 Screener has no API, so this reads the page the way Hindsight did, but from the
 server (no public CORS proxies). If Screener changes its layout, the parser
 degrades to whatever it can still find instead of failing the whole page."""
-import copy
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import re
@@ -11,7 +10,7 @@ import re
 import httpx
 
 from .. import figure_scale, html_tree, old_quarters
-from .net import BROWSER_UA, Source, SourceError, TTLCache, num, in_job, rate_wait, with_rate_wait
+from .net import BROWSER_UA, Packed, Source, SourceError, TTLCache, num, in_job, rate_wait, with_rate_wait
 
 
 _CITE = re.compile(r"\s*\[\d{1,3}\]")
@@ -800,16 +799,18 @@ class Screener(Source):
             return None
         # parsing is most of a company page's time: kept while the same cached page is served, and a fresh copy
         # handed out each time so no caller can change another's numbers
+        # (mem257: kept packed, a new copy each time it is read; the same cached page is the one stored at the same moment, with the same text)
+        page = (self.cache.stored_at((path, (), "text")), hash(html))
         seen = self.cache.get(("parsed", path))
-        if seen and seen[0] is html:
+        if seen and seen[0] == page:
             p = seen[1]
         else:
             p = parse(html)
             p["fetched_at"] = datetime.now(timezone.utc).isoformat(timespec="minutes")    # for the pages' "as of" line
-            self.cache.set(("parsed", path), (html, p), 6 * 3600)
+            self.cache.set(("parsed", path), Packed.value((page, p)), 6 * 3600)
         if not p["ratios"]:
             return None
-        return {**drop_impossible_margins(real_margins(fix_lender_margins(copy.deepcopy(p)))), "url": f"https://www.screener.in{path}"}
+        return {**drop_impossible_margins(real_margins(fix_lender_margins(p))), "url": f"https://www.screener.in{path}"}
 
     def _schedule(self, p: dict, parent: str, section: str, line: str) -> dict | None:
         """One line of the site's breakdown of a statement line ({column: value}), as its page shows when the line is
@@ -914,10 +915,10 @@ class Screener(Source):
             old = self.kept.get(sym) if e.busy and not in_job() else None
             if old is None:
                 raise
-            return {**copy.deepcopy(old), "kept_busy": True}
+            return {**old, "kept_busy": True}
         old = self.kept.get(sym)
         if (got.get("pl") or {}).get("cols") and (old is None or old.get("fetched_at") != got.get("fetched_at")):
-            self.kept.set(sym, copy.deepcopy(got), self.KEEP_FOR, size=len(repr(got)) * 3 + 200)
+            self.kept.set(sym, Packed.value(got), self.KEEP_FOR)
         return got
 
     def _company(self, symbol: str) -> dict:

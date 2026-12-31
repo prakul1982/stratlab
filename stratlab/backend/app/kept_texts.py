@@ -130,6 +130,10 @@ class Pairs(Sequence):
     def keys_only(self) -> list:
         return [k for k, _ in self._kv]
 
+    def packed(self) -> list:
+        """The pairs as they are held, nothing unpacked: a pass that saw a key's text knows by the same object that it hasn't changed since."""
+        return self._kv
+
     def __eq__(self, other) -> bool:
         return isinstance(other, (list, tuple, Pairs)) and list(self) == list(other)
 

@@ -37,7 +37,8 @@ export function dayTimes(marks: CallMark[], days: { date: string; count: number 
   const by = new Map<string, CallMark[]>();
   for (const m of marks) by.set(m.date, [...(by.get(m.date) ?? []), m]);
   const count = new Map(days.map((d) => [d.date, d.count])), list: string[] = [];
-  if (every) for (let d = from; d <= to && list.length < 62; d = add(d, 1)) list.push(d);
+  // (before the first answer there is no window yet: a kept "Every day" broke the whole page on its next open, 31 Dec 2026)
+  if (every && from && to) for (let d = from; d <= to && list.length < 62; d = add(d, 1)) list.push(d);
   else list.push(...[...new Set([...count.keys(), ...by.keys()])].sort());
   const order = (a: CallMark, b: CallMark) => rank(bandOf(a)) - rank(bandOf(b)) || (a.local ?? "").localeCompare(b.local ?? "") || a.symbol.localeCompare(b.symbol);
   return list.map((date) => ({ date, count: count.get(date) ?? by.get(date)?.length ?? 0, marks: (by.get(date) ?? []).sort(order) }));

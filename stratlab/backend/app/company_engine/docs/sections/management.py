@@ -205,7 +205,7 @@ def management(ctx: Ctx):
         ctx.join("management", ("events", "ownership"), S.table(
             "officer_changes_table", "Changes of officers filed", [S.col("date", "Date"), S.col("role", "Role"), S.col("kind", "Change"),
                                                                     S.col("why", "Reason filed")], rows,
-            "As filed with the exchange, with the reason where the filing gives one.", priority=2),
+            f"As filed with {R.filed_with(ctx.model.header.region)}, with the reason where the filing gives one.", priority=2),
             "no promise from its calls has been read yet, and its changes of officers are too few to fill a page of their own")
         return None
     if mg.changes:
@@ -229,7 +229,7 @@ def management(ctx: Ctx):
         cols = [S.col("date", "Date"), S.col("role", "Role"), S.col("kind", "Change"), S.col("why", "Reason filed"), S.col("src", "Source")]
         if mg.promises:
             blocks.append(S.table("officer_changes_table", "Changes of officers, newest first", cols, rows[:on_page],
-                                  "As filed with the exchange, with the reason where the filing gives one.", priority=2))
+                                  f"As filed with {R.filed_with(ctx.model.header.region)}, with the reason where the filing gives one.", priority=2))
         if len(rows) > on_page or not mg.promises:
             blocks.append(S.table("officer_changes_all", "Every change of officers filed", cols, rows, priority=3, appendix=True))
     return section("management", "management", "Management: said and done", _headline(ctx), blocks)

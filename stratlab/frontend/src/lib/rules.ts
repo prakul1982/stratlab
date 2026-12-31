@@ -135,6 +135,9 @@ export function ruleLines(s: Strategy, mentioned: string[] = []): string[] {
   if (s.risk.sl > 0) out.push(`Stop loss ${s.risk.sl}${pct("stopType")}${mentioned.includes("sl") ? "" : " (a default: your words set none)"}`);
   if (s.risk.tgt > 0) out.push(`Target ${s.risk.tgt}${pct("tgtType")}`);
   if ((s.risk.trail ?? 0) > 0) out.push(`Trailing stop ${s.risk.trail}%`);
+  // (31 Dec 2026: both were read and not said, so an idea on 1-hour candles that ends after 10 of them looked as if its words were lost)
+  if ((s.risk.maxBars ?? 0) > 0) out.push(`Out after ${s.risk.maxBars} candle${s.risk.maxBars === 1 ? "" : "s"}`);
+  if (mentioned.includes("tf")) out.push(`On ${(CANDLES[s.tf] ?? s.tf).toLowerCase()} candles`);
   return out;
 }
 
@@ -175,6 +178,7 @@ export function readAs(s: Strategy, g: { mentioned: string[]; usedAI: boolean; i
   const tfSaid = said("tf");
   lines.push({ text: `${CANDLES[s.tf] ?? s.tf} candles`, mark: tfSaid ? undefined : "assumed" });
   if (!tfSaid) assumed.push(`${CANDLES[s.tf] ?? s.tf} candles: your words give no candle length.`);
+  if ((s.risk.maxBars ?? 0) > 0) lines.push({ text: `Out after ${s.risk.maxBars} candle${s.risk.maxBars === 1 ? "" : "s"}`, mark: said("maxBars") ? undefined : "assumed" });
   const pct = (k: "stopType" | "tgtType") => ((s.risk[k] ?? "pct") === "pct" ? "%" : "");
   if (s.risk.sl > 0) {
     lines.push({ text: `Stop loss ${s.risk.sl}${pct("stopType")}`, mark: said("sl") ? undefined : "assumed" });
@@ -282,6 +286,17 @@ function parseRef(s: string, pronoun = true): Ref | null {
  * (DA-002: "RSI drops below 30" came back as "RSI 14 is below 30", a level that holds on every candle it stays there). */
 const MOVES = /^(?:drops?|falls?|dips?|slips?|sinks?|declines?|goes|go|moves?|rises?|climbs?|jumps?|breaks?|gets?|drifts?|pulls?|runs?)\b/;
 
+/** Things people say about a trade that the simple converter has no rule for: each is named as it was written, never dropped with no word (31 Dec 2026: an idea's
+ * days, hours and gains went missing and the page only said "check the rules it made"). A candle size it does know is left alone. */
+const NO_RULE_FOR = [
+  /\b(?:only )?(?:on |every |each )?(?:mon|tues|wednes|thurs|fri)days?\b(?:(?:,| and| or)+ (?:mon|tues|wednes|thurs|fri)days?\b)*/g,                     // the days of the week
+  /\b(?:between|from) \d{1,2}(?::\d{2})? ?(?:[ap]m)? (?:and|to|till|until) \d{1,2}(?::\d{2})? ?(?:[ap]m\b)?/g,                                               // hours of the day
+  /\b(?:square off|exit|sell|close|cover|buy|enter|before|after|by|at)[a-z ]{0,16} (?:\d{1,2}:\d{2}(?: ?[ap]m)?|\d{1,2} ?[ap]m)\b/g,
+  /\b(?:(?:on|using|with) )?(?:(?!5 ?-?m|15 ?-?m|60 ?-?m)\d+ ?-?(?:minutes?|mins?)|(?!1 ?-?h)\d+ ?-?(?:hours?|hrs?|h)|weekly|monthly) (?:candles?|bars?|charts?|timeframe)\b/g,    // a candle size it hasn't
+  /\b(?:(?:it )?(?:is |goes |rises |gains |falls |drops |moves )?(?:up|down|rises|gains|falls|drops|loses)(?: by)? \d+(?:\.\d+)? ?(?:%|per ?cent|points)(?! (?:trailing|stop|target))|\d+(?:\.\d+)? ?(?:%|per ?cent) (?:profit|gain|loss|up|down))(?: (?:in|within|over) (?:a |an |one |\d+ )?(?:day|week|month|year|session)s?)?/g,   // a move, not a level
+  /\bhold(?:ing)?(?: it| them)?(?: for)?(?: at (?:least|most))? \d+ (?:weeks?|months?|years?)\b/g,
+];
+
 export function parseStrategyText(raw: string): { entry: Cond[]; exit: Cond[]; risk: Partial<Risk>; side: "long" | "short"; dropped: string[]; unread: string[] } {
   let t = " " + raw.toLowerCase().replace(/\s+/g, " ") + " ";
   const short = /\b(sell short|short sell|go short|short(?:ing)?\b(?! ?-?term))/.test(t);
@@ -301,6 +316,8 @@ export function parseStrategyText(raw: string): { entry: Cond[]; exit: Cond[]; r
     const at = sentence?.match(/\b(?:or )?after (\d+) (?:days?|candles?|bars?|sessions?)\b/);
     if (at) { out.risk.maxBars = +at[1]; t = t.replace(at[0], " "); }
   }
+  // "hold for 10 days": the same way out, said the other way round
+  if (out.risk.maxBars == null && (m = t.match(/\bhold(?:ing)?(?: it| them)?(?: for)? (\d+) (?:days?|candles?|bars?|sessions?)\b/))) { out.risk.maxBars = +m[1]; t = t.replace(m[0], " "); }
   // "no stop loss" is a stop of 0, said, so it is never asked again (R11C-005)
   if ((m = t.match(/\b(?:no|without(?: an?| any)?|don'?t use(?: an?)?|not? use(?: an?)?)\s+(?:stop[ -]?loss(?:es)?|stops?|sl)\b/))) {
     out.risk.sl = 0;
@@ -323,7 +340,7 @@ export function parseStrategyText(raw: string): { entry: Cond[]; exit: Cond[]; r
   }
   t = t.replace(new RegExp(`(?:with |and |, )?(?:an? )?${N} ?% ?(?:${STOP}|${TARGET})`, "g"), " ");
   t = t.replace(/(?:with |and |, )?(?:an? )?(?:stop[ -]?loss|\bsl\b|\bstop\b|target|take[ -]?profit|\btp\b|\brisk(?:ing)?|capital)[^.;,]*?\d[\d,.]*\s*%?(?:\s*(?:lakhs?|lacs?|crores?|cr|k)\b)?(?: of (?:my |the )?capital)?/g, " ");
-  const clauses = t.split(/\.(?!\d)|[;\n]| then |,(?= ?(?:and )?(?:sell|exit|close|square|buy|enter|go long)\b)| and (?=(?:sell|exit|close|square off|buy|enter|go long)\b)/);
+  const clauses = t.split(/\.(?!\d)|[;\n]| then |,(?= ?(?:and )?(?:sell|exit|close|square|cover|buy|enter|go long)\b)| and (?=(?:sell|exit|close|square off|cover|buy|enter|go long)\b)/);
   const opRe = /((?:touch(?:es|ed|ing)?|hit(?:s|ting)?|reach(?:es|ed|ing)?)(?= (?:its |the |a |an |new |their )*(?:52|fifty[- ]?two|one|1)[- ]?(?:weeks?|wks?|w|year)\b)|(?:drops?|falls?|dips?|slips?|sinks?|declines?|goes|go|moves?|rises?|climbs?|jumps?|breaks?|gets?|drifts?|pulls?|runs?)(?: (?:back|down|up))? (?:above|over|below|under)\b|cross(?:es|ing)? (?:back )?(?:above|over)\b|crossover\b|cross(?:es|ing)? (?:back )?(?:below|under)\b|crossunder\b|\babove\b|greater than|more than|\bover\b|>|\bbelow\b|less than|\bunder\b|<|\bis\b(?! (?:now |just |not |no longer |back |still )?(?:above|below|over|under|greater|less|more|crossing|touch|hit|reach|the (?:above|below)))|\bequals?\b|=)/;
   let side: "entry" | "exit" = "entry";
   let lastRef: Ref | null = null;
@@ -376,6 +393,8 @@ export function parseStrategyText(raw: string): { entry: Cond[]; exit: Cond[]; r
       if (!L) { if (/[a-z]{3,}/.test(p.replace(/\b(sell|exit|close|buy|when|if|and|then|it|is)\b/g, ""))) unread.push(p.trim().slice(0, 80)); continue; }
       lastRef = L;
       const right = p.slice(om.index + om[0].length);
+      // "sell when it is up 10%": a move, not a price of 10
+      if (/^(is|equals?|=)$/.test(om[0]) && /^\s*(?:up|down)\b/.test(right)) { unread.push(p.trim().slice(0, 80)); continue; }
       const w = om[0];
       const crossing = /cross/.test(w) || MOVES.test(w);
       // "sell when it crosses below it": a right-hand side that is only the word "it" is the line the last rule used
@@ -404,6 +423,14 @@ export function parseStrategyText(raw: string): { entry: Cond[]; exit: Cond[]; r
       if (R.t !== "num") lastRight = R;
       if (op === "xa" || op === "xb") lastCross = { l: L, op, r: R };
     }
+  }
+  // what was said and has no rule, unless the clause it stands in is named already
+  for (const re of NO_RULE_FOR) for (const x of t.matchAll(re)) { const part = x[0].trim(); if (!unread.some((u) => u.includes(part) || part.includes(u))) unread.push(part); }
+  // a way out that became nothing ("sell when I feel like it"): the clause, whole
+  if (!out.exit.length) for (const cl of clauses) {
+    const c = cl.trim().replace(/^and /, "");
+    if (/^(?:sell|exit|cover|buy back|square off|book profit)\b(?! short)/.test(c) && /^\S+(?: \S+)? (?:when|if|once|at|on|as)\b.*[a-z]{3,}/.test(c) && !/^(?:sell|exit)\b.*\bbuy\b/.test(c) && !(short && /^sell\b/.test(c))
+      && !unread.some((u) => u.includes(c.slice(0, 80)) || c.includes(u))) unread.push(c.slice(0, 80));
   }
   const entry = meaningful(out.entry), exit = meaningful(out.exit);
   return { ...out, entry: entry.kept, exit: exit.kept, dropped: [...entry.dropped, ...exit.dropped], unread: [...new Set(unread)] };
@@ -713,6 +740,14 @@ export function noRuleNote(idea: string, notes: string[] = []): { note: string; 
   // (the model's own "No actionable strategy provided." says it again too, LIVE1A-056)
   const extra = notes.filter((n) => !/\b(?:no|not|couldn.t|could not|can.?t|unable)\b[^.]*\b(?:entry|rules?|buy)\b/i.test(n) && !/\bactionable\b|\bno (?:strategy|trading idea|idea|signal)\b[^.]*\b(?:provided|given|found)\b/i.test(n));
   return { system: false, note: "We couldn't find an entry rule. Say when to buy (or to short), e.g. \"Buy when the price is above the 50-day average\"." + (extra.length ? " " + extra.join(" ") : "") };
+}
+
+/** The parts of an idea the simple converter left out, by name, in one line the notebook can keep (300 characters). */
+export function unreadLine(parts: string[]): string {
+  let n = parts.length;
+  const say = () => { const left = parts.length - n; return `Left out, because the simple converter can't read it: "${parts.slice(0, n).join('", "')}"${left ? ` and ${left} more` : ""}. Add it to the rules by hand if it matters.`; };
+  while (n > 1 && say().length > 280) n -= 1;
+  return parts.length ? say() : "";
 }
 
 /** What the person should see about rules that didn't come out as written: a rule left out, a number from the sentence

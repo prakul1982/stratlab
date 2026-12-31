@@ -16,7 +16,8 @@ test("MO-2: no page is tagged New (everything is new at launch)", () => {
 
 test("MO-2: Net worth: a full-size add button at the top, and every kind one tap behind it", () => {
   const src = read("src/pages/money/NetWorthPage.tsx");
-  assert.match(src, /\{view \? <span className="nw-add">\n\s*<button type="button" className="btn" onClick=\{\(\) => openAdd\(\)\}><Plus size=\{16\} \/>Add an entry<\/button>/);
+  // (updated on purpose, 31 Dec 2026: off on the whole family's total, where an entry has no one to belong to)
+  assert.match(src, /\{view \? <span className="nw-add">\n\s*<button type="button" className="btn" disabled=\{!one\} onClick=\{\(\) => openAdd\(\)\}><Plus size=\{16\} \/>Add an entry<\/button>/);
   assert.doesNotMatch(src, /className="btn sm" onClick=\{\(\) => setAdding\(true\)\}>Add an entry/);
   // (changed on purpose, 30 Dec 2026, Net worth as approved: one button; the Quick add menu went, since the box shows all 13 kinds at once in five groups)
   assert.doesNotMatch(src, /Quick add|QUICK/);

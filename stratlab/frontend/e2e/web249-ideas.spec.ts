@@ -49,7 +49,7 @@ test("each tested idea is a line against holding with its figures and four check
   await expect(idea(page, none)).toContainText("Not run yet");
   await expect(idea(page, none).locator(".viz-sl-p")).toHaveCount(0);
   await expect(idea(page, none).getByRole("button", { name: "Run it" })).toBeVisible();
-  await expect(row(page, none)).toContainText("No experiments yet");
+  await expect(row(page, none)).toContainText("No tests yet");
   await page.getByTestId("nb-market").selectOption("US");
   await expect(idea(page, india)).toHaveCount(0);
   await expect(row(page, us)).toBeVisible();

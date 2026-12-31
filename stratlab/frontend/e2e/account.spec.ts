@@ -72,7 +72,7 @@ test("account: profile, plan and usage, invoices, sign-in and your data", async 
 
   // your data: each kind links to the page that holds its own delete button
   const data = main.locator("#data");
-  for (const [title, href] of [["My Holdings", "/holdings"], ["Tax report", "/tax-report"], ["Mutual funds", "/money/mutual-funds"], ["Net worth", "/money/net-worth"], ["Notebooks and experiments", "/notebooks"], ["Stock alerts", "/alerts"]])
+  for (const [title, href] of [["My Holdings", "/holdings"], ["Tax report", "/tax-report"], ["Mutual funds", "/money/mutual-funds"], ["Net worth", "/money/net-worth"], ["Notebooks and tests", "/notebooks"], ["Stock alerts", "/alerts"]])
     await expect(data.getByRole("link", { name: new RegExp(`^${title}`) })).toHaveAttribute("href", href);
   await expect(main.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
 

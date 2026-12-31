@@ -22,13 +22,14 @@ import json
 import re
 import threading
 import time
+from collections.abc import Mapping
 from datetime import date, datetime, timedelta, timezone
 from xml.etree import ElementTree
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from . import db, job_status, leader, memguard
+from . import db, job_status, kept_texts, leader, memguard
 from .auth import current_profile
 from .deals import letters_in_capitals, whole_words
 from .intel import nse_archive
@@ -483,7 +484,7 @@ def store(symbol: str, row: dict, parsed: dict) -> tuple[dict | None, dict]:
         co = {"name": parsed.get("name") or row.get("name") or co.get("name") or symbol, "isin": parsed.get("isin") or co.get("isin") or "",
               "q": {k: qs[k] for k in keep}}
         db.set_setting(KEY + symbol, json.dumps(co, separators=(",", ":"), ensure_ascii=False))
-        _cache.clear()
+        _stored(symbol, co)
     before = [k for k in keep if k < row["quarter"]]
     return (co["q"][before[-1]] if before else None), co["q"].get(row["quarter"], {})
 
@@ -672,7 +673,61 @@ def pinned(index: dict):
         _pinned.reset(token)
 
 
-def _index() -> dict[str, dict]:
+class _Kept(Mapping):
+    """The index held as each company's own packed text (app/kept_texts.py), read out of it a company at a time: some 3 MB of what is 23 MB as
+    lists, more than _cache keeps, so every page that asked for it read every stored company from the database (ov257: some 25 MB each two
+    minutes, day and night)."""
+
+    def __init__(self):
+        self._t = kept_texts.Texts()
+        self.until = time.time() + INDEX_TTL
+
+    def put(self, symbol: str, entry: dict | None) -> None:
+        if entry is None:
+            self._t.drop(symbol)
+        else:
+            self._t[symbol] = json.dumps(entry, separators=(",", ":"), ensure_ascii=False)
+
+    def __getitem__(self, symbol):
+        return json.loads(self._t[symbol])
+
+    def __contains__(self, symbol) -> bool:
+        return symbol in self._t
+
+    def __iter__(self):
+        return iter(list(self._t))
+
+    def __len__(self) -> int:
+        return len(self._t)
+
+    def items(self):
+        return ((k, json.loads(v)) for k, v in self._t.pairs())
+
+    def values(self):
+        return (v for _, v in self.items())
+
+    def held(self) -> int:
+        return self._t.held()
+
+
+_writes = [0]              # filings stored since the start: an index read while one was is kept a minute, not for hours
+
+
+def _stored(symbol: str, co: dict) -> None:
+    """A company's quarters were just stored (call with _lock held): its row of the kept index is replaced, and what was worked out from the
+    index is worked out again when asked for."""
+    _writes[0] += 1
+    for k in (("co", symbol), "keys", "popular"):
+        _cache.pop(k)
+    kept = _cache.get("index")
+    if isinstance(kept, _Kept) and kept.until > time.time():
+        kept.put(symbol, _entry(symbol, co))
+        _cache.set("index", kept, kept.until - time.time())
+    else:
+        _cache.pop("index")
+
+
+def _index() -> Mapping[str, dict]:
     """Every stored company's two latest quarters, for the search: {symbol: {"name", "quarters": [prev, latest]}}."""
     got = _pinned.get()
     if got is not None:
@@ -680,15 +735,15 @@ def _index() -> dict[str, dict]:
     hit = _cache.get("index")
     if hit is not None:
         return hit
-    out = {}
+    out, writes = _Kept(), _writes[0]
     try:
         for k, raw in db.all_settings_with_prefix(KEY):
             e = _entry(k[len(KEY):], db.json_value(raw, {}))
             if e:
-                out[k[len(KEY):]] = e
+                out.put(k[len(KEY):], e)
     except Exception:
         return {}
-    _cache.set("index", out, INDEX_TTL)
+    _cache.set("index", out, INDEX_TTL if writes == _writes[0] else 60)
     return out
 
 

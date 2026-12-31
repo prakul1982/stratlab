@@ -90,7 +90,7 @@ test("another version, and another period: a run that has it opens; one that no 
   await expect(page).toHaveURL(new RegExp(`/n/${id}/e/1$`));
   await page.getByTestId("run-period").selectOption("730");
   const ask = page.getByRole("dialog", { name: "Test it again?" }).or(page.getByRole("alertdialog", { name: "Test it again?" }));
-  await expect(ask).toContainText("counts as one experiment");
+  await expect(ask).toContainText("counts as one backtest");
   await ask.getByRole("button", { name: "Cancel" }).click();
   expect(await runs(request, id)).toHaveLength(2);
   await page.getByTestId("run-period").selectOption("730");

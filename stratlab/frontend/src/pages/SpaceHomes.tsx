@@ -67,6 +67,7 @@ type Tool = { to: string; icon: ReactNode; title: string; line: string; status?:
   flag?: string };
 
 /* ---------- Trade: the strategy lab ---------- */
+const UNREAD = "Couldn't be read just now";
 type Journal = { count: number; net: number; win_rate: number | null };
 
 /** Trade's first three tools: the home's cards and the All home's row. */
@@ -78,20 +79,21 @@ const TRADE_TOP: Tool[] = [
 
 export function TradeHome() {
   const [steps, setSteps] = useState(false);
-  const [rows, setRows] = useState<LiveRow[] | null>(null);
-  useEffect(() => { api<LiveRow[]>("/live/sessions").then(setRows).catch(() => setRows([])); }, []);
+  // a read that failed says so on its card: "None yet" and "No trades yet" are only for someone who has none
+  const [rows, setRows] = useState<LiveRow[] | null>(null), [unread, setUnread] = useState({ paper: false, journal: false });
+  useEffect(() => { api<LiveRow[]>("/live/sessions").then(setRows).catch(() => { setRows([]); setUnread((u) => ({ ...u, paper: true })); }); }, []);
   const [journal, setJournal] = useState<Journal | null | "none">(null);
-  useEffect(() => { api<Journal>("/trade/journal/brief").then(setJournal).catch(() => setJournal("none")); }, []);
-  const rules = useRuleDots(), dots = rules && rules !== "none" ? [...rules].sort((a, b) => (b.gap ?? -Infinity) - (a.gap ?? -Infinity)) : [];
+  useEffect(() => { api<Journal>("/trade/journal/brief").then(setJournal).catch(() => { setJournal("none"); setUnread((u) => ({ ...u, journal: true })); }); }, []);
+  const rules = useRuleDots(), dots = rules && rules !== "none" ? [...rules.rules].sort((a, b) => (b.gap ?? -Infinity) - (a.gap ?? -Infinity)) : [];
   const running = rows?.filter((r) => r.status === "running") ?? [];
   const options = running.filter((r) => r.instrument?.type === "OPTIONS");
   const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
   // paused and stopped apart, as Paper trading and the Options builder list them (R84-013: "1 stopped" for a paused one)
   const tools: Tool[] = [
     { ...TRADE_TOP[0], status: rows === null ? null : options.length ? `${options.length} running` : "", go: "Build a structure →" },
-    { ...TRADE_TOP[1], testId: "paper-summary", go: "None yet: start one from a notebook",
+    { ...TRADE_TOP[1], testId: "paper-summary", go: unread.paper ? UNREAD : "None yet: start one from a notebook",
       status: rows === null ? null : running.length ? `${running.length} running` : rows.length ? ["None running", ...notRunning(rows)].join(" · ") : "" },
-    { ...TRADE_TOP[2], go: "No trades yet: add one, or a tradebook",
+    { ...TRADE_TOP[2], go: unread.journal ? UNREAD : "No trades yet: add one, or a tradebook",
       // the figure named: the trades' total, after charges as the card's line says, not a per-trade expectancy (R7O-012: "11 closed trades · ₹3").
       // Short, as the other cards' feet are: on a phone the strip's cards are one height, and the journal's four-line caveat about the tax
       // report's F&O totals (said on the journal page itself) and a three-line status stretched every card ~150 px past its text (LIVE9B-011)
@@ -115,7 +117,7 @@ export function TradeHome() {
       {/* the checklist's first step is a first test: one guide at a time, so "Start here" waits until it's gone. LIVE7B-014: the first steps in one line, as on My space and Invest */}
       <Top onSteps={setSteps} compact />
       {rules !== "none" && <RulesPicture got={rules}>{dots.length > 0 && <TradeBoxes page="trade" label="The rules behind the picture" rows={[
-        { id: "rules", icon: "layers", tint: "orange", name: "Every rule we tested", count: dots.length, what: `After costs, against holding, worst fall, trades and result: ${beat} of ${dots.length} ended ahead of holding`, csv: { name: "rules StratLab tested", label: "The rules we tested", columns: DOT_COLS, rows: dots },
+        { id: "rules", icon: "layers", tint: "orange", name: "Every rule that traded", count: dots.length, what: `After costs, against holding, worst fall, trades and result: ${beat} of ${dots.length} ended ahead of holding`, csv: { name: "rules StratLab tested", label: "The rules we tested", columns: DOT_COLS, rows: dots },
           body: () => <BehindPart label="The rules we tested"><DataTable stack compact tap label="The rules StratLab tested" columns={DOT_COLS} rows={dots} rowKey={(d) => d.id} /></BehindPart> },
       ]} />}</RulesPicture>}
       {/* cal94: the dates a trader needs next (F&O expiries, the RBI and the Fed, data releases), and the Calendar on them */}
@@ -208,12 +210,12 @@ const HAD_KEY = "stratlab.notebooks.had";
 /** Trade's next step: for a new account, how a test goes and the button to start one; after that, the latest
  * notebooks to pick up again. */
 function NextIdea({ count = 3, hideStart = false }: { count?: number; hideStart?: boolean }) {
-  const { notebooks, me, session } = useApp();
+  const { notebooks, notebooksFailed, refreshNotebooks, me, session } = useApp(), unread = notebooksFailed && !notebooks?.length;   // a list that couldn't be read is not "no notebooks"
   // LIVE12B-012: whether this person had any notebook last time on this device, so a new account isn't shown a 250 px "Opening your
   // notebooks" card that then goes (the start card is the same words for everyone, and with the first steps showing there is none)
   const key = `${HAD_KEY}.${session?.user?.id ?? me?.id ?? "guest"}`;
   const [had] = useState(() => { try { return localStorage.getItem(key); } catch { return null; } });
-  useEffect(() => { if (notebooks) try { localStorage.setItem(key, notebooks.length ? "1" : "0"); } catch { /* storage blocked */ } }, [notebooks, key]);
+  useEffect(() => { if (notebooks && !unread) try { localStorage.setItem(key, notebooks.length ? "1" : "0"); } catch { /* storage blocked */ } }, [notebooks, unread, key]);
   const none = notebooks ? !notebooks.length : had === "0";
   const [lines, setLines] = useState<Record<string, SmallRun> | null>(null), some = !!notebooks?.length;
   useEffect(() => { if (some) api<{ runs: Record<string, SmallRun> }>("/notebooks/lines").then((d) => setLines(d.runs), () => setLines({})); }, [some]);
@@ -221,6 +223,7 @@ function NextIdea({ count = 3, hideStart = false }: { count?: number; hideStart?
   const [stood] = useState((): CSSProperties | undefined => { try { const [w, h] = (localStorage.getItem(`${key}.h`) ?? "").split(":").map(Number); return w === window.innerWidth && h > 0 ? { minHeight: h } : undefined; } catch { return undefined; } });
   useEffect(() => { const el = lines && document.querySelector<HTMLElement>("[data-testid=trade-recent]"); if (el) try { localStorage.setItem(`${key}.h`, `${window.innerWidth}:${el.offsetHeight}`); } catch { /* storage blocked */ } }, [lines, key]);
   if (notebooks === null && !none) return <div className="trade-wait" style={stood}><Box label="Opening your notebooks"><PanelSkel lines={3} label="Opening your notebooks" /></Box></div>;
+  if (unread) return <KeptBox id="recent" name="Pick up where you left off" testId="trade-recent-failed"><ErrorState title="Your notebooks couldn't be read" action={{ label: "Try again", onClick: () => { void refreshNotebooks(); } }}>Nothing was changed.</ErrorState></KeptBox>;
   if (none && hideStart) return null;
   if (none || !notebooks) return (
     <KeptBox id="start" name="Start here: your first notebook" testId="trade-start">

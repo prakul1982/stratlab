@@ -13,9 +13,9 @@
 .alert-held tbody { visibility: hidden; }
 
 /* one alert a box (picture 103): its name, the bar between the price and the level, how far is left, its buttons */
-.alert-rows .kb-words { flex: 0 1 300px; } .alert-rows .kb-below { order: 1; flex: 1 1 220px; } .alert-rows .kb-val { order: 2; min-width: 112px; } .alert-rows .kb-tools { order: 3; } .alert-row .kb-words .link { min-height: 0; }
+.alert-rows .kb-words { flex: 0 1 300px; } .alert-rows .kb-below { order: 1; flex: 1 1 220px; } .alert-rows .kb-val { order: 2; flex: 0 0 112px; } /* one width: "waits for the next cross" took its own from the bar, which then ended short of the others */ .alert-rows .kb-tools { order: 3; } .alert-row .kb-words .link { min-height: 0; }
 .alert-way { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 7px 12px; margin: 0; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; } .alert-way b { color: var(--ink); font-weight: 600; } .alert-way > i { grid-column: 1 / -1; height: 9px; border-radius: 5px; background: var(--chip); overflow: hidden; } .alert-way em { display: block; height: 100%; border-radius: 5px; background: var(--blue); } .alert-way > i[data-near] em { background: var(--t-orange-ink); } p.alert-way { display: block; }
 .alert-rows .alert-near { color: var(--t-orange-ink); } .alert-held .alert-row { visibility: hidden; }
-@media (min-width: 901px) and (max-width: 1400px) { .alert-rows .kb-words { flex-basis: 220px; } .alert-rows .kb-below { flex-basis: 190px; } .alert-rows .kb-val { min-width: 76px; } }   /* a smaller computer: its buttons stay on the row */
+@media (min-width: 901px) and (max-width: 1400px) { .alert-rows .kb-words { flex-basis: 220px; } .alert-rows .kb-below { flex-basis: 190px; } .alert-rows .kb-val { flex-basis: 88px; } }   /* a smaller computer: its buttons stay on the row */
 @media (max-width: 900px) { .alert-rows .kb-words { flex: 1 1 150px; } .alert-rows .kb-below { order: 3; flex: 1 0 100%; } .alert-rows .kb-tools { order: 4; } }
-@media (max-width: 640px) { .alert-rows .kb-words { flex-basis: 130px; } .alert-rows .kb-val { min-width: 0; max-width: 92px; } }   /* how far to go stays at the right of the name, never on a line of its own */
+@media (max-width: 640px) { .alert-rows .kb-words { flex-basis: 130px; } .alert-rows .kb-val { flex: 0 1 auto; min-width: 0; max-width: 92px; } }   /* how far to go stays at the right of the name, never on a line of its own */

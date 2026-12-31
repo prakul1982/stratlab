@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
+import { unread, type Unread } from "../../lib/http";
 import { cellText, wholeOnly, yearLabel, type Region, type Statements } from "../../lib/companyTables";
 import { bigMoney, CRORE, currencySymbol } from "../../lib/format";
 import { boxesOf, boxesTitle, firstNine, lineName, salesOf, SHOWN, shownAs, type Shown, type YearBox } from "../../lib/yearBoxes";
@@ -7,7 +8,7 @@ import { TYPED, useViewState } from "../../lib/viewState";
 import { PeersCard } from "../CompanyPeers";
 import { StatementsCard } from "../CompanyStatements";
 import { ShareholdingCard } from "../ShareholdingHistory";
-import { Card, ErrorState, PlanNote } from "../kit";
+import { Card, ReadFailed, PlanNote } from "../kit";
 import { Behind, BehindPart, HowMade, type BehindRow, parseCustom, Pick, PickMany, PictureWait, SmallBars, ViewControls, type SmallBox } from "../viz";
 
 /* The top of a company's full analysis (the owner's pick 43): every line of its stored statements as one small chart, a bar a year or a quarter, nine to begin with and any
@@ -32,7 +33,7 @@ export function CompanyYears({ region, symbol, delisted = false, more, made }: {
   /** the rest of a full analysis: what goes in the boxes beside these (FullAnalysis) and at the foot. `own`: the page's own tables, for the box that also holds a part of the deck */
   more?: (own: { peers: ReactNode; owners: (drawn: boolean) => ReactNode; dividends: ReactNode | null }) => (BehindRow | null | false | undefined)[]; made?: ReactNode }) {
   const { view, set, reset, changed } = useViewState("company-years", VIEW, ALLOWED);
-  const [got, setGot] = useState<{ of: string; v: Statements } | null>(null), [error, setError] = useState<string | null>(null), [tries, setTries] = useState(0);
+  const [got, setGot] = useState<{ of: string; v: Statements } | null>(null), [error, setError] = useState<Unread | null>(null), [tries, setTries] = useState(0);
   const of = `${region}/${symbol}`, v = got?.of === of ? got.v : null;
   // the page's own basis is asked for first; another one only where this company keeps it
   const basis = view.ybasis && v?.full && v.bases.includes(view.ybasis) ? view.ybasis : "";
@@ -41,7 +42,7 @@ export function CompanyYears({ region, symbol, delisted = false, more, made }: {
     setError(null);
     api<Statements>(`/research/company/${region}/${encodeURIComponent(symbol)}/statements${basis ? `?basis=${basis}` : ""}`)
       .then((x) => { if (live) setGot({ of, v: x }); })
-      .catch((e) => { if (live) setError(e instanceof Error ? e.message : "The statements couldn't be read."); });
+      .catch((e) => { if (live) setError(unread(e, "The statements couldn't be read.")); });
     return () => { live = false; };
   }, [region, symbol, basis, tries]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -67,7 +68,7 @@ export function CompanyYears({ region, symbol, delisted = false, more, made }: {
   return (
     <>
       <Card className="viz-card" id="co-years" label="The years, one measure in each box">
-        {error && !v ? <ErrorState title="The statements couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState> : <div className="viz-part">
+        {error && !v ? <ReadFailed title="The statements couldn't be read" none="No statements are stored for this company" why={error} again={() => setTries((n) => n + 1)} /> : <div className="viz-part">
           <div className="viz-headline"><h2>{v && !boxes.length ? "The years" : boxesTitle(v ? shownCols.length : 12, per)}</h2>
             <ViewControls>
               {boxes.length > 1 && <PickMany label="Measures" whole testId="year-measures" options={boxes.map((b) => ({ value: b.id, label: b.name }))} on={on} onChange={(ids) => set({ ym: ids.length === nine.length && nine.every((x) => ids.includes(x)) ? "" : ids.join("|") })} />}
@@ -86,8 +87,9 @@ export function CompanyYears({ region, symbol, delisted = false, more, made }: {
         </div>}
       </Card>
       <Behind page="company-years" rows={[
-        { id: "co-statements", open: "wide", name: "Financial statements", count: lines, what: `Profit and loss, balance sheet, cash flow and ratios, line by line${v ? `, ${yearLabel(v.cols[0] ?? "", region)} to ${yearLabel(v.cols[v.cols.length - 1] ?? "", region)}` : ""}`,
-          body: () => <StatementsCard region={region} symbol={symbol} v={v} error={error} again={() => setTries((n) => n + 1)} /> },
+        // (what couldn't be read is said once, by the card above: its box said the same words again, with a second Try again, 31 Dec 2026)
+        !(error && !v) && { id: "co-statements", open: "wide", name: "Financial statements", count: lines, what: `Profit and loss, balance sheet, cash flow and ratios, line by line${v ? `, ${yearLabel(v.cols[0] ?? "", region)} to ${yearLabel(v.cols[v.cols.length - 1] ?? "", region)}` : ""}`,
+          body: () => <StatementsCard region={region} symbol={symbol} v={v} /> },
         ...(more ? more({ peers: <PeersCard region={region} symbol={symbol} />, owners: (drawn) => <ShareholdingCard region={region} symbol={symbol} drawn={drawn} />, dividends }) : [
           !delisted && { id: "co-peers", name: "Peers", what: "Companies in the same line of business nearest in size, side by side", body: () => <BehindPart label="Peers"><PeersCard region={region} symbol={symbol} /></BehindPart> },
           { id: "co-holding-history", tab: "Shareholding", name: "Shareholding history", what: ownersWhat, body: () => <BehindPart label="Shareholding history"><ShareholdingCard region={region} symbol={symbol} /></BehindPart> }]),

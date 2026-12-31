@@ -69,7 +69,11 @@ export function sampleWords(n: number): string {
 export function checkLine(c: Check): string {
   const d = c.data;
   if (c.id === "sample" && d) return sampleWords(d.trades);
-  if (c.id === "shuffle" && d) return `The same ${d.by === "days" ? "days" : "trades"} in another order could fall ${Math.abs(d.p95).toFixed(1)}%.`;
+  if (c.id === "shuffle" && d) {
+    const of = d.by === "days" ? "days" : "trades", p95 = `${Math.abs(d.p95).toFixed(1)}%`;
+    // the run's own order was already an unlucky one: "could fall 4.2%" beside a run that fell 5.8% read as if it hadn't happened
+    return Math.abs(d.yours ?? 0) > Math.abs(d.p95) ? `This order was already an unlucky one: 95 of 100 other orders of the same ${of} fell ${p95} or less.` : `The same ${of} in another order could fall ${p95}.`;
+  }
   const s = c.detail.split(/(?<=\.)\s/)[0].split(/[:;]\s/)[0].replace(/\.$/, "");
   return s ? `${s}.` : "";
 }
@@ -78,6 +82,9 @@ export function nearbyRow(d: { grid: number[][]; cols: (number | string)[]; your
   const row = d.grid[d.yours[0]] ?? [], from = Math.max(0, Math.min(d.yours[1] - 3, row.length - 7));
   return row.map((v, i) => ({ v, name: String(d.cols[i] ?? ""), mine: i === d.yours[1] })).slice(from, from + 7);
 }
+
+/** A run's label as the screens say it: a run is a "test" everywhere; labels kept before that say "Experiment v3". */
+export const runLabel = (t: string) => t.replace(/ → /g, " to ").replace(/^Experiment v(\d+)$/, "Test $1");
 
 /** Which trades the table keeps. */
 export const listed = (ts: Trade[], by: string): Trade[] => ts.filter((t) => (by === "won" ? !!t.exit_t && t.pnl > 0 : by === "lost" ? !!t.exit_t && t.pnl <= 0 : by === "built" ? t.part !== "unseen" : by === "unseen" ? t.part === "unseen" : true));

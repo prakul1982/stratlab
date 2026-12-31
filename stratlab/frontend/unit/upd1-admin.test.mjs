@@ -33,5 +33,5 @@ test("The blog list notes a theme post with figures from older rules and a post 
   const panel = read("src/pages/admin/BlogPanel.tsx");
   assert.ok(panel.includes("p.stale_figures") && panel.includes("p.not_shown"));
   const ov = read("src/pages/admin/HomePage.tsx");
-  assert.ok(ov.includes("Signed in, or ran an experiment, an AI build or an AI read"));
+  assert.ok(ov.includes("Signed in, or ran a test, an AI build or an AI read"));
 });

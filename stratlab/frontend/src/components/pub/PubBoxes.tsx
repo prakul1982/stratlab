@@ -20,7 +20,11 @@ export function PubBoxes({ boxes, cols = 2, label, all, start, heading: H = "b" 
       first.current = undefined;
       if (!box) return;
       box.open = true;
-      requestAnimationFrame(() => (at as HTMLElement).scrollIntoView({ block: "start" }));
+      // on a slow phone the frame comes late: someone who has begun to scroll by then is left where they are (31 Dec 2026)
+      let moved = false;
+      const stop = () => { moved = true; }, moves = ["wheel", "touchstart", "keydown"], opts = { passive: true, capture: true } as const;
+      moves.forEach((e) => window.addEventListener(e, stop, opts));
+      requestAnimationFrame(() => { moves.forEach((e) => window.removeEventListener(e, stop, opts)); if (!moved) (at as HTMLElement).scrollIntoView({ block: "start" }); });
     };
     show();
     window.addEventListener("hashchange", show);

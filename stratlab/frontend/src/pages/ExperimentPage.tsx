@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, dataUrl } from "../lib/api";
 import { useApp } from "../lib/app";
 import { candleSpan, charge, fall, fmtDate, money, monthYear, num, pct, periodName, price, priceDp, qty, TF_NAME, tzOf, when } from "../lib/format";
-import { checkTone, heroSummary, qtyNote, readablePoints, SHARPE_MIN_DAYS, runDays, tradeListFacts, unseenAccount, upDown, holdFall, verdictLines } from "../lib/tradeUi";
+import { checkTone, heroSummary, qtyNote, readablePoints, SHARPE_MIN_DAYS, runDays, tradeListFacts, unseenAccount, unseenRet, upDown, holdFall, verdictLines } from "../lib/tradeUi";
 import { isCurrentSetup, rulesTested } from "../lib/compare";
 import { runName } from "../lib/rules";
 import type { Basket, BasketRow, Check, Experiment, Notebook, Trade, WalkForward, WFWindow } from "../lib/types";
@@ -19,7 +19,7 @@ import { BehindPart, CalmHead, ColumnPick, FilterBar, Pick, shownColumns } from 
 import { RunPicture } from "../components/test/RunPicture";
 import { AgainPicks } from "../components/test/AgainPicks";
 import { checkName, CheckTag } from "../components/test/FourChecks";
-import { hasCosts, listed, MARKS, PART, reportRows, RUN_VIEW, sampleWords, SHOW } from "../lib/runView";
+import { hasCosts, listed, MARKS, PART, reportRows, RUN_VIEW, runLabel, sampleWords, SHOW } from "../lib/runView";
 import { useViewState } from "../lib/viewState";
 import { csvName } from "../lib/csv";
 import { downloadCsv } from "../lib/csvDownload";
@@ -73,7 +73,7 @@ function WalkForwardInner({ nb, e, reload }: { nb: Notebook; e: Experiment; /** 
     <Card>
       <CardHead title="Walk-forward test" info={HELP.walkforward} infoLabel="About the walk-forward test"
         actions={<button type="button" className="btn quiet sm" disabled={busy} onClick={run}>{busy ? "Walking forward…" : w ? "Run again" : "Run a walk-forward test"}</button>} />
-      {!w && <p className="k-small k-muted">Would this idea still work if you kept re-tuning it? Walk-forward tunes the settings on the past, trades them on the next stretch it never saw, then slides forward and repeats. It's the strictest test of a tuned strategy. Counts as one experiment.</p>}
+      {!w && <p className="k-small k-muted">Would this idea still work if you kept re-tuning it? Walk-forward tunes the settings on the past, trades them on the next stretch it never saw, then slides forward and repeats. It's the strictest test of a tuned strategy. Counts as one backtest.</p>}
       {w && <>
         <div className="k-row"><Badge tone={checkTone(w.status)}>{STATUS_NAME[w.status]}</Badge><span className="k-sub">{w.headline}</span></div>
         <p className="k-small">{w.detail}</p>
@@ -138,7 +138,7 @@ function BasketInner({ nb, e, reload }: { nb: Notebook; e: Experiment; /** the n
     <Card>
       <CardHead title={`Does it work on similar ${peers}?`} info={HELP.basket} infoLabel={`About the test on similar ${peers}`}
         actions={<button type="button" className="btn quiet sm" disabled={busy} onClick={run}>{busy ? `Testing ${peers}…` : b ? "Run again" : `Test on 10 similar ${peers}`}</button>} />
-      {!b && <p className="k-small k-muted">An edge that only works on one chart is often luck. This runs the same rules over the same period on about 10 well-known {peers} and counts how many make money. Counts as one experiment.</p>}
+      {!b && <p className="k-small k-muted">An edge that only works on one chart is often luck. This runs the same rules over the same period on about 10 well-known {peers} and counts how many make money. Counts as one backtest.</p>}
       {b && <>
         <div className="k-row"><Badge tone={checkTone(b.status)}>{STATUS_NAME[b.status]}</Badge><span className="k-sub">{b.headline}</span></div>
         {b.tested > 0 && <p className="k-small k-muted">Median return <Signed value={b.median_ret ?? 0}>{pct(b.median_ret ?? 0)}</Signed> · beat buy and hold on {b.beat_buy_hold} of {b.tested}.</p>}
@@ -181,7 +181,8 @@ export function CheckCard({ c, cur, capital, account }: { c: Check; cur: string;
           <p className="k-small k-muted">Both figures are profit as a share of the starting {money(capital, cur)}, so they add up to the total return.
             {d.hold != null && <> Buying and holding made {pct(d.hold)} from the first day of the unseen part.</>}</p>
           {account && <p className="k-small" data-testid="unseen-account">Over the unseen part the account itself went from {money(account.from, cur, 0)} to {money(account.to, cur, 0)}: <Signed value={account.ret}>{pct(account.ret)}</Signed>.
-            {d.hold != null && (d.unseen_ret > d.hold) !== (account.ret > d.hold) && <> Measured that way it {account.ret > d.hold ? "beat" : "trailed"} buying and holding, the other way round from the check.</>}</p>}
+            {d.hold != null && d.unseen_own != null && <> The check holds {pct(d.unseen_own)} against it: the same trades, as a share of what the account held when that part began.</>}
+            {d.hold != null && d.unseen_own == null && (d.unseen_ret > d.hold) !== (account.ret > d.hold) && <> Measured that way it {account.ret > d.hold ? "beat" : "trailed"} buying and holding, the other way round from the check.</>}</p>}
         </div>
       ) : null}
       {c.id === "unseen" && d?.spanning > 0 && (
@@ -270,7 +271,7 @@ function TradesChart({ e, cur }: { e: Experiment; cur: string }) {
       openFrom={e.series.t[0] ?? null}
       decimals={priceDp(e.instrument)} noVolume={e.instrument.market === "FX"} rangesKeepTf
       history={e.days <= 366 ? "1y" : e.days <= 1100 ? "3y" : e.days <= 1830 ? "5y" : "max"}
-      note={csv ? "Your uploaded data: the closes this experiment kept." : "Markers: entries and exits of this test. Lines from your rules are listed in the legend."} />
+      note={csv ? "Your uploaded data: the closes this test kept." : "Markers: entries and exits of this test. Lines from your rules are listed in the legend."} />
   );
 }
 
@@ -305,7 +306,7 @@ function NextSteps({ nb, e, onDelete, onReport }: { nb: Notebook; e: Experiment;
         ...((e.instrument.market ?? nb.instrument?.market) === "IN" && !e.group
           ? [{ label: "Trade it with options", icon: <Layers size={17} />, run: () => (current ? nav(`/options?enter=rules&nb=${nb.id}`) : go("options")) }] : []),
         { label: "Write a lab note", icon: <Book size={17} />, run: () => go("note") },
-        { label: "Delete this experiment", icon: <Trash size={17} />, run: onDelete, danger: true },
+        { label: "Delete this test", icon: <Trash size={17} />, run: onDelete, danger: true },
       ]} />
     </div>
   );
@@ -325,10 +326,9 @@ function RulesTested({ nb, e }: { nb: Notebook; e: Experiment }) {
 }
 
 /** a run's label as it is read: "RSI 30 to 35", not with an arrow */
-const plainLabel = (t: string) => t.replace(/ → /g, " to ");
 const shorten = (t: string, most = 34) => (t.length > most ? `${t.slice(0, most - 1).trimEnd()}…` : t);
 /** a run as the Version drop-down says it: "1, first run", "3, RSI 30 to 35" */
-const versionName = (x: Experiment, i: number) => `${x.v}, ${/^Experiment v\d+$/.test(x.label) ? (i === 0 ? "first run" : "same rules") : shorten(plainLabel(x.label))}`;
+const versionName = (x: Experiment, i: number) => `${x.v}, ${/^Experiment v\d+$/.test(x.label) ? (i === 0 ? "first run" : "same rules") : shorten(runLabel(x.label))}`;
 
 function ExperimentView({ nb, e, reload }: { nb: Notebook; e: Experiment; reload: () => Promise<void> }) {
   const nav = useNavigate(), { go } = useSteps(nb, e);
@@ -463,7 +463,7 @@ function ExperimentView({ nb, e, reload }: { nb: Notebook; e: Experiment; reload
           {st.shown_ret != null && <> This run was saved showing {pct(st.shown_ret)}, from before accounts stopped at zero; the figures here hold the account to what it had.</>}
         </Notice>
       )}
-      {legacy ? <p className="k-note"><Link to={`/n/${nb.id}`} className="link">Back to the notebook</Link> to run it again. <button type="button" className="link danger" onClick={() => setRemoving(true)}>Delete this experiment</button></p> : <>
+      {legacy ? <p className="k-note"><Link to={`/n/${nb.id}`} className="link">Back to the notebook</Link> to run it again. <button type="button" className="link danger" onClick={() => setRemoving(true)}>Delete this test</button></p> : <>
       {(st.skipped_size ?? 0) > 0 && (
         <Notice tone="warn">
           {st.skipped_size} entry signal{st.skipped_size === 1 ? " was" : "s were"} skipped because one {e.instrument.market === "MCX" || e.instrument.market === "CDS" || e.instrument.fno ? "lot" : "unit"} cost more than the capital allowed for a trade
@@ -502,7 +502,7 @@ function ExperimentView({ nb, e, reload }: { nb: Notebook; e: Experiment; reload
         <DataTable stack compact={shortCards} label="Every trade" columns={shownCols} rows={rows} rowKey={(t) => `${t.symbol ?? ""}${t.entry_t}${t.exit_t ?? ""}${t.qty}`} empty={cutList ? "No trade matches that." : "No trades in this period."}
           foot={list.hidden && !cutList ? { [shownCols[0].key]: `${list.hidden.toLocaleString("en-IN")} earlier closed trade${list.hidden === 1 ? "" : "s"}, not listed`, pnl: <span className={upDown(list.hiddenPnl)}>{money(list.hiddenPnl, cur)}</span> } : undefined} />
         {allTrades.some((t) => t.spans_split) && <p className="k-note" data-testid="unseen-legend">A trade opened in the built part and closed in the unseen one counts as built on.</p>}
-        {list.hidden > 0 && <p className="k-note" data-testid="trades-reconcile">Only the newest {closed.toLocaleString("en-IN")} closed trades are kept as rows{e.trades_trimmed ? " (an older experiment keeps fewer, to save space)" : ""}. The rows and the line for the {list.hidden.toLocaleString("en-IN")} not listed add up to the total P&L, {money(list.total, cur)}.</p>}
+        {list.hidden > 0 && <p className="k-note" data-testid="trades-reconcile">Only the newest {closed.toLocaleString("en-IN")} closed trades are kept as rows{e.trades_trimmed ? " (an older test keeps fewer, to save space)" : ""}. The rows and the line for the {list.hidden.toLocaleString("en-IN")} not listed add up to the total P&L, {money(list.total, cur)}.</p>}
         {/* a few shares and a flat charge per order: the return can go the other way from the price (R50-015: 2 ITC shares
             up 4.5% shown at −4.97%) */}
         {allTrades.some((t) => Math.abs(t.qty) <= 5) && <p className="k-note" data-testid="trades-small-qty">On a trade of a few shares, the charges per order can be larger than the price move, so its return after costs can go the other way from the price.</p>}
@@ -516,7 +516,7 @@ function ExperimentView({ nb, e, reload }: { nb: Notebook; e: Experiment; reload
           <BehindPart label="The account up close" info={<>{money(cap, cur)} start. {HELP.equity}</>}>
             <XYChart ariaLabel="Account value over the test, with the unseen part shaded" times={e.series.t} tz={tz} height={260} compare
               format={(x) => money(x, cur)} axisFormat={(x) => moneyCompact(x, cur ?? "INR")} refs={[{ v: cap }]} split={e.series.split}
-              splitNotes={unseen ? [`built part: ${pct(unseen.built_ret)}`, `unseen part: ${pct(unseen.unseen_ret)} of the start`] : undefined}
+              splitNotes={unseen ? [`built part: ${pct(unseen.built_ret)}`, `unseen part: ${pct(unseenRet(unseen))}`] : undefined}
               series={[
                 { id: "strategy", label: "Strategy", values: e.series.equity, color: "var(--ink)", width: 2 },
                 { id: "hold", label: "Buy and hold", values: e.series.buy_hold, color: "var(--muted)", width: 1.5, dash: "5 4" },
@@ -537,11 +537,11 @@ function ExperimentView({ nb, e, reload }: { nb: Notebook; e: Experiment; reload
           </BehindPart>) },
         !e.group && !upload && { id: "forward", icon: "calendar", tint: "purple", name: "Walk-forward test", what: "Built and tested in steps", body: () => <BehindPart label="Walk-forward test"><WalkForwardCheck key={`wf${e.v}`} nb={nb} e={e} reload={reload} /></BehindPart> },
         !e.group && !upload && { id: "similar", icon: "building", tint: "blue", name: `Similar ${PEERS[e.instrument.market || ""] || "stocks"}`, what: "The same rules on about ten others", body: () => <BehindPart label="Similar instruments"><BasketCheck key={e.v} nb={nb} e={e} reload={reload} /></BehindPart> },
-        { id: "rules", icon: "sliders", tint: "orange", name: "The rules it tested", what: shorten(rulesTested(e).filter((x) => x.id === "entry" || x.id === "exit").map((x, i) => (i ? `out: ${x.v}` : x.v)).join(", "), 60), now: /^(Experiment v\d+|First run)$/i.test(e.label) ? undefined : <>What changed in v{e.v}: {plainLabel(e.label)}</>, body: () => <RulesTested nb={nb} e={e} /> },
+        { id: "rules", icon: "sliders", tint: "orange", name: "The rules it tested", what: shorten(rulesTested(e).filter((x) => x.id === "entry" || x.id === "exit").map((x, i) => (i ? `out: ${x.v}` : x.v)).join(", "), 60), now: /^(Experiment v\d+|First run)$/i.test(e.label) ? undefined : <>What changed in v{e.v}: {runLabel(e.label)}</>, body: () => <RulesTested nb={nb} e={e} /> },
         { id: "numbers", icon: "list", tint: "grey", name: "All the numbers", what: "Every figure, each explained", body: () => (
           <BehindPart label="All the numbers" testId="run-numbers">
             {/* each figure with what it is beside it, not behind an (i); on a phone a press on a line opens its words */}
-            <DataTable label="Experiment results" stack tap sort={false} rows={stats} rowKey={(x) => x[0]} columns={[
+            <DataTable label="Test results" stack tap sort={false} rows={stats} rowKey={(x) => x[0]} columns={[
               { key: "name", header: "Figure", rowHeader: true, cell: ([k]) => k },
               { key: "value", header: "This test", numeric: true, brief: true, cell: ([, val, sign]) => <b className={sign == null ? undefined : upDown(sign)}>{val}</b> },
               { key: "help", header: "What it is", wrap: true, phone: false, cell: ([, , , help]) => help },
@@ -586,8 +586,8 @@ function ExperimentView({ nb, e, reload }: { nb: Notebook; e: Experiment; reload
       </>}
       <p className="k-note">Paper trading and research only. Past results don't predict future returns, and nothing here is investment advice.</p>
       {removing && (
-        <ConfirmDialog title={`Delete experiment v${e.v}?`} confirmLabel="Delete experiment" onConfirm={remove} onClose={() => setRemoving(false)}>
-          "{e.label}" is removed. The notebook and its other experiments stay. This can't be undone.
+        <ConfirmDialog title={`Delete test ${e.v}?`} confirmLabel="Delete test" onConfirm={remove} onClose={() => setRemoving(false)}>
+          "{runLabel(e.label)}" is removed. The notebook and its other tests stay. This can't be undone.
         </ConfirmDialog>
       )}
     </div>
@@ -598,9 +598,9 @@ export function ExperimentPage() {
   const { id, v } = useParams();
   const { nb, problem, reload } = useNotebook(id, `Run v${v}`);
   if (!nb && problem) return <NotebookProblem problem={problem} retry={reload} />;
-  if (!nb) return <div className="k-page"><PageHeader eyebrow="Trade · Strategies" title="Experiment" /><Card><Skeleton label="Opening experiment" /></Card></div>;
+  if (!nb) return <div className="k-page"><PageHeader eyebrow="Trade · Strategies" title="Test" /><Card><Skeleton label="Opening test" /></Card></div>;
   const e = nb.experiments.find((x) => String(x.v) === v);
-  if (!e) return <div className="k-page"><PageHeader eyebrow="Trade · Strategies" title="Experiment" /><EmptyState title="That experiment wasn't found." action={{ label: "Back to the notebook", to: `/n/${nb.id}` }} /></div>;
+  if (!e) return <div className="k-page"><PageHeader eyebrow="Trade · Strategies" title="Test" /><EmptyState title="That test wasn't found." action={{ label: "Back to the notebook", to: `/n/${nb.id}` }} /></div>;
   return <ExperimentView key={e.v} nb={{ ...nb, name: runName(nb, e) }} e={e} reload={reload} />;
 }
 

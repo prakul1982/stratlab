@@ -114,7 +114,7 @@ test("a standing note (Estimate only) goes to the top of the page under its titl
 test("one click acts at once: a move to another page is not a transition that leaves the old page standing", () => {
   assert.match(read("src/main.tsx"), /<BrowserRouter useTransitions=\{false\}>/);
   // a press outside an open menu or (i) leaves the focus where it was pressed: no jump back to the menu's button under the pointer
-  assert.match(read("src/components/kit/Dialog.tsx"), /\{ was\.current = false; close\.current\(false\); \}/);
+  assert.match(read("src/components/kit/popover.ts"), /\{ was\.current = false; close\.current\(false\); \}/);
 });
 
 test("the kit's calendar: day arithmetic that no time zone moves, Monday-first weeks", async () => {

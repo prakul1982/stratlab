@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { dateOnly, fall, fmtDate, pct } from "../../lib/format";
 import { isLegacyEmptied, legacyNote } from "../../lib/legacyRun";
-import { runLines, RUN_VIEW } from "../../lib/runView";
+import { runLabel, runLines, RUN_VIEW } from "../../lib/runView";
 import { badgeLabel } from "../../lib/tradeUi";
 import type { Experiment, Notebook } from "../../lib/types";
 import { Notice } from "../kit";
@@ -16,7 +16,7 @@ import "../../pages/notebooks.css";
 export function LastResult({ nb, e, changed }: { nb: Notebook; e: Experiment; changed: boolean }) {
   const gone = isLegacyEmptied(e), lines = useMemo(() => (gone ? [] : runLines(e, { ...RUN_VIEW, scale: "pct" }, e.strategy.risk.capital)), [e, gone]), st = e.stats, to = `/n/${nb.id}/e/${e.v}`, won = Math.round(st.win * st.n / 100);
   return (
-    <Box title="Last result" note={`${e.label || `Test ${e.v}`}, ${dateOnly(e.created_at)}`} testId="last-result" tools={<>{!gone && <VerdictBadge v={e.verdict.verdict} label={badgeLabel(e.verdict)} />}<Link className="btn outline sm" to={to}>Open the full result</Link></>}>
+    <Box title="Last result" note={`${runLabel(e.label || `Test ${e.v}`)}, ${dateOnly(e.created_at)}`} testId="last-result" tools={<>{!gone && <VerdictBadge v={e.verdict.verdict} label={badgeLabel(e.verdict)} />}<Link className="btn outline sm" to={to}>Open the full result</Link></>}>
       {gone ? <Notice>{legacyNote(e)}</Notice> : <>
         <div className="nb-last">
           <div><Lines days={e.series.t} lines={lines} fmt={(v) => pct(v, 1)} mark={(v) => pct(v, 0)} zero base={{ value: 0 }} dayText={(d) => fmtDate(d.slice(0, 10))} testId="last-lines" label="The rule against buying and holding, in the last test"

@@ -30,7 +30,7 @@ def _chips():
     return F.golden("us-semiconductors")
 
 
-def test_the_deck_says_how_many_of_the_counted_are_based_abroad():
+def test_the_deck_says_how_many_of_the_counted_file_as_foreign_companies():
     from app.theme_engine.contracts import to_json
     from app.theme_engine.docs import refs, web
     model = _chips()[0]
@@ -38,7 +38,7 @@ def test_the_deck_says_how_many_of_the_counted_are_based_abroad():
     assert n > 10
     d = to_json(web.build(*_chips()))
     tiles = {t["label"]: "".join(x["text"] for x in t["sub"]) for b in d["sections"][0]["blocks"] if b["id"] == "cover_tiles" for t in b["meta"]["tiles"]}
-    assert f"{n} based abroad" in tiles["Companies counted"]
+    assert f"{n} foreign filers" in tiles["Companies counted"]        # (changed on purpose, ov r26: the form filed is known, not where a company is based)
 
 
 # ---------- a trade of its own ----------

@@ -1,3 +1,4 @@
+import { groupFor } from "./breadthPick";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import type { HeatView } from "./heatmap";
@@ -37,7 +38,7 @@ export function useOwnMoves(market: "IN" | "US", p: string): { moves: OwnMoves |
 /** A group's tiles with the reader's own period in the seventh place of each row and of the index, when `p` is one. While its moves are read the tiles are
  * null, as while they are read themselves; `why`: those days can't be had, in words (the rows then have no move over them). */
 export function useTilesOver(market: "IN" | "US", universe: string, p: string, tries = 0): { heat: HeatView | null | "error"; why: string | null } {
-  const got = useTiles(market, universe, tries), { moves, wait, why } = useOwnMoves(market, p), own = !!ownDates(p);
+  const got = useTiles(market, groupFor(market, universe), tries), { moves, wait, why } = useOwnMoves(market, p), own = !!ownDates(p);
   const heat = useMemo(() => {
     if (!got || got === "error" || !own) return got;
     if (wait) return null;

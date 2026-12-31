@@ -133,6 +133,7 @@ def test_a_runs_trades_download_as_csv_on_pro(api):  # noqa: F811
     rows = list(csv.reader(io.StringIO(r.text)))
     assert tuple(rows[0]) == main.TRADE_COLUMNS and len(rows) - 1 == len(exp["trades"]) > 0
     first, t = rows[1], exp["trades"][0]
+    assert float(first[5]) == pytest.approx(t["entry"], abs=1e-4) and len(first[5].partition(".")[2]) <= 4        # no "14990.491499999998"
     assert first[2] == t["entry_t"] and float(first[7]) == pytest.approx(t["pnl"], abs=0.01)
     assert api.get(f"/notebooks/{nb['id']}/experiments/9/trades.csv").status_code == 404
     api.profile["_plan"] = "free"

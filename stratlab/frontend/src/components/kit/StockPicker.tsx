@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { suggestions, type Market, type Suggestion } from "../CompanyCombobox";
+import { enterTakes } from "../../lib/pickEnter";
 
 const initials = (s: Suggestion) => s.symbol.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "–";
 
 /** The one box for typing a stock. It suggests listed companies as you type (the same list as the rest of the app): a
  * logo-initials tile, the symbol, the name and the exchange. Up and down move, Enter picks, Esc closes. Picking, or
- * pressing Enter on an exact symbol you typed, calls `onPick(symbol, region, name)` (the name only when picked from the list).
+ * pressing Enter, calls `onPick(symbol, region, name)` (the name only when picked from the list). Enter with nothing marked takes the
+ * symbol typed exactly, else the first match of what was typed (lib/pickEnter.ts), so "hdfc bank" and Enter opens HDFC Bank.
  * `value` is the symbol the page is showing now; the box shows it until you type. Give it an `id` (a Field does) so
  * its label points at it. */
 export function StockPicker({ value = "", onPick, onText, market = "IN", id, placeholder = "Search by name or symbol, like RELIANCE", clearOnPick, autoFocus, search, listedOnly, tie }: {
@@ -27,6 +29,7 @@ export function StockPicker({ value = "", onPick, onText, market = "IN", id, pla
   const [typed, setTyped] = useState(!!search);
   const shownValue = useRef(value);          // the box follows `value` when it changes, so a handed-over search stays on opening
   const [rows, setRows] = useState<Suggestion[]>([]);
+  const listed = useRef("");                 // the text the rows answer: a fast typist presses Enter before the list has caught up
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(0);
   const asked = useRef(0);
@@ -40,7 +43,7 @@ export function StockPicker({ value = "", onPick, onText, market = "IN", id, pla
     const t = window.setTimeout(() => {
       suggestions(q.slice(0, 40), market).then((r) => {
         if (n !== asked.current) return;
-        setRows(r); setOn(-1); setOpen(document.activeElement === box.current);      // nothing marked until ↓, so ↓ goes to the first
+        listed.current = q; setRows(r); setOn(-1); setOpen(document.activeElement === box.current);      // nothing marked until ↓, so ↓ goes to the first
       }).catch(() => { if (n === asked.current) { setRows([]); setOpen(false); } });
     }, 200);
     return () => window.clearTimeout(t);
@@ -68,12 +71,17 @@ export function StockPicker({ value = "", onPick, onText, market = "IN", id, pla
       // first time; before, every Enter was kept here and the form's first submit did nothing
       if (!typed && !open && text.trim() && !clearOnPick) return;
       e.preventDefault();
-      // the marked suggestion; else the one whose symbol is exactly what was typed; else the typed symbol itself
-      const want = text.trim().toUpperCase();
-      const same = rows.find((r) => r.symbol.toUpperCase() === want || r.id.toUpperCase() === want);
-      if (open && rows[on]) pick(rows[on]); else if (same) pick(same); else if (!listedOnly) exact();
+      const q = text.trim();
+      if (!q) return;
+      if (open && rows[on]) return pick(rows[on]);
+      const take = (list: Suggestion[]) => { const hit = enterTakes(list, q); if (hit) pick(hit); else if (!listedOnly) exact(); };
+      if (listed.current === q) return take(rows);
+      const n = ++asked.current;
+      suggestions(q.slice(0, 40), market).then((r) => { if (n !== asked.current) return; listed.current = q; setRows(r); setOn(-1); setOpen(true); take(r); })
+        .catch(() => { if (n === asked.current && !listedOnly) exact(); });
     }
-    else if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); }
+    // Esc closes the list, and an answer still on its way doesn't open it again
+    else if (e.key === "Escape") { asked.current++; if (open) { e.preventDefault(); e.stopPropagation(); setOpen(false); } }
   };
   const shown = open && text.trim().length > 0;
   return (

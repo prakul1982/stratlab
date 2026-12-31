@@ -362,11 +362,11 @@ function ThemeBox({ region, setRegion, text, setText, current, busy, items, idea
   return (
     <Card className="theme-box">
       <div className={current ? "theme-open" : "theme-section"}>
-        <form className="theme-map" aria-label="Map a theme" onSubmit={(e) => { e.preventDefault(); onGo(text); }}>
+        <form className="theme-map" aria-label="Map a theme" onSubmit={(e) => { e.preventDefault(); if (text.trim()) return onGo(text); document.getElementById("theme-q")?.focus(); }}>
           <RegionSwitch region={region} setRegion={setRegion} />
           <div className="theme-field">
             <label htmlFor="theme-q" className="sr-only">Theme</label>
-            <input id="theme-q" className="k-input" value={text} onChange={(e) => setText(e.target.value)}
+            <input id="theme-q" className="k-input" required title="Type a sector or a trend first" value={text} onChange={(e) => setText(e.target.value)}
               placeholder={current ? "Map another theme or sector" : region === "IN" ? "Any sector or trend, like defence or railways" : "Any sector or trend, like data centers"} />
             <button className="btn" disabled={busy}>{busy ? "Mapping…" : "Map it"}</button>
           </div>

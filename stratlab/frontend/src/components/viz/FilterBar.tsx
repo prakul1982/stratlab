@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { customLabel, moreFiltersLabel, parseCustom, type CustomSpec, type FilterChip } from "./chips";
+import { customLabel, moreFiltersLabel, parseCustom, saysAny, type CustomSpec, type FilterChip } from "./chips";
 import { CustomBox } from "./Custom";
 import { ownList, PickList } from "./PickList";
 
@@ -20,7 +20,7 @@ export function Pick({ label, value, options, onChange, fallback, testId, disabl
   const groups = [...new Set(options.map((o) => o.group ?? ""))];
   const opt = (o: PickOption) => <option key={o.value} value={o.value}>{o.label}</option>;
   const pick = (
-    <label className="viz-pick" data-on={fallback !== undefined && value !== fallback ? "" : undefined} data-off={disabled ? "" : undefined} data-list={list ? "" : undefined}>
+    <label className="viz-pick" data-on={fallback !== undefined && value !== fallback ? "" : undefined} data-any={saysAny(now?.label)} data-off={disabled ? "" : undefined} data-list={list ? "" : undefined}>
       <span className="viz-pick-k">{label}</span><span className="viz-pick-v" aria-hidden="true">{now?.label}</span>
       <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
       <select ref={select} aria-label={label} value={now?.value} disabled={disabled}
@@ -44,16 +44,18 @@ export function Pick({ label, value, options, onChange, fallback, testId, disabl
 export interface MoreGroup { name: string; children: ReactNode }
 
 /** On a computer no filter stands alone on a second line (30 Dec 2026: "More filters", "Save" or the last drop-down did on eleven pages at 1280): the row first stands a little
- * closer, and where that isn't enough its last line takes two of them or more. */
+ * closer; where that isn't enough (31 Dec 2026, Holdings) a filter that leaves nothing out says its name alone, "Sector" for "Sector All"; and then its last line takes two of them or more.
+ * What stands at the row's right end is no company for a filter: "More filters" beside Picture and List on a second line is alone too (31 Dec 2026, Holdings while its fonts were on
+ * their way: the two fell together and the row stayed on two lines). */
 function evenRow(row: HTMLElement) {
   row.removeAttribute("data-close"); row.style.maxWidth = "";
   if (!window.matchMedia?.("(min-width: 641px)").matches) return;
   const things = [...row.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetWidth > 0), n = things.length;
   if (n < 3) return;
-  const alone = () => things[n - 1].offsetTop >= things[n - 2].offsetTop + things[n - 2].offsetHeight;
+  const below = (i: number) => things[i].offsetTop >= things[i - 1].offsetTop + things[i - 1].offsetHeight, end = things[n - 1].matches(".viz-filters-end");
+  const alone = () => below(n - 1) || (end && below(n - 2));
   if (!alone()) return;
-  row.setAttribute("data-close", "");
-  if (!alone()) return;
+  for (const step of ["", "names"]) { row.setAttribute("data-close", step); if (!alone()) return; }
   const at = things[n - 2], left = row.getBoundingClientRect().left;
   if (at.getBoundingClientRect().left > left + 1) row.style.maxWidth = `${Math.floor(at.getBoundingClientRect().left - left)}px`;      // the one before the last goes down with it
 }

@@ -17,6 +17,9 @@ export function orderGroups<T extends { id: string }>(groups: T[], region: "IN" 
   return [...groups.filter((g) => g.id === first), ...groups.filter((g) => g.id !== first)];
 }
 export const groupRegion = (g: GroupId): "IN" | "US" => (g === "us_large" || g === "sp500" ? "US" : "IN");
+/** The group picked, for one market: "" (the market's own first) when it is another market's. A change of market keeps the address's `u`, so the first read
+ * asked for India's group in the US and got a 404 before the page put it right (31 Dec 2026). */
+export const groupFor = (market: "IN" | "US", g: string): string => (g && groupRegion(g as GroupId) === market ? g : "");
 
 /** The group and range last picked on this device, for a market: the group last picked for that market, else the
  * market's own group (`picked` says whether the reader chose it). Without a market, the last group picked anywhere. */

@@ -47,7 +47,8 @@ def reserved_author(name: str) -> bool:
 def _unseen(exp: dict) -> float | None:
     for c in (exp.get("verdict") or {}).get("checks") or []:
         if c.get("id") == "unseen" and c.get("status") != "skip":
-            got = (c.get("data") or {}).get("unseen_ret")
+            d = c.get("data") or {}
+            got = d.get("unseen_own", d.get("unseen_ret"))          # what is held against buying and holding (verdict.unseen_check); an older run keeps its share of the start
             return got or None            # exactly 0 is no trade at all in the unseen years: no result, not "0.0%"
     return None
 

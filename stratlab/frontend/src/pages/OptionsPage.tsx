@@ -9,6 +9,7 @@ import { axisInrFor, dayIn, money, price, fmtDate, fmtDateTime, IST, tzLabel } f
 import { chainStamp, exchangeTime, optionsMarket } from "../lib/marketHours";
 import { HELP } from "../lib/help";
 import { optionsOfflineLine } from "../lib/dataBack";
+import { strike as strikeText } from "../lib/positioning";
 import { blankOptions, clampTyped, firstExpiry, limitOn, FALLBACK_HOURS, convertOptLimit, expiryChoices, IMPORTED, isAutoName, OPTIONS_DRAFT, OPTIONS_NOTES, legName, legWords, levelText, lotOf, mergeDraft, offsetsIn, optMoney, payoff, pickedExpiry, PICKS, POPULAR_FALLBACK, rangeText, recordedLine, sameExpiryNote, sessionFor, signalFrom, startWhenText, signalLine, spotText, staleQuoteLine, STRUCTURES, STT_NOTE, timingIssues } from "../lib/options";
 import { addedStop } from "../lib/rules";
 import type { LiveRow, Notebook, OptChain, OptCharges, OptionStrategy, OptLeg, OptPreview, StrikePick, Underlying } from "../lib/types";
@@ -137,7 +138,7 @@ function PickCell({ l, i, unit, upd, rules, step }: { l: OptLeg; i: number; unit
       {pick === "premium" && <>
         <Select small label={`Leg ${i + 1} premium match`} value={l.premiumOp ?? "near"} onChange={(v) => upd(i, { premiumOp: v as OptLeg["premiumOp"] })}
           options={[{ value: "near", label: "nearest" }, { value: "gte", label: "at or above" }, { value: "lte", label: "at or below" }]} />
-        <span className="k-note">₹</span><InNum label={`Leg ${i + 1} premium`} value={n("premium", 50)} min={0.05} max={1000000} step={5} onChange={(v) => upd(i, { premium: v })} /></>}
+        <span className="opt-rs"><span className="k-note">₹</span><InNum label={`Leg ${i + 1} premium`} value={n("premium", 50)} min={0.05} max={1000000} step={5} onChange={(v) => upd(i, { premium: v })} /></span></>}
       {pick === "straddle_pct" && <><InNum label={`Leg ${i + 1} share of the straddle`} value={n("pct", 20)} min={1} max={200} step={5} onChange={(v) => upd(i, { pct: v })} /><span className="k-note">% of ATM straddle</span></>}
     </div>
   );
@@ -159,7 +160,7 @@ function LegsEditor({ s, set, preview, rules, step }: { s: OptionStrategy; set: 
     { key: "by", header: "Strike by", info: HELP.optStrikeRule, cell: ({ l, i }) => <PickCell l={l} i={i} unit={unit} upd={upd} rules={rules} step={step} /> },
     { key: "lots", header: "Lots", cell: ({ l, i }) => <InNum label={`Leg ${i + 1} lots`} value={l.lots} min={1} max={50} whole onChange={(v) => upd(i, { lots: v })} /> },
     ...(preview ? [
-      { key: "strike", header: "Strike", numeric: true, cell: ({ i }: LegRow) => { const p = preview.legs[i]; return p?.strike ?? (p?.pick ? "none fits" : "not listed"); } },
+      { key: "strike", header: "Strike", numeric: true, cell: ({ i }: LegRow) => { const p = preview.legs[i]; return p?.strike != null ? strikeText(p.strike) : (p?.pick ? "none fits" : "not listed"); } },
       { key: "fill", header: "Fill now", numeric: true, cell: ({ i }: LegRow) => { const p = preview.legs[i]; return p?.fill != null ? `${price(p.fill, "INR", preview.tick && preview.tick < 0.01 ? 4 : undefined)}${p.from_last ? " (last trade)" : ""}` : p?.no_live ? "no live quote" : "no quote"; } },
     ] : []),
     { key: "x", header: <span className="sr-only">Remove</span>, action: true, cell: ({ i }) => (s.legs.length > 1 ? <button type="button" className="chip-x" aria-label={`Remove leg ${i + 1}`} onClick={() => set(s.legs.filter((_, j) => j !== i))}>×</button> : null) },
@@ -690,7 +691,7 @@ export function OptionsPage() {
             {canStart && ruleMode && !signalOk && <span className="k-note">Entering on a notebook's rules is on the Pro plan; at a set time works on yours. <Link className="link" to="/plans">Plans</Link></span>}
             {canStart && signalOk && ruleMode && !s.signal && <span className="k-note">Pick the notebook whose rules give the signal first.</span>}
             {preview && (
-              <p className="k-note" data-testid="opt-spot-line">{spotText(s.underlying, preview.spot, preview.tick, preview.spot_from)} · ATM {preview.atm} · expiry {expiryName(preview.expiry)} · lot {preview.lot} · {preview.units} unit{preview.units === 1 ? "" : "s"}{s.sizing.mode === "margin" && preview.margin_one ? ` (${inr(preview.margin_one)} margin each)` : ""}</p>
+              <p className="k-note" data-testid="opt-spot-line">{spotText(s.underlying, preview.spot, preview.tick, preview.spot_from)} · ATM {strikeText(preview.atm)} · expiry {expiryName(preview.expiry)} · lot {preview.lot} · {preview.units} unit{preview.units === 1 ? "" : "s"}{s.sizing.mode === "margin" && preview.margin_one ? ` (${inr(preview.margin_one)} margin each)` : ""}</p>
             )}
             {preview?.sizing_note && preview.units !== 0 && <Notice>{preview.sizing_note}</Notice>}
             {preview && preview.units === 0 && <Notice tone="warn">Not enough capital for one unit at today's margin.</Notice>}

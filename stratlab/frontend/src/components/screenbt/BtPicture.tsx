@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { fmtDate, money, pct, signCls } from "../../lib/format";
 import { moneyCompact } from "../../lib/chartFormat";
-import { checkTone } from "../../lib/tradeUi";
+import { checkTone, unseenRet } from "../../lib/tradeUi";
 import { everyWords, lineOf, yearRows, type BtCheck, type BtResult } from "../../lib/screenBt";
 import type { Figure } from "../../lib/viz";
 import { Badge } from "../kit";
@@ -98,7 +98,7 @@ function Checks({ r }: { r: BtResult }) {
         <li key={c.id}>
           <div><h3>{c.title}</h3><Badge tone={checkTone(c.status)}>{STATUS[c.status]}</Badge></div>
           {c.id === "unseen" && c.data && (
-            <p>Built on {span(r, c.data, false)}: <b className={signCls(c.data.built_ret, "")}>{pct(c.data.built_ret)}</b>. Unseen {span(r, c.data, true)}: <b className={signCls(c.data.unseen_ret, "")}>{pct(c.data.unseen_ret)}</b>
+            <p>Built on {span(r, c.data, false)}: <b className={signCls(c.data.built_ret, "")}>{pct(c.data.built_ret)}</b>. Unseen {span(r, c.data, true)}: <b className={signCls(unseenRet(c.data), "")}>{pct(unseenRet(c.data))}</b>
               {c.data.hold != null && <> against {pct(c.data.hold)} for {r.bench.name}</>}.</p>)}
           <p className="k-muted">{c.detail}</p>
         </li>))}

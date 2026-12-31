@@ -14,7 +14,7 @@ import { track } from "../../lib/analytics";
 import { rupees } from "../../lib/rupees";
 import { Card, ConfirmDialog, DateField, DataTable, Delta, EmptyState, ErrorState, Field, FormActions, FormGrid, Notice, Notes, PlanNote, Select, Skeleton, TilePicker, useRange, type Column, type TileGroup } from "../../components/kit";
 import { download as saveFile } from "../../lib/share";
-import { MemberScope } from "../../components/MemberScope";
+import { MemberScope, useOnePerson } from "../../components/MemberScope";
 import { BoxRow, FigureLine, FigureTiles, IndexBars, Rows, ShareBoxes, SlimRow, SplitBar, SumRow, sharesOf, type Tint } from "../../components/kit/blocks";
 import { iconOfClass, tintOfClass } from "../../lib/owned";
 import { sortRows, type SortWay } from "../../lib/sortRows";
@@ -81,17 +81,17 @@ const NAME: F = { k: "name", label: "Name", type: "text", optional: true, hint: 
 const AS_OF: F = { k: "as_of", label: "Value as of", type: "date", optional: true };
 const RATE: F = { k: "rate", label: "Interest rate", type: "rate" };
 /** What each kind of entry asks for. */
-const FORM: Record<Kind, { title: string; fields: F[]; note?: string }> = {
+const FORM: Record<Kind, { title: string; fields: F[]; note?: string; /** the file whose figures can fill this in, read under Settings */ file?: string }> = {
   epf: { title: "EPF", fields: [NAME, { k: "balance", label: "Balance", type: "money" }, { k: "as_of", label: "Balance as of", type: "date", optional: true },
     { k: "monthly", label: "Monthly contribution", type: "money", optional: true, info: "Yours and your employer's together." },
     { ...RATE, optional: true, hint: "8.25", info: "Leave it empty to use the declared rate." }],
-    note: "Interest is worked out monthly on the running balance and credited on 31 March, at the declared rate unless you enter another." },
+    note: "Interest is worked out monthly on the running balance and credited on 31 March, at the declared rate unless you enter another.", file: "passbook PDF" },
   ppf: { title: "PPF", fields: [NAME, { k: "balance", label: "Balance", type: "money" }, { k: "as_of", label: "Balance as of", type: "date", optional: true },
     { k: "paid_since", label: "Deposited since that date", type: "money", optional: true, info: "This year's deposit, when the balance above is from before it (the 1 April balance, say)." },
     { k: "yearly", label: "Yearly deposit (up to ₹1,50,000)", type: "money", optional: true }, { k: "opened", label: "Account opened on", type: "date", optional: true },
     { ...RATE, optional: true, hint: "7.1", info: "Leave it empty to use the declared rate." }],
     note: "Matures after 15 whole financial years from the end of the year it was opened in." },
-  nps: { title: "NPS", fields: [NAME, { k: "tier1", label: "Tier I value", type: "money" }, { k: "tier2", label: "Tier II value", type: "money", optional: true }, AS_OF] },
+  nps: { title: "NPS", fields: [NAME, { k: "tier1", label: "Tier I value", type: "money" }, { k: "tier2", label: "Tier II value", type: "money", optional: true }, AS_OF], file: "NPS statement PDF" },
   fd: { title: "Fixed deposit", fields: [NAME, { k: "principal", label: "Amount deposited", type: "money" }, RATE,
     { k: "compounding", label: "Interest compounds", type: "select", options: [["quarterly", "Every quarter"], ["monthly", "Every month"], ["half-yearly", "Every six months"], ["yearly", "Every year"], ["simple", "Simple interest"]] },
     { k: "start", label: "Start date", type: "date" }, { k: "maturity", label: "Maturity date", type: "date" }] },
@@ -254,6 +254,7 @@ function EntryForm({ kind, start, busy, onSave, onCancel, onRemove, saveLabel, s
           onChange={(e) => set(f.k)(e.target.value)} />;
       })}
       {spec.note && <p className="k-note k-field wide">{spec.note}</p>}
+      {spec.file && <p className="k-note k-field wide">Have the {spec.file}? <Link className="link" to="/settings#accounts">Upload it in Settings</Link> and the balance is read for you.</p>}
       <FormActions>
         <button type="submit" className="btn" disabled={busy}>{saveLabel}</button>
         {onCancel && <button type="button" className="btn quiet" onClick={onCancel}>Cancel</button>}
@@ -290,13 +291,13 @@ function loanRate(r: Row): string {
 
 function PrepayBox({ loan, onClose }: { loan: Row; onClose: () => void }) {
   const { fail } = useApp();
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(""), [bad, setBad] = useState<string>();
   const [got, setGot] = useState<Prepay | null>(null);
   const [busy, setBusy] = useState(false);
   const work = async () => {
     const n = rupees(amount) ?? 0;
-    if (!(n > 0)) return;
-    setBusy(true);
+    if (!(n > 0)) { setBad("Type how much you would prepay, in rupees."); return; }
+    setBad(undefined); setBusy(true);
     try { setGot(await api<Prepay>("/money/net-worth/prepay", { method: "POST", body: { id: loan.id, amount: n } })); }
     catch (e) { fail(e); } finally { setBusy(false); }
   };
@@ -305,7 +306,7 @@ function PrepayBox({ loan, onClose }: { loan: Row; onClose: () => void }) {
       <div className="k-stack">
         <FigureLine label="The loan today" figures={[{ label: "Owed today", value: inr(loan.value), note: loanRate(loan) }, { label: "EMI", value: inr(loan.facts.emi) }, { label: "EMIs left", value: loan.facts.left }]} />
         <FormGrid onSubmit={(e) => { e.preventDefault(); void work(); }}>
-          <Field label="Prepay" unit="₹" inputMode="decimal" placeholder="1,00,000" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <Field label="Prepay" unit="₹" inputMode="decimal" placeholder="1,00,000" value={amount} error={bad} onChange={(e) => setAmount(e.target.value)} />
           <FormActions><button type="submit" className="btn" disabled={busy}>Work it out</button></FormActions>
         </FormGrid>
         {got && (got.closes
@@ -324,6 +325,7 @@ function PrepayBox({ loan, onClose }: { loan: Row; onClose: () => void }) {
 }
 
 function NetWorthPageInner() {
+  const one = useOnePerson();
   const { fail, notify, me } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -488,7 +490,7 @@ function NetWorthPageInner() {
         info="What you own minus what you owe: your stocks from My Holdings and mutual funds from your statement (both added on their own), plus the deposits, provident funds, gold, property and loans you add here. Each value shows how it's worked out and the date it's as of. Arithmetic on what you enter, not advice. Only you can see it, and you can delete it at any time." infoLabel="How this is worked out">
         {/* MO-2 (owner, 25 Oct): adding is the page's main action, so a full-size button at the top, not a small one in a card. (Owner, 29 Dec: one button; every kind is in its box.) */}
         {view ? <span className="nw-add">
-          <button type="button" className="btn" onClick={() => openAdd()}><Plus size={16} />Add an entry</button>
+          <button type="button" className="btn" disabled={!one} onClick={() => openAdd()}><Plus size={16} />Add an entry</button>
         </span> : error ? undefined : (
           // LIVE21B-008: the button's row is drawn with the page's first frame, the button held until the entries are read: the row came in at
           // 4.9-5.5 s live with the totals and moved everything under the lede 33 px (CLS 0.116 for a Free account)

@@ -863,6 +863,7 @@ ul.orders li { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseli
   background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .18); }
 .more-pop button { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px;
   padding: 9px 10px; border-radius: 8px; cursor: pointer; text-align: left; }
+.more-gap { flex: none; width: 15px; }
 .more-pop button:hover, .more-pop button:focus-visible { background: var(--chip); outline: none; }
 .more-pop button.danger { color: var(--orange-ink); }
 .more-pop[hidden] { display: none; }
@@ -1864,7 +1865,12 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .k-select-all + .k-sort-by { margin-right: 0; } :is(.behind-slot, .kb-tools) > .k-sort-by { order: 1; min-height: 44px; margin-right: 0; white-space: nowrap; }
 /* a box's own title line on a phone, as a part's: its (i) and download on the name's line, Columns and Sort on the next */
 @media (max-width: 640px) { .kb-head:has(> .kb-tools > .k-sort-by) { justify-content: flex-start; } .kb-head > .kb-tools:has(> .k-sort-by) { display: contents; } .kb-head:has(> .kb-tools > .k-sort-by)::after { content: ""; order: 1; flex: 1 0 100%; margin-bottom: -8px; }
-  .kb-head > .kb-tools:has(> .k-sort-by) > :is(.k-sort-by, [data-testid="column-pick"]) { order: 2; } .kb-head > .kb-tools:has(> .k-sort-by) > .csv-ic { margin: -6px -12px -6px auto; } }
+  .kb-head > .kb-tools:has(> .k-sort-by) > :is(.k-sort-by, [data-testid="column-pick"], .btn:not(.csv-ic)) { order: 2; } .kb-head > .kb-tools:has(> .k-sort-by) > .csv-ic { margin: -6px -12px -6px auto; } }
+/* a box's download beside a switch or a pick had a line of its own on a phone (the library, F&O changes): the title and its download take the first line, the rest the next, as above */
+@media (max-width: 640px) { .kb-head:has(> .kb-tools:not(.kb-kept, :has(> .k-sort-by)) > .csv-ic:not(:only-child)) { justify-content: flex-start; row-gap: 8px; } .kb-tools:not(.kb-kept, :has(> .k-sort-by)):has(> .csv-ic:not(:only-child)) { display: contents; }
+  .kb-head:has(> .kb-tools:not(.kb-kept) > .csv-ic:not(:only-child)) > :is(h2, h3) { max-width: calc(100% - 48px); }
+  .kb-tools:not(.kb-kept, :has(> .k-sort-by)) > .csv-ic:not(:only-child) { margin: -6px -12px -6px auto; } .kb-tools:not(.kb-kept, :has(> .k-sort-by)):has(> .csv-ic) > :not(.csv-ic) { order: 2; }
+  .kb-head:has(> .kb-tools:not(.kb-kept, :has(> .k-sort-by)) > .csv-ic:not(:only-child))::after { content: ""; order: 1; flex: 1 0 100%; margin-bottom: -8px; } }
 .k-tbl-tools > :not(.k-select-all) { flex: none; white-space: nowrap; }   /* the CSV button keeps its one line beside a long "select all" */   /* its own row above the table: at -4px it sat on the table's top edge (owner, 5 Nov) */
 .k-tbl-wrap { position: relative; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: 12px;   /* overflow-y: with overflow-x auto it computed to auto too, and a 1px spill drew a vertical scrollbar beside the screener's filters (owner, 5 Nov) */
   /* no painted edge (owner, 7 Nov: a light stripe at the right of a table that did not scroll, where the card's colour under the
@@ -2141,7 +2147,7 @@ th:first-child .k-th-hit { left: 0; right: -10px; } th:last-child .k-th-hit { ri
 }
 .k-seg button { min-width: max-content; }
 .k-form.k-form-trio > .k-field > .k-seg button { padding-inline: 10px; }   /* three choices in a third of a form stay on one line */
-.k-seg[data-stack] { width: 100%; }
+.k-seg[data-stack] { width: 100%; } .k-seg[data-stack="0"] button { flex: 1 1 auto; padding-inline: 6px; font-size: 13px; }
 .k-seg[data-stack="1"] { display: flex; flex-direction: column; }
 .k-seg[data-stack="2"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .k-upload { cursor: pointer; }
@@ -2239,6 +2245,8 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 .k-sec-chev { width: 8px; height: 8px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(2px) rotate(-135deg); transition: transform .15s; }
 .k-sec-fold[aria-expanded="false"] .k-sec-chev { transform: translateY(-2px) rotate(45deg); }
 .k-sec-menu { position: relative; z-index: 1; }
+/* open, its choices lie over the rows and tags of its own section too */
+.k-sec-menu:has(.more-pop) { z-index: 6; }
 .k-sec-pop { left: auto; right: 0; min-width: 160px; }
 .k-sec-pop button.off { color: var(--muted); opacity: .55; cursor: default; }
 .k-sec-pop button.off:hover { background: transparent; }
@@ -2993,8 +3001,10 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 .lp-founding { max-width: 760px; margin-inline: auto; color: var(--ink-2); }
 /* gap211: on the Plans page the heading, the switches and the cards start at the left, so its two lines do too, close together under the switches */
 .lp-sec-first .lp-founding, .lp-sec-first .lp-india { text-align: left; margin-inline: 0; max-width: 72ch; }
-.lp-sec-first .lp-period + .lp-founding, .lp-sec-first .lp-period + .lp-india { margin-top: -16px; }
-.lp-sec-first .lp-founding + .lp-india { margin-top: -24px; }
+/* (31 Dec 2026: 10px under the switches and 8px between the two; at -16 and -24 they lay on the words above, the rows of this section standing 18px apart) */
+.lp-sec-first .lp-period + .lp-india { margin-top: -16px; }
+.lp-sec-first .lp-period + .lp-founding { margin-top: -8px; }
+.lp-sec-first .lp-founding + .lp-india { margin-top: -10px; }
 /* the two switches stand at one height, side by side */
 @media (min-width: 721px) { .lp-period .k-seg button { min-height: 38px; } }
 .lp-was { font-family: var(--sans); margin-left: 8px; }

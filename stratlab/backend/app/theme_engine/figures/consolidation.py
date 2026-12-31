@@ -38,11 +38,12 @@ NET_NEAR = 3.0          # points of net margin between a holder's accounts and i
 NEAR = 0.005            # two registrants' one set of accounts, each turned into dollars at its own filing's rate
 
 
-def same_accounts(counted: set[str], figs: dict) -> dict[str, str]:
+def same_accounts(counted: set[str], figs: dict, companies: dict[str, Company] | None = None) -> dict[str, str]:
     """ov r1 (Oil and gas: TC Energy and its wholly owned TransCanada PipeLines, $10.7 bn and a 70.9% margin each; Electric utilities: Eversource,
     Connecticut Light & Power and NSTAR Electric, $13.5 bn each): {the one left out: the one kept} for counted members with one set of accounts,
     the holder's: the same year, revenue, EBITDA margin and net margin. Kept: the one with the larger market value. Two revenues a hair apart
-    (one filing turned into dollars twice) count as one only where one of the two has no market value, the held company's sign."""
+    (one filing turned into dollars twice) count as one only where one of the two has no market value, the held company's sign. With `companies`, the
+    holder and the held that file one revenue under one name as well (_twins)."""
     def val(s, k):
         v = figs[s].figures.get(k)
         return v.value if v is not None and v.usable() else None
@@ -72,6 +73,10 @@ def same_accounts(counted: set[str], figs: dict) -> dict[str, str]:
         if len(syms) > 1 and len(held) == len(syms) - 1:
             top = next(s for s in syms if s not in held)
             out.update({s: top for s in held if abs((val(s, "net") or 0) - (val(top, "net") or 0)) <= NET_NEAR})
+    # ov r28 (US Restaurants: Restaurant Brands and its partnership, whose revenue was in the total once and in the profit pool, the margins together and the
+    # medians twice: "Franchisors, $64.0 bn" on one page and $55.5 bn on the next): one business's accounts filed twice are one company in every measure
+    rest = _twins(companies or {}, {s for s in counted if s not in out}, figs)
+    out.update({s: l["parent"] for s, l in rest.items()})
     return out
 
 

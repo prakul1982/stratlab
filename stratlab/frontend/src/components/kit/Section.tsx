@@ -3,7 +3,7 @@ import { useInRouterContext, useLocation } from "react-router-dom";
 import { usePersisted } from "../../lib/persist";
 import { scrollBehavior } from "../../lib/motion";
 import { FOLDS_KEY, ORDER_KEY, foldKey, keptWith, moved, onSectionUser, orders, routeKey, sectionSlug, sectionUser, setSectionUser } from "../../lib/sections";
-import { usePopover } from "./Dialog";
+import { usePopover } from "./popover";
 
 /* Every page section can be closed to its header row and moved up or down among the sections beside it, and both are remembered for
  * the person, per page (owner, 7 Nov). The words are in lib/sections.ts; this is the part on the page. A Card with a CardHead gets it
@@ -82,6 +82,8 @@ export type SectionFrame = {
   reset: () => void;
   /** where it can go now: [up, down], and whether the page has an order of its own */
   can: () => { up: boolean; down: boolean; kept: boolean };
+  /** the box the page's sections stand in: the menu watches it, since a section that comes later gives this one somewhere to go */
+  box: () => HTMLElement | null;
   /** the card's own entries in its "⋯" menu, before Move up (a table's "Download CSV": site87, never a button row in the card's body) */
   extra: MenuEntry[];
   setExtra: (key: string, entry: MenuEntry | null) => void;
@@ -171,7 +173,7 @@ export function useSectionFrame(el: RefObject<HTMLElement | null>, { id, title: 
     if (!at) return;
     setOrder((prev) => { const next = { ...prev }; delete next[at.route]; return next; });
   };
-  return { key, open, setOpen, on, setTitle, headingId, setHeadingId, move, reset, can, extra, setExtra };
+  return { key, open, setOpen, on, setTitle, headingId, setHeadingId, move, reset, can, box: () => el.current?.parentElement ?? null, extra, setExtra };
 }
 
 export const SectionCtx = createContext<SectionFrame | null>(null);
@@ -188,6 +190,23 @@ export function SectionMenu({ frame }: { frame: SectionFrame }) {
   const btn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   usePopover(open, setOpen, btn, pop, { outside: box });
+  // a menu with nothing to press is not drawn: the page's only section, with no entry of its own and no kept order, had three grey lines
+  const [dead, setDead] = useState(false), own = frame.extra.length, look = useRef(frame);
+  look.current = frame;
+  useEffect(() => {
+    const page = look.current.box();
+    if (own || !page) { setDead(false); return; }
+    // a section can come later, and be named after it has come: the page is watched, and each thing on it
+    const see = () => {
+      for (const k of Array.from(page.children)) mo.observe(k, { attributes: true, attributeFilter: ["data-section"] });
+      const c = look.current.can();
+      setDead(!c.up && !c.down && !c.kept);
+    };
+    const mo = new MutationObserver(see);
+    mo.observe(page, { childList: true });
+    see();
+    return () => mo.disconnect();
+  }, [own, open]);
   const items: { label: string; ok: boolean; run: () => void; testId?: string }[] = [
     ...frame.extra.map((e) => ({ ...e, ok: true })),
     { label: "Move up", ok: can.up, run: () => frame.move(-1) },
@@ -202,6 +221,7 @@ export function SectionMenu({ frame }: { frame: SectionFrame }) {
     const i = all.indexOf(document.activeElement as HTMLElement);
     all[(i + step + all.length) % all.length]?.focus();
   };
+  if (dead && !open) return null;
   return (
     <div className="more-menu k-sec-menu" ref={box}>
       <button ref={btn} type="button" className="k-sec-btn" aria-haspopup="menu" aria-expanded={open} aria-label={frame.extra.length ? "Section menu" : "Move section"}

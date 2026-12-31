@@ -766,7 +766,7 @@ class _Builder:
         sh = self.book.sheet("Industry measures", "00B0F0")
         last = 6
         self.band(sh, f"{self.h.name} ({self.h.symbol}): the industry's own measures",
-                  (f"The measures {fam} companies are read by. " if fam else "") + "The latest value, its period and the family median; every stored period below.", last)
+                  (f"The measures its industry is read by ({fam}). " if fam else "") + "The latest value, its period and the family median; every stored period below.", last)
         for c, w in zip(range(1, last + 1), (38, 14, 12, 26, 16, 66)):
             sh.width(c, w)
         for i, t in enumerate(["Measure", "Latest", "Unit", "Period", "Family median", "What it is"]):

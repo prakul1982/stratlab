@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { bigMoney, dayIn, fmtDate, marketTz, pct, price } from "../lib/format";
+import { groupFor } from "../lib/breadthPick";
 import { dayLine, type HeatView } from "../lib/heatmap";
 import { overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf } from "../lib/periods";
 import { useTilesOver } from "../lib/ownPeriod";
@@ -70,9 +71,9 @@ function useLevels(region: Region): IndexLevel[] | null {
   return v;
 }
 
-/** The days ahead from the calendars' own answers, each left out when it can't be read. */
-function useDays(region: Region): DayLine[] | null {
-  const [got, setGot] = useState<{ region: Region; s: DaySources } | null>(null);
+/** The days ahead from the calendars' own answers, each left out when it can't be read; `missing`: one of them couldn't, so none listed is not "nothing dated". */
+function useDays(region: Region): { list: DayLine[]; missing: boolean } | null {
+  const [got, setGot] = useState<{ region: Region; s: DaySources; missing: boolean } | null>(null);
   const { ev, failed } = useEventsRead();
   useEffect(() => {
     let live = true;
@@ -80,14 +81,14 @@ function useDays(region: Region): DayLine[] | null {
     Promise.all([
       get<{ weeks: { rows: { date: string; symbol: string }[] }[] }>(`/research/results?region=${region}&scope=all`), get<{ rows: { date: string; symbol: string }[] }>(`/research/earnings-calls?region=${region}&scope=all&when=upcoming&kind=all`),
       get<{ tabs: Record<string, NonNullable<DaySources["ipos"]>> }>(`/invest/ipos?market=${region}`), get<{ ahead: NonNullable<DaySources["actions"]> }>(`/research/corp-actions?region=${region}&scope=all`),
-    ]).then(([res, calls, ipos, corp]) => { if (live) setGot({ region, s: { results: res?.weeks.flatMap((w) => w.rows), calls: calls?.rows, ipos: Object.values(ipos?.tabs ?? {}).flat(), actions: corp?.ahead } }); });
+    ]).then(([res, calls, ipos, corp]) => { if (live) setGot({ region, missing: !res || !calls || !ipos || !corp, s: { results: res?.weeks.flatMap((w) => w.rows), calls: calls?.rows, ipos: Object.values(ipos?.tabs ?? {}).flat(), actions: corp?.ahead } }); });
     return () => { live = false; };
   }, [region]);
   return useMemo(() => {
     if (got?.region !== region || (!ev && !failed)) return null;
     const today = ev?.today ?? dayIn(new Date(), marketTz(region)) ?? "";
     const events = ev ? comingMarketEvents(ev.events, { today, nowHm: istHm(), end: addDaysIso(today, 30), weekEnd: addDaysIso(today, 7), region }) : [];
-    return homeDays({ ...got.s, events }, { today, most: 6, region });
+    return { list: homeDays({ ...got.s, events }, { today, most: 6, region }), missing: got.missing || (!ev && failed) };
   }, [got, ev, failed, region]);
 }
 
@@ -124,7 +125,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
   const pts = mv ? [...[...mv.taking].sort((x, y) => (x.points ?? 0) - (y.points ?? 0)), ...[...mv.adding].sort((x, y) => (x.points ?? 0) - (y.points ?? 0))] : [];
   const line = heat ? dayLine(heat, false, "map", (d) => fmtDate(d), region === "IN" ? "IST" : "ET") : null;
   const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: VIEW[k] });
-  const chips = filterChips([{ label: "Period", value: view.p, fallback: "1d", options: PERIOD_OPTIONS, onRemove: drop("p") }, { label: "Companies", value: view.u && heat ? heat.universe ?? "" : "", fallback: region === "IN" ? "nifty500" : "sp500", options: heat?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
+  const chips = filterChips([{ label: "Period", value: view.p, fallback: "1d", options: PERIOD_OPTIONS, onRemove: drop("p") }, { label: "Companies", value: groupFor(region, view.u) && heat ? heat.universe ?? "" : "", fallback: region === "IN" ? "nifty500" : "sp500", options: heat?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
     { label: "Sectors", value: picked, onRemove: drop("sec") }, { label: "Market value", value: min, options: MINS[region], unit: CAP_IN[region], onRemove: drop("min") }, { label: "Company", value: view.q, onRemove: drop("q") }]);
   const caps = useMemo(() => holdsOf((heat?.tiles ?? []).map((t) => t.cap)), [heat]);
   return (
@@ -151,13 +152,13 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
           <div className="viz-part">
             <div className="viz-headline"><h2>What moved the {mv?.index ?? (region === "IN" ? "NIFTY 50" : "S&P 500")}</h2><span className="k-note">{mv ? `Points${mv.actual != null ? `, out of ${signedPoints(mv.actual)}` : ""}` : ""}</span>
               {lists.length > 1 && <ViewControls><Pick label="Index" value={mv!.index} fallback={lists[0].index} options={lists.map((m) => ({ value: m.index, label: m.index }))} onChange={(x) => set({ mv: x === lists[0].index ? "" : x })} testId="home-mv" /></ViewControls>}</div>
-            {!mv ? <p className="k-note home-wait">{mood ? "Which companies moved the index comes with the day's own read." : ""}</p> : <AxisBars testId="home-movers" label={`Points each company added to or took from the ${mv.index}`} rows={pts.map((m) => ({ id: m.symbol, name: shortCo(m.name ?? m.symbol), value: m.points ?? null, text: signedPoints(m.points) }))}
+            {!mv ? <p className="k-note home-wait">{mood ? "Which companies moved the index comes with the day's own read." : moodOff ? "What moved the index couldn't be read just now." : ""}</p> : <AxisBars testId="home-movers" label={`Points each company added to or took from the ${mv.index}`} rows={pts.map((m) => ({ id: m.symbol, name: shortCo(m.name ?? m.symbol), value: m.points ?? null, text: signedPoints(m.points) }))}
               tip={(id) => { const m = pts.find((x) => x.symbol === id)!; return <Facts name={m.name ?? m.symbol} rows={[["Points", signedPoints(m.points)], ["Its own move", pct(m.change_pct, 2)], ["Symbol", m.symbol]]} />; }} />}
             <Figures figures={more} label={flow ? "What the funds did" : "How wide the move was"} testId="home-funds" />
           </div>
           <div className="viz-part">
             <div className="viz-headline"><h2>The days ahead</h2><Link className="btn quiet sm" to={withRegion(calHref("all"), region)}>Calendar</Link></div>
-            {!days ? <p className="k-note home-wait" /> : !days.length ? <p className="k-note">Nothing dated in the days ahead.</p> : <Rows label="The days ahead" testId="home-days">{days.map((d) => { const x = dayBox(d);
+            {!days ? <p className="k-note home-wait" /> : !days.list.length ? <p className="k-note">{days.missing ? "The days ahead couldn't be read just now. Nothing was changed; the Calendar reads them again." : "Nothing dated in the days ahead."}</p> : <Rows label="The days ahead" testId="home-days">{days.list.map((d) => { const x = dayBox(d);
               return <BoxRow key={d.date} testId="home-day" lead={<DateTile date={d.date} tint={DATED[x.kind]} />} name={<>{d.events.map((e, i) => <span key={e.text} title={e.title}>{i > 0 && ", "}{e.text}</span>)}{parts(x.lead)}</>}>{x.rest.length > 0 ? parts(x.rest) : fmtDate(d.date, { weekday: true, year: false })}</BoxRow>; })}</Rows>}
           </div>
         </div>

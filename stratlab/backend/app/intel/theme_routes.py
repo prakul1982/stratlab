@@ -2700,6 +2700,22 @@ GAP_FIX_READS = 6              # r58: members of a theme's data gaps read again 
 GAP_FIX_BUDGET = 60.0          # ...within this many seconds of description reads
 
 
+GAP_FIX_AGAIN = 12.0           # seconds before a company page whose turn was taken is asked for again
+
+
+def _build_in_turn(build, region: str, symbol: str, end: float, sleep=time.sleep):
+    """A company's page built when its turn comes: asked again while the answer is Busy (the minute's builds, or the source's own ration, taken
+    by the pages people and crawlers open) and the job's time lasts. ov257: three companies' figures stood as "the ration was taken" for days,
+    each day's one try refused in seconds while the job had a minute to wait."""
+    while True:
+        try:
+            return build(region, symbol)
+        except Exception as e:
+            if type(e).__name__ != "Busy" or time.monotonic() + GAP_FIX_AGAIN >= end:
+                raise
+        sleep(GAP_FIX_AGAIN)
+
+
 def fix_gaps(k: str, budget: float = GAP_FIX_BUDGET, reads: int = GAP_FIX_READS) -> dict:
     """r58 (R58, the owner: Admin's "escalated" list was mostly "N members above the theme's median market value lack data", escalated with no
     attempt, "tries 0"): one bounded try at a theme's data gaps (flag_gaps): each member lacking its description is read again from its own
@@ -2735,7 +2751,7 @@ def fix_gaps(k: str, budget: float = GAP_FIX_BUDGET, reads: int = GAP_FIX_READS)
         if "figures" in (g.get("lacks") or []):
             build = getattr(R, "build_page", None)
             try:
-                page = build(region, s_) if callable(build) else None
+                page = _build_in_turn(build, region, s_, end) if callable(build) else None
             except Exception as e:
                 page, err = None, type(e).__name__
                 why.append("figures: its company page could not be built now (" + ("the pages' per-minute ration was taken" if err == "Busy"

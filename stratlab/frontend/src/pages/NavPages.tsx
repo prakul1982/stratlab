@@ -19,7 +19,7 @@ import "./features.css";
 
 /** One page as a card, the whole of it a press (picture 104): its drawing and name, what it is for in a sentence, and a few short facts. */
 function FeatureCard({ page, space }: { page: NavPage; space: SpaceId }) {
-  const { me, notebooks } = useApp(), [icon, tint] = pageLook(page.to, space), facts = factsOf(page.to, me, notebooks?.length ?? null);
+  const { me, notebooks, notebooksFailed } = useApp(), [icon, tint] = pageLook(page.to, space), facts = factsOf(page.to, me, notebooks?.length || (notebooksFailed ? null : notebooks?.length ?? null));
   return (
     <Box testId="group-card" label={page.label} title={<><IconSquare icon={icon} tint={tint} /><Link className="kb-cover" to={page.to}>{page.label}</Link></>} note={page.was && `was ${page.was}`} tools={<Turn />}>
       <div className="nav-card">

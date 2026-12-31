@@ -360,3 +360,29 @@ def test_a_repeating_dates_note_ends_before_it_says_it_repeats():
     assert said("Second term") == "Second term. Repeats every year."
     assert said("Second term.") == "Second term. Repeats every year."
     assert said("") == "Repeats every year."
+
+
+def test_the_feed_without_amounts_names_none_of_the_users_figures(monkeypatch):
+    """(lane T, 31 Dec 2026) With "Include my amounts" off the private link still said "tax still unpaid: ₹5,09,610" in an event's title and the
+    year's estimated tax in its words: the figure lives in the words, not in `amount`. Every tax item names them only when asked."""
+    from app import money_routes as R
+    monkeypatch.setattr(R, "_advance_year", lambda profile, fy, i: {
+        "label": f"FY {fy}-{(fy + 1) % 100}", "tds_ask": None, "empty": False,
+        "schedule": {"due": True, "net": 1026731, "threshold": 10000, "instalments": [{"n": 2, "status": "next", "date": "2026-12-15", "pct": .75,
+                     "label": "15 Dec 2026", "to_pay": 750048, "required": 770048, "paid": 20000}]},
+        "payable": {"total": 509610, "past_due": False, "due": "2026-11-21", "label": f"FY {fy}-{(fy + 1) % 100}"}})
+    items = R._instalment_dates({}, 2026, {}) + R._unpaid_date({}, 2026, {}, date(2026, 10, 28))
+    monkeypatch.setattr(M, "HOOKS", [("money_routes", "calendar_dates", "tax")])
+    monkeypatch.setattr(M, "_hook", lambda *a, **k: items)
+    evs = M.hook_events("u", date(2026, 10, 1), date(2027, 1, 1))
+    assert len(evs) == 2
+    bare, full = (M.to_ics(evs, amounts=a).replace("\r\n ", "") for a in (False, True))
+    for figure in ("5\\,09\\,610", "7\\,50\\,048", "7\\,70\\,048", "20\\,000"):
+        assert figure in full and figure not in bare, figure
+    assert "SUMMARY:FY 2025-26 tax still unpaid\r\n" in bare and "SUMMARY:Advance tax\\, third instalment (75%): still due\r\n" in bare
+    # under the threshold: the estimate itself is a figure too
+    monkeypatch.setattr(R, "_advance_year", lambda *a: {"label": "FY 2026-27", "schedule": {"due": False, "net": 4321, "threshold": 10000,
+                        "instalments": [{"n": 2, "status": "next", "date": "2026-12-15", "pct": .75, "label": "15 Dec 2026", "to_pay": 0, "required": 0, "paid": 0}]}})
+    items[:] = R._instalment_dates({}, 2026, {})
+    evs = M.hook_events("u", date(2026, 10, 1), date(2027, 1, 1))
+    assert "4\\,321" in M.to_ics(evs, True) and "4\\,321" not in M.to_ics(evs, False)

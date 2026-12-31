@@ -31,5 +31,6 @@ def test_the_dots_are_stratlabs_own_rules_with_a_few_figures_each(api):
     assert r.status_code == 200, r.text
     rows = {x["id"]: x for x in r.json()["rules"]}
     assert set(rows) == {"ahead", "behind"}                       # not a reader's, and not one that never traded
+    assert r.json()["tested"] == 3 and sum(r.json()["never"].values()) == 1      # which is still counted, so the home and the library say one number
     assert rows["ahead"]["gap"] == 20.0 and rows["behind"]["gap"] == -45.0
     assert set(rows["ahead"]) == {"id", "name", "market", "ret", "hold", "gap", "mdd", "trades", "label"}

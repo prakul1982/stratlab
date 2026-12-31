@@ -110,13 +110,15 @@ def clean_reminders(r) -> dict:
 
 
 # ---------- tax dates: the law's own ----------
-def _ev(day: date, title: str, cat: str, kind: str, detail: str = "", *, amount=None, symbol=None, ref=None, url=None, link=None) -> dict:
+def _ev(day: date, title: str, cat: str, kind: str, detail: str = "", *, amount=None, symbol=None, ref=None, url=None, link=None, bare=None) -> dict:
     eid = f"{cat}:{kind}:{day.isoformat()}:{ref or symbol or ''}"[:120]
     return {"id": eid, "date": day.isoformat(), "title": title[:120], "cat": cat, "kind": kind, "detail": detail[:400],
             "amount": round(float(amount), 2) if isinstance(amount, (int, float)) and math.isfinite(amount) else None,
             "symbol": symbol, "url": url,
             # the filing an event is read from, shown as a link (LIVE9B-008: its address was written out in every row's text)
-            **({"link": link} if isinstance(link, str) and link.startswith("https://") else {})}
+            **({"link": link} if isinstance(link, str) and link.startswith("https://") else {}),
+            # the title and words without the user's own figures, for the calendar link that leaves amounts out (to_ics)
+            **({"bare": {k: str(v)[:400] for k, v in bare.items() if k in ("title", "detail")}} if isinstance(bare, dict) else {})}
 
 
 def fy_label(y: int) -> str:
@@ -337,7 +339,8 @@ def _hook(module: str, fn: str, *args, **kw) -> list:
 
 
 def hook_events(uid: str, frm: date, to: date) -> list[dict]:
-    """Each hook gives [{date, title, detail?, amount?, kind?, id?}]; anything else in it is left out."""
+    """Each hook gives [{date, title, detail?, amount?, bare?, kind?, id?}]; anything else in it is left out. An item whose title or detail
+    names a figure of the user's own gives `bare`: the same words without it."""
     days = max(1, min(800, (to - datetime.now(IST).date()).days + 1))
     out = []
     for module, fn, cat in HOOKS:
@@ -349,7 +352,7 @@ def hook_events(uid: str, frm: date, to: date) -> list[dict]:
             out.append(_ev(d, x["title"].strip(), cat, kind, str(x.get("detail") or "")[:400],
                            amount=x.get("amount") if isinstance(x.get("amount"), (int, float)) and not isinstance(x.get("amount"), bool) else None,
                            ref=f"{module}:{str(x.get('id') or x['title'])[:40]}", url=x.get("url") if str(x.get("url") or "").startswith("/") else None,
-                           link=x.get("link")))
+                           link=x.get("link"), bare=x.get("bare")))
     return out
 
 
@@ -479,6 +482,8 @@ def to_ics(evs: list[dict], amounts: bool, now: datetime | None = None) -> str:
              "X-WR-CALNAME:StratLab money calendar", "X-WR-TIMEZONE:Asia/Kolkata", "REFRESH-INTERVAL;VALUE=DURATION:PT12H",
              "X-PUBLISHED-TTL:PT12H"]
     for e in evs:
+        if not amounts:                        # a figure in the words themselves too ("tax still unpaid: ₹…", 31 Dec 2026)
+            e = {**e, **(e.get("bare") or {})}
         d = date.fromisoformat(e["date"])
         desc = e.get("detail") or ""
         if e.get("link"):                      # a calendar app shows the filing's address in the event's notes

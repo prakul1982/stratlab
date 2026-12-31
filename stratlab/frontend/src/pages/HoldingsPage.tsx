@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TrendWords } from "../components/TrendWords";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, dataUrl, type ApiError } from "../lib/api";
 import { numberProblem, problems, qtyProblem, type Limits } from "../lib/validate";
@@ -30,7 +31,7 @@ import { BrokerGuide } from "../components/BrokerGuide";
 import { InboxButton, InboxPanel, useInbox } from "../components/InboxPanel";
 import { SourceChip } from "../components/kit/SourceChip";
 import { dayLabel, dollarRate, editChange, importedLine, oldPart, pnlLabel, priceNote, syncedNote, type Change, type Closes, type HoldingSource, type Mkt } from "../lib/holdingsEdit";
-import { MemberScope } from "../components/MemberScope";
+import { MemberScope, useOnePerson } from "../components/MemberScope";
 import { tableCsv } from "../components/kit/DataTable";
 import { csvName } from "../lib/csv";
 import { downloadCsv } from "../lib/csvDownload";
@@ -121,7 +122,8 @@ function HoldingsPageInner() {
   const [secBy, setSecBy] = useState("");
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "xray" ? "xray" : "positions";
-  const [box, setBox] = useInbox(tab === "positions"), [mail, setMail] = useState(false);      // the statement inbox, one part with Mutual funds and Settings
+  const one = useOnePerson();
+  const [box, setBox] = useInbox(tab === "positions" && one), [mail, setMail] = useState(false);      // the statement inbox, one part with Mutual funds and Settings
   const { fail, notify, markets } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -154,7 +156,7 @@ function HoldingsPageInner() {
   const [actionsAt, setActionsAt] = useState(0);         // reload the corporate actions whenever the holdings change
   // a bonus or split waiting for an answer stands over the picture, and is read a moment after the holdings: the picture waits for that read
   // (a few seconds at most), so a notice doesn't push it down the screen as it lands
-  const [actionsReady, setActionsReady] = useState(false);
+  const [actionsReady, setActionsReady] = useState(!one);
   useEffect(() => {
     if (!view || actionsReady) return;
     if (!view.rows.length) { setActionsReady(true); return; }      // nothing held: no dividends card to wait for, now or after an add
@@ -308,7 +310,7 @@ function HoldingsPageInner() {
 
   const rows = useMemo(() => view?.rows ?? [], [view]), some = rows.length > 0;
   const t = view?.totals;
-  const actions = useHoldingsActions<View>({ version: actionsAt, held: some, onHoldings: put, onLoaded: () => setActionsReady(true) });
+  const actions = useHoldingsActions<View>({ version: actionsAt, held: some && one, onHoldings: put, onLoaded: () => setActionsReady(true) });
   const withFilings = facts ? rows.filter((r) => (facts.rows[r.symbol]?.recent.length ?? 0) > 0) : [];
   const rate = useMemo(() => rateOf(view?.usd_inr), [view?.usd_inr]);
   // a filter on what the exchange filings or the price trend say waits for them, rather than leaving nothing
@@ -502,14 +504,14 @@ function HoldingsPageInner() {
         asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
         actions={view?.us_prices_at ? <Badge>US prices as of {asOfText(view.us_prices_at, { tz: marketTz("US") })}</Badge> : undefined}
         lede="Each stock at its latest price: the last close when the market is shut."
-        info="Your broker's holdings file, valued at the latest prices: each stock's value, gain or loss, and your sector mix. Facts, not advice. Only you can see your holdings." infoLabel="About your holdings">
+        info={<><p>Your broker's holdings file, valued at the latest prices: each stock's value, gain or loss, and your sector mix. Facts, not advice. Only you can see your holdings.</p><TrendWords /></>} infoLabel="About your holdings">
         {seg}
         <InboxButton box={box} open={mail} onOpen={setMail} />
         {empty ? <button type="button" className="viz-pick pop-btn" onClick={() => goTo('main input[aria-label="Holdings file"]')}><Upload size={16} />{importName}</button>
-          : <PopButton label="Import from your broker" text={importName} icon={<Upload size={16} />} wide disabled={!view} at={[importing, setImporting]} testId="holdings-import">
+          : <PopButton label="Import from your broker" text={importName} icon={<Upload size={16} />} wide disabled={!view || !one} at={[importing, setImporting]} testId="holdings-import">
               <div className="hold-box" data-arrange="off"><CardHead title="Import from your broker" info={importInfo} />{importForm}{guide}</div></PopButton>}
         {empty ? <button type="button" className="viz-pick pop-btn" data-filled="" onClick={() => goTo("#h-add input")}><Plus size={16} />{addName}</button>
-          : <PopButton label="Add a stock by hand" text={addName} icon={<Plus size={16} />} wide filled disabled={!view} at={[adding, setAdding]} testId="holdings-add"><div className="hold-box" data-arrange="off"><CardHead title="Add a stock by hand" />{addForm}</div></PopButton>}
+          : <PopButton label="Add a stock by hand" text={addName} icon={<Plus size={16} />} wide filled disabled={!view || !one} at={[adding, setAdding]} testId="holdings-add"><div className="hold-box" data-arrange="off"><CardHead title="Add a stock by hand" />{addForm}</div></PopButton>}
       </CalmHead>
       {mail && box && <InboxPanel box={box} set={setBox} what="holdings" />}
   </>);

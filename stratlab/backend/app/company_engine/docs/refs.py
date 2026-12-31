@@ -95,6 +95,12 @@ def amount_unit(model: CompanyModel) -> str:
     return u or ("$ million" if model.header.region == "US" else "₹ crore")
 
 
+def filed_with(region: str) -> str:
+    """Who a company's papers are filed with, as a sentence names it (ov r26: Bank of America's method page said "the statements, quarters, shareholding and
+    filings as filed with the exchange": a US company files with the SEC, and files no shareholding pattern)."""
+    return "the SEC" if region == "US" else "the exchange"
+
+
 def market_unit(model: CompanyModel) -> str:
     """What a market value is counted in: the money its shares trade in, whatever its accounts are filed in (ov252)."""
     return "$ million" if model.header.region == "US" else "₹ crore"
