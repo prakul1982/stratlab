@@ -134,5 +134,7 @@ export function dayTicks(days: string[], w: number, room = 74): { i: number; x: 
     : days.flatMap((d, i) => (i && d.slice(0, 7) !== days[i - 1].slice(0, 7) ? [{ i, t: long ? `${mon(d)} ${yr(d)}` : d.slice(5, 7) === "01" ? yr(d) : mon(d) }] : []));
   const every = Math.max(1, Math.ceil(all.length / Math.max(1, Math.floor(w / (long ? room + 22 : room)))));
   const edge = long ? 32 : 22;
-  return all.filter((_, k) => (all.length - 1 - k) % every === 0).map((m) => ({ ...m, x: span < 130 ? Math.max(edge, Math.min(w - edge, X(m.i))) : X(m.i) })).filter((m) => m.x >= edge && m.x <= w - edge);
+  return all.filter((_, k) => (all.length - 1 - k) % every === 0).map((m) => ({ ...m, x: span < 130 ? Math.max(edge, Math.min(w - edge, X(m.i))) : X(m.i) })).filter((m) => m.x >= edge && m.x <= w - edge)
+    // the last one, moved in from the edge to stay whole, may reach the one before it: the last is kept
+    .filter((m, k, put) => k === put.length - 1 || put[k + 1].x - m.x >= edge * 2 + 4);
 }

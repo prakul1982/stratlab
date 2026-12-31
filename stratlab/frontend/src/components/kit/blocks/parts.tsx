@@ -94,8 +94,8 @@ export function SlimRow({ icon = "doc", tint = "grey", name, children, actions, 
 }
 /** Sentences with an icon each, in even pairs: what a method, a rule or a note says, never loose bullets. */
 export function FactBoxes({ facts, label, cols = 2 }: { facts: ({ icon: IconName; tint?: Tint; name?: ReactNode; text: ReactNode } | null | false | undefined)[]; label: string; cols?: number }) {
-  const list = facts.filter(Boolean) as { icon: IconName; tint?: Tint; name?: ReactNode; text: ReactNode }[];
-  return <ul className="kb-facts" aria-label={label} style={{ "--n": Math.min(cols, list.length) } as CSSProperties}>{list.map((f, i) => <li key={i} className="kb-row" data-named={f.name ? "" : undefined}><IconSquare icon={f.icon} tint={f.tint} size={34} /><div className="kb-words">{f.name && <b>{f.name}</b>}<em>{f.text}</em></div></li>)}</ul>;
+  const list = facts.filter(Boolean) as { icon: IconName; tint?: Tint; name?: ReactNode; text: ReactNode }[], g = grid(list.length, cols);
+  return <ul className="kb-facts" aria-label={label} style={g.set}>{list.map((f, i) => <li key={i} className="kb-row" style={g.at(i)} data-named={f.name ? "" : undefined}><IconSquare icon={f.icon} tint={f.tint} size={34} /><div className="kb-words">{f.name && <b>{f.name}</b>}<em>{f.text}</em></div></li>)}</ul>;
 }
 /** Notes on the figures above them, each in a box with its (i), in even pairs: `false` leaves one out, and none at all draws nothing. */
 export function NoteBoxes({ notes, label, cols }: { notes: (ReactNode | false | null | undefined)[]; label: string; /** 1 in a narrow card */ cols?: number }) {

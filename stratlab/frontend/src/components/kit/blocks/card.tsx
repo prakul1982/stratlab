@@ -13,7 +13,7 @@ export function Tag({ children, tint = "grey" }: { children: ReactNode; tint?: T
 export function Box({ title, note, tools, children, id, testId, on, label }: { title?: ReactNode; note?: ReactNode; tools?: ReactNode; children: ReactNode; id?: string; testId?: string; /** the main one of its row: a blue outline */ on?: boolean; label?: string }) {
   return (
     <section className="kb-card" id={id} data-testid={testId} data-on={on ? "" : undefined} aria-label={label ?? (typeof title === "string" ? title : undefined)}>
-      {(title || tools) && <header className="kb-head"><h2>{note ? <><span>{title}</span> <small>{note}</small></> : title}</h2>{tools && <div className="kb-tools">{tools}</div>}</header>}
+      {(title || tools) && <header className="kb-head"><h2>{note || note === 0 ? <><span>{title}</span> <small>{note}</small></> : title}</h2>{tools && <div className="kb-tools">{tools}</div>}</header>}
       {children}
     </section>);
 }
@@ -24,7 +24,7 @@ export function BoxRow({ icon, tint, lead, name, tags, children, value, under, t
   return (
     <div className="kb-row" id={id} data-on={on || open ? "" : undefined} data-dashed={dashed ? "" : undefined} data-press={onOpen || to ? "" : undefined} data-testid={testId}>
       {lead ?? (icon && <IconSquare icon={icon} tint={tint} />)}
-      <div className="kb-words"><b>{to ? <Link to={to} className="kb-cover">{name}</Link> : onOpen ? <button type="button" className="kb-cover" aria-expanded={open} onClick={onOpen}>{name}</button> : name}{tags && <span className="kb-tags">{tags}</span>}</b>{children && <em>{children}</em>}</div>
+      <div className="kb-words"><b>{to ? <Link to={to} className="kb-cover">{name}</Link> : onOpen ? <button type="button" className="kb-cover" aria-expanded={open} onClick={onOpen}>{name}</button> : name}{tags && <><span className="kb-gap"> </span><span className="kb-tags">{tags}</span></>}</b>{children && <em>{children}</em>}</div>
       {(value != null || under != null) && <div className="kb-val"><b className={tone(t).trim() || undefined}>{minusNode(value)}</b>{under != null && <span>{under}</span>}</div>}
       {actions && <div className="kb-tools">{actions}</div>}
       {below && <div className="kb-below">{below}</div>}
