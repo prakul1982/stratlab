@@ -111,6 +111,33 @@ test("a table's order is in the address: a reload and a shared link open the lis
   expect(errors).toEqual([]);
 });
 
+test("filters: a bare address shows the last visit's and says so, and a shared one opens as its sender saw it, whatever the reader kept", async ({ page }) => {
+  const errors = await open(page, "/research/filings", "Filings and red flags", 179);
+  const pick = (name: string) => page.locator("main").getByRole("combobox", { name, exact: true }), said = page.getByText(/\d+ filings? from \d+ compan/).first();
+  const bank = await pick("Sector").locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).find((v) => /^Financial/.test(v))!);
+  const all = await said.innerText();
+  await pick("Sector").selectOption(bank);
+  await expect(page).toHaveURL(/sector=Financial/);
+  await expect(said).not.toHaveText(all);
+  const shared = page.url(), rows = await said.innerText();
+  await page.goto("/research/filings");                                // the last visit's filters, in the address too
+  await expect(said).toHaveText(rows);
+  await expect(page).toHaveURL(/sector=Financial/);
+  await pick("Sector").selectOption("");
+  await pick("How serious").selectOption("amber");                     // another reader, with filters of their own
+  await expect(page).toHaveURL(/sev=amber/);
+  await expect(said).not.toHaveText(all);
+  await expect(said).not.toHaveText(rows);
+  const own = await said.innerText();
+  await page.goto(shared);
+  await expect(said).toHaveText(rows);
+  await expect(pick("How serious")).toHaveValue("");
+  await page.goto("/research/filings");                                // the reader's own are still kept
+  await expect(said).toHaveText(own);
+  await expect(page).toHaveURL(/sev=amber/);
+  expect(errors).toEqual([]);
+});
+
 test("Back from a company brings a long list back at the row it was left at, sorted as it was", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "a phone's cards move with the page");
   const errors = await open(page, "/invest/heatmap", "Every company on the map", 176);
