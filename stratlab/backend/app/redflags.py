@@ -33,6 +33,8 @@ RUN_AT = {"IN": ("Asia/Kolkata", "21:00"), "US": ("America/New_York", "19:30")} 
 FIRST_DAYS = {"IN": 45, "US": 90}     # how far back the first run reads
 OVERLAP = 2                           # days read again each run (late filings, corrected rows)
 KEEP_DAYS = 400                       # the stored months a query can reach
+MARK_ROWS, MARK_REST, MONTH_REST = 40, 0.03, 1.0       # reclassify_stored: rows read at once (about 20 ms), and the rests after them and after a month
+_rest = time.sleep
 REBUILD_DAYS = 90                     # read again when the rules change: the page's default range
 PAGE = 25
 MAX_PAGE = 100
@@ -404,7 +406,9 @@ def reread(i: dict) -> dict | None:
 def reclassify_stored(region: str = "IN", today: date | None = None) -> int:
     """Every stored month of a region's list rewritten under today's rules, with no source read: a row that is now
     routine goes, the rest carry today's label, and the month says which rules read it, so no page reads its rows again.
-    Done once per rules version (state "classified" and "marked"). Returns how many rows changed or went."""
+    Done once per rules version (state "classified" and "marked"), as the process starts, so that the first person to open Filings doesn't
+    wait for it: one month at a time, a slice of rows at a time with a rest between (a row is half a millisecond of the processor, and a page
+    asked for meanwhile goes first); one that is cut short goes on from the months not marked yet. Returns how many rows changed or went."""
     if region != "IN":
         return 0
     st = state(region)
@@ -413,16 +417,22 @@ def reclassify_stored(region: str = "IN", today: date | None = None) -> int:
     today = today or datetime.now(ZoneInfo("Asia/Kolkata")).date()
     changed, m = 0, date(today.year, today.month, 1)
     first = today - timedelta(days=KEEP_DAYS)
-    with _lock:
-        while m >= date(first.year, first.month, 1):
-            month = m.strftime("%Y-%m")
+    while m >= date(first.year, first.month, 1):
+        month = m.strftime("%Y-%m")
+        with _lock:
             raw = db.json_value(db.get_setting(flags.key(region, month)), {})
             rows = [i for i in raw.get("items") or [] if isinstance(i, dict) and i.get("id") and i.get("at")]
-            if rows and raw.get("rules") != filings.RULES_VERSION:
-                now = [reread(i) for i in rows]
+            todo = bool(rows) and raw.get("rules") != filings.RULES_VERSION
+            if todo:
+                now = []
+                for k in range(0, len(rows), MARK_ROWS):
+                    now += [reread(i) for i in rows[k:k + MARK_ROWS]]
+                    _rest(MARK_REST)
                 changed += sum(x is None or (x.get("category"), x.get("severity")) != (i.get("category"), i.get("severity")) for i, x in zip(rows, now))
                 flags.save(region, month, [Read(x) for x in now if x])
-            m = date(m.year - (m.month == 1), (m.month - 2) % 12 + 1, 1)
+        if todo:
+            _rest(MONTH_REST)
+        m = date(m.year - (m.month == 1), (m.month - 2) % 12 + 1, 1)
     _set_state(region, classified=filings.RULES_VERSION, marked=filings.RULES_VERSION, classified_at=_now(), classified_changed=changed)
     return changed
 

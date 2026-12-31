@@ -174,3 +174,31 @@ def test_the_ipo_list_waits_a_second_at_most_for_every_opening_price_together(mo
         time.sleep(0.02)
     assert len(first) == 8 and asked == [r["id"] for r in rows]                             # one read each, for every visitor
     assert ipo.first_day_perfs([{**rows[0], "priced": "2026-09-01"}], now) == {}
+
+
+def test_the_months_are_marked_a_slice_at_a_time_and_a_cut_run_goes_on_from_there(store, monkeypatch):
+    kept, _ = store
+    monkeypatch.setattr(db, "set_setting", lambda k, v: kept.__setitem__(k, v))
+    for m in ("2026-10", "2026-09", "2026-08"):
+        kept[redflags.flags.key("IN", m)] = json.dumps({"items": [_flag(n, f"{m}-05") for n in range(100)]})
+    kept[redflags.STATE_KEY + "IN"] = json.dumps({"through": "2026-10-27"})
+    rests, seen, reread = [], [], redflags.reread
+    monkeypatch.setattr(redflags, "reread", lambda i: seen.append(i["at"][:7]) or reread(i))
+
+    def cut(s):
+        rests.append(s)
+        if len(seen) == 140:
+            raise RuntimeError("the process stops")
+    monkeypatch.setattr(redflags, "_rest", cut)
+    try:
+        redflags.reclassify_stored("IN", date(2026, 10, 28))
+    except RuntimeError:
+        pass
+    marked = lambda: [m for m in ("2026-10", "2026-09", "2026-08") if json.loads(kept[redflags.flags.key("IN", m)]).get("rules") == redflags.filings.RULES_VERSION]
+    assert marked() == ["2026-10"] and rests[:4] == [redflags.MARK_REST] * 3 + [redflags.MONTH_REST]       # 40 rows, a rest, and a longer one after the month
+    seen.clear()
+    monkeypatch.setattr(redflags, "_rest", lambda s: None)
+    redflags.reclassify_stored("IN", date(2026, 10, 28))
+    assert marked() == ["2026-10", "2026-09", "2026-08"] and set(seen) == {"2026-09", "2026-08"}            # the marked month is not read again
+    seen.clear()
+    assert redflags.reclassify_stored("IN", date(2026, 10, 28)) == 0 and seen == []
