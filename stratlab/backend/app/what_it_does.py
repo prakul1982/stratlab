@@ -225,7 +225,7 @@ def said(region: str, symbol: str, about: str | None = None, entry: dict | None 
 def of_entry(entry: dict | None, name: str, sym: str = "", short: str = "") -> dict | None:
     """{"text", "url"}: the first sentence of a company's encyclopedia entry that proves itself, with the address it is credited to; else None."""
     e = entry if isinstance(entry, dict) and entry.get("url") else {}
-    text = _lead(e.get("extract"), name, sym, short) or _shortest(proved(e.get("extract"), name, sym, short))
+    text = _lead(e.get("extract"), name, sym, short) or _shortest(proved(e.get("extract"), name, sym, short)) or _lead(e.get("extract"), name, sym, short, tech=True)
     return {"text": text, "url": e["url"]} if text else None
 
 
@@ -262,7 +262,7 @@ def _lead(text: str | None, name: str, sym: str, short: str, tech: bool = False)
             x = y
         if got := proved(x, name, sym, short):
             return got[0].replace(" software technology ", " technology ") if tech else got[0]
-    return "" if tech or "multinational technology" not in str(text or "") else _lead(text, name, sym, short, tech=True)
+    return ""
 
 
 def _shortest(got) -> str:

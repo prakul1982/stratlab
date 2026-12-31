@@ -245,3 +245,26 @@ def test_a_banks_legal_opening_gives_way_to_what_it_offers():
     got = W.own("First Foo is a financial holding company headquartered in Denver, Colorado. It provides wealth management services and commercial loans.", "US", "First Foo Inc", "", "First Foo")
     assert got[0] == "First Foo provides wealth management services and commercial loans."
     assert O.why_not("Foo Corporation is a Delaware corporation, a bank holding company (BHC) and a financial holding company.", "Foo Corp")
+
+
+@pytest.mark.parametrize("name, words", [
+    ("Aegon Ltd", "Aegon offers a broad range of solutions to individuals, advisors, and employers."),
+    ("Samsara Inc", "Samsara provides an end-to-end solution for operations."),
+    ("Docusign Inc", "Docusign offers subscriptions to its products to businesses of all sizes, from global enterprises down to very small businesses."),
+    ("Adani Total Gas Limited", "Adani Total Gas is a diversified business conglomerate with a presence across transport, logistics, energy, utilities, materials and metals."),
+    ("IDBI Bank Limited", "IDBI Bank is engaged in the business of Monetary intermediation of commercial banks, saving banks, postal savings bank and discount houses."),
+    ("Godrej Consumer Products Limited", "Godrej Consumer Products is engaged in a fast moving consumer goods Company, manufacturing and marketing Household and Personal Care products."),
+    ("Max Healthcare Institute Limited", "Max Healthcare Institute is primarily engaged in the providing healthcare services through primary care clinics."),
+    ("Altius Telecom Infrastructure Trust", "Altius Telecom Infrastructure Trust is now an operator-neutral macro, indoor and small-cell network."),
+])
+def test_what_the_largest_companies_lines_showed_when_read_as_one_list(name, words):
+    assert O.why_not(words, name)
+
+
+def test_a_conglomerate_that_names_its_own_trade_stays():
+    assert not O.why_not("Vedanta Power is a conglomerate that generates power and mines aluminium.", "Vedanta Power Limited")
+
+
+def test_an_encyclopedias_later_sentence_goes_before_a_bare_technology_company():
+    e = {"extract": "NVIDIA Corporation is an American multinational technology company headquartered in Santa Clara, California. It designs graphics processing units (GPUs) and systems on chips for mobile computing.", "url": "https://en.wikipedia.org/wiki/Nvidia"}
+    assert W.of_entry(e, "NVIDIA CORP", "NVDA", "NVIDIA")["text"].startswith("NVIDIA designs graphics processing units")
