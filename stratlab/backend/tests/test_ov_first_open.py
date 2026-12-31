@@ -1,6 +1,8 @@
 """The IPO list and the filings page read what they need in one go (30 Dec 2026: the list's first open after a restart took about 7 s, the
 filings' 3 to 5 s, a trip to the database for each day's closes and each month's filings)."""
 import json
+import threading
+import time
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -59,3 +61,116 @@ def test_a_year_of_filings_is_one_trip_and_a_failed_read_is_tried_again_soon(sto
     monkeypatch.setattr(db, "get_setting", lambda k: (_ for _ in ()).throw(RuntimeError("busy")))
     redflags.flags.load("US", "2026-09")
     assert held == [redflags.KEEP, 60]
+
+
+# ---- a stored row is read under the rules once, not on every open ----
+def _flag(n: int, day: str) -> dict:
+    return {"id": f"F{n}", "at": f"{day}T10:00:00", "symbol": f"CO{n}", "company": f"Company {n}", "subject": "Resignation of Statutory Auditor", "text": "The auditor resigned.",
+            "category": "auditor_resign", "label": "Auditor resigned", "severity": "red", "url": f"https://nsearchives.nseindia.com/corporate/{n}.pdf"}
+
+
+def test_a_month_read_under_todays_rules_is_not_read_again(store, monkeypatch):
+    kept, _ = store
+    monkeypatch.setattr(db, "set_setting", lambda k, v: kept.__setitem__(k, v))
+    seen, classify = [], redflags.filings.classify
+    monkeypatch.setattr(redflags.filings, "classify", lambda *a, **k: seen.append(a) or classify(*a, **k))
+    rows = [_flag(n, "2026-10-12") for n in range(60)] + [{**_flag(99, "2026-10-13"), "subject": "Certificate under SEBI (Depositories and Participants) Regulations", "text": ""}]
+    kept[redflags.flags.key("IN", "2026-10")] = json.dumps({"items": rows})                 # as the months were kept before: no word on their rules
+    kept[redflags.STATE_KEY + "IN"] = json.dumps({"through": "2026-10-27", "classified": redflags.filings.RULES_VERSION})
+    ask = lambda: redflags.listing("IN", frm="2026-10-01", to="2026-10-28", size=500, today=date(2026, 10, 28))
+    first = ask()
+    assert first["total"] == 60 and len(seen) == 61                                         # the routine one is left out, each row read once
+    assert ask()["total"] == 60 and len(seen) == 61                                         # the next open reads none
+    assert redflags.reclassify_stored("IN", date(2026, 10, 28)) == 1                        # the evening's job keeps the month so, once
+    doc = json.loads(kept[redflags.flags.key("IN", "2026-10")])
+    assert doc["rules"] == redflags.filings.RULES_VERSION and len(doc["items"]) == 60
+    seen.clear()
+    redflags._mem.clear() if hasattr(redflags._mem, "clear") else monkeypatch.setattr(redflags, "_mem", type(redflags._mem)(max_items=60))
+    assert ask()["items"] == first["items"] and seen == []                                  # after a restart too
+    assert redflags.reclassify_stored("IN", date(2026, 10, 28)) == 0
+    redflags.flags.add("IN", redflags.todays([_flag(100, "2026-10-14")]))                   # the evening's rows keep the month marked
+    assert json.loads(kept[redflags.flags.key("IN", "2026-10")])["rules"] == redflags.filings.RULES_VERSION
+    monkeypatch.setattr(redflags.filings, "RULES_VERSION", redflags.filings.RULES_VERSION + 1)     # new rules: read again
+    redflags._mem.set(redflags.flags.key("IN", "2026-10"), None, 0)
+    seen.clear()
+    assert ask()["total"] == 61 and len(seen) == 61
+
+
+def test_the_us_list_and_the_holders_keep_their_rows_as_they_are(store, monkeypatch):
+    kept, _ = store
+    monkeypatch.setattr(db, "set_setting", lambda k, v: kept.__setitem__(k, v))
+    row = {"id": "u1", "at": "2026-10-05T10:00:00", "symbol": "IBM", "category": "x"}
+    redflags.flags.add("US", [row])
+    redflags.holds.add("IN", [row])
+    assert [json.loads(v) for v in kept.values()] == [{"items": [row]}] * 2
+
+
+# ---- the page answers with what it has while the outside reads go on behind it ----
+class _Feed:
+    def __init__(self):
+        self.gate, self.asked = threading.Event(), []
+
+    def announcements(self, sym, days=365):
+        self.asked.append(sym)
+        self.gate.wait(5)
+        return []
+
+
+def test_the_watchlist_answers_from_the_evenings_read_and_finishes_every_company_behind(monkeypatch):
+    from app.intel import filings
+    feed, names = _Feed(), [f"CO{n}" for n in range(14)]
+    try:
+        t = time.perf_counter()
+        out = filings.overview(feed, names, 0.2, finish=True)
+        again = filings.overview(feed, names, 0.2, finish=True)                             # a second visitor joins the reads under way
+        assert time.perf_counter() - t < 1.5
+        assert out["rows"] == [] and out["reading"] == again["reading"] == names
+    finally:
+        feed.gate.set()
+    done = filings.overview(feed, names, 5, finish=True)
+    assert [r["symbol"] for r in done["rows"]] == sorted(names) and done["reading"] == [] and done["problems"] == []
+    assert set(feed.asked) == set(names) and filings._overview_jobs == {}
+
+
+def test_the_watchlist_waits_only_when_nothing_is_stored(monkeypatch):
+    from app import main
+    asked = []
+    monkeypatch.setattr(main, "need", lambda *a: None)
+    monkeypatch.setattr(main.filings, "followed_symbols", lambda uid: ["TCS"])
+    monkeypatch.setattr(main.filings, "alert_state", lambda uid: {})
+    monkeypatch.setattr(main.filings, "overview", lambda feed, syms, wait=None, finish=False: asked.append((wait, finish)) or {"rows": [], "problems": [], "days": 90, "reading": []})
+    for through in ("2026-10-27", None):
+        monkeypatch.setattr(main.redflags, "state", lambda region: {"through": through})
+        main.filings_watchlist({"id": "u"})
+    assert asked == [(main.filings.OVERVIEW_QUICK, True), (None, False)] and main.filings.OVERVIEW_QUICK <= 1.5
+
+
+def test_the_ipo_list_waits_a_second_at_most_for_every_opening_price_together(monkeypatch):
+    now = datetime(2026, 10, 28, 15, 0, tzinfo=timezone.utc)
+    rows = [{"id": f"us-new{n}", "market": "US", "name": f"New {n}", "symbol": f"NEW{n}", "priced": "2026-10-27", "price": 10.0} for n in range(8)]
+    gate, asked = threading.Event(), []
+
+    def read(row, yahoo):
+        asked.append(row["id"])
+        if len(asked) > 1:
+            gate.wait(10)
+        return {"issue_price": 10.0, "listing_price": 12.5, "listing_change_pct": 25.0, "latest": 13.0}
+    monkeypatch.setattr(ipo, "performance", read)
+    monkeypatch.setitem(ipo._wire, "yahoo", lambda: None)
+    monkeypatch.setattr(ipo, "_cache", type(ipo._cache)())
+    monkeypatch.setattr(ipo, "FIRST_DAY_WAIT", 0.3)
+    try:
+        t = time.perf_counter()
+        first = ipo.first_day_perfs(rows, now)
+        assert time.perf_counter() - t < 1.5 and list(first) == ["us-new0"]                 # what is back is shown, the rest is on its way
+        got = [ipo.list_row(r, now, first) for r in rows]
+        assert got[0]["perf"]["listing_price"] == 12.5 and "perf" not in got[1] and len(asked) == 2    # the rows themselves read nothing
+    finally:
+        gate.set()
+    for _ in range(100):
+        first = ipo.first_day_perfs(rows, now)
+        if len(first) == 8:
+            break
+        time.sleep(0.02)
+    assert len(first) == 8 and asked == [r["id"] for r in rows]                             # one read each, for every visitor
+    assert ipo.first_day_perfs([{**rows[0], "priced": "2026-09-01"}], now) == {}

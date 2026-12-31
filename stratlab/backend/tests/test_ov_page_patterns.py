@@ -51,23 +51,23 @@ class Slow(Exception):
 
 @pytest.fixture
 def held():
-    """Runs a search and gives its seconds, stopped at the limit."""
+    """Runs a search and gives its seconds of processor time (a busy machine is not a slow pattern), stopped at the limit."""
     def stop(*_):
         raise Slow
-    before = signal.signal(signal.SIGALRM, stop)
+    before = signal.signal(signal.SIGVTALRM, stop)
 
     def run(work) -> float:
-        t = time.perf_counter()
-        signal.setitimer(signal.ITIMER_REAL, LIMIT)
+        t = time.process_time()
+        signal.setitimer(signal.ITIMER_VIRTUAL, LIMIT)
         try:
             work()
         except Slow:
             pass
         finally:
-            signal.setitimer(signal.ITIMER_REAL, 0)
-        return time.perf_counter() - t
+            signal.setitimer(signal.ITIMER_VIRTUAL, 0)
+        return time.process_time() - t
     yield run
-    signal.signal(signal.SIGALRM, before)
+    signal.signal(signal.SIGVTALRM, before)
 
 
 @pytest.mark.parametrize("reader", READERS)

@@ -3358,7 +3358,11 @@ def filings_watchlist(profile=Depends(current_profile)):
     """Red flags in the last 3 months for each Indian stock the person holds or watches."""
     need(profile, "filings", "Watchlist red flags")
     syms = filings.followed_symbols(profile["id"])
-    out = filings.overview(filings_feed, syms) if syms else {"rows": [], "problems": [], "days": filings.WINDOW_DAYS, "reading": []}
+    # with the evening's read of every company to show meanwhile, the page answers at once and each company's own list is read behind it: a
+    # first open waited up to 8 seconds for the slowest of 25 (30 Dec 2026)
+    stored = bool(syms) and bool(redflags.state("IN").get("through"))
+    out = filings.overview(filings_feed, syms, filings.OVERVIEW_QUICK if stored else None, finish=stored) if syms else \
+        {"rows": [], "problems": [], "days": filings.WINDOW_DAYS, "reading": []}
     # DE-032: a company whose own filings didn't answer in time (NTPC, TECHM and HEXT on two loads) shows its red flags
     # from the evening's stored read of every company instead of only "couldn't read"; it stays listed as unread
     have = {r["symbol"] for r in out["rows"]}

@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from . import admin, alerts as alerts_mod, autofix, db, ipo_docs as D, ipo_more, job_status, leader, memguard, official_close
+from . import admin, alerts as alerts_mod, autofix, db, ipo_docs as D, ipo_more, job_status, leader, memguard, official_close, swr
 from . import ai_providers as AI
 from .ai_providers import AIError
 from .auth import current_profile
@@ -2198,14 +2198,37 @@ def doc_links(row: dict) -> list[dict]:
     return sorted(out, key=lambda d: (order.get(d["kind"], 3), d["source"] != "SEBI", d["date"] or ""))[:8]
 
 
-def list_row(row: dict, now: datetime) -> dict:
+FIRST_DAY_WAIT = 1.0                   # seconds the list waits, in all, for the opening prices of the issues in their first session
+
+
+def needs_opening(row: dict, perf: dict | None, now: datetime) -> bool:
+    return not (perf or {}).get("listing_price") and listing_session_now(row, now)
+
+
+def first_day_perfs(rows: list[dict], now: datetime) -> dict[str, dict]:
+    """The performance of each listed issue in its first session, read from its prices once for every visitor: {id: performance}. The reads go
+    one after another in a single background read that the list waits a second for, in all; what isn't back yet is there on the next look
+    (30 Dec 2026: each one was read while the page waited, a second or more an issue, every ten minutes)."""
+    due = [r for r in rows if listing_session_now(r, now) and needs_opening(r, official_perf(r, r.get("perf"), now), now)]
+    if not due:
+        return {}
+    try:
+        return swr.get(("ipo-first-day", *(r["id"] for r in due)), lambda: {r["id"]: p for r in due if (p := perf_for(r))}, fresh=600, keep=1800, wait=FIRST_DAY_WAIT)
+    except swr.Pending:
+        return {r["id"]: hit for r in due if (hit := _cache.get(("perf", r["id"])))}
+    except Exception:                      # the prices didn't answer: the stored figures stand
+        return {}
+
+
+def list_row(row: dict, now: datetime, first: dict | None = None) -> dict:
+    """`first`: the first-session performances already read for the whole list (first_day_perfs); without it this row's is read here."""
     pub = public(row, now)
     sub = row.get("sub") or {}
     perf = official_perf(row, row.get("perf"), now)
-    if pub["stage"] == "listed" and not (perf or {}).get("listing_price") and listing_session_now(row, now):
+    if pub["stage"] == "listed" and needs_opening(row, perf, now):
         # LIVE17A-007: the lists' stored figures are taken after the close; on its first session an issue's opening price is read here
         # (kept 10 minutes for every visitor) once it has opened
-        perf = official_perf(row, perf_for(row) or perf, now)
+        perf = official_perf(row, (perf_for(row) if first is None else first.get(row["id"])) or perf, now)
     keys = ("id", "market", "segment", "name", "symbol", "stage", "open", "close", "close_time", "allotment", "allotment_expected", "listing", "listing_expected",
             "low", "high", "price", "price_source", "lot", "lot_amount", "min_lots", "min_amount", "min_basis", "size", "size_basis", "size_base", "size_parts", "issue_status", "exchanges", "exchange",
             "expected", "priced", "filed", "shares", "currency", "size_was")
@@ -2286,10 +2309,10 @@ def ipos_list(market: str = "IN", profile=Depends(current_profile)):
     for r in got["rows"]:
         tabs.setdefault(stage_of(r, now), []).append(r)
     official_close.read_ahead(closes_wanted(tabs["listed"], now))
-    out = {}
+    out, first = {}, first_day_perfs(tabs["listed"], now)
     for k, rows in tabs.items():
         key, rev = ORDER[k]
-        out[k] = [list_row(r, now) for r in sorted(rows, key=key, reverse=rev)][:LIST_MAX]
+        out[k] = [list_row(r, now, first) for r in sorted(rows, key=key, reverse=rev)][:LIST_MAX]
     # the bids of the open issues are read through the day, the lists twice: when the newest bids were read, and when the lists' problems were noted
     reads = [r.get("sub_read") for r in tabs.get("open", []) if r.get("sub_read")]
     return ok({"market": market, "as_of": got["as_of"], "bids_read": max(reads) if reads else None, "tabs": out, "counts": {k: len(v) for k, v in tabs.items()}, "note": NOTE[market],
