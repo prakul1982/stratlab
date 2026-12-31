@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { unread, type Unread } from "../lib/http";
 import { asOf, fmtDate, safeHref } from "../lib/format";
-import { CardNote, Card, CardHead, DataTable, EmptyState, ErrorState, Skeleton } from "./kit";
+import { CardNote, Card, CardHead, DataTable, EmptyState, ReadFailed, Skeleton } from "./kit";
 
 /* A US company's page: who reported holding more than 5% (Schedule 13D and 13G), from the SEC filings read each evening; the Form 8-K items worth a
  * look come with it (company/CompanyFilings.tsx). Facts as filed (RC2A-027: a US page had no owners, filings or red flags section). Free on every plan. */
@@ -16,16 +17,16 @@ const ET = "America/New_York";
 
 export function UsOwnersCard({ symbol }: { symbol: string }) {
   const [d, setD] = useState<UsOut | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Unread | null>(null);
   const [tries, setTries] = useState(0);
   useEffect(() => {
     let live = true;
     setD(null); setError(null);
     api<UsOut>(`/research/us-company/${encodeURIComponent(symbol)}`).then((x) => live && setD(x))
-      .catch((e) => live && setError(e instanceof Error ? e.message : "Couldn't load the filings."));
+      .catch((e) => live && setError(unread(e, "Couldn't load the filings.")));
     return () => { live = false; };
   }, [symbol, tries]);
-  if (error) return <Card id="us-owners"><CardHead title="Holders above 5%" /><ErrorState title="The filings couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState></Card>;
+  if (error) return <Card id="us-owners"><CardHead title="Holders above 5%" /><ReadFailed title="The filings couldn't be read" none="No filings are stored for this company" why={error} again={() => setTries((n) => n + 1)} /></Card>;
   if (!d) return <Card id="us-owners"><CardHead title="Holders above 5%" /><Skeleton label="Reading the SEC filings" lines={3} /></Card>;
   const covered = d.flags.covers;
   return (

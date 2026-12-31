@@ -4,7 +4,7 @@ import { useApp } from "../lib/app";
 import { useViewState } from "../lib/viewState";
 import { download as saveFile } from "../lib/share";
 import { cellText, downloadPath, periodWindow, wholeOnly, yearLabel, type Region, type StatementRow, type Statements } from "../lib/companyTables";
-import { CsvIcon, DataTable, ErrorState, PlanNote, Skeleton, usePhone, type Column } from "./kit";
+import { CsvIcon, DataTable, PlanNote, Skeleton, usePhone, type Column } from "./kit";
 import { BehindPart, ColumnPick, PartTabs, partProps, shownColumns } from "./viz";
 import "./companyTables.css";
 
@@ -59,7 +59,7 @@ export function PeriodTable({ label, rows, columns: kept, at, view }: { label: s
     </>);
 }
 
-export function StatementsCard({ region, symbol, v, error, again }: { region: Region; symbol: string; /** as the picture above it read them */ v: Statements | null; error: string | null; again: () => void }) {
+export function StatementsCard({ region, symbol, v }: { region: Region; symbol: string; /** as the picture above it read them */ v: Statements | null }) {
   const { fail } = useApp();
   const { view: picked, set, reset, changed } = useViewState("company-statements", VIEW);
   const view = picked.stmt;
@@ -72,7 +72,6 @@ export function StatementsCard({ region, symbol, v, error, again }: { region: Re
     } catch (e) { fail(e); } finally { setGetting(null); }
   };
 
-  if (error && !v) return <ErrorState title="The statements couldn't be read" action={{ label: "Try again", onClick: again }}>{error}</ErrorState>;
   if (!v) return <Skeleton label="Reading the statements" lines={6} />;
   if (!v.sections.length) return <p className="k-small k-muted">No statements are stored for this company yet.</p>;
 

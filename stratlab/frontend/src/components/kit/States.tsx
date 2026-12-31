@@ -35,6 +35,12 @@ export function ErrorState({ title, children, action }: { title: string; childre
   );
 }
 
+/** A card whose read gave nothing to draw, from `unread(e)` (lib/http): a read that failed says so with Try again; one the server answered with "there is
+ * none" (a US company that files no statements) says `none` and offers no button, since asking again gives the same answer (31 Dec 2026). */
+export function ReadFailed({ title, none, why, again }: { title: string; none: string; why: { text: string; none: boolean }; again: () => void }) {
+  return why.none ? <EmptyState title={none}>{why.text}</EmptyState> : <ErrorState title={title} action={{ label: "Try again", onClick: again }}>{why.text}</ErrorState>;
+}
+
 /** A card's placeholder while it loads: a few shimmering lines and a caption saying what is loading. A load that takes more than
  * SLOW_LOAD_MS says so, whichever card it is (RC7-008: 112 of the 115 placeholders sat on the same shimmer for as long as the server
  * took, with nothing said after 10 s); with `onRetry` it also offers a Retry (R25-005: a first visit of the day waited 10 s with
