@@ -22,6 +22,7 @@ from .intel.net import TTLCache
 
 KEY = "closes:IN:"            # closes:IN:<YYYY-MM-DD> = {symbol: close}
 KEEP_DAYS = 12                # days of closes kept
+GONE_FOR = 6 * 3600           # seconds a day no longer kept isn't asked for again (read_ahead)
 PUBLISHED_AT = 18             # India hour after which a day's bhavcopy is asked for
 RETRY = 20 * 60               # a day whose file isn't out is asked again after this long
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -125,6 +126,8 @@ def stored(day) -> dict[str, float] | None:
     hit = _mem.get(("day", d))
     if hit is not None:
         return hit or None
+    if _mem.get(("gone", d)) is not None:
+        return None
     try:
         got = db.json_value(db.get_setting(KEY + d), {})         # a dict default: json_value keeps only that kind
     except Exception:
@@ -137,8 +140,20 @@ def stored(day) -> dict[str, float] | None:
 
 def read_ahead(days) -> None:
     """The stored closes of several days in one call, for a page that looks at many of them (the IPO list: the listing day of each of some
-    170 issues). Each day was its own trip to the database, so the list's first open after a restart took about 7 seconds (30 Dec 2026)."""
-    db.prefetch_settings([KEY + d for d in sorted({_day(x) for x in days if x}) if _mem.get(("day", d)) is None])
+    170 issues). Each day was its own trip to the database, so the list's first open after a restart took about 7 seconds (30 Dec 2026).
+    A day older than the KEEP_DAYS kept and found missing stays missing: it is not asked for again for GONE_FOR (every open asked for some
+    hundred listing days whose closes were dropped long ago; 31 Dec 2026)."""
+    want = [d for d in sorted({_day(x) for x in days if x}) if _mem.get(("day", d)) is None and _mem.get(("gone", d)) is None]
+    if not want or db._memo.get() is None:                            # (outside a request or db.reading there is nowhere to keep them)
+        return
+    db.prefetch_settings([KEY + d for d in want])
+    old = (datetime.now(timezone.utc).date() - timedelta(days=KEEP_DAYS + 3)).isoformat()
+    for d in want:
+        try:
+            if d < old and db.get_setting(KEY + d) is None:           # (in hand from the read above; a read that failed raises, and marks nothing)
+                _mem.set(("gone", d), 1, GONE_FOR)
+        except Exception:
+            return
 
 
 def save(day, rows: dict[str, float]) -> int:
@@ -149,6 +164,7 @@ def save(day, rows: dict[str, float]) -> int:
     db.set_setting(KEY + d, json.dumps(rows, separators=(",", ":")))
     _mem.set(("day", d), rows, 6 * 3600)
     _mem.pop(("none", d))
+    _mem.pop(("gone", d))
     _prune(d)
     return len(rows)
 
