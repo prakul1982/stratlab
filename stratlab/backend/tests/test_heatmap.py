@@ -299,7 +299,9 @@ def test_rel238_a_company_that_has_just_joined_an_index_is_on_its_map_without_an
         return _candles()
     monkeypatch.setattr(heatmap, "_history", hist)
     v = heatmap.view(region, group)
-    assert v["members"] == 5 and v["with_prices"] == 3 and len(v["tiles"]) == 3
+    # changed on purpose, 31 Dec: until its closes are read it stands at its last price with no change, as in a theme's map; before, it was left out
+    assert v["members"] == 5 and v["with_prices"] == 3 and v["price_only"] == 1 and len(v["tiles"]) == 4
+    assert next(t for t in v["tiles"] if t["s"] == "NEWCO")["r"] == [None] * 6
     heatmap.view(region, group)                                # asked again while the read is out: one read at a time
     go.set()
     heatmap._filling[region].join(5)
@@ -331,3 +333,21 @@ def test_rel238_a_group_missing_many_companies_is_left_to_the_daily_run(w, monke
     monkeypatch.setattr(breadth, "members", lambda g: [*syms, *[f"N{i}" for i in range(heatmap.ON_DEMAND + 1)]])
     monkeypatch.setattr(heatmap, "_history", lambda *a: pytest.fail("read"))
     assert heatmap.view("IN", "nifty500")["with_prices"] == 3
+
+
+@pytest.mark.parametrize("region,group", [("IN", "nse_all"), ("US", "us_large")])
+def test_a_group_shows_a_company_without_two_closes_at_its_last_price(w, monkeypatch, region, group):
+    """31 Dec, live: All NSE stocks said 2,637 companies and drew 2,634: Elcid Investments (no trade for over a week) and those in their first day
+    of trading were left out without a word (8 on 24 Dec)."""
+    syms = store(region, group=group)
+    _outside([{"symbol": "THIN", "name": "Thin Investments Ltd", "sector": "Financials", "market_cap": 2000.0, "price": 99995.0},
+              {"symbol": "NOPRICE", "name": "No Price Ltd", "sector": "Financials", "market_cap": None, "price": None}], region)
+    monkeypatch.setattr(breadth, "members", lambda g: [*syms, "THIN", "NOPRICE"])
+    monkeypatch.setattr(heatmap, "_history", lambda *a: [])
+    heatmap.view(region, group)
+    if region in heatmap._filling:
+        heatmap._filling[region].join(5)
+    v = heatmap.view(region, group)
+    thin = next(t for t in v["tiles"] if t["s"] == "THIN")
+    assert thin["px"] == 99995.0 and thin["r"] == [None] * 6 and thin["cap"] == 2000.0
+    assert (v["members"], v["with_prices"], v["price_only"], v["matching"]) == (len(syms) + 2, len(syms), 1, len(syms) + 1)

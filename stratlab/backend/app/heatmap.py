@@ -427,15 +427,18 @@ def view(region: str, universe: str | None = None, min_cap: float | None = None,
         missing = sorted((s for s in want if s not in stocks), key=lambda s: -(_num((rows.get(s) or {}).get("market_cap")) or 0))
         extra = at_live(read_missing(region, missing, doc.get("day")) if missing else {})
         tiles += [tile(s, extra[s], rows.get(s), sectors.get(s), region) for s in missing if s in extra]
-        out["with_prices"] = len(tiles)
+    else:
+        missing = [s for s in want if s not in stocks]
+        extra = at_live(group_missing(region, missing, doc.get("day")))
+        tiles += [tile(s, r, rows.get(s), sectors.get(s), region) for s, r in extra.items()]
+    out["with_prices"] = len(tiles)
+    # one rule for a group and a list of symbols: a company without two closes (its first day of trading, or no trade for over a week) is drawn at
+    # its last price with no change. A group left it out without a word: 8 of NSE's 2,637 on 24 Dec
+    if symbols is not None or len(missing) <= ON_DEMAND:
         blank = [None] * len(PERIODS)
         last = [(s, _num((rows.get(s) or {}).get("price"))) for s in missing if s not in extra]
         tiles += [tile(s, [px, *blank, None, None], rows.get(s), sectors.get(s), region) for s, px in last if px and px > 0]
         out["price_only"] = len(tiles) - out["with_prices"]
-    else:
-        extra = at_live(group_missing(region, [s for s in want if s not in stocks], doc.get("day")))
-        tiles += [tile(s, r, rows.get(s), sectors.get(s), region) for s, r in extra.items()]
-        out["with_prices"] = len(tiles)
     out["members"] = len(want)
     if min_cap:
         tiles = [t for t in tiles if t["cap"] is not None and t["cap"] >= min_cap]
