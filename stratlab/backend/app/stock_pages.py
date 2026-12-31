@@ -1717,10 +1717,19 @@ def revenue_part_due(f: dict | None) -> bool:
     a theme reads is the whole. A page built with the rule is never built again by it."""
     if not isinstance(f, dict) or f.get("region") != "US" or f.get("no_numbers") or f.get("not_company"):
         return False
-    from .intel.sec import PRINCIPAL_RULE
+    from .intel.sec import PRINCIPAL_RULE, RENTS
     if (f.get("rev_rule") or 0) >= PRINCIPAL_RULE:
         return False
     years = [y for y in f.get("years") or [] if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM"]
+    # ov r43: a bank with a loss in a year or quarter on its page may show a part of its revenue for it (sec.sector_below_nil), and an insurer its
+    # premiums and investment income in place of the total it filed (sec.insurer_total), a profit or not
+    if f.get("bank") and (f.get("revenue_basis") or {}).get("filer") == "insurer" and years:
+        return True
+    # ... a lender its interest less its cost beside the total net revenue it filed (sec.lender_total), or the rent of its property (sec.RENTS)
+    if (rb := f.get("revenue_basis") if isinstance(f.get("revenue_basis"), dict) else {}).get("key") in ("bank_interest_net", "bank_net_total") or rb.get("concept") in RENTS:
+        return True
+    if f.get("bank") and any((_num(y.get("profit")) or 0) < 0 < (_num(y.get("sales")) or 0) for y in [*years, *(f.get("quarters") or [])] if isinstance(y, dict)):
+        return True
     if not years:
         return False
     try:
@@ -2281,7 +2290,8 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "div_yield": snap.get("div_yield"), **{k: snap[k] for k in DIV_KEYS[1:] if snap.get(k) is not None}, "profit_ttm": _ttm_profit(p), **({"owners_ttm": o} if (o := _owners_ttm(p)) is not None else {}),
         "net_margin": snap.get("net_margin"), **({"gain_why": snap["gain_why"]} if snap.get("gain_why") else {}), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
         **({"debt_as_of": snap["debt_as_of"]} if snap.get("debt_as_of") else {}),
-        "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": " ".join(x for x in (p.get("currency_note"), p.get("scale_note")) if x) or None,
+        "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": " ".join(x for x in (p.get("currency_note"), p.get("scale_note"), p.get("sales_note")) if x) or None,
+        **{k: p[k] for k in ("sales_below_nil", "rev_rule") if p.get(k)},
         "scale_rule": figure_scale.RULE, **({"scale_left_out": p["scale_left_out"]} if p.get("scale_left_out") else {}), "basis": nums.get("basis"),
         # for a theme's deep dive (THEME-1), from the figures the company page shows: book value and P/B (the page's Valuation), interest cover (its Debt
         # and cash), cash on hand (the balance sheet's breakdown, for enterprise value) and the latest quarter against the year-ago quarter
@@ -3629,6 +3639,17 @@ def behind(f: dict, now: datetime | None = None) -> bool:
 def is_close(f: dict) -> bool:
     """Whether the page's price is a session's close: not a last trade read from a quote (price_basis "last")."""
     return f.get("price_basis") != "last"
+
+
+def close_day(f: dict | None) -> str | None:
+    """The day of the close the page's price is, and None for a last trade (`is_close`): what the screens' index, a theme and every document may
+    call "the close of" (ov r43: a share with no daily candles is priced at the source's last trade and dated today, so while the market was open
+    one such company made a theme say "prices to the 28 Oct close" before that day had closed)."""
+    return (str((f or {}).get("price_at") or "")[:10] or None) if is_close(f or {}) else None
+
+
+# what a document says of a company priced so, beside no closing day (no period in it: each printed number there names its figure)
+LAST_TRADE = "Its share price is the last trade its source gives, not a day's close, so no closing day is named for it."
 
 
 def price_label(f: dict, now: datetime | None = None) -> str:

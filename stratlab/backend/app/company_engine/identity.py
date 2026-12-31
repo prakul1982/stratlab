@@ -99,6 +99,7 @@ def figures_before(inputs: dict, q: Quarterly, fye_month: int) -> str | None:
 
 def header(inputs: dict, fp: FamilyPick, st: Statements, q: Quarterly, built_at: str = "", engine_version: str = "") -> tuple[CompanyHeader, list[DataGap]]:
     from .. import figure_scale, stock_pages
+    from ..intel.sec import BELOW_NIL_PLAIN
     pf, lp = _pf(inputs), _lp(inputs)
     region, sym = str(inputs.get("region") or ""), str(inputs.get("symbol") or "")
     named = ((inputs.get("shareholding") or {}).get("named") or {}) if isinstance(inputs.get("shareholding"), dict) else {}
@@ -114,10 +115,11 @@ def header(inputs: dict, fp: FamilyPick, st: Statements, q: Quarterly, built_at:
         symbol=sym, region=region, name=name, exchange=str(pf.get("exchange") or ""),
         isin=str(named.get("isin") or "") if isinstance(named, dict) else "", industry_path=industry_path(inputs), family=fp.family,
         family_evidence=list(fp.evidence), diversified=fp.diversified, basis=st.basis,
-        basis_note=" ".join(x for x in (str(lp.get("basis_note") or pf.get("basis_note") or ""), figure_scale.PLAIN if lp.get("scale_left_out") or pf.get("scale_left_out") else "") if x),
+        basis_note=" ".join(x for x in (str(lp.get("basis_note") or pf.get("basis_note") or ""), figure_scale.PLAIN if lp.get("scale_left_out") or pf.get("scale_left_out") else "",
+                                    BELOW_NIL_PLAIN if pf.get("sales_below_nil") else "", "" if stock_pages.is_close(pf) else stock_pages.LAST_TRADE) if x),
         fye_month=fye,
         currency=accounts_in(unit, region, pf.get("currency")), unit=unit,
-        figures_before=before, engine_version=engine_version, built_at=built_at, prices_as_of=_day(pf.get("price_at")),
+        figures_before=before, engine_version=engine_version, built_at=built_at, prices_as_of=_day(stock_pages.close_day(pf)),
         figures_as_of=last_end or (st.source.as_of if st.source else None), latest_filing_at=latest_filing(inputs), input_hashes=input_hashes(inputs))
     gaps = [DataGap(section="method", what="listing date and corporate actions (demergers and mergers): not stored yet, so no series is "
                     "broken by one (K10)", why="not_read_yet")]

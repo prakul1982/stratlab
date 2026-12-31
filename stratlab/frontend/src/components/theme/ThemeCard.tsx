@@ -104,7 +104,7 @@ export function ThemeFigures({ dive, prices, region }: { dive: Dive; prices: Pri
     s.valuation.pe ? { label: "P/E", value: `${num(s.valuation.pe.median)}x`, note: s.valuation.market_pe ? `All listed: ${num(s.valuation.market_pe.median)}x` : "Middle company" } : s.valuation.pb ? { label: "Price to book", value: `${num(s.valuation.pb.median)}x`, note: "Middle company" } : null,
     g3 ? { label: "Growth, 3 years", value: pct(g3.value), note: "A year, added up", tone: g3.value > 0 ? "up" as const : g3.value < 0 ? "down" as const : undefined } : null,
     prices?.above200.n ? { label: "Above 200-day average", value: `${prices.above200.count} of ${prices.above200.n}`, note: "Share price" } : null,
-    s.balance.debt_equity ? { label: "Debt to equity", value: `${num(s.balance.debt_equity.median, 2)}x`, note: "Middle company" } : null,
+    s.balance.debt_equity ? { label: "Debt to equity", value: SAY.debt(s.balance.debt_equity.median), note: "Middle company" } : null,
   ].filter((f): f is NonNullable<typeof f> => !!f).slice(0, 6);
   return <FigureTiles tiles={tiles} cols={6} label="The theme's main figures" testId="theme-figures" />;
 }

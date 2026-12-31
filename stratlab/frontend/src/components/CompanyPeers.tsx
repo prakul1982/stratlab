@@ -6,7 +6,7 @@ import { unread, type Unread } from "../lib/http";
 import { useApp } from "../lib/app";
 import { download as saveFile } from "../lib/share";
 import { pct, pctPlain } from "../lib/format";
-import { capText, downloadPath, peText, sortPeers, wholeOnly, type PeerKey, type PeerRow, type Peers, type Region } from "../lib/companyTables";
+import { capText, closesText, downloadPath, peText, sortPeers, wholeOnly, type PeerKey, type PeerRow, type Peers, type Region } from "../lib/companyTables";
 import { Card, CardHead, CardNote, CsvIcon, DataTable, EmptyState, ReadFailed, PlanNote, Select, Signed, Skeleton, usePhone, type Column } from "./kit";
 import "./companyTables.css";
 
@@ -85,6 +85,7 @@ export function PeersCard({ region, symbol }: { region: Region; symbol: string }
           rowAttrs={(r): Record<string, string> => (r.own ? { className: "ct-own", "data-own": "" } : { "data-peer": r.symbol })}
           sort={v.can_sort ? { key: sort?.key ?? "", desc: sort?.desc ?? true, onSort } : false} />
       </div>
+      {!!v.closes?.length && <p className="k-note" data-testid="peers-closes">{closesText(v.closes)}.</p>}
       {v.locked && <PlanNote plan={v.locked.plan}>{v.locked.message}</PlanNote>}
       {v.export_locked && <p className="k-note">{v.export_locked.message}</p>}
       {/* the basis of the list, under it in the card's one fold (owner, 18 Nov), not a line between the head and the table */}

@@ -84,12 +84,13 @@ def document(inputs: dict) -> dict | None:
 
 def company_figures(inputs: dict, family: str, about: str = "") -> CompanyFigures:
     """The theme engine's figures of the company's stored page (see the module's note), keyed by the page's content hash (F1)."""
+    from ...stock_pages import close_day
     from ...theme_engine.figures import company as fig_company
     from ...theme_engine.figures.facts import Piece
     region, sym = str(inputs.get("region") or ""), str(inputs.get("symbol") or "")
     pf = _page_facts(inputs)
     piece = Piece(symbol=sym, region=region, facts=pf, hash=hashing.content_hash({"region": region, "symbol": sym, "facts": pf}),
-                  close={"price": (pf or {}).get("price"), "date": str((pf or {}).get("price_at") or "")[:10] or None} if pf else {})
+                  close={"price": (pf or {}).get("price"), "date": close_day(pf)} if pf else {})
     sm = inputs.get("sector_metrics") if isinstance(inputs.get("sector_metrics"), dict) else None
     try:
         return fig_company.company_figures(region, sym, piece, family, copy.deepcopy(sm) if sm else None, about or None, None)

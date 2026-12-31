@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { fmtDate, pct, price } from "../lib/format";
 import { barsOf, compareRows, fromOneStart, howTheyDiffer, onDays, pickRows, type CompareRow, type PriceDay } from "../lib/comparePicture";
 import { researchApi, type Company, type Region } from "../lib/research";
+import { atLastClose } from "../lib/researchFormat";
 import { TYPED } from "../lib/viewState";
 import { DataTable, Delta, Skeleton, type Column } from "./kit";
 import { BehindPart, cutSpan, isSpan, Lines, parseCustom, spanName, type BehindRow } from "./viz";
@@ -65,7 +66,8 @@ export function CompareGhost({ one }: { one: boolean }) {
 /** What the page's picture, its choices and its closed tables all draw from. */
 export function useComparison(region: Region, syms: string[], view: CmpView) {
   const { companies, prices } = useCompanies(region, syms);
-  const have = companies.filter((c): c is Company => !!c && c !== "none"), all = have.length === syms.length && syms.length > 1;
+  // the bars and tables stand on the last close, as the deck's pages under them do; only a company's own box moves with its price
+  const have = companies.filter((c): c is Company => !!c && c !== "none").map(atLastClose), all = have.length === syms.length && syms.length > 1;
   const names = companies.map((c, i) => (c && c !== "none" ? short(c.name) : syms[i]));
   const rows = useMemo(() => (all ? compareRows(have) : []), [companies.map((c) => (c === "none" ? "x" : `${c?.symbol ?? ""}${c?.figures_kept ? "*" : ""}`)).join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = [...new Set(rows.map((r) => r.group))].filter((g) => g !== "Size");
@@ -98,7 +100,7 @@ export function ComparePicture({ syms, view, c, head }: { syms: string[]; view: 
                   <div className="viz-headline"><h3>{which === "main" ? "Their main figures" : which === "all" ? "Every figure either of them has" : which}</h3></div>
                   {have.some((x) => x.figures_kept) && <p className="k-note" role="status">Only the last kept figures of {have.filter((x) => x.figures_kept).map((x) => short(x.name)).join(" and ")} could be read just now, so some rows have none.</p>}
                   <Bars rows={pickRows(rows, which, view.order)} names={names} />
-                  <p className="k-note">The solid bar is the highest figure of its row, not a judgement: a higher P/E or debt is only higher. Point at a figure for the period it covers.</p>
+                  <p className="k-note">The solid bar is the highest figure of its row, not a judgement: a higher P/E or debt is only higher.{have.some((x) => x.market_open) && " Market value and the figures against the price are at the last close, before today's trading."} Point at a figure for the period it covers.</p>
                 </>)}
           </section>
           <section className="cmp-pic cmp-lines">

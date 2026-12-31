@@ -301,7 +301,7 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
            "red_flags": _red_count(f) if region == "IN" else None,
            # a foreign company's page (a 20-F filer, depositary shares): a US company's peers aren't foreign filers (R10V-007)
            "foreign": bool(f["foreign"]) if region == "US" and f.get("foreign") is not None else None,
-           "price_at": str(f.get("price_at") or "")[:10] or None, "built_at": f.get("built_at")}
+           "price_at": stock_pages.close_day(f), "built_at": f.get("built_at")}
     # LIVE16A-005: the currency a US-listed company reports in when it isn't the dollar (a foreign filer), and today's dollars for one unit of
     # it, for the results page, which printed Alibaba's RMB 270 billion revenue as "$270.00 billion"
     cur = str(f.get("report_currency") or "").upper()

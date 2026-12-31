@@ -72,6 +72,7 @@ REVENUE_ELSE = ("RevenuesNetOfInterestExpense",      # a bank's or broker's tota
 COST_OF_SALES = ("CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold", "CostOfSales")
 GROSS_PROFIT = ("GrossProfit",)
 TOTAL_COSTS = ("CostsAndExpenses",)
+INSURER_COSTS = ("BenefitsLossesAndExpenses", "CostsAndExpenses")        # (an insurer's income statement totals its costs under the first)
 PRETAX = ("IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
           "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
           "ProfitLossBeforeTax")
@@ -94,11 +95,17 @@ BANK_NET_TOTAL = ("RevenuesNetOfInterestExpense",)
 BANK_NII = ("InterestIncomeExpenseNet", "InterestRevenueExpense")
 BANK_NONINTEREST = ("NoninterestIncome", "FeeAndCommissionIncomeExpense")
 BANK_INTEREST_COST = ("InterestExpenseOperating", "InterestExpense")
-# an insurer's revenue: its total revenue, else premiums earned plus net investment income and fees and commissions. A total below
-# its premiums earned is a part (a fee line in scope of the contract-revenue standard), never the insurer's revenue
+# an insurer's revenue: its total revenue, else premiums earned plus net investment income and fees and commissions. A line below its
+# premiums earned is a part (a fee line in scope of the contract-revenue standard), unless it is the statement's own total (insurer_total)
 INSURER_PREMIUMS = ("PremiumsEarnedNet", "InsuranceRevenue")
 INSURER_INVESTMENT = ("NetInvestmentIncome", "InvestmentIncomeInterestAndDividend")
 INSURER_FEES = ("InsuranceCommissionsAndFees", "InsuranceServicesRevenue")
+# a lender's costs, for the arithmetic of its income statement (lender_total): the provision for loans that go bad under any of its names
+LENDER_COSTS = ("NoninterestExpense",)
+PROVISIONS = ("FinancingReceivableExcludingAccruedInterestCreditLossExpenseReversal", "FinancingReceivableCreditLossExpenseReversal",
+              "ProvisionForLoanLeaseAndOtherLosses", "ProvisionForLoanAndLeaseLosses", "ProvisionForLoanLossesExpensed", "ProvisionForCreditLosses")
+# the rent a lender takes on property it holds: beside a larger interest income it is a part (revenue)
+RENTS = ("RealEstateRevenueNet", "OperatingLeaseLeaseIncome", "OperatingLeasesIncomeStatementLeaseRevenue")
 NET_INCOME = ("NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent", "NetIncomeLossAvailableToCommonStockholdersBasic",
               "ProfitLoss", "IncomeLossFromContinuingOperations",
               "IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest",
@@ -539,12 +546,20 @@ def revenue(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
     cost = read(COST_OF_SALES)
     for end, vs in seen.items():
         out[end] = top_line(vs, cost.get(end))
-    principal_lines(read, out)
+    rent = {end for end, c in principal_lines(read, out).items() if c in RENTS}
     for c in REVENUE_ELSE:
         for end, v in read((c,)).items():
             if v >= 0:              # a narrower line below nil is a deduction (grants netted off research costs), not sales
+                if end not in out and c in RENTS:
+                    rent.add(end)
                 out.setdefault(end, v)
     interest, other = read(BANK_INTEREST), read(BANK_OTHER)
+    # ov r43 (KKR Real Estate Finance Trust's 2025 sales printed as $14 m, the rent of the buildings it took over, beside $435.6 m of interest on its
+    # loans; Ladder Capital, Granite Point): a lender with no total filed whose rent stood for its revenue. Its interest income does, as for every
+    # other mortgage lender that files no total
+    for end in rent:
+        if interest.get(end, 0) > out[end]:
+            out[end] = interest[end]
     for end, v in interest.items():           # a bank: interest income plus fees and other income
         out.setdefault(end, v + other.get(end, 0))
     if any(c.startswith("InvestmentCompany") for c in facts.get("us-gaap") or {}):
@@ -569,6 +584,8 @@ def revenue(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
     # lease "revenue", tagged beside a loss of exactly its $36.8 m and $76.2 m of costs)
     for end, v in sector_revenue(read).items():
         out[end] = v
+    for end in sector_below_nil(read):
+        out.pop(end, None)
     op_costs = read(OPERATING_COSTS)
     for end in [e for e in out if out[e] and no_sales_in_statement(op, op_costs, e)]:      # a nil stays: it is the right figure
         del out[end]
@@ -584,7 +601,7 @@ def revenue(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
 # it is at least that line, else that line, as filed: never a sum the filing doesn't state
 PRINCIPAL = ("OperatingLeaseLeaseIncome", "OperatingLeasesIncomeStatementLeaseRevenue", "RealEstateRevenueNet",
              "RegulatedAndUnregulatedOperatingRevenue")
-PRINCIPAL_RULE = 1               # the version of that rule a page is built with (stock_pages.revenue_part_due)
+PRINCIPAL_RULE = 2               # the version of that rule a page is built with (stock_pages.revenue_part_due); 2: sector_below_nil, insurer_total, lender_total (ov r43)
 PART_SHARE = 0.10                # a top-line figure under this share of a principal line of its period is a part, total line or not
 
 
@@ -609,7 +626,7 @@ def principal_lines(read, out: dict[str, float]) -> dict[str, str]:
 def sector_revenue(read) -> dict[str, float]:
     """{period end: revenue} by the sector's own accounting (r58), for the periods a bank's or an insurer's lines are filed: a bank's
     total net of interest expense, else net interest income plus non-interest income; an insurer's premiums earned plus net investment
-    income and fees, where its total revenue is missing or below its premiums. `read` reads a tuple of concepts by period."""
+    income and fees, where its total revenue is missing or a part (insurer_total). `read` reads a tuple of concepts by period."""
     out: dict[str, float] = {}
     nii, nonint = read(BANK_NII), read(BANK_NONINTEREST)
     interest, cost = read(BANK_INTEREST), read(BANK_INTEREST_COST)
@@ -623,18 +640,115 @@ def sector_revenue(read) -> dict[str, float]:
     for end, v in read(BANK_NET_TOTAL).items():
         if end in out and v > 0:
             out[end] = v
+    for end, v in lender_total(read).items():
+        if end in out:
+            out[end] = v
     premiums = read(INSURER_PREMIUMS)
     if premiums:
         total = {}
         for c in TOP_LINE:
             for end, v in read((c,)).items():
                 total[end] = max(total.get(end, 0.0), v)
-        invest, fees = read(INSURER_INVESTMENT), read(INSURER_FEES)
+        invest, fees, whole = read(INSURER_INVESTMENT), read(INSURER_FEES), insurer_total(read)
         for end, p in premiums.items():
-            if end in out or p <= 0 or total.get(end, 0.0) >= p:
+            if end in out or p <= 0:
+                continue
+            if end in whole and (whole[end][1] or total.get(end, 0.0) < p):
+                if whole[end][0] > 0:
+                    out[end] = whole[end][0]
+                continue
+            if total.get(end, 0.0) >= p:
                 continue
             out[end] = p + max(invest.get(end, 0.0), 0.0) + max(fees.get(end, 0.0), 0.0)
     return out
+
+
+def lender_total(read) -> dict[str, float]:
+    """ov r43 (Ally Financial's 2025 printed as $6,027 m beside the $7,914 m of total net revenue it filed, its interest read from its loans alone;
+    Blackstone Mortgage Trust's as $920 m beside $552.8 m, that total filed under the name of noninterest income and its net interest income added to
+    it once more): {period end: a bank's or lender's filed total net revenue} where the income statement's own arithmetic says it is that total: the
+    profit before tax, the noninterest expense and the provision for bad loans come to it, and don't to the sum of the two parts. A filer whose
+    noninterest income is shown so to hold its net interest income has it so in the periods next to those too (one with no provision tagged can't be
+    worked out)."""
+    total, nonint, nii = read(("Revenues",)), read(("NoninterestIncome",)), read(BANK_NII)
+    interest, cost = read(BANK_INTEREST), read(BANK_INTEREST_COST)
+    spent, lost, made = [read((c,)) for c in LENDER_COSTS], [read((c,)) for c in PROVISIONS], [read((c,)) for c in PRETAX]
+    out, whole = {}, {}
+    for end, non in nonint.items():
+        net = nii.get(end, interest[end] - cost[end] if end in interest and end in cost else None)
+        sums = [p[end] + s[end] + x for p in made if end in p for s in spent if end in s for x in [lo[end] for lo in lost if end in lo]]
+        near = lambda v: any(abs(x - v) <= max(M, abs(v) * 0.005) for x in sums)          # noqa: E731
+        if net is None or net <= 0:
+            continue
+        if non < net / 2 or near(net + non):
+            whole[end] = False
+        elif non == net or near(non):
+            whole[end] = True
+        v = total.get(end) or 0.0
+        if v > 0 and not near(net + non) and near(v):
+            out[end] = v
+    for end, non in nonint.items():
+        if any(whole.values()) and end not in out and whole.get(end, whole[min(whole, key=lambda e: abs(_days(e, end)))]):
+            out[end] = non
+    return out
+
+
+PREMIUMS_NEAR = 0.90             # (a filed total this near the premiums earned is no fee line)
+
+
+def insurer_total(read) -> dict[str, tuple[float, bool]]:
+    """ov r43 (Cincinnati Financial's 2022 printed as $8,020 m of premiums and investment income beside the $6,563 m it filed, RenaissanceRe's as
+    $6,894 m beside $5,060 m, Jackson Financial's Mar 2024 quarter as $772 m beside −$322 m): the periods whose filed total revenue is the income
+    statement's total, its losses on investments counted in it, though it may be under the premiums earned. It is when it comes to the costs and the
+    profit before tax, or is nil or less, which no part of a revenue is (both certain: True); and, unless another line is the larger, when it is near the
+    premiums or one of the two isn't filed. {period end: (the total, certain)}."""
+    total, premiums = read(("Revenues",)), read(INSURER_PREMIUMS)
+    if not total or not premiums:
+        return {}
+    costs, pretax, profit, tax = [read((c,)) for c in INSURER_COSTS], [read((c,)) for c in PRETAX], read(NET_INCOME), read(TAX)
+    out = {}
+    for end, v in total.items():
+        spent = [c[end] for c in costs if end in c]
+        made = [p[end] for p in pretax if end in p] + ([profit[end] + tax.get(end, 0.0)] if end in profit else [])
+        sure = v <= 0 or any(abs(a + b - v) <= max(2 * M, abs(v) * 0.02) for a in spent for b in made)
+        if sure or not spent or not made or v >= PREMIUMS_NEAR * premiums.get(end, 0.0):
+            out[end] = (v, sure)
+    return out
+
+
+def sector_below_nil(read) -> dict[str, float]:
+    """ov r43 (Capitol Federal's year to Sep 2023 printed as sales of $17.6 m, "+137.4% a year" since; Horizon Bancorp's 2025 as $106.3 m): the
+    periods whose bank's total is nil or less, as in a year it sells its bonds at a loss larger than its net interest income ($153.3 m less
+    $171.5 m). There is no revenue to print then, to grow from or to set a profit against, and what stood in its place was a part of it: the fees
+    in scope of the contract-revenue standard, or the interest before its cost. An insurer's likewise, where its filed total is nil or less (Jackson
+    Financial's Jun 2025 quarter). The periods sector_revenue leaves out for that reason alone, each with its total."""
+    nii, nonint, whole = read(BANK_NII), read(BANK_NONINTEREST), read(BANK_NET_TOTAL)
+    interest, cost, premiums = read(BANK_INTEREST), read(BANK_INTEREST_COST), read(INSURER_PREMIUMS)
+    out = {end: v for end, (v, _) in insurer_total(read).items() if v <= 0 and premiums.get(end, 0.0) > 0} if premiums else {}
+    for end in set(nii) | set(interest):
+        if end in nonint and (whole.get(end) or 0) <= 0:
+            both = (nii[end] if end in nii else interest[end] - cost.get(end, 0.0)) + nonint[end]
+            if both <= 0:
+                out[end] = both
+    return out
+
+
+def said_below_nil(nil: dict[str, float], profit: dict[str, float], filed: dict[str, float]) -> dict[str, float]:
+    """Those of sector_below_nil a page may say so of: whose total stands in a filing for that very period (`filed`), or has its costs come off it, the
+    profit under it. Else the total is no period's (a last quarter worked out from a year restated for a business since sold, AIG's Dec 2022): not
+    printed, and nothing said of it."""
+    return {end: v for end, v in nil.items() if filed.get(end) == v or profit.get(end, v + 1) <= v}
+
+
+def below_nil_note(periods: list[str], insurer: bool = False) -> str:
+    """What a page says of the years and quarters with no revenue for that reason."""
+    why = "total revenue, as filed, came to less than nothing (a loss on investments counts in it)" if insurer else \
+        "net interest income and other income, as filed, came to less than nothing together (a loss on securities sold counts as other income)"
+    return f"Revenue isn't shown for {', '.join(periods)}: {why}." if periods else ""
+
+
+# the same with no period in it, for a deck's basis line (each printed number there names its figure)
+BELOW_NIL_PLAIN = "Where a year or quarter has a profit or loss and no revenue, its revenue as filed came to less than nothing: losses on investments and on securities sold count in it."
 
 
 def revenue_basis(facts: dict, end: str, value: float, kind: str = "annual", unit: str = "USD") -> str:
@@ -655,10 +769,12 @@ BASIS_WORDS = {
     "bank_nii": "net interest income plus noninterest income, as filed",
     "bank_interest_net": "interest income less interest expense, plus noninterest income, as filed",
     "bank_interest": "interest income plus noninterest income, as filed (no interest expense filed)",
+    "bank_total": "total net revenue, as filed",
+    "interest_income": "interest income, as filed (before the interest it pays)",
     "insurer_parts": "premiums earned plus net investment income and fees, as filed",
     "line": "the filing's revenue line",
 }
-BANK_BASES = ("bank_net_total", "bank_nii", "bank_interest_net", "bank_interest")
+BANK_BASES = ("bank_total", "bank_net_total", "bank_nii", "bank_interest_net", "bank_interest")
 
 
 def revenue_parts(facts: dict, end: str, value: float, unit: str = "USD") -> dict:
@@ -684,6 +800,8 @@ def revenue_parts(facts: dict, end: str, value: float, unit: str = "USD") -> dic
                 "lines": [{"line": n, "value": _mn(v)} for n, v in lines], "standard": std,
                 **({"fte": False} if key in BANK_BASES and std == "US GAAP" else {}), **kw}
     if nonint is not None and (nii is not None or interest is not None):
+        if same(lender_total(read).get(end)):
+            return out("bank_total", [("total net revenue", value)])
         if same(net_total):
             return out("bank_net_total", [("total revenue net of interest expense", net_total)])
         if nii is not None and same(nii + nonint):
@@ -698,7 +816,10 @@ def revenue_parts(facts: dict, end: str, value: float, unit: str = "USD") -> dic
         if same(prem + inv + fees):
             return out("insurer_parts", [("premiums earned", prem)] + ([("net investment income", inv)] if inv else [])
                        + ([("fees and commissions", fees)] if fees else []))
-    return out("line", [("revenue", value)], concept=revenue_basis(facts, end, value, "annual", unit))
+    concept = revenue_basis(facts, end, value, "annual", unit)
+    if concept in BANK_INTEREST:
+        return out("interest_income", [("interest income", value)], concept=concept)
+    return out("line", [("revenue", value)], concept=concept)
 
 
 def reconcile_financial(facts: dict, subs: dict | None, unit: str, rev_a: dict, ni_a: dict, rev_q: dict, ni_q: dict) -> list[str]:
@@ -1721,7 +1842,12 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
                                  "Cash from Investing Activity": [_mn(cfi_a.get(e)) for e in ends],
                                  "Capex": [_mn(capex_a.get(e)) for e in ends],
                                  "Dividends paid": [_mn(div_a.get(e)) for e in ends]}}
-    qends = sorted(rev_q)[-12:]
+    # ov r43: a bank's quarter whose total is nil or less keeps its column, with the loss it made and no sales (Horizon Bancorp's Sep 2025: a loss
+    # of $222 m that would have gone from the page with the sales it doesn't have)
+    nil_a, nil_q = sector_below_nil(read_a), sector_below_nil(read_q)
+    qends = sorted(set(rev_q) | {e for e in nil_q if e in ni_q})[-12:]
+    nil_a, nil_q = said_below_nil(nil_a, ni_a, read_a(("Revenues",))), said_below_nil(nil_q, ni_q, flows(facts, ("Revenues",), "quarter", cur))
+    below_nil = [_label(e) for e in ends if e in nil_a] + [f"the {_label(e)} quarter" for e in qends if e in nil_q]
     fye_month = date.fromisoformat(fiscal_month_end(ends[-1])).month
     quarters = {"cols": [_label(e, fye_month) for e in qends],
                 "rows": {"Sales": [_mn(rev_q.get(e)) for e in qends], "Net Profit": [_mn(ni_q.get(e)) for e in qends],
@@ -1844,7 +1970,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            "listings": listings(subs),
            "bank": kind is None and lender,
            "kind": kind, "no_revenue": no_revenue, "figure_errors": figure_errors, "sales_untagged": sales_untagged, "profit_untagged": profit_untagged,
-           "capex_untagged": capex_untagged,
+           "capex_untagged": capex_untagged, **({"sales_below_nil": below_nil, "sales_note": below_nil_note(below_nil, bool(read_a(INSURER_PREMIUMS)))} if below_nil else {}),
            # r60b: the lines the latest year's revenue is read from, named, with its standard (revenue_parts)
            # (None when the year has no revenue read: the key itself says the page was built with this rule, stock_pages.basis_missing)
            # e78: built with the principal revenue line read beside a part of it (principal_lines), so a page built before is built once more

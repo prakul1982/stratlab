@@ -392,10 +392,12 @@ def _pick(r: str, sym: str, name: str, store, builder, wait: float, runners: dic
     b = None
     new = None
     if not last_good:
+        if builder is None:
+            from . import reads
+            runners = {**reads.own_page(r, sym), **(runners or {})}
         if _reads_first(r, sym, runners, wait):
             return preparing(name)
         if builder is None and inputs_empty(r, sym):          # (a build given its own builder reads no stored inputs)
-            from . import reads
             return preparing(name) if reads.running(r, sym) else not_stored(name, sym)
         b = _built_for_click(r, sym, store, builder, wait)
         if b == "running":
@@ -501,7 +503,7 @@ def v2_workbook(r: str, sym: str, name: str = "", store=None, builder=None, wait
                 last_good: bool = False, usd: tuple[float | None, str | None] = (None, None)) -> bytes | dict | Final:
     """feat207xls: the company's Excel model (docs/workbook.py), built from the version the deck serves (`_pick`: the click's build or
     the last passing one, so a figure in the workbook is the figure in the deck), or the 202 body while the build runs, or a Final answer
-    (no stored figures; no build passes). Starts no read of its own: what is stored is what it holds (the deck's click starts the reads).
+    (no stored figures; no build passes). Starts no read of its own but the company's page when none is stored (`_pick`); the deck's click starts the others.
     `audience` as v2_file's: the valuation arithmetic is in the workbook only for COMPANY_ASSUMES_AUDIENCE and above. `usd`: the stored
     rupees a dollar and when it was read, for the market value in dollars. Kept in memory as the deck's files are. Never raises."""
     try:

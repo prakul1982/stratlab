@@ -121,11 +121,11 @@ def times(v, dp: int = 1) -> str:
     ("<0.01x"), never a nil it isn't."""
     if v is None:
         return DASH
-    if dp == 1 and 0 < abs(v) < 0.1:
+    if dp in (1, 2) and 0 < abs(v) < 0.1:          # (two decimals asked for: the comparison's debt ratios, "<0.01x" and not "0.00x", ov r43)
         small = _half_up(abs(v), 2)
         if small == 0:
             return ("\u2212" if v < 0 else "") + "<0.01x"
-        if float(small) < 0.1:                 # one that rounds up to a tenth is a tenth: "0.1x", as those beside it, not "0.10x"
+        if dp == 1 and float(small) < 0.1:                 # one that rounds up to a tenth is a tenth: "0.1x", as those beside it, not "0.10x"
             dp = 2
     return _signed(_group(_half_up(abs(v), dp), dp), v < 0, False) + "x"
 

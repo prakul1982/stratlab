@@ -198,7 +198,7 @@ class _Builder:
     def med(self, key: str, part: str | None, what: str = "MEDIAN", floor: int = MIN_N, count: str = "", scope: str = "") -> str:
         """A part's median (or lowest, highest) of a measure by the model's rules: "–" with no figure, "few" under three, or under what `enough` asks."""
         name, rows = NAME_OF[key], self.f(NAME_OF[key], part)
-        got = f"ROUND({what}(IF({rows},{name})),{6 if KIND_OF[key] in ('pct', 'chg') else 4})"          # (ov r1: once, where it is shown: rounded here to two decimals, 24.5475 read 24.6x beside the deck's 24.5x)
+        got = f"ROUND({what}(IF({rows},{name})),6)"          # (ov r1: once, where it is shown: rounded here to two decimals, 24.5475 read 24.6x beside the deck's 24.5x)
         inner = f'IF(SUM({rows})=0,"{fmt.DASH}",IF(SUM({rows})<{self.enough(f"{scope}:{key}:median")},"{fmt.TOO_FEW}",{got}))'
         return f'IF({count}<{floor},"{fmt.TOO_FEW}",{inner})' if count and floor > MIN_N else inner
 
@@ -295,7 +295,7 @@ class _Builder:
         for j, k in enumerate(self.has):
             name = NAME_OF[k]
             rows = f"(Shown=1)*{self.f(name, None)}"
-            self.live(sh, HEAD_ROW - 1, lead + 1 + j, f'IF(SUM({rows})=0,"{fmt.DASH}",ROUND(MEDIAN(IF({rows},{name})),{6 if KIND_OF[k] in ("pct", "chg") else 4}))',
+            self.live(sh, HEAD_ROW - 1, lead + 1 + j, f'IF(SUM({rows})=0,"{fmt.DASH}",ROUND(MEDIAN(IF({rows},{name})),6))',
                       self.fmt_of(KIND_OF[k]), bold)
         sh.set(3, 1, "Blue on yellow is yours to change: set Counted to No and the company leaves every total and median. Words in a figure's cell "
                      "(n.m., n.a., a mark) are left out of the medians.", S_SUB)

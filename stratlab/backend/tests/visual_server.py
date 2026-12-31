@@ -733,7 +733,7 @@ def screen_index():
     import json
     import random
     from datetime import date, timedelta
-    from app import db, screens
+    from app import db, screens, stock_pages
     from app.intel.company import at_live_price
     from app.intel.screener import summary
     from tests import fake_prices as P
@@ -749,10 +749,12 @@ def screen_index():
             # the price and the 52-week range are the company page's own, read from the same sources the page reads (the broker's
             # quote and its last 252 daily candles for India), so "vs 52-week high" is that page's price over that page's high
             co = main.research_hub.company(region, sym)
-            price = co["quote"]["price"]
-            end = P.session_clock(None, market)
+            # ...at the last settled close, as the server's index is made of the stored pages (ov r43: the live price of an open session stood in
+            # it as "today's close", so in this world alone the peers' table and the theme's day disagreed with the stored pages')
+            day_, quote = stock_pages.last_close(market)[0], co["quote"]
+            price = quote["prev_close"] if P.session_clock(None, market).date() > day_ and quote.get("prev_close") else quote["price"]
             f = {"region": region, "symbol": sym, "name": P.name_of(sym) or sym, "industry": [P.sector_of(sym) or "Diversified"],
-                 "price": price, "high52": co["range52"]["high"], "low52": co["range52"]["low"], "price_at": end.date().isoformat(),
+                 "price": price, "high52": co["range52"]["high"], "low52": co["range52"]["low"], "price_at": day_.isoformat(), "price_basis": "close",
                  "stage": 1 + i % 4, "red_flags": (i % 5 == 0) * 2 if region == "IN" else None, "filings": [],
                  "built_at": f"{today}T12:00:00+00:00"}
             page = main.research_hub.screener.company(sym) if region == "IN" else None
@@ -770,7 +772,6 @@ def screen_index():
                          opm=round(rng.uniform(5, 40), 1), debt_equity=round(rng.uniform(0, 2), 2), bank=False,
                          growth={"sales_cagr_3y": round(rng.uniform(-10, 30), 1)})
             if region == "IN" and page:
-                from app import stock_pages
                 f["q"] = stock_pages.quarter_yoy(s)         # the latest quarter against a year before, for the results calendar
             r = screens.row(region, sym, f)
             if region == "IN":          # a promoter or insider bought on the open market: 10 days ago for every fourth
@@ -793,17 +794,17 @@ def screen_index():
         mv = random.Random(241)
         # ...and the daily closes behind them, for a price change over any days a reader types
         from app import closes
-        walk, keep = random.Random(2410), closes.Keeper(end.date().isoformat())
+        walk, keep = random.Random(2410), closes.Keeper(day_.isoformat())
         for i, r in enumerate(rows):
             level, bars = float(r["price"] or 100), []
             for n in range(closes.KEEP_DAYS if i != 3 else 120):          # one was listed four months ago
-                day = end.date() - timedelta(days=n)
+                day = day_ - timedelta(days=n)
                 if day.weekday() < 5:
                     bars.append({"t": day.isoformat(), "c": round(level, 2)})
                     level /= 1 + walk.gauss(0.0004, 0.017)
             keep.add(r["symbol"], bars)
-        held = closes.save(region, keep, end.date().isoformat())
-        heatmap.save(region, end.date().isoformat(), {**{r["symbol"]: [r["price"], round(mv.uniform(-3, 3), 2), round(mv.uniform(-6, 6), 2), round(mv.uniform(-12, 14), 2), round(mv.uniform(-20, 28), 2),
+        held = closes.save(region, keep, day_.isoformat())
+        heatmap.save(region, day_.isoformat(), {**{r["symbol"]: [r["price"], round(mv.uniform(-3, 3), 2), round(mv.uniform(-6, 6), 2), round(mv.uniform(-12, 14), 2), round(mv.uniform(-20, 28), 2),
                                                                          round(mv.uniform(-30, 40), 2), None if i == 3 else round(mv.uniform(-35, 70), 2), round(mv.uniform(2e5, 9e6)), 2e6]
                                                          for i, r in enumerate(rows)}, **have}, held=held)
 

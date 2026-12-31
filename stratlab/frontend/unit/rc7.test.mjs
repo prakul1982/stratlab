@@ -129,3 +129,14 @@ test("RC7-009: a 401 mid-visit is remembered for the tab, the sign-in page says 
   // the user's own Sign out never sets it: only the 401 handler does
   assert.equal((read("src/pages/AccountPage.tsx").match(/noteSignInEnded/g) ?? []).length, 0);
 });
+
+test("ov r43: a table under a moving price stands on the last close while the market trades, and is left alone when it is shut", async () => {
+  const { atLastClose } = await import("../src/lib/researchFormat.ts");
+  const wipro = { market_cap: 2545550000000, market_open: true, quote: { price: 243.36, prev_close: 245 }, range52: { low: 200, high: 260 }, metrics: [{ title: "Valuation", items: [{ label: "P/E", value: 19.13, unit: "x" }] }] };
+  const at = atLastClose(wipro);
+  assert.ok(Math.abs(at.market_cap / 2.5627e12 - 1) < 1e-4 && at.metrics[0].items[0].value.toFixed(1) === "19.3");
+  assert.deepEqual(at.range52, wipro.range52);
+  assert.equal(atLastClose({ ...wipro, market_open: false }).market_cap, wipro.market_cap);
+  assert.equal(atLastClose({ ...wipro, quote: { price: 243.36, prev_close: null } }).market_cap, wipro.market_cap);
+  assert.match(read("src/components/ComparePicture.tsx"), /\.map\(atLastClose\)/);
+});

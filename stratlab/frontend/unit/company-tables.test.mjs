@@ -107,3 +107,10 @@ test("the plan copies name the feature on the plan that adds it, and the downloa
   assert.match(cards, /every peer and ten years of statements and shareholding/);
   assert.match(cards, /a company's statements to Excel/);
 });
+
+test("ov r43: the peers table says the close its market values and P/Es are at", () => {
+  assert.equal(ct.closesText(["2026-10-27", "2026-10-27"]), "Market value and P/E at the close of 27 Oct 2026");
+  assert.equal(ct.closesText(["2026-10-26", "2026-10-27"]), "Market value and P/E at each company's last close, 26 Oct 2026 to 27 Oct 2026");
+  assert.equal(ct.closesText([]), "");
+  assert.match(read("src/components/CompanyPeers.tsx"), /closesText\(v\.closes\)/);
+});

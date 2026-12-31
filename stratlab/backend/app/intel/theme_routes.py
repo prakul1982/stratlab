@@ -3650,8 +3650,10 @@ def theme_dive_listings(q: str, region: str = "IN", profile=Depends(current_prof
 
 # ---------- prices ----------
 def bars_loader(region: str):
-    """symbol -> daily candles of three years and a bit, from the same source the company pages read; raises when the sources are busy."""
-    from .. import main, universes
+    """symbol -> daily candles of three years and a bit, from the same source the company pages read; raises when the sources are busy. Settled
+    closes only (ov r43: the running candle of a session still open stood as a close, so a theme said "prices of 28 Oct" at eleven that morning
+    beside its figures at the 27 Oct close, and its returns ran to a price that wasn't one)."""
+    from .. import main, stock_pages, universes
     reg = main.markets
 
     def load(sym):
@@ -3661,18 +3663,18 @@ def bars_loader(region: str):
         prov, inst = reg.resolve(ids[0])
         if not prov or not inst:
             return []
-        return prov.history(inst, "1d", 1200)
+        return stock_pages.closed_bars(prov.history(inst, "1d", 1200), region)
     return load
 
 
 def bench_loader(region: str):
-    from .. import main, rotation
+    from .. import main, rotation, stock_pages
     reg = main.markets
 
     def load():
         bid, sym = rotation.benchmark_id(reg, region)
         prov, inst = reg.resolve(bid)
-        return sym, prov.history(inst, "1d", 1200)
+        return sym, stock_pages.closed_bars(prov.history(inst, "1d", 1200), region)
     return load
 
 

@@ -1,6 +1,6 @@
 // A company's peers, statements and shareholding by quarter (lane c-f2): the shapes the server sends (backend/app/company_tables.py) and the
 // pure helpers the three sections use, kept here so unit/company-tables.test.mjs can check them without a browser. Facts only.
-import { bigMoney, CRORE, grouped, num, pctPlain } from "./format";
+import { bigMoney, CRORE, fmtDate, grouped, num, pctPlain } from "./format";
 
 export type Region = "IN" | "US";
 export interface Lock { plan: "basic" | "pro"; message: string }
@@ -15,7 +15,7 @@ export interface Peers {
   symbol: string; region: Region; basis: "industry" | "sector" | "none"; basis_words: string; lender: boolean;
   return_label: "ROE" | "ROCE"; unit: string; own: PeerRow | null; rows: PeerRow[]; total: number;
   median: (Record<PeerKey, number | null> & Record<string, number | null>) | null;
-  can_sort: boolean; can_export: boolean; as_of: string | null; locked: Lock | null; export_locked: Lock | null;
+  can_sort: boolean; can_export: boolean; as_of: string | null; /** the oldest and the newest close its prices are at */ closes?: string[]; locked: Lock | null; export_locked: Lock | null;
 }
 
 export type Kind = "money" | "pct" | "days" | "per_share" | "count" | "ratio";
@@ -45,6 +45,13 @@ export function capText(v: number | null | undefined, region: Region): string {
 /** A P/E: one decimal and the times sign; "–" for none. */
 export function peText(v: number | null | undefined): string {
   return v == null || !Number.isFinite(v) ? "–" : `${num(v, 1)}×`;
+}
+
+/** The close the table's market values and P/Es stand on ("… at the close of 27 Oct 2026"): the page's head moves with the price while the market is open. */
+export function closesText(closes: string[] | undefined): string {
+  if (!closes?.length) return "";
+  const [a, b] = closes;
+  return a === b ? `Market value and P/E at the close of ${fmtDate(b)}` : `Market value and P/E at each company's last close, ${fmtDate(a)} to ${fmtDate(b)}`;
 }
 
 /** A statement figure as its row is written: money in the table's unit grouped as its market writes it, a percentage, days, per share. */

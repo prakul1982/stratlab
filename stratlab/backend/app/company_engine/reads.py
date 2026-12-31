@@ -223,6 +223,13 @@ def page_runners(r: str, sym: str) -> dict:
     return out
 
 
+def own_page(r: str, sym: str) -> dict:
+    """The company's own page read (its reported figures, no AI) when none is stored, for every click on its deck, its page, its Excel model or a
+    comparison (ov r43: only the deck's click asked for it, so an Excel model made from the statements alone said its price wasn't stored beside
+    the company page's own answer at that price)."""
+    return {"page": lambda: read_page(r, sym)} if page_missing(r, sym) else {}
+
+
 def _today(now: float) -> str:
     return datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
 
@@ -252,13 +259,20 @@ def start(r: str, sym: str, runners: dict, now: float | None = None, env: dict |
         j = _jobs.get((r, sym))
         if j and j["state"] == "running":
             return "running"
-        if j and now - j["started"] < READ_AGAIN:
-            return "read recently"
+        before = j if j and now - j["started"] < READ_AGAIN else None
+        if before:
+            # ov r43: only what was asked for in that time (a page opened first reads the company's page alone; the deck's click after it still
+            # reads its documents)
+            todo = {k: fn for k, fn in todo.items() if k not in before["kinds"]}
+            if not todo:
+                return "read recently"
         if not _spend(r, sym, now, env):
             _note(r, sym, {"state": "skipped", "started": now, "finished": now, "kinds": [k for k in KINDS if k in todo], "done": [],
                            "problems": ["the day's budget of company reads is spent"]})
             return "over the day's budget"
         job = {"state": "running", "started": now, "finished": None, "kinds": [k for k in KINDS if k in todo], "done": [], "problems": []}
+        if before:                             # what was read, or tried, a while ago stays on the company's list (`not_read`, the method page)
+            job["kinds"], job["done"] = [k for k in KINDS if k in todo or k in before["kinds"]], list(before["done"])
         _note(r, sym, job)
     if run:
         threading.Thread(target=_run, args=(r, sym, todo, job), daemon=True, name="company-reads").start()

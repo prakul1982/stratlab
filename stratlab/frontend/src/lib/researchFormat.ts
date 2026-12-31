@@ -319,3 +319,9 @@ export function atPrice<T extends { market_cap: number | null; metrics: MetricGr
     range52: { ...r, low: r.low != null ? Math.min(r.low, now) : r.low, high: r.high != null ? Math.max(r.high, now) : r.high },
   };
 }
+
+/** A company's figures at its last close, while its market trades (ov r43: Wipro stood at ₹2.55 lakh cr and 19.1 times its profit at the moving price over a deck of the same
+ * page at the close's ₹2.56 lakh cr and 19.3). Unchanged with the market shut, or without the day before's close. */
+export function atLastClose<T extends Parameters<typeof atPrice>[0] & { market_open?: boolean; quote?: { price?: number | null; prev_close?: number | null } | null }>(c: T): T {
+  return c.market_open ? { ...atPrice(c, c.quote?.price, c.quote?.prev_close), range52: c.range52 } : c;
+}
