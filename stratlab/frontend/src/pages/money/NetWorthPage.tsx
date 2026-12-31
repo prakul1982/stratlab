@@ -81,17 +81,17 @@ const NAME: F = { k: "name", label: "Name", type: "text", optional: true, hint: 
 const AS_OF: F = { k: "as_of", label: "Value as of", type: "date", optional: true };
 const RATE: F = { k: "rate", label: "Interest rate", type: "rate" };
 /** What each kind of entry asks for. */
-const FORM: Record<Kind, { title: string; fields: F[]; note?: string }> = {
+const FORM: Record<Kind, { title: string; fields: F[]; note?: string; /** the file whose figures can fill this in, read under Settings */ file?: string }> = {
   epf: { title: "EPF", fields: [NAME, { k: "balance", label: "Balance", type: "money" }, { k: "as_of", label: "Balance as of", type: "date", optional: true },
     { k: "monthly", label: "Monthly contribution", type: "money", optional: true, info: "Yours and your employer's together." },
     { ...RATE, optional: true, hint: "8.25", info: "Leave it empty to use the declared rate." }],
-    note: "Interest is worked out monthly on the running balance and credited on 31 March, at the declared rate unless you enter another." },
+    note: "Interest is worked out monthly on the running balance and credited on 31 March, at the declared rate unless you enter another.", file: "passbook PDF" },
   ppf: { title: "PPF", fields: [NAME, { k: "balance", label: "Balance", type: "money" }, { k: "as_of", label: "Balance as of", type: "date", optional: true },
     { k: "paid_since", label: "Deposited since that date", type: "money", optional: true, info: "This year's deposit, when the balance above is from before it (the 1 April balance, say)." },
     { k: "yearly", label: "Yearly deposit (up to ₹1,50,000)", type: "money", optional: true }, { k: "opened", label: "Account opened on", type: "date", optional: true },
     { ...RATE, optional: true, hint: "7.1", info: "Leave it empty to use the declared rate." }],
     note: "Matures after 15 whole financial years from the end of the year it was opened in." },
-  nps: { title: "NPS", fields: [NAME, { k: "tier1", label: "Tier I value", type: "money" }, { k: "tier2", label: "Tier II value", type: "money", optional: true }, AS_OF] },
+  nps: { title: "NPS", fields: [NAME, { k: "tier1", label: "Tier I value", type: "money" }, { k: "tier2", label: "Tier II value", type: "money", optional: true }, AS_OF], file: "NPS statement PDF" },
   fd: { title: "Fixed deposit", fields: [NAME, { k: "principal", label: "Amount deposited", type: "money" }, RATE,
     { k: "compounding", label: "Interest compounds", type: "select", options: [["quarterly", "Every quarter"], ["monthly", "Every month"], ["half-yearly", "Every six months"], ["yearly", "Every year"], ["simple", "Simple interest"]] },
     { k: "start", label: "Start date", type: "date" }, { k: "maturity", label: "Maturity date", type: "date" }] },
@@ -254,6 +254,7 @@ function EntryForm({ kind, start, busy, onSave, onCancel, onRemove, saveLabel, s
           onChange={(e) => set(f.k)(e.target.value)} />;
       })}
       {spec.note && <p className="k-note k-field wide">{spec.note}</p>}
+      {spec.file && <p className="k-note k-field wide">Have the {spec.file}? <Link className="link" to="/settings#accounts">Upload it in Settings</Link> and the balance is read for you.</p>}
       <FormActions>
         <button type="submit" className="btn" disabled={busy}>{saveLabel}</button>
         {onCancel && <button type="button" className="btn quiet" onClick={onCancel}>Cancel</button>}

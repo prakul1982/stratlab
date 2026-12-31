@@ -208,12 +208,12 @@ const HAD_KEY = "stratlab.notebooks.had";
 /** Trade's next step: for a new account, how a test goes and the button to start one; after that, the latest
  * notebooks to pick up again. */
 function NextIdea({ count = 3, hideStart = false }: { count?: number; hideStart?: boolean }) {
-  const { notebooks, me, session } = useApp();
+  const { notebooks, notebooksFailed, refreshNotebooks, me, session } = useApp(), unread = notebooksFailed && !notebooks?.length;   // a list that couldn't be read is not "no notebooks"
   // LIVE12B-012: whether this person had any notebook last time on this device, so a new account isn't shown a 250 px "Opening your
   // notebooks" card that then goes (the start card is the same words for everyone, and with the first steps showing there is none)
   const key = `${HAD_KEY}.${session?.user?.id ?? me?.id ?? "guest"}`;
   const [had] = useState(() => { try { return localStorage.getItem(key); } catch { return null; } });
-  useEffect(() => { if (notebooks) try { localStorage.setItem(key, notebooks.length ? "1" : "0"); } catch { /* storage blocked */ } }, [notebooks, key]);
+  useEffect(() => { if (notebooks && !unread) try { localStorage.setItem(key, notebooks.length ? "1" : "0"); } catch { /* storage blocked */ } }, [notebooks, unread, key]);
   const none = notebooks ? !notebooks.length : had === "0";
   const [lines, setLines] = useState<Record<string, SmallRun> | null>(null), some = !!notebooks?.length;
   useEffect(() => { if (some) api<{ runs: Record<string, SmallRun> }>("/notebooks/lines").then((d) => setLines(d.runs), () => setLines({})); }, [some]);
@@ -221,6 +221,7 @@ function NextIdea({ count = 3, hideStart = false }: { count?: number; hideStart?
   const [stood] = useState((): CSSProperties | undefined => { try { const [w, h] = (localStorage.getItem(`${key}.h`) ?? "").split(":").map(Number); return w === window.innerWidth && h > 0 ? { minHeight: h } : undefined; } catch { return undefined; } });
   useEffect(() => { const el = lines && document.querySelector<HTMLElement>("[data-testid=trade-recent]"); if (el) try { localStorage.setItem(`${key}.h`, `${window.innerWidth}:${el.offsetHeight}`); } catch { /* storage blocked */ } }, [lines, key]);
   if (notebooks === null && !none) return <div className="trade-wait" style={stood}><Box label="Opening your notebooks"><PanelSkel lines={3} label="Opening your notebooks" /></Box></div>;
+  if (unread) return <KeptBox id="recent" name="Pick up where you left off" testId="trade-recent-failed"><ErrorState title="Your notebooks couldn't be read" action={{ label: "Try again", onClick: () => { void refreshNotebooks(); } }}>Nothing was changed.</ErrorState></KeptBox>;
   if (none && hideStart) return null;
   if (none || !notebooks) return (
     <KeptBox id="start" name="Start here: your first notebook" testId="trade-start">

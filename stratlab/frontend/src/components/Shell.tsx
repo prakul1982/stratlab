@@ -79,7 +79,7 @@ function useCallsSettled(): boolean {
 export function Shell({ children, ask: question }: { children: ReactNode; ask?: ReactNode }) {
   const ask = useCallsSettled() ? question : null;
   useScrollMemory();
-  const { notebooks, markets, me, focus, space: saved, setSpace, session } = useApp();
+  const { notebooks, notebooksFailed, markets, me, focus, space: saved, setSpace, session } = useApp();
   const [open, setOpen] = useState(false);
   const pins = usePins();
   const [opened, setOpened] = usePersisted<Record<string, boolean>>(`${OPEN_KEY}.${me?.id ?? "guest"}`, NO_CHOICE);
@@ -223,7 +223,7 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
   const notebookList = (
     <div className="side-list side-nbs">
       {notebooks === null && <span className="small muted side-note">Loading…</span>}
-      {notebooks?.length === 0 && <span className="small muted side-note">None yet.</span>}
+      {notebooks?.length === 0 && <span className="small muted side-note">{notebooksFailed ? "Couldn't be read just now." : "None yet."}</span>}
       {sideNotebooks?.map((n) => {
         const inst = n.instrument && "symbol" in n.instrument ? n.instrument.symbol : null;
         const count = n.summary?.experiments ?? 0;
