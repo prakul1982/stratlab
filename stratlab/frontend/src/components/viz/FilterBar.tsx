@@ -44,13 +44,16 @@ export function Pick({ label, value, options, onChange, fallback, testId, disabl
 export interface MoreGroup { name: string; children: ReactNode }
 
 /** On a computer no filter stands alone on a second line (30 Dec 2026: "More filters", "Save" or the last drop-down did on eleven pages at 1280): the row first stands a little
- * closer; where that isn't enough (31 Dec 2026, Holdings) a filter that leaves nothing out says its name alone, "Sector" for "Sector All"; and then its last line takes two of them or more. */
+ * closer; where that isn't enough (31 Dec 2026, Holdings) a filter that leaves nothing out says its name alone, "Sector" for "Sector All"; and then its last line takes two of them or more.
+ * What stands at the row's right end is no company for a filter: "More filters" beside Picture and List on a second line is alone too (31 Dec 2026, Holdings while its fonts were on
+ * their way: the two fell together and the row stayed on two lines). */
 function evenRow(row: HTMLElement) {
   row.removeAttribute("data-close"); row.style.maxWidth = "";
   if (!window.matchMedia?.("(min-width: 641px)").matches) return;
   const things = [...row.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetWidth > 0), n = things.length;
   if (n < 3) return;
-  const alone = () => things[n - 1].offsetTop >= things[n - 2].offsetTop + things[n - 2].offsetHeight;
+  const below = (i: number) => things[i].offsetTop >= things[i - 1].offsetTop + things[i - 1].offsetHeight, end = things[n - 1].matches(".viz-filters-end");
+  const alone = () => below(n - 1) || (end && below(n - 2));
   if (!alone()) return;
   for (const step of ["", "names"]) { row.setAttribute("data-close", step); if (!alone()) return; }
   const at = things[n - 2], left = row.getBoundingClientRect().left;

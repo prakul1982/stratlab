@@ -94,6 +94,13 @@ export function bigMoney(v: number | null | undefined, currency: string): string
   return `${Math.round(v) === 0 ? "" : sign}${s}${Math.round(a).toLocaleString("en-US")}`;            // a dollar figure is grouped the international way, whatever the reader's locale
 }
 
+/** The name over the best and the worst of several. The best of a run of losses is a loss: "Best in a month, −3.1%" read as praise (31 Dec 2026), so it is
+ * then the smallest fall (or loss, for money), and the worst of a run of gains the smallest rise (gain). `tail` is what each one is of: "in a month", "in a day". */
+export function endLabel(which: "Best" | "Worst", rest: string, v: number | null | undefined, tail: string, of: "move" | "money" = "money"): string {
+  if (v != null && (which === "Best" ? v < 0 : v > 0)) return `Smallest ${which === "Best" ? (of === "move" ? "fall" : "loss") : of === "move" ? "rise" : "gain"} ${tail}`;
+  return `${which} ${rest}`;
+}
+
 export function pct(v: number | null | undefined, dp = 1): string {
   if (v == null || !Number.isFinite(v)) return "–";
   const shown = Math.abs(v).toFixed(dp);

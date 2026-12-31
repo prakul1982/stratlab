@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { unread, type Unread } from "../lib/http";
 import { inr, safeHref, fmtDate } from "../lib/format";
-import { Badge, CardNote, DataTable, EmptyState, ErrorState, Seg, Skeleton } from "./kit";
+import { Badge, CardNote, DataTable, EmptyState, ReadFailed, Seg, Skeleton } from "./kit";
 import { afterText, fromLine, pairDeals } from "../lib/dealRows";
 
 export type DealKind = "insider" | "sast" | "bulk" | "block";
@@ -51,7 +52,7 @@ function rupees(v: number | null) {
  * many, the value, when, and the disclosure. Facts as filed; nothing here is a call on the stock. */
 export function DealsPanel({ symbol }: { symbol: string }) {
   const [rep, setRep] = useState<DealsReport | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Unread | null>(null);
   const [show, setShow] = useState("all");
   const [tries, setTries] = useState(0);
 
@@ -60,11 +61,11 @@ export function DealsPanel({ symbol }: { symbol: string }) {
     setRep(null); setError(null);
     api<DealsReport>(`/research/deals/${encodeURIComponent(symbol)}`)
       .then((r) => live && setRep(r))
-      .catch((e) => live && setError(e instanceof Error ? e.message : "Couldn't load the disclosures."));
+      .catch((e) => live && setError(unread(e, "Couldn't load the disclosures.")));
     return () => { live = false; };
   }, [symbol, tries]);
 
-  if (error) return <ErrorState title="The disclosures couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>;
+  if (error) return <ReadFailed title="The disclosures couldn't be read" none="No disclosures are stored for this company" why={error} again={() => setTries((n) => n + 1)} />;
   if (!rep) return <Skeleton label="Reading the exchange disclosures" lines={3} />;
   const kinds = (SHOW.find((s) => s[0] === show) ?? SHOW[0])[2];
   const rows: DealRow[] = pairDeals(rep.items.filter((d) => kinds.includes(d.kind)));

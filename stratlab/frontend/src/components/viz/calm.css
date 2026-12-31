@@ -13,6 +13,8 @@
 .calm-head > .k-page-head > .k-h1:has(~ .k-meta > .info) { max-width: calc(100% - 40px); }
 @media (max-width: 640px), (pointer: coarse) { .calm-head > .k-page-head > .k-h1:has(~ .k-meta > .info) { max-width: calc(100% - 60px); } }   /* a finger's (i) takes 44px */
 @media (max-width: 640px) { .calm-head[data-wait] > .k-page-head > .k-h1 { min-height: 2.2em; } }
+/* and it follows the last word of the last line, not the end of the first (PageHeader measures what the last line leaves) */
+.calm-head > .k-page-head[data-two-lines] > .k-meta > .info { align-self: flex-end; margin-left: calc(-4px - var(--title-spare, 0px)); margin-bottom: calc((1.1 * var(--t-h1) - 20px) / 2); }
 /* while the day is read its place is as wide as the day itself, so it doesn't drop to a second line and move the page when it comes (LIVE3-012, a phone) */
 .calm-head .k-meta-wait { display: flex; } .calm-head .k-meta-wait > .k-badge { min-width: 200px; }
 /* one row of filters: the search box gives way first */

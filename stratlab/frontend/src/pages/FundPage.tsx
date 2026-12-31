@@ -41,7 +41,8 @@ export function FundPage() {
   const [v, setV] = useState<Fund | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  const [picked, setSide] = useState<"direct" | "regular">("direct");
+  const plan = useViewState("fund.plan", { plan: "direct" }, { plan: ["direct", "regular"] }), picked = plan.view.plan as "direct" | "regular";
+  const setSide = (p: "direct" | "regular") => plan.set({ plan: p });
 
   useEffect(() => { setV(null); }, [id, tries]);
   useEffect(() => {

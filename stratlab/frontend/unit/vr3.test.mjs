@@ -10,7 +10,7 @@ const css = read("src/styles.css");
 
 test("VR3-001, VR3-009: two or three cards of a group page or a file list share the whole row (the right third is not left empty)", async () => {
   const hook = read("src/lib/noOrphan.ts");
-  assert.match(hook, /export function useNoOrphan<T extends HTMLElement>\(fill = false\)/);
+  assert.match(hook, /export function useNoOrphan<T extends HTMLElement>\(fill = false, even = false\)/);
   assert.match(hook, /fill && kids\.length >= 2 && kids\.length < fit \? kids\.length : fillCols\(kids\.length, fit\)/);
   assert.match(read("src/components/TileGrid.tsx"), /useNoOrphan<HTMLDivElement>\(fill\)/);
   assert.match(read("src/pages/NavPages.tsx"), /<TileGrid className="nav-cards" fill>/);

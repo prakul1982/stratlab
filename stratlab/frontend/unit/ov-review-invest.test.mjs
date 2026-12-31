@@ -168,7 +168,7 @@ test("a list of rows that scrolls fades until its last row, a second heading in 
 
 test("a wide form opened from a button never lies over the side bar, has no box inside its box, and keeps three choices on one line", () => {
   assert.match(read("src/components/viz/Calm.tsx"), /useLayoutEffect\(\(\) => \{ if \(open\) keepOnPage\(box\.current\); \}, \[open\]\)/);
-  assert.match(read("src/lib/keepInView.ts"), /closest\("main"\)\?\.getBoundingClientRect\(\)\.left \?\? 0\) \+ 12 - el\.getBoundingClientRect\(\)\.left/);
+  assert.match(read("src/lib/popPlace.ts"), /closest\("main"\)\?\.getBoundingClientRect\(\)\.left \?\? 0\) \+ 12 - el\.getBoundingClientRect\(\)\.left/);
   assert.match(read("src/components/viz/calm.css"), /\.pop-box \.k-inset:only-child \{ border: 0; padding: 0;/);
   assert.match(read("src/styles.css"), /\.k-form\.k-form-trio > \.k-field > \.k-seg button \{ padding-inline: 10px; \}/);
 });

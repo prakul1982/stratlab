@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) { try { return await n(s, c); } catch (e) { if (s.startsWith(".")) { for (const x of [".ts", ".tsx"]) { try { return await n(s + x, c); } catch {} } } throw e; } }`));
-const { askOf, bands, deepest, endedBy, entryOf, limits, moveOf, moveSays, OPT_VIEW, shown, spanOf, steps, testedAs, toneOf, valueOf } = await import("../src/lib/optTest.ts");
+const { askOf, bands, deepest, endedBy, entryOf, leftOut, limits, moveOf, moveSays, OPT_VIEW, shown, spanOf, steps, testedAs, toneOf, valueOf } = await import("../src/lib/optTest.ts");
 const { blankOptions } = await import("../src/lib/options.ts");
 
 const f = (over = {}) => ({ ...OPT_VIEW, ...over });
@@ -27,7 +27,7 @@ test("a stop's choices start with the builder's own and don't say it twice; a ba
 
 test("trades gather by expiry, month and quarter; each says how it ended, and the picture's measures add up", () => {
   const r = { trades: [t("2026-01-13", -300, { why: "Stop: down 31% of the premium at the close (stop 30%)" }), t("2026-01-06", 200), t("2026-01-13", 100, { entry_t: "2026-01-09", why: "Target: up ₹900" }), t("2026-04-07", 500, { part: "unseen", exit_t: null, why: "Still open: valued at the last close" })] };
-  assert.deepEqual(steps(r).map((x) => [x.id, x.pnl, x.trades.length, x.back]), [["2026-01-06", 200, 1, 750], ["2026-01-13", -200, 2, 2100], ["2026-04-07", 500, 1, 450]]);
+  assert.deepEqual(steps(r).map((x) => [x.id, x.pnl, x.trades.length, x.exit]), [["2026-01-06", 200, 1, -750], ["2026-01-13", -200, 2, -2100], ["2026-04-07", 500, 1, -450]]);   // money out at exit is −, so premium + exit = the result before costs
   assert.deepEqual(steps(r, "month").map((x) => x.id), ["2026-01", "2026-04"]); assert.deepEqual(steps(r, "quarter").map((x) => x.id), ["2026-Q1", "2026-Q2"]); assert.equal(steps(r, "trade").length, 4);
   const [a, b, c] = steps(r);
   assert.equal(a.strike, 22000); assert.equal(b.strike, null); assert.equal(c.open, true); assert.equal(Math.round(a.move * 10) / 10, 1); assert.equal(b.move, null);
@@ -43,4 +43,14 @@ test("the wide moves are said to hurt or to pay only when they went the other wa
   assert.equal(moveSays(many(-500, 200), "NIFTY").title, "A big NIFTY move is what hurts"); assert.equal(moveSays(many(500, -200), "NIFTY").title, "A big NIFTY move is what pays");
   assert.equal(moveSays(many(100, 200), "NIFTY"), null); assert.equal(moveSays(many(-500, 200).slice(0, 8), "NIFTY"), null);
   assert.deepEqual(deepest([100, 120, 90, 130]), { pct: 25, rs: 30 });
+});
+
+test("a structure that was bought shows money coming back at exit, not paid (lane T)", () => {
+  const bought = { trades: [t("2026-10-27", 9008, { premium: -5903, gross: 9097 })] };
+  assert.equal(steps(bought)[0].exit, 15000);
+});
+
+test("a test with no trade says what kept it out", () => {
+  assert.equal(leftOut({ "no expiry to trade": 2, "India VIX outside the band": 50 }), "Entries left out: 50 for India VIX outside the band, 2 for no expiry to trade.");
+  assert.equal(leftOut({}), "No day fitted the entry you chose."); assert.equal(leftOut(undefined), "No day fitted the entry you chose.");
 });

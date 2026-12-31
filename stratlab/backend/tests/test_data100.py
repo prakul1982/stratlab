@@ -353,6 +353,27 @@ def test_an_old_tickers_stored_page_names_its_registrant(store):
     assert stock_pages.current_symbol("US", "PSKY") == "SKYD" and stock_pages.current_symbol("US", "AAPL") == "AAPL"
 
 
+def test_every_company_answer_is_the_company_as_listed_now(store):
+    """Fails on main: a signed-in reader opening PSKY got the old ticker's own half-empty page (a market value of $8.9bn beside SKYD's $41bn), as
+    India's old symbols never did. The one door every company answer goes through (symbol_of) gives the company's ticker now."""
+    from app.intel import routes
+    store["stocks:page:US:PSKY"] = json.dumps({"ts": 1, "facts": {"symbol": "PSKY", "cik": 2041610}})
+    assert routes.symbol_of("psky", "US") == "SKYD" and routes.symbol_of("AAPL", "US") == "AAPL"
+    assert routes.symbol_of("ZZZZ", "US") == "ZZZZ" and routes.symbol_of("^GSPC", "US") == "^GSPC"        # nothing says renamed: as asked
+    assert routes.symbol_of("PSKY", "IN") == "PSKY" and routes.symbol_of("PSKY") == "PSKY"
+
+
+def test_an_old_ticker_is_known_in_the_first_minutes_after_a_restart(store, monkeypatch):
+    """The SEC's list is read by a job some minutes after a restart; until then every renamed address said "no such page". The kept list stands in."""
+    monkeypatch.setattr(main.sec_feed, "cache", type("C", (), {"get": staticmethod(lambda k: None)})())
+    monkeypatch.setattr(main, "_kept_names", {"at": 0.0, "names": {}})
+    monkeypatch.setattr(main, "_class_pages", {"names": None, "by_cik": {}})
+    assert main.us_page_of_cik(2041610) is None                                    # nothing kept yet either
+    monkeypatch.setattr(main, "_kept_names", {"at": 0.0, "names": {}})
+    store[stock_pages.CIKS_KEY] = json.dumps({"at": "x", "rows": {"SKYD": 2041610, "AAPL": 320193}})
+    assert main.us_page_of_cik(2041610) == "SKYD" and main.us_page_of_cik(712515) is None
+
+
 def test_the_watchlist_gives_a_renamed_ticker_as_its_company_now(store):
     from app.intel import routes
     store["stocks:page:US:PSKY"] = json.dumps({"ts": 1, "facts": {"symbol": "PSKY", "cik": 2041610}})

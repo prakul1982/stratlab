@@ -1,6 +1,6 @@
 import { memo, useDeferredValue, useMemo, type ReactNode } from "react";
 import { Card, CardHead, usePhone } from "../kit";
-import { composeCheckTables, fillRows, splitEmptyRows, tableName, withoutTablePointer, tableColumns, blockHeadlineSpans, blockKey, blockRole, headerDay, headlineSpans, sameHeading, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
+import { composeCheckTables, fillRows, splitEmptyRows, tableName, withoutTablePointer, tableColumns, blockHeadlineSpans, blockKey, blockRole, headerDay, shownHeadline, sameHeading, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
 import { Spans } from "./blocks/Spans";
 import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
@@ -52,7 +52,7 @@ function webSpan(block: Block, role: string): 12 | 8 | 6 | 4 {
  *  under it; the page keeps the same function from one drawing to the next. */
 const SectionCard = memo(function SectionCard({ s, sc, cls, region, money, source, after }: { s: DocSection; sc: Record<string, SceneSet>; cls: WidthClass;
   region?: string; money?: string; source: string; after?: (section: DocSection) => ReactNode }) {
-  const head = headlineSpans(s), spanText = (x: typeof head) => x.map((i) => i.text).join("");
+  const head = shownHeadline(s), spanText = (x: typeof head) => x.map((i) => i.text).join("");
   return (
     <Card id={`te-${s.id}`} label={s.title || s.id} testId={`te-section-${s.id}`}>
       {s.title && <CardHead title={s.title} />}

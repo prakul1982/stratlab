@@ -8,7 +8,7 @@
 .ib-checks i { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); } .ib-checks i[data-status="pass"] { background: var(--up); } .ib-checks i[data-status="warn"], .viz-keys i.orange { background: var(--orange); } .ib-checks i[data-status="fail"] { background: var(--down); }
 .ib-pic { display: block; min-width: 0; color: var(--muted); text-decoration: none; border-radius: 8px; } .ib-pic .viz-sl-p { height: 146px; margin: 0; } .ib-days { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; } .ib-none { display: grid; min-height: 172px; align-content: center; }
 .ib-one .viz-sl-g { stroke: var(--muted); }
-.viz-keys i.ib-r { border-radius: 50%; } .viz-keys i.ib-t { background: var(--line-2); } .viz-keys i.muted { background: var(--muted); }
+.viz-keys i.ib-r { border-radius: 50%; } .viz-keys i.ib-t { background: var(--line-2); } /* named by this key's own swatch: another page's sheet colours every key's "muted" too, and the later one won */ .viz-keys:has(.ib-r) i.muted { background: var(--muted); }
 .ib-two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; align-items: start; } .ib-two .viz-lines { height: 410px; } .ib-two th[scope="row"] { white-space: nowrap; }
 @media (max-width: 900px) { .ib-two { grid-template-columns: minmax(0, 1fr); gap: 18px; } .ib-two .viz-lines { height: 240px; } }
 @media (max-width: 1040px) { .ib-list { grid-template-columns: minmax(0, 1fr); } }

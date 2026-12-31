@@ -22,7 +22,7 @@
 .k-card-actions .k-input { width: auto; max-width: 100%; }
 
 /* a company's title block and its first card (Release 241): the shared shapes are components/viz/viz.css */
-.viz-title.co-title { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.k-page > .viz-title.co-title { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }   /* a company's eight buttons in one row under its name: beside it they made two uneven rows and squeezed the description */
 .co-title > .inv-actions { min-height: 36px; }
 .inv-actions-wait { height: 36px; }
 .co-card .viz-hero-side { gap: 14px; }

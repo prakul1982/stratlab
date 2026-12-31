@@ -12,7 +12,7 @@ import { FigureTiles } from "../../components/kit/blocks";
  * every floating loan, what each rate change did to the EMI or the tenure. Arithmetic on the user's own loan. */
 
 type Change = { date: string; from: number; to: number; repo: number | null; balance: number; emi_before: number; new_emi: number; emi_change: number;
-  months_before: number; months_if_same_emi: number | null; months_change: number | null; interest_before: number | null;
+  months_before: number; months_if_same_emi: number | null; months_change: number | null; interest_before: number | null; interest_same_months_before?: number | null;
   interest_if_same_emi: number | null; interest_if_new_emi: number };
 type Check = {
   id: string; name: string; benchmark: string; benchmark_label: string; rate: number; current_rate: number | null; reset_months: number | null; ready: boolean;
@@ -38,7 +38,7 @@ const changeCols: Column<Change>[] = [
   { key: "r", header: "Rate", numeric: true, cell: (c) => <><span className="nowrap">{pct(c.from)} → {pct(c.to)}</span>{c.repo != null && <span className="k-sub-line">repo {pct(c.repo)}</span>}</> },
   { key: "o", header: "Owed", numeric: true, cell: (c) => inr(c.balance) },
   { key: "e", header: "New EMI", numeric: true, cell: (c) => <>{inr(c.new_emi)}<span className="k-sub-line">{signedInr(c.emi_change)} a month</span></> },
-  { key: "i", header: "Interest left, new EMI", numeric: true, cell: (c) => <>{inr(c.interest_if_new_emi)}{c.interest_before != null && <span className="k-sub-line">was {inr(c.interest_before)}</span>}</> },
+  { key: "i", header: "Interest left, new EMI", numeric: true, cell: (c) => <>{inr(c.interest_if_new_emi)}{c.interest_same_months_before != null && <span className="k-sub-line">was {inr(c.interest_same_months_before)}</span>}</> },
   { key: "m", header: "Same EMI instead", wrap: true, cell: (c) => <>{inr(c.emi_before)} for {c.months_change === 0 ? "the same months" : months(c.months_change)}{c.interest_if_same_emi != null && <span className="k-sub-line">interest left {inr(c.interest_if_same_emi)}</span>}</> },
 ];
 

@@ -375,12 +375,14 @@ def _instalment_dates(profile, cur: int, i: dict) -> list[dict]:
         elif not s["due"]:
             out.append({"date": r["date"], "kind": "advance_none", "id": f"adv{r['n']}{cur}",
                         "title": f"Advance tax, {n} instalment: none due for {now['label']}",
+                        "bare": {"detail": "It changes when your files or income for the year do."},
                         "detail": f"Your {now['label']} estimate, less TDS, is {money(s['net'])}: below {money(s['threshold'])}, so no "
                                   "advance tax is due (section 208). It changes when your files or income for the year do.",
                         "url": "/money/tax-tools?tab=advance"})
         else:
             out.append({"date": r["date"], "kind": "advance_due", "id": f"adv{r['n']}{cur}", "amount": r["to_pay"],
                         "title": f"Advance tax, {n} instalment ({r['pct'] * 100:g}%): {money(r['to_pay'])} still due",
+                        "bare": {"title": f"Advance tax, {n} instalment ({r['pct'] * 100:g}%): still due", "detail": "The amount is in Tax tools."},
                         "detail": f"{r['pct'] * 100:g}% of {now['label']}'s estimated tax less TDS is {money(r['required'])} by "
                                   f"{r['label']}; paid by then so far {money(r['paid'])}. From your figures in Tax tools.",
                         "url": "/money/tax-tools?tab=advance"})
@@ -403,7 +405,7 @@ def _unpaid_date(profile, cur: int, i: dict, t: date) -> list[dict]:
                  "url": "/money/tax-tools?tab=advance"}]
     on = t if p["past_due"] else date.fromisoformat(p["due"])
     return [{"date": on.isoformat(), "kind": "self_assessment", "id": f"sa{cur - 1}", "amount": p["total"],
-             "title": f"{p['label']} tax still unpaid: {money(p['total'])}",
+             "title": f"{p['label']} tax still unpaid: {money(p['total'])}", "bare": {"title": f"{p['label']} tax still unpaid"},
              "detail": (f"Self-assessment tax is paid before the return is filed (section 140A). The figure is the tax "
                         f"less TDS and payments entered, with interest under sections 234A, 234B and 234C, as if paid by "
                         f"{tax_due.day(late if p['past_due'] else on)}. The return's due date is {tax_due.day(date.fromisoformat(p['due']))}"

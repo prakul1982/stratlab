@@ -28,7 +28,7 @@ export function csvCell(v: CsvValue): string {
   if (typeof v === "boolean") return v ? "yes" : "no";
   if (v instanceof Date) return isoOf(v);
   let s = String(v).replace(/−/g, "-");
-  if (FORMULA.test(s)) s = "'" + s;
+  if (FORMULA.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;          // a minus figure kept as text is still a number (31 Dec 2026: "'-1.51" beside 17.31)
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
@@ -56,7 +56,7 @@ export function plainNumber(t: string): number | null {
 }
 
 /** How a whole column of shown text is best written: as percent figures (every filled cell is "12.5%"), as rupee or dollar amounts
- * (every filled cell is "₹1,234" or "$12.50", with no word unit after), or as it is. The unit then goes in the column's name. */
+ * (every filled cell is "₹1,234" or "$12.50"), as crores, points or multiples, or as it is. The unit then goes in the column's name. */
 export function columnOf(texts: string[]): { suffix: string; values: CsvValue[] } {
   const filled = texts.map((t) => t.replace(/\s+/g, " ").trim()).map((t) => (t === "–" || t === "—" ? "" : t));
   const all = (re: RegExp) => filled.some((t) => t) && filled.every((t) => !t || re.test(t));
@@ -64,11 +64,18 @@ export function columnOf(texts: string[]): { suffix: string; values: CsvValue[] 
   if (all(/^[▲▼]?\s?[+−-]?[\d,]+(\.\d+)?\s?%$/)) return { suffix: " (%)", values: strip(/\s?%$/) };
   if (all(/^[▲▼]?\s?[+−-]?₹\s?[\d,]+(\.\d+)?$/)) return { suffix: " (₹)", values: strip(/₹\s?/) };
   if (all(/^[▲▼]?\s?[+−-]?\$\s?[\d,]+(\.\d+)?$/)) return { suffix: " ($)", values: strip(/\$\s?/) };
+  // figures with one word unit are numbers too: crores ("▼ −₹2,810 cr", with "₹1.51 lakh cr" as 1,51,000 of them), points and multiples (31 Dec 2026: the funds' flows and a
+  // breadth's changes came as words nobody could add up)
+  if (all(/^[▲▼]?\s?[+−-]?₹\s?[\d,]+(\.\d+)?\s(lakh\s)?cr$/))
+    return { suffix: " (₹ cr)", values: filled.map((t) => { const n = t ? plainNumber(t.replace(/₹\s?/, "").replace(/\s(lakh\s)?cr$/, "")) : null; return n != null && /lakh/.test(t) ? Number((n * 1e5).toPrecision(12)) : n; }) };
+  if (all(/^[▲▼]?\s?[+−-]?[\d,]+(\.\d+)?\s(pts|points)$/)) return { suffix: " (points)", values: strip(/\s(pts|points)$/) };
+  if (all(/^[\d,]+(\.\d+)?[x×]$/)) return { suffix: " (times)", values: strip(/[x×]$/) };
   return { suffix: "", values: texts.map(shownValue) };
 }
 
-/** A file name: "stratlab-" and the words of `stem` in lower case with hyphens, then the day, then ".csv". */
+/** A file name: "stratlab-" and the words of `stem` in lower case with hyphens, then the day, then ".csv". A stem that already
+ * starts with the name or holds its own day (a brief's) doesn't get either twice. */
 export function csvName(stem: string, day: string): string {
-  const words = stem.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
-  return `stratlab-${words || "table"}${day ? `-${day}` : ""}.csv`;
+  const words = stem.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/^stratlab-/, "").slice(0, 80);
+  return `stratlab-${words || "table"}${day && !/\d{4}-\d\d-\d\d/.test(words) ? `-${day}` : ""}.csv`;
 }

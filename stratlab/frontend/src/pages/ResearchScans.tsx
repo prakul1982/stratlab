@@ -23,7 +23,7 @@ const ROTATION_SLOW_MS = 6000;
 /** A gap between two returns in percentage points, signed, two decimals: "+3.27", "−0.40", "0.00" (LIVE5-008). */
 export const ptsText = (v: number): string => { const t = Math.abs(v).toFixed(2); return /[1-9]/.test(t) ? `${v > 0 ? "+" : "−"}${t}` : t; };
 
-interface RotationSets { sets: { id: string; name: string; count: number }[]; rotation_sets?: { id: string; name: string }[] }
+interface RotationSets { sets: { id: string; name: string; count: number; stored?: boolean }[]; rotation_sets?: { id: string; name: string }[] }
 
 interface RotationOut {
   name: string; market: Region; benchmark: string; interval: "weekly" | "daily"; tail: number;
@@ -138,7 +138,8 @@ function RotationMap({ region, setRegion, top }: { region: Region; setRegion: Re
     if (next !== params) setParams(next, { replace: true });
   }, [setId, backTo, interval, askTail, params, setParams]);
 
-  const groups = (sets?.sets ?? []).filter((s) => s.count >= 2);
+  // the big groups (the S&P 500, the NIFTY 500) are the trend scan's alone: the map draws up to a hundred companies, and picking one answered "That group isn't available"
+  const groups = (sets?.sets ?? []).filter((s) => s.count >= 2 && !s.stored);
   const indexSets = sets?.rotation_sets ?? [{ id: "sectors", name: region === "IN" ? "NSE sector indices" : "S&P 500 sectors" }];
   const isIndex = indexSets.some((x) => x.id === setId);
   const drilled = setId.startsWith("sector:");

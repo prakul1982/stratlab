@@ -136,3 +136,14 @@ test("plans: after a write the account is asked for again; an early answer nobod
   await expect(pro.locator(".k-plan-price")).toContainText("₹14,999");
   expect(errors).toEqual([]);
 });
+
+test("Plans, signed out: the founding price's line stands clear of the switches above and the line under it", async ({ page }) => {
+  await onSale(page, FOUNDING);
+  await page.goto("/plans");
+  await expect(page.getByTestId("founding-banner")).toBeVisible({ timeout: 30_000 });
+  const gaps = () => page.evaluate(() => {
+    const at = (q: string) => document.querySelector(q)!.getBoundingClientRect(), f = at("[data-testid=founding-banner]");
+    return Math.min(f.top - at(".lp-period").bottom, at("[data-testid=india-pricing]").top - f.bottom);
+  });
+  await expect.poll(gaps).toBeGreaterThanOrEqual(6);
+});

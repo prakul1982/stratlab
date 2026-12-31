@@ -158,7 +158,7 @@ test("notebook defaults invent nothing, and the sell question stays (R5O-010)", 
   const page = read("src/pages/NotebookPage.tsx");
   assert.match(page, /patch\(\{ gaps: g \}, true\)/);                // the questions are saved with the notebook, in the same queue as the pick (DA-003)
   assert.match(page, /patch\(\{ gaps: null \}, true\)/);
-  assert.match(page, /No sell rule is set:/);
+  assert.match(page, /No \{s\.side === "short" \? "buy-back" : "sell"\} rule is set:/);
   assert.match(read("src/lib/testPeriods.ts"), /const DEFAULT_DAILY_DAYS = 1825;/);  /* (moved on purpose, 30 Dec: the notebooks' list runs an idea over the same years) */         // "years of real prices": 5 years by default
   assert.doesNotMatch(page, /useState\("365"\)/);
   const r = read("src/components/Rules.tsx");
@@ -168,7 +168,10 @@ test("notebook defaults invent nothing, and the sell question stays (R5O-010)", 
   assert.match(r, /title=\{both \? "When it closes a trade" : short \? "When it buys back" : "When it sells"\}[^\n]*\n\s*add=\{<>\{exitPick\("exit"/);
   assert.match(r, /add=\{addBtn\("entry"/);
   const gaps = read("src/components/Gaps.tsx");
-  assert.match(gaps, /label: hasExit \? "No target, let the sell rule decide" : "No target", rec: true/);
+  // (updated on purpose, 31 Dec 2026: a short is closed by buying back, so the rule's name follows the side)
+  assert.match(gaps, /label: hasExit \? `No target, let the \$\{outRule\} rule decide` : "No target", rec: true/);
+  assert.match(gaps, /const \[into, outOf, outRule\] = sell \? \["sell short", "buy back", "buy-back"\] : \["buy", "sell", "sell"\];/);
+  assert.doesNotMatch(gaps, /when to buy but not when to sell[.,]/);
 });
 
 test("library cards: facts about the checks, buy and hold beside the return, which check didn't run (R5O-014)", async () => {

@@ -33,7 +33,9 @@ export function loadFamily(fresh = false): Promise<Family> {
   got.catch(() => { if (cache?.got === got) cache = null; });
   return got;
 }
-export function forgetFamily() { cache = null; }
+/** Read again after a member is added or deleted, by every part of the page that shows the family (the tile's "1 of 4 added" stayed after a delete). */
+const seers = new Set<() => void>();
+export function forgetFamily() { cache = null; seers.forEach((again) => again()); }
 
 export function useFamily(): { family: Family | null; failed: boolean; reload: () => void } {
   const [family, setFamily] = useState<Family | null>(null);
@@ -41,8 +43,9 @@ export function useFamily(): { family: Family | null; failed: boolean; reload: (
   const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
-    loadFamily(n > 0).then((f) => { if (live) { setFamily(f); setFailed(false); } }).catch(() => { if (live) setFailed(true); });
+    loadFamily().then((f) => { if (live) { setFamily(f); setFailed(false); } }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
   }, [n]);
-  return { family, failed, reload: () => setN((x) => x + 1) };
+  useEffect(() => { const again = () => setN((x) => x + 1); seers.add(again); return () => { seers.delete(again); }; }, []);
+  return { family, failed, reload: forgetFamily };
 }

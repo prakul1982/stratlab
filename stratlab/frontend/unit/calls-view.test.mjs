@@ -21,6 +21,7 @@ test("every day of the window, or only the days with a call; a day's own count s
   const marks = [m("A", "2026-10-29", "09:30")], days = [{ date: "2026-10-29", count: 90 }];
   assert.deepEqual(dayTimes(marks, days, false, "2026-10-28", "2026-11-02").map((d) => [d.date, d.count]), [["2026-10-29", 90]]);
   assert.equal(dayTimes(marks, days, true, "2026-10-28", "2026-11-02").length, 6);
+  assert.deepEqual(dayTimes([], [], true, "", ""), [], "every day, before the first answer: nothing yet, never a broken page");
 });
 
 test("a period asks for its days, before today for what was held", () => {

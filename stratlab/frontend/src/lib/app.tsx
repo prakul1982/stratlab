@@ -26,6 +26,7 @@ import { readMe, keepMe } from "./meCache";
 import { markNudge, nudgeFor, nudgeSeen } from "./upgradeNudge";
 import { foundingOf } from "./founding";
 import { LIMITS } from "./planCore";
+import { FOCUS_SAVED } from "./focusSaved";
 
 const ME_RETRY_MS = 1500;
 const SESSION_RETRY_MS = [2000, 5000];
@@ -153,7 +154,10 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   }, [notify]);
 
   const uidRef = useRef<string | undefined>(undefined);
+  // an answer that comes after a later ask's is dropped: it is how the account stood before (31 Dec: a slow /me from before the payments opened, or a plan was paid for, put the old state back)
+  const meAsked = useRef(0), meKept = useRef(0);
   const refreshMe = useCallback(async () => {
+    const n = ++meAsked.current;
     try {
       // one quiet second try when the server or the network had a moment (a 503 or no answer): the person sees the
       // error and its Retry button only if that fails too (R5O-002)
@@ -162,6 +166,8 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
         await new Promise((ok) => window.setTimeout(ok, ME_RETRY_MS));
         return api<Me>("/me");
       });
+      if (n < meKept.current) return;
+      meKept.current = n;
       setMe(m);
       rememberMarket(m.prefs?.market);
       keepMe(uidRef.current, m);
@@ -171,7 +177,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
       setDataNote(m.data_note ?? null);
       setDataKnown(true);
     } catch (e) {
-      setMeError((e as Error).message);
+      if (n > meKept.current) setMeError((e as Error).message);
     }
   }, []);
 
@@ -316,7 +322,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
     if (p.market) { rememberMarket(p.market); try { localStorage.removeItem("stratlab.research.region"); } catch { /* storage off */ } }
     setMe((m) => (m ? { ...m, prefs: { level: m.prefs?.level ?? null, ...(m.prefs ?? {}), ...p, space: p.space ? viewToServer(p.space) : m.prefs?.space } } : m));
     const body = p.space ? { ...p, space: viewToServer(p.space) } : p;
-    try { await prefsLine.current!.send(() => api("/me/prefs", { method: "PUT", body })); return true; } catch (e) { if (!quiet) fail(e); return false; }
+    try { await prefsLine.current!.send(() => api("/me/prefs", { method: "PUT", body })); if (p.focus) window.dispatchEvent(new Event(FOCUS_SAVED)); return true; } catch (e) { if (!quiet) fail(e); return false; }
   }, [fail]);
   const setLevel = useCallback((l: Level) => savePrefs({ level: l }), [savePrefs]);
   const setFocus = useCallback((f: Focus) => savePrefs({ focus: f }), [savePrefs]);

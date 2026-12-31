@@ -5,6 +5,7 @@ import { scenario, type ModelLeg } from "../../lib/greeks";
 import { money, price, fmtDate, tzLabel, when } from "../../lib/format";
 import { moneyCompact } from "../../lib/chartFormat";
 import { HELP } from "../../lib/help";
+import { strike as strikeText } from "../../lib/positioning";
 import { atExpiry, costsLine, legName, levelText, optMoney, priceGrid, STT_NOTE, type HeldLeg } from "../../lib/options";
 import { pictureSums, profitZone, reachedAt, type Pictured } from "../../lib/optionPicture";
 import { gainText } from "../../lib/paperView";
@@ -107,7 +108,7 @@ export function OpenLegs({ snap, orders }: { snap: OptionSnapshot; orders: { sli
             below={<p className="ses-ends"><span>In at <b>{price(l.entry, "INR")}</b></span><span>{l.open ? "Now" : "Out at"} <b>{price(l.mark, "INR")}</b></span><span>{many(l)}</span></p>} /></li>))}
       </ul>
       <PairLines rows={[[p.credit >= 0 ? `Premium collected${p.rolls ? ", re-centred legs included" : ""}` : "Premium paid", inr(Math.abs(p.credit))], ["Best and worst so far", <><span className={upDown(p.best)}>{gain(p.best)}</span> and <span className={upDown(p.worst)}>{gain(p.worst)}</span></>], p.rolls > 0 && ["Re-centred", `${p.rolls} time${p.rolls === 1 ? "" : "s"}`]]} />
-      <p className="k-note">Open since {when(p.opened, TZ, true, true)} with {snap.instrument.underlying} at {p.spot_in.toLocaleString("en-IN")} (centre {p.center}). {costsLine(inr(p.costs), orders)}</p>
+      <p className="k-note">Open since {when(p.opened, TZ, true, true)} with {snap.instrument.underlying} at {p.spot_in.toLocaleString("en-IN")} (centre {strikeText(p.center)}). {costsLine(inr(p.costs), orders)}</p>
       {!snap.trades.length && <p className="k-note" data-testid="opt-stt-note">{STT_NOTE}</p>}
     </Box>);
 }

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useViewState } from "../../lib/viewState";
 import { Link } from "react-router-dom";
 import { Card, CardHead, type Column, CsvButton, CsvIcon, DataTable, EmptyState, TitleNote } from "../../components/kit";
 import { BoxRow, FactBoxes, FigureLine, FigureTiles, OpenBoxes, Rows, SlimRow, SplitBar, SumRow, Tag, Turn } from "../../components/kit/blocks";
@@ -19,7 +20,7 @@ const signed = (v: number | null | undefined) => `${(v ?? 0) > 0 ? "+" : ""}${in
 const TermTag = ({ long, children }: { long: boolean; children: ReactNode }) => <Tag tint={long ? "green" : "blue"}>{children}</Tag>;
 /** The way a list stands, picked in its title line; a list of one needs none. */
 function useSort<R>(rows: readonly R[], ways: SortWay<R>[], first: string, label: string): [R[], ReactNode] {
-  const [by, setBy] = useState("");
+  const { view, set } = useViewState(`us-tax.${label}`, { [label]: "" }, { [label]: ["", ...ways.map((w) => w.value)] }), by = view[label], setBy = (v: string) => set({ [label]: v });
   return [sortRows(rows, ways, by), rows.length > 1 && <Pick label="Sort" testId={`us-sort-${label}`} value={by} fallback="" onChange={setBy} options={[{ value: "", label: first }, ...ways.map(({ value, label }) => ({ value, label }))]} />];
 }
 

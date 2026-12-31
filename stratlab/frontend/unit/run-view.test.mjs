@@ -43,6 +43,7 @@ test("what is kept, a step at a time; with no tax estimate the steps stop at aft
 test("a check's line is its sentence without the figures the picture already has", () => {
   assert.equal(checkLine({ id: "unseen", detail: "It beat buying and holding on the unseen part of the period: +5.0% against +1.0% for buying and holding.", data: {} }), "It beat buying and holding on the unseen part of the period.");
   assert.equal(checkLine({ id: "shuffle", detail: "x", data: { p95: 30.32, by: "trades" } }), "The same trades in another order could fall 30.3%.");
+  assert.equal(checkLine({ id: "shuffle", detail: "x", data: { p95: 4.2, yours: 5.8, by: "days" } }), "This order was already an unlucky one: 95 of 100 other orders of the same days fell 4.2% or less.");
   assert.equal(checkLine({ id: "nearby", detail: "Not run on a group of instruments yet: it would mean hundreds of backtests.", data: null }), "Not run on a group of instruments yet.");
   assert.deepEqual(nearbyRow({ grid: [[1, 2, 3, 4, 5, 6, 7, 8, 9]], cols: [1, 2, 3, 4, 5, 6, 7, 8, 9], yours: [0, 7] }).map((x) => [x.v, x.mine]), [[3, false], [4, false], [5, false], [6, false], [7, false], [8, true], [9, false]]);
 });

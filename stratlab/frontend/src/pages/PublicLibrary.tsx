@@ -183,8 +183,8 @@ export function PublicLibraryEntry({ id }: { id: string }) {
             {pricesStop(e.range, e.ran_at ?? e.published_at) && <p className="k-note k-warn-text" data-testid="lib-stops">{pricesStop(e.range, e.ran_at ?? e.published_at)}</p>}
           </div>
           <Box title="Beside holding the same thing" note={checksOf(e)} label="Results">
-            <div className="rp-two">
-              <div className="rp-main">
+            <div className="pr-two">
+              <div className="pr-main">
                 <BesideHolding e={e} label="After costs and holding, over the same dates" />
                 {/* LIVE3-013: the headline says the result once; the figures are one table under it (they were a paragraph, a green line
                     and five tiles saying it again), and the long explanation is folded under the table */}
@@ -213,9 +213,9 @@ export function PublicLibraryEntry({ id }: { id: string }) {
             {/* signed in, the signed-out "needs a free account" line was wrong and there was nothing to copy with (R57-007) */}
             {signedInHere()
               ? <><p className="k-small k-muted">Copy these rules into your own notebook from the library in StratLab ("Copy and re-test", beside the strategy), then run them on your market and dates.</p>
-                <div className="rp-acts"><a className="btn" href="/library">Open the library in StratLab</a></div></>
+                <div className="pr-acts"><a className="btn" href="/library">Open the library in StratLab</a></div></>
               : <><p className="k-small k-muted">Copy these rules into your own notebook and run them on your market and dates. Copying needs a free account; signing in only reads your name and email from Google.</p>
-                <div className="rp-acts"><GoogleCopy /><Link className="btn quiet" to="/library">All StratLab strategies</Link></div></>}
+                <div className="pr-acts"><GoogleCopy /><Link className="btn quiet" to="/library">All StratLab strategies</Link></div></>}
           </Box>
           <p className="k-note">{NOTE}</p>
           <PublicAd />

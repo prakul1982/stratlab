@@ -89,7 +89,8 @@ test("the cards use the kit, say a lock with the plan note, and never name a ven
     assert.match(src, /from "\.\/kit"/);
     assert.match(src, /<PlanNote plan=\{v\.locked\.plan\}>\{v\.locked\.message\}<\/PlanNote>/, `${f} says its lock with the plan note`);
     assert.match(src, /<Skeleton /, `${f} has a loading state`);
-    assert.match(src, /<ErrorState /, `${f} has an error state`);
+    // (updated on purpose, 31 Dec 2026: the shared state that tells "there is none" from "couldn't be read"; the statements' own is said once, by the card over them)
+    assert.match(f.includes("Statements") ? read("src/components/company/CompanyYears.tsx") : src, /<ReadFailed /, `${f} has an error state`);
   }
   assert.doesNotMatch(read("src/components/companyTables.css"), /#[0-9a-f]{3,6}\b/i, "colours are tokens");
 });

@@ -156,8 +156,8 @@ function ConnectedAccounts() {
     void get<{ updated_at: string | null; files: unknown[] }>("/tax", (x) => ({ updated_at: x.updated_at, count: x.files?.length }), setTax);
     return () => { live = false; };
   }, []);
-  const note = (v: Held | null | undefined, none: string) => v === undefined ? "Checking…" : v?.updated_at ? `Updated ${ago(v.updated_at)}` : none;
-  const tag = (v: Held | null | undefined, one: string, many: string) => v === undefined ? undefined : v && v.updated_at && v.count != null ? <Tag tint="blue">{noun(v.count, one, many)}</Tag> : <Tag>None yet</Tag>;
+  const note = (v: Held | null | undefined, none: string) => v === undefined ? "Checking…" : v === null ? "Couldn't be read just now. What is saved is still there." : v.updated_at ? `Updated ${ago(v.updated_at)}` : none;
+  const tag = (v: Held | null | undefined, one: string, many: string) => v === undefined || v === null ? undefined : v.updated_at && v.count != null ? <Tag tint="blue">{noun(v.count, one, many)}</Tag> : <Tag>None yet</Tag>;
   return (
     <Card id="accounts" label="What StratLab reads now">
       <CardHead title={<>What StratLab reads now <TitleNote>each stays as it was until a newer one comes</TitleNote></>} info="Your holdings, funds and trades come from files you upload, numbers you type, or the connections below that update them by themselves. Each one shows when it last changed. Connect once below and what a connection covers updates by itself." />
@@ -226,7 +226,7 @@ function ConnectionCheck() {
           add({ t: "AI strategy builder", s: "warn", d: `Couldn't run the AI test: ${(e as Error).message}` });
         }
       }
-      add({ t: "Your account", s: "pass", d: `${planLabel(me)} plan, ${u.backtests_used} Backtests this month` });
+      add({ t: "Your account", s: "pass", d: `${planLabel(me)} plan, ${u.backtests_used} ${u.backtests_used === 1 ? "backtest" : "backtests"} this month` });
     } catch (e) { fail(e); } finally { setChecking(false); setRan(new Date().toISOString()); }
   };
 

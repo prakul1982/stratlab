@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { unread, type Unread } from "../lib/http";
 import { grouped, pctPlain } from "../lib/format";
 import { changeOver, HOLDER_NAME, type HolderKey, type HoldingQuarter, type Region, type Shareholding } from "../lib/companyTables";
 import { OWNER_TINT } from "../lib/companyView";
 import { Bands } from "./viz";
-import { Card, CardNote, CardHead, DataTable, ErrorState, PlanNote, Signed, Skeleton, usePhone, type Column } from "./kit";
+import { Card, CardNote, CardHead, DataTable, ReadFailed, PlanNote, Signed, Skeleton, usePhone, type Column } from "./kit";
 import "./companyTables.css";
 
 /* Shareholding by quarter (lane c-f2): promoters, FIIs, DIIs, government and public, and the number of shareholders, from the quarterly
@@ -20,7 +21,7 @@ export function HoldingBars({ quarters, keys }: { quarters: HoldingQuarter[]; ke
 /** `drawn`: the deck's own picture of these quarters stands beside it, so they are not drawn a second time. */
 export function ShareholdingCard({ region, symbol, drawn }: { region: Region; symbol: string; drawn?: boolean }) {
   const [v, setV] = useState<Shareholding | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Unread | null>(null);
   const [tries, setTries] = useState(0);
   const phone = usePhone();
 
@@ -29,12 +30,12 @@ export function ShareholdingCard({ region, symbol, drawn }: { region: Region; sy
     setV(null); setError(null);
     api<Shareholding>(`/research/company/${region}/${encodeURIComponent(symbol)}/shareholding`)
       .then((x) => { if (live) setV(x); })
-      .catch((e) => { if (live) setError(e instanceof Error ? e.message : "The shareholding couldn't be read."); });
+      .catch((e) => { if (live) setError(unread(e, "The shareholding couldn't be read.")); });
     return () => { live = false; };
   }, [region, symbol, tries]);
 
   const head = <CardHead title="Shareholding history" info="Each group's share of all shares at the quarter's end, from the company's quarterly shareholding pattern, and the number of shareholders." />;
-  if (error) return <Card>{head}<ErrorState title="The shareholding couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState></Card>;
+  if (error) return <Card>{head}<ReadFailed title="The shareholding couldn't be read" none="No shareholding is stored for this company" why={error} again={() => setTries((n) => n + 1)} /></Card>;
   if (!v) return <Card>{head}<Skeleton label="Reading the shareholding" lines={3} /></Card>;
   if (!v.available) return <Card>{head}<p className="k-small k-muted" data-testid="holding-note">{v.note}</p></Card>;
 

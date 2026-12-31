@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { asOf, istToday, safeHref } from "../../lib/format";
+import { useViewState } from "../../lib/viewState";
 import { evDay, evWhen, failedLine, happened, istHm, loadEvents, type EvKind, type EvPrefs, type EventsView, type IndexChange, type MarketEvent } from "../../lib/marketEvents";
 import { Info } from "../../components/ui";
 import { Calendar, type CalEvent, Card, CardHead, CheckField, ChipBar, ChipSet, type Column, CsvButton, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormGrid, PageHeader, Select, Skeleton, ScrollList } from "../../components/kit";
@@ -185,7 +186,8 @@ export function EventsPage({ top, eyebrow = "Trade · Calendar" }: { top?: React
   const { fail, me } = useApp();
   const [v, setV] = useState<EventsView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("all");
+  // the kind and the month or list stay as they were set: in the address and on this device, as every other page's choices do
+  const { view: f, set } = useViewState("events", { kind: "all", see: "month" }, { kind: ["all", ...Object.keys(TAG)], see: ["month", "list"] }), filter = f.kind as Filter;
   const reload = () => loadEvents(true).then((x) => (x ? setV(x) : setError("The market events couldn't be read. Try again in a minute.")));
   useEffect(() => { reload(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -256,12 +258,12 @@ export function EventsPage({ top, eyebrow = "Trade · Calendar" }: { top?: React
 
             <Card label="Every event">
               <CardHead title="Every event" />
-              <ChipBar label="Kind of event" value={filter} onChange={(f) => setFilter(f as Filter)}
+              <ChipBar label="Kind of event" value={filter} onChange={(k) => set({ kind: k })}
                 options={[{ value: "all", label: "All" }, ...kinds.map((k) => ({ value: k, label: v.kinds[k] }))]} />
               {!v.events.length ? (
                 <EmptyState title="No events read yet">The official calendars are read twice a day; the events show here once they are.</EmptyState>
               ) : (
-                <Calendar label="Market events" events={calEvents} kinds={kinds.map((k) => ({ id: k, label: TAG[k] }))} today={v.today}
+                <Calendar label="Market events" events={calEvents} kinds={kinds.map((k) => ({ id: k, label: TAG[k] }))} today={v.today} view={f.see as "month" | "list"} onView={(see) => set({ see })}
                   listEmpty={`Nothing of this kind on the calendar.`}
                   render={(e) => { const m = byId.get(e.id); return m ? <Detail e={m} /> : null; }} />
               )}

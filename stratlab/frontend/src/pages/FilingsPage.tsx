@@ -202,7 +202,7 @@ export function FilingsPage() {
     { key: "c", header: "Company", rowHeader: true, wrap: true, csv: (r) => (r.company && r.company !== r.symbol ? `${r.symbol}, ${r.company}` : r.symbol), cell: (r) => (
       <><Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}#filings`}><b>{r.symbol}</b></Link>
         {r.company && r.company !== r.symbol && <span className="k-sub-line">{r.company}</span>}</>) },
-    { key: "d", header: "Filed", csv: (r) => r.at.replace("T", " "), cell: (r) => <>{asOf(r.at.slice(0, 10)) ?? "–"}{r.at.includes("T") && <span className="k-sub-line">{r.at.slice(11, 16)}</span>}</> },
+    { key: "d", header: "Filed", csv: (r) => r.at.replace("T", " "), cell: (r) => <><span className="k-nowrap">{asOf(r.at.slice(0, 10)) ?? "–"}</span>{r.at.includes("T") && <span className="k-sub-line">{r.at.slice(11, 16)}</span>}</> },
     { key: "f", header: "Flag", wrap: true, lead: true, csv: (r) => r.label, cell: (r) => <Tag tint={r.severity === "red" ? "red" : "gold"}>{r.label}</Tag> },
     { key: "h", header: "How serious", csvOnly: true, cell: (r) => (r.severity === "red" ? "Red flag" : "Worth a closer look") },
     { key: "s", header: "What it says", wrap: true, csv: (r) => r.subject, cell: (r) => (

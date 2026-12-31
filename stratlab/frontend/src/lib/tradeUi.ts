@@ -229,3 +229,7 @@ export function holdFall(e: { series: { buy_hold: (number | null)[] }; stats: { 
   for (const x of line) { peak = Math.max(peak, x); worst = Math.min(worst, x / peak - 1); }
   return { v: worst * 100, near: (e.candles ?? 0) > e.series.buy_hold.length };
 }
+
+/** The unseen part's return as its check judges it: a share of what the account was worth when that part began, as buying and holding is measured (31 Dec 2026).
+ * An older run keeps only its share of the starting capital. */
+export const unseenRet = (d: Record<string, any>): number => d.unseen_own ?? d.unseen_ret;

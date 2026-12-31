@@ -188,6 +188,26 @@ test("a page the plan lacks keeps its lock and its name, and opens", async ({ pa
   await expect(page).toHaveURL(/\/research\/scan$/);
 });
 
+test("the menu stays still under a press: letters that arrive between the press and the release don't move it, and the page opens", async ({ page }, info) => {
+  await page.setViewportSize({ width: info.project.name === "phone" ? 390 : 1280, height: 560 });
+  // the page's letters are said to have arrived when the test says so
+  await page.addInitScript(() => { const w = window as unknown as { arrive: () => void }; const ready = new Promise<FontFaceSet>((ok) => { w.arrive = () => ok(document.fonts); }); Object.defineProperty(document.fonts, "ready", { get: () => ready }); });
+  await open(page, "/invest/ipos");
+  if (info.project.name === "phone") await page.getByRole("button", { name: "Open menu" }).click();
+  const link = side(page).getByRole("link", { name: "Results", exact: true }), at = () => link.evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  await expect(link).toBeInViewport();
+  await page.addStyleTag({ content: ".sidebar .side-sub a { margin-bottom: 40px; }" });        // the rows grow, as they do with the page's own letters
+  const box = (await link.boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + box.height / 2);
+  await page.mouse.down();
+  const before = await at();
+  await page.evaluate(() => (window as unknown as { arrive: () => void }).arrive());
+  await page.waitForTimeout(200);
+  expect(Math.abs((await at()) - before)).toBeLessThanOrEqual(2);        // the drawer's own last pixel; it used to jump 80
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/research\/results$/);
+});
+
 for (const scheme of ["light", "dark"] as const) test(`${scheme}: one blue outline, on the open page; every word is readable on its box`, async ({ page }, info) => {
   await open(page, "/research/screens", { scheme });
   if (info.project.name === "phone") { await page.getByRole("button", { name: "Open menu" }).click(); await page.waitForTimeout(300); }

@@ -135,7 +135,7 @@ test("13: a number out of range says the range; a capital the server can't keep 
   const card = read("src/components/Rules.tsx");
   assert.match(card, /const MOST_MONEY = 1e10;/);
   assert.match(card, /<NumTok title="Capital" value=\{r\.capital\} min=\{1\} max=\{MOST_MONEY\}/);
-  assert.match(read("src/components/kit/Dialog.tsx"), /\?\? firstFocus\(p\)/);                       // the box, not the (i) before it
+  assert.match(read("src/components/kit/popover.ts"), /\?\? firstFocus\(p\)/);                       // the box, not the (i) before it
   assert.match(read("src/pages/MarketPage.tsx"), /rangeProblem\(openText, \{ min: 1, max: members\.length, whole: true \}\)/);
 });
 
@@ -182,4 +182,10 @@ test("21: forward tests are listed in their own style, a long tax working is fol
   assert.match(read("src/pages/trade/SignalsPage.tsx"), /import "\.\/paper\.css"/);
   assert.match(read("src/pages/ExperimentPage.tsx"), /e\.costs\.tax\.steps\.length > 6 \? <Disclosure testId="tax-fold"/);
   assert.match(read("src/components/GuestTry.tsx"), /data-testid="guest-earlier"/);
+});
+
+test("the unseen part's return is the one its check judges, and an older run keeps its own", () => {
+  // lane T, 31 Dec 2026: "+71.0% against +39.2%" put a share of the starting money beside a return measured from the split
+  assert.equal(T.unseenRet({ unseen_ret: 71, unseen_own: 31.4 }), 31.4);
+  assert.equal(T.unseenRet({ unseen_ret: 12.5 }), 12.5);
 });

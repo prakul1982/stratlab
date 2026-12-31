@@ -50,7 +50,8 @@ test("B3: Account and the connection check name the real plan; the badge alone k
   assert.doesNotMatch(acc, /<dd>\{planName\}<\/dd>/);
   assert.match(acc, /\{planName\}\{me\.promo \? " \(launch offer\)"/);
   const set = src("pages/SettingsPage.tsx");
-  assert.match(set, /\$\{planLabel\(me\)\} plan, \$\{u\.backtests_used\} Backtests this month/);
+  // (updated on purpose, 31 Dec 2026: the count's word agrees with it, "1 backtest", where the line said "0 Backtests")
+  assert.match(set, /\$\{planLabel\(me\)\} plan, \$\{u\.backtests_used\} \$\{u\.backtests_used === 1 \? "backtest" : "backtests"\} this month/);
   assert.doesNotMatch(set, /experiments this month/);
 });
 

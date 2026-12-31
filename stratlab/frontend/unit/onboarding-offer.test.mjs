@@ -152,7 +152,7 @@ test("a signed-out visitor is told what's at the address", () => {
   assert.equal(describePath("/research/US/NVDA/deep").what, "the full analysis of NVDA");
   assert.equal(describePath("/research/watchlist").company, undefined);
   assert.equal(describePath("/n/abc").what, "this notebook");
-  assert.equal(describePath("/n/abc/e/2").what, "this experiment");
+  assert.equal(describePath("/n/abc/e/2").what, "this test");
   assert.equal(describePath("/holdings").what, "Holdings");
   assert.equal(describePath("/library").what, "Strategy library");
   assert.equal(describePath("/tax-report").what, "Tax report");

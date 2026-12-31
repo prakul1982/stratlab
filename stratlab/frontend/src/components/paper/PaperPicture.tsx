@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fmtDate, money, num, pct } from "../../lib/format";
+import { endLabel, fmtDate, money, num, pct } from "../../lib/format";
 import { moneyCompact } from "../../lib/chartFormat";
 import type { Figure } from "../../lib/viz";
 import { gainText, inWord, KIND, type CurTotals, type Drawing, type PaperRow, type Together } from "../../lib/paperView";
@@ -34,8 +34,8 @@ export function paperFigures(c: CurTotals | null, t: Together, cur: string, draw
     // a figure in the figure's style, the words beside it (DB-023: "No open positions" in the big type)
     { label: "Open value", value: m(t.open), note: openNote(t.open, t.capital, m) },
     ...(today == null ? [] : [{ label, value: g(today), tone: tone(today), note: t.capital ? pct(today / t.capital * 100, 2) : undefined }]),
-    { label: "Best day", value: best ? g(best.pnl) : "–", tone: tone(best?.pnl), note: best ? day(best.date) : "None yet" },
-    { label: "Worst day", value: worst ? m(worst.pnl) : "–", tone: tone(worst?.pnl), note: worst ? day(worst.date) : "None yet" },
+    { label: endLabel("Best", "day", best?.pnl, "in a day"), value: best ? g(best.pnl) : "–", tone: tone(best?.pnl), note: best ? day(best.date) : "None yet" },
+    { label: endLabel("Worst", "day", worst?.pnl, "in a day"), value: worst ? m(worst.pnl) : "–", tone: tone(worst?.pnl), note: worst ? day(worst.date) : "None yet" },
     // a fall under a tenth of a percent keeps its digits (LIVE10A-013 / LIVE10B-029: "0.0%" beside "−₹392 at the lowest point")
     { label: "Worst fall", value: `${num(p, p && Math.abs(p) < 0.1 ? 2 : 1)}%`,
       note: f ? (f.intraday && (f.held ?? f.day_close === f.pnl)

@@ -5,9 +5,11 @@
 .rc .kb-bars > ul { grid-template-columns: 78px minmax(0, 1fr) max-content; gap: 2px 12px; } .rc .kb-bars li { grid-template-columns: subgrid; min-height: 28px; padding: 0; } .rc .kb-bars li > .kb-track { grid-row: 1; grid-column: 2; } .rc .kb-bars .kb-words > b { font-weight: 400; font-size: 13.5px; color: var(--ink-2); } .rc .kb-bars .kb-fig { font-size: 14px; }
 .rc-says { display: grid; align-content: end; justify-items: start; gap: 6px; font-size: 13px; line-height: 1.45; color: var(--muted); } .rc-says .badge { white-space: normal; max-width: 100%; border-radius: 8px; line-height: 1.4; padding: 4px 9px; }
 .lib-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .lib-tools > * { flex: 0 1 auto; width: auto; max-width: 240px; } .k-search.lib-find { flex: none; margin: 0; height: 48px; }
-.rp-two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; } .rp-main { display: grid; gap: 14px; min-width: 0; }
-.rp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-@media (max-width: 1000px) { .rc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rp-two { grid-template-columns: minmax(0, 1fr); } }
+/* the shorter side grows to the longer one's foot: no blank under four checks beside a table */
+.pr-two > section { align-self: stretch; display: grid; } .pr-two > section > .kb-rows { grid-auto-rows: 1fr; }
+.pr-two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; } .pr-main { display: grid; gap: 14px; min-width: 0; }
+.pr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+@media (max-width: 1000px) { .rc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pr-two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .rc-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } .rc { padding: 12px 13px; } }
 /* cut at a row's end, it fades until its last row is reached, as the site's other lists do */
 .rc-grid[data-more]:not(:focus-visible) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); }

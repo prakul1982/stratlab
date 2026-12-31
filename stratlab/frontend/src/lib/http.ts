@@ -75,3 +75,7 @@ async function readPublic<T = any>(path: string, signal?: AbortSignal, init?: Re
   }
   return payload as T;
 }
+
+/** Why a card has nothing to draw: the server's words, and whether it answered that there is nothing (404), which asking again can't change. */
+export interface Unread { text: string; none: boolean }
+export const unread = (e: unknown, words: string): Unread => ({ text: e instanceof Error && e.message ? e.message : words, none: (e as { status?: number } | null)?.status === 404 });

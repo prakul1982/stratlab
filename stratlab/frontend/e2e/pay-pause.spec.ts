@@ -11,14 +11,15 @@ test.describe.configure({ timeout: 150_000 });
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
 
 /** Payments on, and paused as `state` says now; returns the orders the page asked for. */
-async function selling(page: Page, state: { paused: boolean }) {
+async function selling(page: Page, state: { paused: boolean; out?: number }) {
   const orders: string[] = [];
   for (const path of ["/me", "/pricing"]) {
     await page.route(`${API}${path}`, async (r) => {
-      const res = await r.fetch(), j = await res.json();
+      state.out = (state.out ?? 0) + 1;
+      const paused = state.paused, res = await r.fetch(), j = await res.json();   // as a server does: the answer is the switch as it stood when it was asked, however late it comes
       await r.fulfill({ response: res, json: { ...j, ...(path === "/me" ? { billing_enabled: true, yearly_enabled: true }
         : { tax_pass: { price: 499, currency: "INR", until: "2027-10-31", features: ["tax_tools"] }, deck_pass: { price: 99, currency: "INR", days: 30 }, invoice: { gst: true } }),
-        offer: { ...(j.offer ?? {}), mode: "paid", payments: true, yearly: true, founding: null, paused: state.paused } } });
+        offer: { ...(j.offer ?? {}), mode: "paid", payments: true, yearly: true, founding: null, paused } } }).finally(() => { state.out! -= 1; });
     });
   }
   // the server's answer to any order: refused while paused; else a stand-in failure, so no payment window is needed here
@@ -43,7 +44,7 @@ async function opensTheNotice(page: Page, n: number, inside = page.locator("body
 }
 
 test("Plans, signed in: paused keeps the prices and starts nothing; on again, every button buys", async ({ page }, info) => {
-  const phone = info.project.name === "phone", state = { paused: true };
+  const phone = info.project.name === "phone", state: { paused: boolean; out?: number } = { paused: true };
   const orders = await selling(page, state);
   const errors = await open(page, "/plans", "Compare the plans", who(0, phone));
   await expect(page.getByTestId("payments-paused")).toHaveText(WORDS);
@@ -57,6 +58,7 @@ test("Plans, signed in: paused keeps the prices and starts nothing; on again, ev
   if (phone) await touchable(page);
   expect(orders).toEqual([]);
   // the owner turns payments on: a page left open gets its buttons back as soon as the notice is opened again
+  await expect.poll(() => state.out).toBe(0);       // the last notice's own ask is answered first: the next one would share its answer
   state.paused = false;
   await page.getByRole("button", { name: "Payments paused" }).first().click();
   await page.getByRole("dialog", { name: "Payments paused" }).getByRole("button", { name: "OK" }).click();
@@ -67,6 +69,33 @@ test("Plans, signed in: paused keeps the prices and starts nothing; on again, ev
   await expect(page.getByText("Asked for an order.")).toBeVisible();
   await page.getByTestId("tax-pass-buy").click();
   await expect.poll(() => orders).toEqual(["/billing/subscribe", "/billing/tax-pass/order"]);
+});
+
+test("an answer asked for before the pause that lands after a newer one does not put the pay buttons back", async ({ page }, info) => {
+  const state = { paused: false }, hold: { late: Promise<void> | null } = { late: null };
+  await selling(page, state);
+  // the account's own answer of before, held back while `hold.late` says so
+  await page.route(`${API}/me`, async (r) => { const late = hold.late; if (!late) return r.fallback(); hold.late = null; const res = await r.fetch(), j = await res.json(); await late;
+    await r.fulfill({ response: res, headers: { ...res.headers(), "x-late": "1" }, json: { ...j, billing_enabled: true, yearly_enabled: true, offer: { ...(j.offer ?? {}), mode: "paid", payments: true, yearly: true, founding: null, paused: false } } }).catch(() => undefined); });
+  await open(page, "/plans", "Compare the plans", who(7, info.project.name === "phone"));
+  const box = page.getByRole("dialog", { name: "Payments paused" }), notice = page.getByTestId("payments-paused");
+  let land = () => {};
+  hold.late = new Promise<void>((ok) => { land = ok; });
+  const old = page.waitForResponse((x) => x.url() === `${API}/me` && x.headers()["x-late"] === "1");
+  await page.evaluate(() => window.dispatchEvent(new Event("stratlab:payments-paused")));      // the notice asks for the account again
+  await box.getByRole("button", { name: "OK" }).click();
+  await expect.poll(() => hold.late).toBeNull();
+  state.paused = true;
+  const newer = page.waitForResponse((x) => x.url() === `${API}/me` && x.headers()["x-late"] !== "1");
+  await page.getByRole("button", { name: "Upgrade to Basic" }).click();
+  await page.getByRole("button", { name: /Continue to payment/ }).click();                       // refused by the server: the account is asked for once more
+  await newer;
+  await expect(notice).toBeVisible();
+  land();
+  await old;
+  await page.waitForTimeout(700);
+  await expect(notice).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upgrade to Basic" })).toHaveCount(0);
 });
 
 test("a page open since before the pause: the server refuses, the notice opens and the buttons change", async ({ page }, info) => {

@@ -79,7 +79,7 @@ function useCallsSettled(): boolean {
 export function Shell({ children, ask: question }: { children: ReactNode; ask?: ReactNode }) {
   const ask = useCallsSettled() ? question : null;
   useScrollMemory();
-  const { notebooks, markets, me, focus, space: saved, setSpace, session } = useApp();
+  const { notebooks, notebooksFailed, markets, me, focus, space: saved, setSpace, session } = useApp();
   const [open, setOpen] = useState(false);
   const pins = usePins();
   const [opened, setOpened] = usePersisted<Record<string, boolean>>(`${OPEN_KEY}.${me?.id ?? "guest"}`, NO_CHOICE);
@@ -137,6 +137,9 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
     };
     const onScroll = () => { if (Math.abs(box.scrollTop - mine) > 1) moved = true; };
     box.addEventListener("scroll", onScroll, { passive: true });
+    // ...and from the moment a finger or the mouse goes down in it: a menu that moved between the press and the release lost the press (31 Dec 2026, a phone)
+    const pressed = () => { moved = true; };
+    box.addEventListener("pointerdown", pressed, { passive: true, capture: true });
     // the fonts' look is for the fonts' own change of the rows' heights: a window made another size in between was the reader's doing, and
     // the menu stays as they left it (e2e/review-r4 R4-016 shrinks the window and expects the menu at its top; on CI the fonts came after)
     const size = `${window.innerWidth}x${window.innerHeight}`;
@@ -148,7 +151,7 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
     const grown = (e: TransitionEvent) => { if (e.propertyName === "grid-template-rows") look(); };
     box.addEventListener("transitionend", grown);
     const still = window.setTimeout(() => box.removeEventListener("transitionend", grown), 400);
-    return () => { window.clearTimeout(t); window.clearTimeout(still); box.removeEventListener("scroll", onScroll); box.removeEventListener("transitionend", grown); };
+    return () => { window.clearTimeout(t); window.clearTimeout(still); box.removeEventListener("scroll", onScroll); box.removeEventListener("pointerdown", pressed, { capture: true }); box.removeEventListener("transitionend", grown); };
   }, [loc.pathname]);
   // the tour opens the phone's menu to point at what is in it (DI-023); held open by the tour, the menu is not a modal of its
   // own, so the tour's note keeps the keyboard and Esc
@@ -223,14 +226,14 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
   const notebookList = (
     <div className="side-list side-nbs">
       {notebooks === null && <span className="small muted side-note">Loading…</span>}
-      {notebooks?.length === 0 && <span className="small muted side-note">None yet.</span>}
+      {notebooks?.length === 0 && <span className="small muted side-note">{notebooksFailed ? "Couldn't be read just now." : "None yet."}</span>}
       {sideNotebooks?.map((n) => {
         const inst = n.instrument && "symbol" in n.instrument ? n.instrument.symbol : null;
         const count = n.summary?.experiments ?? 0;
         // the dot's colour in the verdict's own words ("Too few trades"), not its code ("not enough", DA-032)
-        const verdict = n.summary?.last_verdict ? `last run: ${VERDICT_FACT[n.summary.last_verdict] ?? n.summary.last_verdict}` : "no experiments yet";
+        const verdict = n.summary?.last_verdict ? `last run: ${VERDICT_FACT[n.summary.last_verdict] ?? n.summary.last_verdict}` : "no tests yet";
         return (
-          <NavLink key={n.id} to={`/n/${n.id}`} title={[n.name, inst, `${count} experiment${count === 1 ? "" : "s"}`, verdict].filter(Boolean).join(" · ")}
+          <NavLink key={n.id} to={`/n/${n.id}`} title={[n.name, inst, `${count} test${count === 1 ? "" : "s"}`, verdict].filter(Boolean).join(" · ")}
             className={({ isActive }) => `nb-link${isActive || path.startsWith(`/n/${n.id}/`) ? " active" : ""}`}>
             <span className="nb-dot" title={`The dot is the ${verdict}`}><span className={`vdot ${n.summary?.last_verdict ?? "none"}`} /></span>
             {/* the dot says what it is on hover (its title) and to a screen reader here; the caption under the list that said it

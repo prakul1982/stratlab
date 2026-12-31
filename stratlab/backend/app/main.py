@@ -2091,6 +2091,11 @@ def export_strategy(req: SaveStrategyReq, profile=Depends(current_profile)):
 TRADE_COLUMNS = ("symbol", "side", "opened", "closed", "qty", "entry_price", "exit_price", "pnl_after_costs", "return_pct", "why_closed")
 
 
+def _px(v):
+    """A price as a file holds it: a ten-thousandth is the smallest step any market here quotes in, bar coins worth less than one."""
+    return round(v, 4) if isinstance(v, float) and abs(v) >= 1 else v
+
+
 def trades_csv(exp: dict) -> str:
     """One experiment's trades as CSV, oldest first: the rows its verdict page lists (a still-open one valued at the last
     close, with no close time), in the instrument's own currency. Plain values, no formulas: a cell starting with = + - @
@@ -2106,7 +2111,7 @@ def trades_csv(exp: dict) -> str:
         qty, entry, pnl = t.get("qty") or 0, t.get("entry") or 0, t.get("pnl") or 0
         ret = round(pnl / (qty * entry) * 100, 4) if qty and entry else t.get("ret")
         w.writerow([safe(x) for x in (t.get("symbol") or inst.get("symbol") or "", t.get("side") or "long", t.get("entry_t") or "",
-                                      t.get("exit_t") or "", qty, entry, t.get("exit"), round(pnl, 2), ret,
+                                      t.get("exit_t") or "", qty, _px(entry), _px(t.get("exit")), round(pnl, 2), ret,
                                       t.get("why") if t.get("exit_t") else "Still open: valued at the last close")])
     return buf.getvalue()
 
@@ -2118,7 +2123,7 @@ def export_trades(nid: str, version: int, profile=Depends(current_profile)):
     nb = get_notebook(profile, nid)
     exp = next((e for e in nb.get("experiments") or [] if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     name = "".join(ch if ch.isalnum() else "-" for ch in (nb.get("name") or "trades")).strip("-") or "trades"
     return Response(trades_csv(exp), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}-v{version}-trades.csv"'})
@@ -2585,7 +2590,7 @@ def run_experiment(nid: str, req: ExperimentReq, profile=Depends(current_profile
     if same is not None:
         last_v = experiments[-1].get("v") if experiments else None
         err(409, "unchanged", f"{'Nothing has changed since' if same == last_v else 'This is the same set-up as'} v{same}: the same rules, "
-            f"market and period, already run today. Its result stands, and no experiment was used. Change something to run a new one.")
+            f"market and period, already run today. Its result stands, and no backtest was used. Change something to run a new one.")
     if group and not req.bars:
         rec, usage = run_group_test(profile, strategy, group, req, version)
         out = {"usage": usage}
@@ -2645,7 +2650,7 @@ def run_basket(nid: str, version: int, profile=Depends(current_profile)):
     exps = list(nb.get("experiments") or [])
     exp = next((e for e in exps if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     if (exp.get("instrument") or {}).get("type") == "GROUP":
         err(400, "group_experiment", "This check runs on one instrument. Open the notebook on a single stock to use it.")
     strategy = Strategy(**exp["strategy"])
@@ -2670,7 +2675,7 @@ def run_walkforward(nid: str, version: int, profile=Depends(current_profile)):
     exps = list(nb.get("experiments") or [])
     exp = next((e for e in exps if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     inst = exp.get("instrument") or {}
     if not inst.get("id") or inst.get("market") == "CSV":
         err(400, "no_walkforward", "Walk-forward needs market data StratLab can fetch again, so it isn't available for uploaded CSVs.")
@@ -2694,7 +2699,7 @@ def share_experiment(nid: str, version: int, req: ShareReq, profile=Depends(curr
     exps = list(nb.get("experiments") or [])
     exp = next((e for e in exps if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     had = exp.get("public")
     token = public.publish(nb, exp, req.image)
     cur = get_notebook(profile, nid)          # a share made meanwhile keeps its token; ours is switched off again
@@ -2702,7 +2707,7 @@ def share_experiment(nid: str, version: int, req: ShareReq, profile=Depends(curr
     if now is None:
         if not had:
             public.unpublish(token)
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     if now.get("public") and now["public"] not in (had, token):    # another tab's link (or one made again meanwhile) stays
         public.unpublish(token)
         token = now["public"]
@@ -5840,7 +5845,7 @@ def publish_to_library(nid: str, version: int, req: LibraryReq, profile=Depends(
     exps = list(nb.get("experiments") or [])
     exp = next((e for e in exps if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     if (exp.get("instrument") or {}).get("market") == "CSV":
         err(400, "library_upload", "Strategies tested on uploaded data can't go in the library: nobody else has that data to re-test on.")
     if library.reserved_author(req.author) and not admin.is_admin(profile):
@@ -5858,7 +5863,7 @@ def publish_to_library(nid: str, version: int, req: LibraryReq, profile=Depends(
     if now is None:
         if not had:
             library.remove(e["id"])
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     other = now.get("library")
     if not had and other and other != e["id"] and library.load(other):
         library.remove(e["id"])
@@ -5895,14 +5900,15 @@ def visible_entry(eid: str, profile) -> dict:
 def library_dots(profile=Depends(current_profile)):
     """StratLab's own rules as the few figures the Trade home draws (Release 241): each one's return after costs beside holding, without the
     rules, the checks and the text of the whole library. From the entries kept in memory for a minute (library.public_entries)."""
-    out = []
+    out, never = [], {}
     for e in library.public_entries():
         st, gap = e.get("stats") or {}, library.versus_hold(e)
         if library.ran(e) is False or not isinstance(st.get("ret"), (int, float)):
+            never[e.get("market") or ""] = never.get(e.get("market") or "", 0) + 1      # counted, so every page says one number of rules
             continue
         out.append({"id": e["id"], "name": e["name"], "market": e.get("market"), "ret": max(st["ret"], -100.0), "hold": st.get("buy_hold"),
                     "gap": (gap or {}).get("gap"), "mdd": st.get("mdd"), "trades": st.get("trades"), "label": (library.restated(e) or {}).get("label")})
-    return {"rules": out, "tested": len(library.public_entries())}
+    return {"rules": out, "tested": len(library.public_entries()), "never": never}
 
 
 @app.get("/library/{eid}")
@@ -5958,7 +5964,7 @@ def unshare_experiment(nid: str, version: int, profile=Depends(current_profile))
     exps = list(nb.get("experiments") or [])
     exp = next((e for e in exps if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     public.unpublish(exp.pop("public", None))
     nb["experiments"] = [exp if e["v"] == version else e for e in exps]
     save_notebook(profile, nb)
@@ -6418,11 +6424,27 @@ def us_share_class_page(symbol: str) -> str | None:
     s = sec.price_symbol(symbol)
     if not s or sec.non_common(s):
         return None
-    names = sec_feed.cache.get("tickers")               # the list the daily company list read; never a read of its own
+    names = us_names()               # the list the daily company list read; never a read of its own
     if not names:
         return None
     hit = names.get(s) or names.get(s.replace("-", "."))
     return _us_pages_by_cik(names).get(hit["cik"]) if hit else None
+
+
+_kept_names: dict = {"at": 0.0, "names": {}}
+
+
+def us_names() -> dict:
+    """{ticker: {"cik"}} of the SEC's list: the one the daily company list read, else (the first minutes after a restart, before it is read) the
+    tickers kept from its last read, looked for once in ten minutes. A renamed ticker's address must not say "no such page" for a while each release."""
+    names = sec_feed.cache.get("tickers")
+    if names:
+        _kept_names.update(at=0.0, names={})
+        return names
+    if time.time() - _kept_names["at"] > 600:
+        rows = ((_quiet(stock_pages._setting, stock_pages.CIKS_KEY) or {}).get("rows")) or {}
+        _kept_names.update(at=time.time(), names={t: {"cik": int(c)} for t, c in rows.items()})
+    return _kept_names["names"]
 
 
 def _us_pages_by_cik(names: dict) -> dict:
@@ -6443,7 +6465,7 @@ stock_pages.share_class_page = us_share_class_page
 def us_page_of_cik(cik: int) -> str | None:
     """data100: the page symbol of a registrant (its SEC number) on the SEC's list now, for an old ticker of it (stock_pages.us_renamed);
     from the list the daily company list read, never a read of its own. None for a registrant off the list or with no page."""
-    names = sec_feed.cache.get("tickers")
+    names = us_names()
     if not names or cik is None:
         return None
     return _us_pages_by_cik(names).get(int(cik))
@@ -7756,7 +7778,7 @@ def admin_storage_move_users(_=Depends(admin.leader_admin)):
 def delete_experiment(nid: str, version: int, profile=Depends(current_profile)):
     nb = get_notebook(profile, nid)
     if not any(e["v"] == version for e in nb.get("experiments") or []):
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     exps = nb.get("experiments") or []
     nb["next_v"] = max(nb.get("next_v") or 1, max(e["v"] for e in exps) + 1)     # the deleted number is not handed out again
     library.take_down([e for e in exps if e["v"] == version])             # its public link and library entry go with it
@@ -7816,7 +7838,7 @@ def start_live_group(req: GroupLiveReq, profile=Depends(current_profile)):
         err(400, "no_entry_rules", "Add at least one entry rule before going live.")
     if s.tf == "1d":
         err(400, "group_daily", "Paper trading a group needs intraday candles (5-minute, 15-minute or 1-hour). "
-            "Daily groups can be tested with experiments.")
+            "Daily groups can be tested in a notebook.")
     prov = markets.provider(g.market)
     if prov is None or not prov.ready():
         err(503, "data_offline", "Market data for this market is offline right now. Try again soon.")

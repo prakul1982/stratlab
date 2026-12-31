@@ -97,7 +97,8 @@ export function PayoffPicture({ p, name, view }: { p: Pictured; name: string; vi
           <line className="viz-zero" x1={0} x2={w} y1={d.Y(0)} y2={d.Y(0)} />
           {today && <path className="opt-today" d={d.path(today)} />}
           <path className="opt-line" d={d.path(f.ys)} />
-          <line className="viz-mark" x1={spot} x2={spot} y1={0} y2={d.ih} />
+          {/* (the line starts under the words of the most it can make when they stand on it) */}
+          <line className="viz-mark" x1={spot} x2={spot} y1={bestX != null && (bestEnd ? spot > bestX - 184 && spot < bestX + 4 : spot > bestX - 4 && spot < bestX + 184) ? bestY + 4 : 0} y2={d.ih} />
           <text className="viz-strong" x={spot + (left ? -8 : 8)} y={nowY} textAnchor={left ? "end" : "start"}>{name} now {lv(p.spot)}</text>
           {f.breakevens.filter((b) => b >= f.lo && b <= f.hi).map((b, i, all) => { const left = all.length > 1 ? i === 0 : b < p.spot, x = d.X(b), said = `${w > 640 || all.length === 1 ? "Ends even at" : "Even"} ${lv(b)}`, wide = said.length * 6.3 + 8, end = left ? x > wide : x > w - wide; return (
             <g key={b}><circle className="opt-even" cx={x} cy={d.Y(0)} r="5" /><text className="viz-strong" x={x + (end ? -8 : 8)} y={d.Y(0) + (f.at(b - (f.hi - f.lo) / 50) < 0 === end ? -9 : 18)} textAnchor={end ? "end" : "start"}>{said}</text></g>); })}

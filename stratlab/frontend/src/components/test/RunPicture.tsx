@@ -59,7 +59,7 @@ export function RunPicture({ e, cur, view: f, set, foot }: { e: Experiment; cur:
           label={`${f.show === "fall" ? "Fall from its high" : "Account value"}, the rule and what it is held against`} />
         <ul className="viz-keys"><li><i className="s1" />The rule</li>{vs !== "none" && vs !== "like" && <li><i className="muted" />Buy and hold</li>}{(vs === "like" || vs === "both") && <li><i className={vs === "both" ? "s4" : "muted"} />Same capital in use</li>}
           {dots.length > 0 && <>{f.marks !== "lost" && <li><i className="up rp-round" />Trade closed at a profit</li>}{f.marks !== "won" && <li><i className="down rp-round" />At a loss</li>}</>}</ul>
-        <p className="k-note rp-foot"><span>Started with {money(cap, cur)}.</span>{unseen && <> <span>The part it was built on made {pct(unseen.built_ret)}, the unseen part {pct(unseen.unseen_ret)} of the start.</span></>} {foot}</p>
+        <p className="k-note rp-foot"><span>Started with {money(cap, cur)}.</span>{unseen && <> <span>{unseen.unseen_own == null ? <>The part it was built on made {pct(unseen.built_ret)}, the unseen part {pct(unseen.unseen_ret)} of the start.</> : <>The part it was built on made {pct(unseen.built_ret)}; from there the unseen part made {pct(unseen.unseen_own)}.</>}</span></>} {foot}</p>
         <FigureTiles label="Figures of this run" tiles={figures} cols={6} />
       </Box>
       <FourChecks v={e.verdict} trades={e.trades_trimmed || e.trades_omitted ? undefined : e.trades} />

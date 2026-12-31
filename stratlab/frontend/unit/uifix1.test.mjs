@@ -83,3 +83,11 @@ test("UI-FIX-1: an allowlist entry says what and why", () => {
     assert.ok(typeof a.reason === "string" && a.reason.length > 30, `${a.rule} on ${a.page} needs a written reason`);
   }
 });
+
+test("a row of figures leaves no empty place at its end (31 Dec 2026: the option Summary's five in three columns)", async () => {
+  const { evenLast } = await import("../src/lib/noOrphan.ts");
+  assert.deepEqual(evenLast(5, 3), { tracks: 6, full: 2, last: 3, left: 2 });
+  assert.deepEqual(evenLast(7, 4), { tracks: 12, full: 3, last: 4, left: 3 });
+  for (const [n, c] of [[6, 3], [3, 3], [2, 4], [7, 3], [5, 2], [5, 1]]) assert.equal(evenLast(n, c), null, `${n} in ${c}`);
+  for (let c = 3; c <= 8; c++) for (let n = c + 1; n < 30; n++) { const e = evenLast(n, c); if (e) assert.equal(e.last * e.left, e.full * c, `${n} in ${c}`); }
+});

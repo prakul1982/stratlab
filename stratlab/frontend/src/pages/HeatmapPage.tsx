@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
-import { bigMoney, fmtDate, pct, price } from "../lib/format";
+import { endLabel, bigMoney, fmtDate, pct, price } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { useApp } from "../lib/app";
+import { groupFor } from "../lib/breadthPick";
 import { marketState } from "../lib/marketHours";
 import { researchApi, useRegion, type Region } from "../lib/research";
 import { moved, MOVES } from "../lib/movers";
@@ -63,7 +64,7 @@ export function HeatmapPage() {
   const [params, setParams] = useSearchParams();
   const theme = (params.get("theme") ?? "").trim();
   const { view: v, set, reset } = useViewState(theme ? "heatmap.theme" : `heatmap.${region}`, DEFAULTS, ALLOWED);
-  const universe = theme ? "" : v.u, typed = parseCustom(v.min);
+  const universe = theme ? "" : groupFor(region, v.u), typed = parseCustom(v.min);
   const minCap = MIN_CAPS[region].some((o) => o.value === v.min) || typed?.kind === "range" ? v.min : "";
   const [from, to] = typed?.kind === "range" ? [typed.from, typed.to] : [minCap ? Number(minCap) : null, null];
   // a period only the pages of many companies offer reads as a day; the reader's own two days stand in the seventh place of each row
@@ -206,11 +207,11 @@ export function HeatmapPage() {
   const share = counts.up + counts.down + counts.flat;
   const figures = [!cos && index?.[pi] != null && { label: view!.index.name, value: pct(index[pi]!, 2), tone: toneOf(index[pi]!), note: overSaid },
     { label: "Rose", value: counts.up.toLocaleString("en-IN"), tone: "up" as const, note: `of ${share.toLocaleString("en-IN")}` }, { label: "Fell", value: counts.down.toLocaleString("en-IN"), tone: "down" as const, note: `${counts.flat.toLocaleString("en-IN")} unchanged` },
-    best && { label: "Best sector", value: pct(best.up.r, 1), tone: toneOf(+best.up.r.toFixed(1)), icon: "upload" as const, note: best.up.name }, best && { label: "Worst sector", value: pct(best.down.r, 1), tone: toneOf(+best.down.r.toFixed(1)), icon: "download" as const, note: best.down.name }].filter((x) => !!x);
+    best && { label: endLabel("Best", "sector", best.up.r, "of a sector", "move"), value: pct(best.up.r, 1), tone: toneOf(+best.up.r.toFixed(1)), icon: "upload" as const, note: best.up.name }, best && { label: endLabel("Worst", "sector", best.down.r, "of a sector", "move"), value: pct(best.down.r, 1), tone: toneOf(+best.down.r.toFixed(1)), icon: "download" as const, note: best.down.name }].filter((x) => !!x);
   const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: DEFAULTS[k] });
   const usual = region === "IN" ? "nifty500" : "sp500";
   const chips = filterChips([
-    !theme && { label: "Stocks", value: v.u && view?.universe ? view.universe : "", fallback: usual, options: view?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
+    !theme && { label: "Stocks", value: universe && view?.universe ? view.universe : "", fallback: usual, options: view?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
     { label: "Period", value: per, fallback: "1d", options: PERIOD_OPTIONS, onRemove: drop("p") },
     { label: "Market value", value: minCap, options: MIN_CAPS[region], unit: CAP_IN[region], onRemove: drop("min") },
     { label: "Sectors", value: picked, onRemove: drop("sec") }, { label: "Move", value: v.mv, options: MOVES, unit: "%", onRemove: drop("mv") },

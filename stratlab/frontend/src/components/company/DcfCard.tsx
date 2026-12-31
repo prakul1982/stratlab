@@ -1,10 +1,11 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { api } from "../../lib/api";
+import { unread, type Unread } from "../../lib/http";
 import { cashYears, debtParts, plainYears, shade, steps, type CashYear, type Step } from "../../lib/dcfPicture";
 import { bigMoney, fmtDate, money } from "../../lib/format";
 import { TYPED, useViewState } from "../../lib/viewState";
 import { around, bookAround, bookOpening, bookValue, dcf, full, fullAround, fullOpening, GROWTH, opening, startSales, type BookFacts, type BookInputs, type DcfAnswer, type DcfFacts, type DcfInputs, type FullInputs, type FullRow } from "../../lib/dcf";
-import { Card, CardHead, DataTable, Disclosure, ErrorState, Seg, Working, type Column } from "../kit";
+import { Card, CardHead, DataTable, Disclosure, ReadFailed, Seg, Working, type Column } from "../kit";
 import { CompanyWorkbookButton } from "../CompanyWorkbookButton";
 import { InputRow } from "./InputRow";
 import { Behind, BehindPart, CashAhead, FilterBar, HowMade, Key, Pick, shownColumns, ColumnPick, Steps } from "../viz";
@@ -18,16 +19,16 @@ import "./dcf.css";
  * how the sum adds up; the ten years line by line in a closed row. */
 export function DcfCard({ region, symbol, name }: { region: "IN" | "US"; symbol: string; name: string }) {
   const [got, setGot] = useState<DcfAnswer | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Unread | null>(null);
   const [tries, setTries] = useState(0);
   useEffect(() => {
     let live = true;
     setGot(null); setError(null);
     api<DcfAnswer>(`/research/deep/${encodeURIComponent(symbol)}/dcf${region === "US" ? "?region=US" : ""}`)
-      .then((d) => { if (live) setGot(d); }).catch((e) => { if (live) setError((e as Error).message); });
+      .then((d) => { if (live) setGot(d); }).catch((e) => { if (live) setError(unread(e, "It couldn't be read.")); });
     return () => { live = false; };
   }, [symbol, region, tries]);
-  if (error) return <ErrorState title="Its filed figures couldn't be read just now" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>;
+  if (error) return <ReadFailed title="Its filed figures couldn't be read just now" none="No filed figures to value it from" why={error} again={() => setTries((n) => n + 1)} />;
   if (!got) return <Card><Working label={`Reading ${name}'s filed figures`} /></Card>;
   if (!got.ok) return <Card><CardHead title="Value it yourself" /><p className="k-small" data-testid="dcf-none">{got.why}</p></Card>;
   return "basis" in got ? <Book f={got} name={name} /> : <Dcf f={got} name={name} />;

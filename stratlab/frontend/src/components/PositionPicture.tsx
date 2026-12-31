@@ -51,7 +51,7 @@ export function StrikesPicture({ rows, mode, spot, name, unit }: { rows: StrikeR
                 {Math.abs(r.strike % round) < 1e-6 && i * bw + bw / 2 > 20 && i * bw + bw / 2 < w - 20 && <text x={i * bw + bw / 2} y={half + 17} textAnchor="middle">{strike(r.strike)}</text>}
               </g>);
           })}
-          {sx != null && <><line className="viz-mark" x1={sx} x2={sx} y1={17} y2={h} /><text className="viz-strong" x={Math.min(w - 60, Math.max(150, sx))} y={12} textAnchor="middle">{name} {strike(spot)}</text></>}
+          {sx != null && <>{/* the line steps over the row of strikes, whose own number may stand there */}<path className="viz-mark" fill="none" d={`M${sx},17V${half}M${sx},${half + mid}V${h}`} /><text className="viz-strong" x={Math.min(w - 60, Math.max(150, sx))} y={12} textAnchor="middle">{name} {strike(spot)}</text></>}
           <text className="pos-ct" x={0} y={12}>Calls {mode === "vol" ? "traded" : "open"}</text>
           <text className="pos-pt" x={0} y={h - 4}>Puts {mode === "vol" ? "traded" : "open"}</text>
         </svg>)}

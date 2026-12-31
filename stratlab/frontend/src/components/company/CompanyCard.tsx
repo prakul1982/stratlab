@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { companyLoader } from "../../charts/price/lazy";
 import { api } from "../../lib/api";
 import { dayIn, fmtDate, marketTz, pct, price, qtyShort } from "../../lib/format";
+import { useViewState } from "../../lib/viewState";
 import { plausibleRange, type Company, type Region } from "../../lib/research";
 import { cardFigures, heldToYear, PERIOD_WORDS, periodPoints, PERIODS, rangeLine, returnRows, yearFacts, type Period, type Point, type ReturnBases, type ReturnRow } from "../../lib/viz";
 import { Skeleton } from "../kit";
@@ -57,8 +58,8 @@ const DRAWN = [{ value: "line", label: "Line" }, { value: "candles", label: "Can
  * card holds its shape. The year's high and low are one pair for the whole page (`range52`): the picture, the strip and every period that holds the year say those (heldToYear). `notes`: anything
  * the figures need said; `files`: its next results and its downloads; `onFull`: opens the full chart. */
 export function CompanyCard({ c, region, symbol, notes, files, foot, onRetry, onFull }: { c: Company | null; region: Region; symbol: string; notes?: ReactNode; files?: ReactNode; /** on a phone, the page's buttons: under the price and its picture */ foot?: ReactNode; onRetry?: () => void; onFull?: () => void }) {
-  const q = c?.quote ?? null, px = q?.price ?? null, [period, setPeriod] = useState<Period>("1Y"), [drawn, setDrawn] = useState("line");
-  useEffect(() => { setPeriod("1Y"); }, [region, symbol]);
+  const q = c?.quote ?? null, px = q?.price ?? null, { view, set } = useViewState("company-price", { draw: "line", over: "1Y" }, { draw: DRAWN.map((d) => d.value), over: PERIODS }, ["over"]);      // how you read a price stays yours, on every company; the period is this address's (31 Dec 2026: a shared link lost both)
+  const period = view.over as Period, setPeriod = (over: Period) => set({ over }), drawn = view.draw, setDrawn = (draw: string) => set({ draw });
   const long = period === "3Y" || period === "5Y", past = useDays(region, symbol, "1y", px, c?.as_of), five = useDays(region, symbol, "5y", px, c?.as_of, long);
   const days = long ? five : past, year = past.points;
   const { bases, done } = useReturnBases(region, symbol);

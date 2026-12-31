@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, sane } from "./pages-kit";
+import { API, open, sane } from "./pages-kit";
 import { openRow } from "./calm-kit";
 
 // Release 241, the Trade home: an idea to write first, today's market, the rules already tested as dots, and everything the page had.
@@ -22,14 +22,18 @@ test("the rules already tested are dots, and the tools, dates and notebooks are 
   const n = Number(await dots.getAttribute("data-n"));
   expect(n).toBeGreaterThanOrEqual(8);
   // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the finding is the box's title, and what went wrong with the rules stands beside their dots)
-  await expect(hero).toContainText(new RegExp(`${n} well-known rules: (\\d+|none) beat holding`));
+  // (changed on purpose, 31 Dec 2026: the title counts every rule of the library, 43 and not 36: those that never traded have no dot and are the last count beside them)
+  const never = async () => { const row = hero.getByRole("group", { name: "What went wrong" }).locator("dl > div", { hasText: "Never traded" }); return (await row.count()) ? Number(await row.locator("dd").innerText()) : 0; };
+  const whole = (await (await page.request.get(`${API}/public/library`)).json());
+  expect(n + await never()).toBe((whole.entries ?? whole.rows ?? whole).length);
+  await expect(hero).toContainText(new RegExp(`${n + await never()} well-known rules: (\\d+|none) beat holding`));
   const adds = async () => (await hero.getByRole("group", { name: "What went wrong" }).locator("dd").allInnerTexts()).reduce((a, t) => a + Number(t), 0);
-  expect(await adds(), "every rule is counted once").toBe(n);
+  expect(await adds(), "every rule is counted once").toBe(n + await never());
   await dots.locator("circle").first().dispatchEvent("pointerover");
   await hero.getByLabel("Market", { exact: true }).selectOption("US");
   await expect.poll(async () => Number(await dots.getAttribute("data-n"))).toBeLessThan(n);
   await expect(page).toHaveURL(/rules=US/);
-  expect(await adds(), "and still, for one market").toBe(Number(await dots.getAttribute("data-n")));
+  expect(await adds(), "and still, for one market").toBe(Number(await dots.getAttribute("data-n")) + await never());
   await hero.getByLabel("Placed by", { exact: true }).selectOption("ret");
   await expect(page).toHaveURL(/place=ret/);
   // what the page had: the four market figures, the four tools, the dates ahead, the way to Positioning

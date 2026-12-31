@@ -60,3 +60,10 @@ test("a stretch of time cuts each one's closes to its days, and the prices start
   assert.equal(got.values[0][0], 0);
   assert.ok(Math.abs(got.values[0][1] - 10) < 1e-9);
 });
+
+test("a US company's figures have the company page's plain names, and twelve months are never called a quarter", () => {
+  const us = (v) => ({ symbol: "A", currency: "USD", metrics: [{ title: "Growth", items: [{ label: "Revenue YoY", value: v, unit: "%±" }, { label: "EPS YoY", value: 9, unit: "%±" }, { label: "Revenue 3Y", value: 2, unit: "%±" }] },
+    { title: "Per share and returns", items: [{ label: "EPS TTM", value: 6.5, unit: "money" }, { label: "1Y return", value: 2, unit: "%±" }] }, { title: "Financial health", items: [{ label: "Long-term debt / equity", value: 1.2 }] }] });
+  assert.deepEqual(compareRows([us(6), us(3)]).map((r) => r.name), ["Revenue growth, last 12 months", "Earnings a share growth, last 12 months", "Revenue growth, 3 years a year", "Earnings a share", "Share price, 1 year", "Long-term debt to equity"]);
+  assert.equal(howTheyDiffer([us(6), us(3)], ["A", "B"]), "A grew sales faster over the last 12 months.");
+});

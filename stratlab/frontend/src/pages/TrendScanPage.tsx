@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { TrendWords } from "../components/TrendWords";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -65,7 +66,9 @@ export function ScanPage() {
   const [paid, setPaid] = usePersisted<boolean>("stratlab.scan.paid", true), known = me ? !!me.plan_info?.features?.scans : null, pro = known ?? paid;
   useEffect(() => { if (known != null) setPaid(known); }, [known, setPaid]);
   const { view: f, set, reset } = useViewState("scan", { ...SCAN_PAGE, set: "" }, { scan: ["", ...SCAN_LIST.map((s) => s.id), OWN], held: [...HELD.map((o) => o.value), TYPED], show: SHOW.map((o) => o.value), ord: ORDER.map((o) => o.value), col: COLOUR.map((o) => o.value) }, ["q", "scan"]);
-  const [sets, setSets] = useState<ScanSets | null>(null), [setsFailed, setSetsFailed] = useState(false), [setsTry, setSetsTry] = useState(0);        // the groups couldn't be read: said with a Try again (RC6-005)
+  // the groups are one market's: the moment the other is picked they are nobody's, so no group of the old market is ever asked of the new one (it was: a 404 on each switch)
+  const [held, setHeld] = useState<{ of: string; sets: ScanSets } | null>(null), sets = held?.of === region ? held.sets : null, setSets = (x: ScanSets | null) => setHeld(x && { of: region, sets: x });
+  const [setsFailed, setSetsFailed] = useState(false), [setsTry, setSetsTry] = useState(0);        // the groups couldn't be read: said with a Try again (RC6-005)
   const [out, setOut] = useState<GridOut | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState<{ text: string; code: string } | null>(null);
   const [own, setOwn] = useState<OwnOut | null>(null), [alertRule, setAlertRule] = useState("st_s2");
   const [building, setBuilding] = useState(params.get("scan") === OWN);
@@ -167,7 +170,7 @@ export function ScanPage() {
     <div className="k-page ts-page">
       <CalmHead eyebrow={eyebrowOf("/research/scan")} title="Trend scan" asOf={dateOnceIn(!pro || setsFailed || !!err || (!!sets && !group) || !!out, out?.as_of)} asOfTz={marketTz(region)}
         lede={out?.live ? "Companies that meet one of eight chart rules as they stand now." : "Companies that meet one of eight chart rules at the last close."}
-        infoLabel="Which rules" info="The rules: Stage 2 with the Supertrend up, a 52-week high breakout, a golden cross, an RSI bounce, a volume surge, a Bollinger squeeze breakout, a stock near its 52-week low, or a pullback in an uptrend. Or build your own from up to five rules. Each match is a fact about the chart on a date, not advice.">
+        infoLabel="Which rules" info={<><p>The rules: Stage 2 with the Supertrend up, a 52-week high breakout, a golden cross, an RSI bounce, a volume surge, a Bollinger squeeze breakout, a stock near its 52-week low, or a pullback in an uptrend. Or build your own from up to five rules. Each match is a fact about the chart on a date, not advice.</p><TrendWords /></>}>
         <RegionSwitch region={region} setRegion={(r) => { set({ set: "", sec: "" }); setRegion(r); }} short />
         {pro && !setsFailed && <>
           <button type="button" className="btn quiet" disabled={!small || busy} title={small ? undefined : "This group is read once a day, after the close"} onClick={() => read(true)}>Scan now</button>

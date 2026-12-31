@@ -102,7 +102,7 @@ export function PublicVerdict({ token }: { token: string }) {
           <>
             <div className="k-stack">
               <span className="k-eyebrow">
-                {snap.name} · {snap.group ? `${snap.group.name} (${snap.group.members.length})` : snap.instrument.symbol} · {TF_NAME[snap.tf] ?? snap.tf} candles
+                {/* a notebook is often named by its share already: said once */}{[snap.name, snap.group ? `${snap.group.name} (${snap.group.members.length})` : snap.name.includes(snap.instrument.symbol) ? "" : snap.instrument.symbol].filter(Boolean).join(" · ")} · {TF_NAME[snap.tf] ?? snap.tf} candles
                 {snap.range ? ` · ${d(snap.range.from)} – ${d(snap.range.to)}` : ""}
               </span>
               <h1 className={`verdict-head pub-head ${v.verdict}`}>{readablePoints(v.headline)}</h1>
@@ -111,11 +111,11 @@ export function PublicVerdict({ token }: { token: string }) {
             </div>
 
             <Box title="Return after costs" note={`${checksRun(v)} honesty checks · ${v.passed} passed`}>
-              <div className="rp-two">
-              <div className="rp-main">
+              <div className="pr-two">
+              <div className="pr-main">
               {snap.series.t.length > 1 && (
                 <XYChart ariaLabel="Strategy against buy and hold" height={240} split={snap.series.split} times={snap.series.t} compare
-                  splitNotes={["tuned on these years", "never seen"]}
+                  splitNotes={["built on these years", "kept unseen while it was built"]}
                   format={(x) => snap.series.indexed ? `${x.toFixed(1)} (from 100)` : money(x, cur)}
                   axisFormat={(x) => snap.series.indexed ? x.toFixed(0) : moneyCompact(x, cur ?? "USD")}
                   series={[{ id: "strategy", label: "Strategy", values: snap.series.equity, color: "var(--ink)", width: 2 },
@@ -144,7 +144,7 @@ export function PublicVerdict({ token }: { token: string }) {
 
             <Box title="Is your idea real, or just lucky?" label="Test your own idea">
               <p className="k-small k-muted">Try one of StratLab's well-known rule sets on a stock now, no sign-in needed, or describe your own in plain words with a free account. StratLab tests it on years of real prices, after real costs, and runs the same four honesty checks.</p>
-              <div className="rp-acts"><a className="btn" href={TRY}>Test your own idea free</a></div>
+              <div className="pr-acts"><a className="btn" href={TRY}>Test your own idea free</a></div>
             </Box>
             <p className="k-note">Shared from StratLab. Research and paper trading only: past results don't predict future returns, and this isn't investment advice. The strategy's rules are private to the person who shared it.</p>
             {/* ADS-1: after the closing note, clear of the "Test your own idea" button; nothing while ads are off */}

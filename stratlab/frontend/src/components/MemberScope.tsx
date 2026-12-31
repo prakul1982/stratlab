@@ -3,6 +3,9 @@ import { setMemberScope } from "../lib/api";
 import { effectiveMember, keepMember, memberLabel, storedMember, useFamily } from "../lib/member";
 
 const Active = createContext("me");
+/** One person's figures are on the page, not the family's total: what is kept per person (a fund's cost and timing, dividends due, the statement inbox) is
+ * read only then. The total showed "couldn't be loaded" with a "Try again" that could never work. */
+export function useOnePerson(): boolean { return useContext(Active) !== "family"; }
 /** Whose figures the page is showing: "me", a member's id or "family". What is set for the account owner alone (the calendar feed, reminders) hides for others. */
 export function useActiveMember(): string { return useContext(Active); }
 
@@ -29,7 +32,7 @@ export function MemberScope({ family: sum = false, children }: { family?: boolea
             {members.map((m) => <option key={m.id} value={m.id}>{memberLabel(m)}</option>)}
             {sum && <option value="family">Whole family</option>}
           </select>
-          {now === "family" && <span className="k-small k-muted">A read-only total of you and your family members. Pick one person to change anything.</span>}
+          {now === "family" && <span className="k-small k-muted">A read-only total of you and your family members. Pick one person to change anything or to see their costs, timing and dividends.</span>}
           {now !== "me" && now !== "family" && <span className="k-small k-muted">These are {members.find((m) => m.id === now)?.name}'s own figures, kept apart from yours.</span>}
         </div>
       )}

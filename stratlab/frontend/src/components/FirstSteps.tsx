@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { Card, CardHead } from "./kit";
+import { FOCUS_SAVED } from "../lib/focusSaved";
 import { useGuideOpen, welcomePending } from "../lib/onboarding";
 
 const SEEN_KEY = "stratlab.firstSteps.shown";
@@ -31,8 +32,9 @@ export function FirstSteps({ onShown, compact }: { onShown?: (shown: boolean) =>
   const wasShown = last !== false;
   useEffect(() => {
     let live = true;
-    api<View>("/me/first-steps").then((v) => { if (live && v && Array.isArray(v.steps)) setView(v); }).catch(() => undefined);
-    return () => { live = false; };
+    const read = () => { api<View>("/me/first-steps").then((v) => { if (live && v && Array.isArray(v.steps)) setView(v); }).catch(() => undefined); };
+    read(); window.addEventListener(FOCUS_SAVED, read);
+    return () => { live = false; window.removeEventListener(FOCUS_SAVED, read); };
   }, []);
   // one guide at a time: the checklist waits for the welcome question and the tour
   const shown = !!view?.show && !!me && !welcomePending(me) && !guiding;

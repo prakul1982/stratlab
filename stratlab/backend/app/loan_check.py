@@ -145,10 +145,14 @@ def walk(principal: float, rate0: float, months: int, start: date, changes: list
             was_emi = nw.emi(bal, c["from"], left_months)
             same_emi_m, same_emi_int = nw.payoff(bal, c["to"], pay)
             _, new_emi_int = nw.payoff(bal, c["to"], new_emi)
+            # and the new EMI's interest against that same EMI's: a cut read "₹7,89,656, was ₹7,32,010", more interest after a lower
+            # rate, because the "was" was the quicker EMI kept from before (31 Dec 2026)
+            _, was_emi_int = nw.payoff(bal, c["from"], was_emi)
             out.append({**c, "balance": round(bal, 2), "emi_before": round(pay, 2),
                         "new_emi": round(new_emi, 2), "emi_change": round(new_emi - was_emi, 2), "emi_same_months_before": round(was_emi, 2),
                         "months_before": old_m, "months_if_same_emi": None if same_emi_int == math.inf else same_emi_m,
                         "months_change": None if same_emi_int == math.inf else same_emi_m - old_m,
+                        "interest_same_months_before": None if was_emi_int == math.inf else round(was_emi_int, 2),
                         "interest_before": None if old_int == math.inf else round(old_int, 2),
                         "interest_if_same_emi": None if same_emi_int == math.inf else round(same_emi_int, 2),
                         "interest_if_new_emi": round(new_emi_int, 2)})

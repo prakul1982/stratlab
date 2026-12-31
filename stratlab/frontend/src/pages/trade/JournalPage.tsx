@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { ET, IST, dayIn, fall, istToday, marketTz, money, fmtDate, tzLabel, dateOnceIn } from "../../lib/format";
+import { endLabel, ET, IST, dayIn, fall, istToday, marketTz, money, fmtDate, tzLabel, dateOnceIn } from "../../lib/format";
 import { track } from "../../lib/analytics";
 import { CHECKS, checksLine, heroSummary, upDown } from "../../lib/tradeUi";
 import { Info, STATUS_NAME } from "../../components/ui";
@@ -386,7 +386,7 @@ function Stats({ s }: { s: Summary }) {
         { label: "Average win", value: m(s.avg_win), tone: s.avg_win ? "up" : undefined }, { label: "Average loss", value: m(s.avg_loss), tone: s.avg_loss ? "down" : undefined },
         { label: "Expectancy", value: signed(s.expectancy), tone: tone(s.expectancy), note: "a trade's average result after charges" },
         { label: "Profit factor", value: s.profit_factor ?? (s.wins ? "No losses" : "–"), note: "made on winners for each 1 lost on losers" },
-        ...(s.best != null && s.worst != null ? [{ label: "Best trade", value: signed(s.best), tone: tone(s.best) }, { label: "Worst trade", value: signed(s.worst), tone: tone(s.worst) }] : []),
+        ...(s.best != null && s.worst != null ? [{ label: endLabel("Best", "trade", s.best, "in a trade"), value: signed(s.best), tone: tone(s.best) }, { label: endLabel("Worst", "trade", s.worst, "in a trade"), value: signed(s.worst), tone: tone(s.worst) }] : []),
         { label: "Worst fall", value: m(-s.max_dd), tone: s.max_dd ? "down" : undefined, note: s.max_dd_pct != null ? `${s.max_dd_pct}% of capital` : "of the running result, from a high" },
         { label: "Longest streaks", value: `${st.longest_win} won, ${st.longest_loss} lost`, note: st.current.kind ? `now ${st.current.n} ${st.current.kind === "win" ? "win" : "loss"}${st.current.n === 1 ? "" : st.current.kind === "win" ? "s" : "es"}` : undefined },
         { label: "Held on average", value: s.avg_hold_days == null ? "–" : s.avg_hold_days < 1 ? "Under a day" : `${Math.round(s.avg_hold_days).toLocaleString("en-IN")} day${Math.round(s.avg_hold_days) === 1 ? "" : "s"}` },

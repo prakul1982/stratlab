@@ -33,7 +33,7 @@ test("LIVE1C-004, LIVE1C-024: what needs the owner breaks inside its row, its bu
 test("LIVE1C-005: this month's counts sit in one table on Home; a row of feed tiles fills its width", () => {
   const src = read("src/pages/admin/HomePage.tsx");
   assert.match(src, /<FigureTable label="Today and this month"/);
-  assert.match(src, /label: "Experiments this month"/);
+  assert.match(src, /label: "Tests this month"/);
   assert.match(src, /label: "AI builds this month"/);
   assert.match(src, /data-testid="posthog-dashboard"/);
   assert.match(read("src/styles.css"), /\.k-health \{ display: grid; grid-template-columns: repeat\(auto-fit, minmax\(190px, 1fr\)\)/);

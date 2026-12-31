@@ -9,7 +9,7 @@ import { track } from "../lib/analytics";
 import { InputsPanel } from "../components/TaxIncome";
 import { Card, CardHead, ConfirmDialog, DataTable, EmptyState, ErrorState, Notice, Seg, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
 import { movedYearNote, openFy, taxYearEmpty, yearHasTrades } from "../lib/fy";
-import { useAskedFy } from "../lib/useFy";
+import { useAskedFy, useTellFy } from "../lib/useFy";
 import { download as saveFile } from "../lib/share";
 import { TaxesPaidCard } from "../components/TaxesPaid";
 import { FiledReturnCard } from "../components/FiledReturn";
@@ -106,7 +106,7 @@ function TaxReportPageInner() {
   const { view: look, set, reset } = useViewState<TaxLook>("tax", TAX_VIEW, TAX_ALLOWED, ["q", "regime"]);
   const phone = usePhone(), { hash } = useLocation();
 
-  const asked = useAskedFy();         // a link's year ("?fy=2025", as in tax tools) is the year it opens on
+  const tellFy = useTellFy(), asked = useAskedFy();         // a link's year ("?fy=2025", as in tax tools) is the year it opens on
   const open = useCallback((r: Report, cur: number | null) => {
     const b = bestYear(r, cur, asked);
     if (b.fy !== cur) setMovedFrom(b.from);
@@ -219,7 +219,7 @@ function TaxReportPageInner() {
   const saleCols = shownColumns(allSaleCols, f.cols, SALE_EXTRA), shownCols = new Set(saleCols.map((c) => c.key)), listed = useMemo(() => left.map((r, i) => ({ ...r, i })), [left]);
   const lotCols: Column<Lot & { i: number }>[] = [
     { key: "stock", header: "Stock", rowHeader: true, cell: (r) => <><Link className="link" to={`/research/IN/${encodeURIComponent(r.key)}`}><b>{name(r.key)}</b></Link>{r.bonus && <span className="k-note"> bonus</span>}</> },
-    { key: "loss", header: "Below cost by", numeric: true, cell: (r) => <span className="k-down">{inr(r.loss)}{r.loss_pct != null && <span className="k-note"> {r.loss_pct.toFixed(1).replace("-", "\u2212")}%</span>}</span> },
+    { key: "loss", header: "Below cost by", numeric: true, csvHeader: "Below cost by (₹)", csv: (r) => r.loss, cell: (r) => <span className="k-down">{inr(r.loss)}{r.loss_pct != null && <span className="k-note"> {r.loss_pct.toFixed(1).replace("-", "\u2212")}%</span>}</span> },
     // one minus sign with the rupees, and a separator in the days (LIVE10B-033: "-19.5%" beside "−₹1,168", "1042 days")
     { key: "held", header: "Held", numeric: true, cell: (r) => `${r.days.toLocaleString("en-IN")} day${r.days === 1 ? "" : "s"}` },
     { key: "term", header: "Term today", cell: (r) => (r.term === "LT" ? "Long-term" : <>Short-term<span className="k-sub-line">long-term from {dateOnly(r.long_from)}</span></>) },
@@ -276,7 +276,7 @@ function TaxReportPageInner() {
       downloads an account with no trades can't see, came in late above everything and pushed the page down 190 px on a phone (Release 236) */}
       <CalmHead eyebrow="Money · Tax" title="Capital gains tax" label="Tax report" asOf={rep?.below_cost.open ? rep.prices_at : undefined} asOfPending={!rep && !error && hold.pill} asOfLabel="Prices as of"
         info="Every sale is matched to its cost, for the tax year you pick: to the shares bought first (first in, first out). Worked out from the files you uploaded and the income you entered, with the exemption and set-off. An estimate, not advice. Add F&O and your other income for the year's total tax. Only you can see your trades." infoLabel="About the tax report">
-        <Pick label="Tax year" testId="tax-year" value={String(fy ?? "")} options={years.length ? years : [{ value: "", label: "…" }]} disabled={!rep} onChange={(x) => { setFy(Number(x)); setMovedFrom(null); }} />
+        <Pick label="Tax year" testId="tax-year" value={String(fy ?? "")} options={years.length ? years : [{ value: "", label: "…" }]} disabled={!rep} onChange={(x) => { setFy(Number(x)); tellFy(Number(x)); setMovedFrom(null); }} />
         {(what?.both || !rep) && <Pick label="Regime" testId="tax-regime" value={what?.regime ?? "new"} fallback={y?.total.regime ?? "new"} options={[{ value: "new", label: "New" }, { value: "old", label: "Old" }]} disabled={!rep} onChange={(regime) => set({ regime: regime === y?.total.regime ? "" : regime })} />}
         {/* the report on screen is for everyone; what a Free account can't do is one link, not three dead buttons */}
         {/* (Release 251: the lock stays when there are no trades yet; going away once they were read, it pulled the page up) */}
@@ -298,7 +298,7 @@ function TaxReportPageInner() {
       {rep && has && y && !hasTrades(y) && (() => {
         const other = rep.years.filter((x) => x.fy !== y.fy && hasTrades(x)).sort((a, b) => b.fy - a.fy)[0];
         return other ? (
-          <Notice label="A year with trades" action={{ label: `Show ${other.label}`, onClick: () => { setFy(other.fy); setMovedFrom(null); } }}>
+          <Notice label="A year with trades" action={{ label: `Show ${other.label}`, onClick: () => { setFy(other.fy); tellFy(other.fy); setMovedFrom(null); } }}>
             No trades in {y.label}. {other.label} has trades in your files.
           </Notice>
         ) : null;

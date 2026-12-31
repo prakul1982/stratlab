@@ -5,6 +5,7 @@ import { useApp } from "../../lib/app";
 import { money, pct, price, fmtDateTime, tzOf } from "../../lib/format";
 import type { Instrument } from "../../lib/types";
 import { InstrumentSearch } from "../../components/InstrumentSearch";
+import { useViewState } from "../../lib/viewState";
 import { STATUS_NAME } from "../../components/ui";
 import { capitalField, stoppable, testQty, testSignalId, upDown } from "../../lib/tradeUi";
 import { Badge, Card, CheckField, ConfirmDialog, CsvButton, DataTable, ErrorState, Field, FormActions, FormGrid, Notice, PageHeader, Seg, Select, Skeleton, Spark, type Column } from "../../components/kit";
@@ -168,7 +169,7 @@ function HowTo({ format, app }: { format: Record<string, unknown>; app: string }
 
 /** The three steps, one open at a time: the first until there is a session, then the address until there is one. */
 function SetUp({ ov, reload, onStarted }: { ov: Overview; reload: () => void; onStarted: (id: string) => void }) {
-  const [step, setStep] = useState(() => (!ov.sessions.length ? 1 : ov.hook ? 0 : 2)), [app, setApp] = useState("tradingview");
+  const [step, setStep] = useState(() => (!ov.sessions.length ? 1 : ov.hook ? 0 : 2)), { view: { app }, set } = useViewState("signals", { app: "tradingview" }, { app: ["tradingview", "chartink"] });
   const flip = (n: number) => setStep(step === n ? 0 : n);
   return (
     <KeptBox id="setup" testId="sg-setup" name="Set it up" note="three steps, a few minutes">
@@ -176,7 +177,7 @@ function SetUp({ ov, reload, onStarted }: { ov: Overview; reload: () => void; on
         <OpenRow testId="sg-step-1" open={step === 1} onOpen={() => flip(1)} lead={<StepNo n={1} now={step === 1} done={ov.sessions.length > 0} />} name="Pick what to test" detail={() => <NewSession onStarted={onStarted} />}>One session for each stock, index or future</OpenRow>
         <AddressStep ov={ov} reload={reload} open={step === 2} show={(on) => setStep(on ? 2 : 0)} />
         <OpenRow testId="sg-step-3" open={step === 3} onOpen={() => flip(3)} lead={<StepNo n={3} now={step === 3} done={!!ov.hook?.last_used} />} name="Paste it in your alert"
-          actions={<Seg label="Where your alert is" value={app} onChange={(x) => { setApp(x); setStep(3); }} options={[{ value: "tradingview", label: "TradingView" }, { value: "chartink", label: "Chartink" }]} />} detail={() => <HowTo format={ov.format} app={app} />}>
+          actions={<Seg label="Where your alert is" value={app} onChange={(x) => { set({ app: x }); setStep(3); }} options={[{ value: "tradingview", label: "TradingView" }, { value: "chartink", label: "Chartink" }]} />} detail={() => <HowTo format={ov.format} app={app} />}>
           TradingView: under Notifications, tick Webhook URL. Chartink: the alert's webhook box</OpenRow>
       </Rows>
     </KeptBox>);

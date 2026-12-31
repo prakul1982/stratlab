@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { fall, pct, signCls } from "../../lib/format";
 import { HELP } from "../../lib/help";
-import { CHECKS, checksLine } from "../../lib/tradeUi";
+import { CHECKS, checksLine, unseenRet } from "../../lib/tradeUi";
 import { checkLine, nearbyRow } from "../../lib/runView";
 import type { Check, Trade, Verdict } from "../../lib/types";
 import { Box, BoxRow, Tag, type IconName, type Tint } from "../kit/blocks";
@@ -14,7 +14,7 @@ const shade = (v: number) => ({ ["--k" as string]: `${Math.min(46, 12 + Math.abs
 
 /** The part it was built on beside the part it had not seen: a bar, its return, and how many trades. */
 function Unseen({ d }: { d: Check["data"] }) {
-  const rows: [string, number, number][] = [["Built on", d.built_ret, d.built_trades], ["Unseen", d.unseen_ret, d.unseen_trades]], top = Math.max(...rows.map((r) => Math.abs(r[1])));
+  const rows: [string, number, number][] = [["Built on", d.built_ret, d.built_trades], ["Unseen", unseenRet(d), d.unseen_trades]], top = Math.max(...rows.map((r) => Math.abs(r[1])));
   return <ul className="rp-two">{rows.map(([n, v, k]) => <li key={n}><span>{n}</span><i aria-hidden="true"><em className={v < 0 ? "down" : "up"} style={wide(v, top)} /></i><b className={signCls(v, "")}>{pct(v)}</b><small>{k} trade{k === 1 ? "" : "s"}</small></li>)}</ul>;
 }
 /** The settings next to yours: each one's return, on the colour of a gain or a loss, yours outlined. */
