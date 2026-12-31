@@ -5,6 +5,8 @@ export const HELP = {
   market: "What the rules trade: a stock, index or coin, and its market. Prices, trading hours, currency and costs all follow the market.",
   rules: "The exact rules the computer follows, checked once each time a candle closes. Click any highlighted word to change it: the indicator, its length, the condition, or a number.",
   crosses: "\"Crosses above\" is true only on the one candle where the line moves from below to above. \"Is above\" is true on every candle while it stays above, so it trades more often.",
+  trendStage: "Where a stock stands in its long trend, from its average price over the last 150 days and which way that average is going. Stage 2, rising: the price is above a rising average. Stage 4, falling: below a falling one. Stage 1, flat: a fall has stopped. Stage 3, topping: a rise has stopped. It says what the price has done, not what comes next.",
+  supertrend: "A line drawn under a rising price and over a falling one, three usual days' moves away (the average of the last 10 days' ranges). Up means the price is above the line; it turns down on the day the price closes below it.",
   stop: "A stop loss sells automatically if the price falls this far below your buy price. It limits how much one bad trade can lose. 0 turns it off.",
   target: "A target sells automatically once the price rises this far above your buy price, locking in the gain. 0 turns it off.",
   risk: "How much of your capital you'd lose if the stop loss hits. It sets how many shares to buy: quantity = risk amount ÷ distance to the stop. The share is taken from your starting capital, or from what is left of it after losses, so trades get smaller as the account shrinks; after a profit the size stays where the starting capital puts it.",

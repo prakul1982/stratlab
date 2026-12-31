@@ -7,7 +7,7 @@ export interface HelpTopic { key: keyof typeof HELP; title: string; words: strin
 /** Which group each explanation sits in on Help, in the order the groups read (LIVE1B-043: one flat list of 47). */
 export const HELP_GROUPS: [string, string[]][] = [
   ["Testing an idea", ["walkforward", "unseen", "nearby", "shuffle", "sample", "verdict", "strength", "basket", "buyHold", "totalReturn", "avgTrade", "winRate", "profitFactor", "worstFall", "sharpe", "equity", "period", "capital", "candles", "csv", "experimentsQuota"]],
-  ["Rules, costs and risk", ["fills", "keep", "stop", "target", "trail", "stopUnits", "risk", "short", "crosses", "maxBars", "session"]],
+  ["Rules, costs and risk", ["fills", "keep", "stop", "target", "trail", "stopUnits", "risk", "short", "crosses", "trendStage", "supertrend", "maxBars", "session"]],
   ["Notebooks and paper trading", ["notebook", "paper", "group"]],
   ["Options", ["optVix", "optStrikeRule", "optFreeze", "optBacktest"]],
   ["Company figures", ["pe", "research52", "researchMargins", "researchHolding", "researchEarnings"]],
@@ -40,6 +40,8 @@ const TOPICS: [keyof typeof HELP, string, string][] = [
   ["short", "Selling short", "short selling shorting sell first"],
   ["candles", "Candles and timeframes", "candle candles candlestick timeframe interval daily hourly"],
   ["crosses", "Crosses above or is above?", "crosses cross above crossover is above"],
+  ["trendStage", "Trend stages: Stage 1 to Stage 4", "stage 1 stage 2 stage 3 stage 4 weinstein trend rising falling topping basing 150 day average"],
+  ["supertrend", "Supertrend", "supertrend super trend up down line atr"],
   ["maxBars", "Closing after a number of candles", "max bars candles time exit time stop"],
   ["session", "Intraday session rules", "intraday session square off entry window"],
   ["period", "How far back to test", "period history years how long back"],

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TrendWords } from "../components/TrendWords";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -227,7 +228,7 @@ export function WatchlistPage() {
   return (
     <div className="k-page">
       <CalmHead eyebrow={eyebrowOf("/research/watchlist")} title="Companies you're watching" lede="Where each one stands, and what is next." infoLabel="About your watchlist"
-        info="Press Watch on any company page to add it, or add one here. Saved to your account, so it's here on every device.">
+        info={<><p>Press Watch on any company page to add it, or add one here. Saved to your account, so it's here on every device.</p><TrendWords /></>}>
         <RegionSwitch region={region} setRegion={change0} short /><RouteSeg label="Watchlist view" views={WATCH_VIEWS} />
         <span className="calm-slot" data-testid="watch-import-line"><button type="button" className="viz-pick pop-btn" aria-label="Import a watchlist" title="Import a watchlist" onClick={() => setImporting(true)}><Upload size={16} />Import</button></span>
         <AlertButton region={region} choices={(mine ?? []).map((w) => ({ region, symbol: w.symbol }))} />
