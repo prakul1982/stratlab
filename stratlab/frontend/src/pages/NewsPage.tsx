@@ -165,7 +165,8 @@ const rowId = (title: string) => `t-${title.toLowerCase().replace(/[^a-z0-9]+/g,
 type Csv = { name: string; label: string; rows: BriefCell[][]; columns: Column<BriefCell[]>[] };
 const csvOf = (issue: Issue, t: BriefTable): Csv => {
   const words = t.kind === "text", head = words ? [t.title] : t.head, rows: BriefCell[][] = words ? t.items.map((i) => [i]) : t.rows;
-  return { name: `stratlab-${issue.id}-${t.title}`.replace(/[^A-Za-z0-9-]+/g, "-").toLowerCase(), label: t.title, rows, columns: head.map((h, i) => ({ key: String(i), header: h, cell: (r: BriefCell[]) => plain(r[i]), csv: (r: BriefCell[]) => plain(r[i]) })) };
+  // no `csv` of its own: the table's one rule writes the figures as numbers with the unit in the column's name ("▲ +0.39%" couldn't be added up)
+  return { name: `stratlab-${issue.id}-${t.title}`.replace(/[^A-Za-z0-9-]+/g, "-").toLowerCase(), label: t.title, rows, columns: head.map((h, i) => ({ key: String(i), header: h, cell: (r: BriefCell[]) => plain(r[i]) })) };
 };
 /** A table whose every word is drawn above already is not a second list at the foot: its download stands on the part that draws it. */
 const said = (issue: Issue, t: BriefTable) => { const b = beyondParts(t, issue.parts ?? []); return b.part && !b.rows && !b.cols.length ? b.part : null; };

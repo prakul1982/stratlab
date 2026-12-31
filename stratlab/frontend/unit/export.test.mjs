@@ -71,6 +71,7 @@ test("a file name: stratlab-, the words in lower case with hyphens, the day", ()
   assert.equal(csvName("theme India defence IN companies", "2026-11-04"), "stratlab-theme-india-defence-in-companies-2026-11-04.csv");
   assert.equal(csvName("F&O: positioning / changes", "2026-11-04"), "stratlab-f-and-o-positioning-changes-2026-11-04.csv");
   assert.equal(csvName("Société Générale", ""), "stratlab-societe-generale.csv");
+  assert.equal(csvName("stratlab-market-IN-2026-10-28-Indices", "2026-11-04"), "stratlab-market-in-2026-10-28-indices.csv", "neither the name nor a day twice");
   assert.equal(csvName("!!!", "2026-11-04"), "stratlab-table-2026-11-04.csv");
 });
 

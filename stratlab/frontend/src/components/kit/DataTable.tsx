@@ -130,7 +130,7 @@ export function tableCsv<R>(columns: Column<R>[], rows: R[]): { head: string[]; 
     const name = c.csvHeader ?? c.cardLabel ?? ((typeof c.header === "string" ? c.header : textOf(c.header).trim()) || c.key);
     if (c.csv) { const f = c.csv, values = rows.map((r) => f(r)); return { name: name + (c.csvHeader || /\(/.test(name) ? "" : unitOf(values, () => rows.map((r) => cellText(c.cell(r))))), values }; }
     const { suffix, values } = columnOf(rows.map((r) => cellText(c.cell(r))));
-    return { name: name + suffix, values };
+    return { name: name + (suffix === " (%)" && /%/.test(name) ? "" : suffix), values };        // "Day %" says its unit already
   });
   return { head: cols.map((c) => c.name), rows: rows.map((_, i) => cols.map((c) => c.values[i])) };
 }

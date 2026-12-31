@@ -73,8 +73,9 @@ export function columnOf(texts: string[]): { suffix: string; values: CsvValue[] 
   return { suffix: "", values: texts.map(shownValue) };
 }
 
-/** A file name: "stratlab-" and the words of `stem` in lower case with hyphens, then the day, then ".csv". */
+/** A file name: "stratlab-" and the words of `stem` in lower case with hyphens, then the day, then ".csv". A stem that already
+ * starts with the name or holds its own day (a brief's) doesn't get either twice. */
 export function csvName(stem: string, day: string): string {
-  const words = stem.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
-  return `stratlab-${words || "table"}${day ? `-${day}` : ""}.csv`;
+  const words = stem.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/^stratlab-/, "").slice(0, 80);
+  return `stratlab-${words || "table"}${day && !/\d{4}-\d\d-\d\d/.test(words) ? `-${day}` : ""}.csv`;
 }
