@@ -83,6 +83,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   document is made from a fresh copy of the same words (`Ctx.fresh`).
 - 2026-12-31, round 17, under the same versions: a check's note ends with a whole clause ("... 10 times its revenue or more", not "... net profit −53 AUD million on");
   a sentence that adds to one not printed ("is also engaged in ...") is never a card's line; a digit in a company's own name is no figure.
+- 2026-12-31, round 18, under the same versions: a part's ring counts one business filed twice once, as the part's total does; a dot off a P/E chart's scale stands on the
+  drawn scale's edge; a table's few tall last rows that fill a page are left whole, so a group's name is never the last line of a page.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

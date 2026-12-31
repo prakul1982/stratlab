@@ -83,6 +83,7 @@ and what its artifacts now hold differently. A test checks that every current ve
   that says nothing ("etc.", "Miscellaneous", "houses"). The model's business holds the entry (`entry`).
 - 2026-12-31, round 17, under the same versions: a digit in a company's own name (Q2 Holdings, F5) is no figure in its words, so its deck is made; the credit of the
   encyclopedia's line stands inside the sentence, and the table that prints it is headed "What it says", not "In its own documents".
+- 2026-12-31, round 18, under the same versions: a growth that prints as 0.0% "stayed level", it did not grow; a group's name is never the last line of a page.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

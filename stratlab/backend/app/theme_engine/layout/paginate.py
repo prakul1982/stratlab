@@ -1029,6 +1029,9 @@ class _Paginator:
         body = sum(lay.row_h)
         n0 = max(1, -(-int(lay.height * 1000) // int(CONTENT.h * 1000)))
         best = None
+
+        def tall(a: int, e: int) -> float:
+            return measure_table(t.part(a, e), w).height
         for n in range(n0, n0 + 4):
             target = body / n
             parts, start = [], 0
@@ -1041,8 +1044,14 @@ class _Paginator:
                 k = max(k, start + 1)
                 if k < n_rows and k - 1 > start and t.band(k - 1):
                     k -= 1                  # tel182: a band row opens the next part, never ends this one
-                if 0 < n_rows - k < tk.MIN_PART_ROWS:
-                    k = n_rows if measure_table(t.part(start, n_rows), w).height <= CONTENT.h + 1e-6 else max(start + 1, n_rows - tk.MIN_PART_ROWS)
+                # (ov r1, Biotech's notes: four tall rows that fill a page are no thin part; a fifth row taken for them left a group's name alone at a page's end)
+                if 0 < n_rows - k < tk.MIN_PART_ROWS and tall(k, n_rows) < tk.TARGET_FILL * CONTENT.h:
+                    if tall(start, n_rows) <= CONTENT.h + 1e-6:
+                        k = n_rows
+                    else:            # the rows left over, five or more of them, else (a few tall rows) as even as they come; never cut after a group's name
+                        cuts = [c for c in range(start + 1, k + 1) if not t.band(c - 1) and tall(c, n_rows) <= CONTENT.h + 1e-6]
+                        five = [c for c in cuts if c - start >= tk.MIN_PART_ROWS and n_rows - c >= tk.MIN_PART_ROWS]
+                        k = max(five) if five else min(cuts, key=lambda c: abs(tall(start, c) - tall(c, n_rows)), default=k)
                 parts.append((start, k, measure_table(t.part(start, k), w).height))
                 start = k
             fits = all(hh <= CONTENT.h + 1e-6 for _a, _b, hh in parts)

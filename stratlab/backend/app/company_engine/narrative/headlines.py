@@ -89,7 +89,10 @@ def spans(model, parts) -> list[dict] | None:
             if not R.usable(model, p.id):
                 return None
             down = falls(model, p.id)
-            out.append({"text": f"{p.noun} {'fell' if down else 'grew'} "})
+            v = R.value(model, p.id)
+            # ov r1 (B.C. Power: "Net profit grew 0.0% a year over three years"): a growth that prints as nil is no growth
+            level = isinstance(v, (int, float)) and round(float(v), 1) == 0
+            out.append({"text": f"{p.noun} stayed level, " if level else f"{p.noun} {'fell' if down else 'grew'} "})
             out.append({**cell(model, p.id + R.SIZE), "lead": cell(model, p.id)} if down else cell(model, p.id))
         elif isinstance(p, Made):
             if not R.usable(model, p.id):
