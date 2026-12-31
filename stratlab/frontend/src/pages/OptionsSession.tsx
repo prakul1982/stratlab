@@ -23,7 +23,7 @@ import "./trade/trade.css";
 import "./trade/options.css";
 import "./trade/paper.css";
 import "../components/paper/session.css";
-import { optionsMarket, sessionFeed } from "../lib/marketHours";
+import { optionsMarket, sessionFeed } from "../lib/marketStamps";
 
 const TZ = "Asia/Kolkata";
 const inr = (v: number | null | undefined) => money(v, "INR");

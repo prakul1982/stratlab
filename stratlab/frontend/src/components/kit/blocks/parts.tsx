@@ -1,4 +1,4 @@
-import { isValidElement, type CSSProperties, type ReactNode } from "react";
+import { isValidElement, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { minusNode } from "../../../lib/format";
 import { IconSquare, type IconName, type Tint } from "./icons";
@@ -14,19 +14,27 @@ const textOf = (node: ReactNode): string => (typeof node === "string" || typeof 
 /** The grid of a set of tiles on a computer: even rows with no hole at the end; narrower screens have their own rule (blocks.css). */
 const grid = (n: number, cols?: number) => { const g = evenRows(n, cols ?? spread(n)); return { set: { "--t": g.tracks, "--n": Math.min(n, cols ?? spread(n)) } as CSSProperties, at: (i: number) => ({ "--s": g.span[i] } as CSSProperties) }; };
 
-export interface FigureTile { label: string; value: ReactNode; note?: ReactNode; tone?: Tone; icon?: IconName; tint?: Tint; on?: boolean; /** a line or a bar under it */ under?: ReactNode; to?: string; testId?: string }
+export interface FigureTile { label: string; value: ReactNode; note?: ReactNode; tone?: Tone; icon?: IconName; tint?: Tint; on?: boolean; /** a line or a bar under it */ under?: ReactNode; to?: string; testId?: string; /** what the label means: pressed, it opens in the tile, under its note (content/words withMeanings) */ means?: string }
+/** A label pressed for its meaning, one open at a time in a set: the meaning stands under the tile's note, so no figure moves. */
+function useTold() {
+  const [open, setOpen] = useState<string | null>(null), id = useId();
+  return {
+    label: (t: FigureTile): ReactNode => (t.means ? <span><button type="button" className="k-term" aria-expanded={open === t.label} aria-controls={open === t.label ? id : undefined} title="What this means" onClick={() => setOpen((v) => (v === t.label ? null : t.label))}>{t.label}</button></span> : years(t.label)),
+    means: (t: FigureTile): ReactNode => (t.means && open === t.label ? <span id={id} className="k-term-means">{t.means}</span> : null),
+  };
+}
 /** A few figures side by side, each in its own outlined tile: a label, the figure, what it is counted over. Every tile of a row keeps its lines level. */
 export function FigureTiles({ tiles, label, cols, testId }: { tiles: (FigureTile | null | false | undefined)[]; label: string; cols?: number; testId?: string }) {
-  const list = tiles.filter(Boolean) as FigureTile[];
+  const list = tiles.filter(Boolean) as FigureTile[], told = useTold();
   if (!list.length) return null;
   const g = grid(list.length, cols);
   return (
     <div className="kb-tiles" role="list" aria-label={label} data-testid={testId} style={{ ...g.set, "--w": figureEms(list.map((t) => textOf(t.value))).toFixed(2) } as CSSProperties} data-odd={list.length % 2 ? "" : undefined}>
       {list.map((t, i) => (
         <div key={t.label} className="kb-tile" style={g.at(i)} role="listitem" data-on={t.on ? "" : undefined} data-testid={t.testId}>
-          <span className="kb-k">{t.icon && <IconSquare icon={t.icon} tint={t.tint} size={26} />}{t.to ? <Link to={t.to}>{years(t.label)}</Link> : years(t.label)}</span>
+          <span className="kb-k">{t.icon && <IconSquare icon={t.icon} tint={t.tint} size={26} />}{t.to ? <Link to={t.to}>{years(t.label)}</Link> : told.label(t)}</span>
           <b className={`kb-v${tone(t.tone)}`}>{minusNode(t.value)}</b>
-          <span className="kb-d">{t.note}</span>{t.under && <div className="kb-under">{t.under}</div>}
+          <span className="kb-d">{t.note}{told.means(t)}</span>{t.under && <div className="kb-under">{t.under}</div>}
         </div>))}
     </div>);
 }
@@ -36,11 +44,11 @@ const years = (t: string): ReactNode => (/FY \d{4}-\d{2}/.test(t) ? <span>{t.spl
 
 /** Figures that belong to one thing, on one outlined strip with a divider between them (a scheme, a loan, a tax rate). */
 export function FigureLine({ figures, label }: { figures: (Omit<FigureTile, "icon" | "tint"> | null | false | undefined)[]; label: string }) {
-  const list = figures.filter(Boolean) as FigureTile[];
+  const list = figures.filter(Boolean) as FigureTile[], told = useTold();
   if (!list.length) return null;
   return (
     <div className="kb-line" role="list" aria-label={label} style={{ "--n": list.length } as CSSProperties} data-odd={list.length % 2 ? "" : undefined}>
-      {list.map((t) => <div key={t.label} role="listitem" data-testid={t.testId}><span className="kb-k">{years(t.label)}</span><b className={`kb-v${tone(t.tone)}`}>{minusNode(t.value)}</b>{t.note && <span className="kb-d">{t.note}</span>}</div>)}
+      {list.map((t) => <div key={t.label} role="listitem" data-testid={t.testId}><span className="kb-k">{told.label(t)}</span><b className={`kb-v${tone(t.tone)}`}>{minusNode(t.value)}</b>{(t.note || told.means(t)) && <span className="kb-d">{t.note}{told.means(t)}</span>}</div>)}
     </div>);
 }
 
@@ -103,6 +111,6 @@ export function NoteBoxes({ notes, label, cols }: { notes: (ReactNode | false | 
   return list.length ? <FactBoxes label={label} cols={cols} facts={list.map((text) => ({ icon: "info", tint: "grey", text }))} /> : null;
 }
 /** The row that waits for something: nothing here yet, and the one button that brings it. */
-export function EmptyBox({ icon = "plus", tint = "blue", name, children, action }: { icon?: IconName; tint?: Tint; name: ReactNode; children?: ReactNode; action?: ReactNode }) {
-  return <SlimRow icon={icon} tint={tint} name={name} dashed actions={action}>{children}</SlimRow>;
+export function EmptyBox({ icon = "plus", tint = "blue", name, children, action, testId }: { icon?: IconName; tint?: Tint; name: ReactNode; children?: ReactNode; action?: ReactNode; testId?: string }) {
+  return <SlimRow icon={icon} tint={tint} name={name} dashed actions={action} testId={testId}>{children}</SlimRow>;
 }

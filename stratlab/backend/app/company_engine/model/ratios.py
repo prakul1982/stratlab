@@ -88,6 +88,17 @@ def yoy(now: float | None, before: float | None) -> float | None:
     return r((now / before - 1) * 100)
 
 
+def no_change(now: float | None, before: float | None, stated: float | None = None) -> bool:
+    """ov r35 (Avidbank: revenue "$30 m, +60,640.0% on a year before", of a quarter of $0.05 m): whether the change on the period before says nothing
+    (n.m.): both are held and the one before is a loss or nil, or the change is beyond the ±1,000% at which the public pages stop
+    (stock_pages.NOT_MEANINGFUL). `stated`: the source's own change, where the period before isn't held."""
+    from ... import stock_pages
+    if before is not None and before <= 0:
+        return now is not None
+    v = stated if stated is not None else yoy(now, before)
+    return v is not None and abs(v) > stock_pages.NOT_MEANINGFUL
+
+
 def tiny_base(vals: list, years: int, sales: list | None = None) -> bool:
     """deepdive.tiny_base's rule on the window ending at the last value (called, not copied, where the app has it)."""
     from ... import deepdive
@@ -357,6 +368,12 @@ def _months_back(end: str, months: int) -> str | None:
         m += 12
         y -= 1
     return date(y, m, monthrange(y, m)[1]).isoformat()
+
+
+def year_before(q: CompanyQuarter, quarters: list[CompanyQuarter]) -> CompanyQuarter | None:
+    """The same quarter a year before, by its period end."""
+    end = _months_back(q.period_end, 12) if q.period_end else None
+    return next((x for x in quarters if x.period_end == end), None) if end else None
 
 
 def quarter_changes(quarters: list[CompanyQuarter]) -> list[CompanyQuarter]:

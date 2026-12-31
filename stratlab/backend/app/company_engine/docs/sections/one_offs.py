@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from statistics import median
 
+from .... import half_years
 from ....theme_engine.contracts import DocSection
 from .. import per100
 from .base import Ctx
@@ -41,8 +42,8 @@ def quarters(ctx: Ctx) -> list[str]:
     if ctx.lender or ctx.insurer:
         return []
     qs = [q for q in ctx.model.quarterly.quarters if q.state == "ok"]
-    last4 = {q.label for q in qs[-4:]}
-    return [x for x in _lifted([(q.label, q.other_income, q.profit) for q in qs]) if x in last4]
+    year = {q.label for q in qs[-(12 // ctx.model.quarterly.months):]}
+    return [x for x in _lifted([(q.label, q.other_income, q.profit) for q in qs]) if x in year]
 
 
 def years(ctx: Ctx) -> list[str]:
@@ -65,7 +66,8 @@ def note(ctx: Ctx, kind: str) -> str | None:
     if kind in QUARTER_PAGES:
         labs = quarters(ctx)[-2:]
         what = "that profit is in the last twelve months' earnings behind the P/E" if kind != "quarters" else "part of that profit is from outside its business"
-        return f"Other income in the {_and(labs)} quarter{'s' if len(labs) > 1 else ''} was far above its other quarters': {what}." if labs else None
+        n = ctx.model.quarterly.months
+        return f"Other income in {half_years.the(n, *labs)} was far above its other {half_years.word(n)}s': {what}." if labs else None
     if kind in YEAR_PAGES:
         labs = [x for x in years(ctx)[-2:] if kind != "business" or x == ctx.Y]          # ov r1 (Hindustan Unilever's coins: "it keeps ₹23.36"): the account's page is of one year
         those = "those years'" if len(labs) > 1 else "that year's"
@@ -76,6 +78,9 @@ def note(ctx: Ctx, kind: str) -> str | None:
 
 def _and(labs: list[str]) -> str:
     return " and ".join(labs)
+
+
+_ABOUT = re.compile(r'"ref":\s*"(?:rs:(?:net_margin|roe)@|st:profit@|co:[^:"]+:(?:net_margin|roe)")')          # a year's net profit, net margin or return on equity
 
 
 def with_note(ctx: Ctx, sec: DocSection) -> DocSection:
@@ -90,7 +95,18 @@ def with_note(ctx: Ctx, sec: DocSection) -> DocSection:
     at = next((i for i, b in enumerate(sec.blocks) if b.kind != "text"), None)
     if not t or at is None:
         return sec
-    b = sec.blocks[at]
+    blocks = list(sec.blocks)
+    b = blocks[at]
     field = "how_to_read" if b.kind == "kpi_tiles" else "excluded_note"
-    b = b.model_copy(update={field: f"{getattr(b, field) or ''} {t}".strip()})
-    return sec.model_copy(update={"blocks": [*sec.blocks[:at], b, *sec.blocks[at + 1:]]})
+    blocks[at] = b.model_copy(update={field: f"{getattr(b, field) or ''} {t}".strip()})
+    # ov r1 (round 33; Tata Motors Passenger Vehicles: a net margin of 24.6% and a return on equity of 75.7% from the sale of a business, with no word of
+    # it on the web page's sales and margins): where that first picture is the deck's alone, the web page's own first block says it there; and a block that
+    # opens a page of its own in the deck, and prints the year's figures, says it again on that page
+    page = next((i for i, x in enumerate(blocks) if x.kind != "text" and not x.meta.get("deck_only")), None) if b.meta.get("deck_only") else None
+    for i in range(at + 1, len(blocks)):
+        x = blocks[i]
+        marks = {**({"web_note": t} if i == page else {}),
+                 **({"again": t} if x.meta.get("own_page") and "P/E" not in t and _ABOUT.search(x.model_dump_json()) else {})}
+        if marks:
+            blocks[i] = x.model_copy(update={"meta": {**x.meta, **marks}})
+    return sec.model_copy(update={"blocks": blocks})

@@ -264,7 +264,8 @@ export function ThemesPage() {
     <div className="k-page">
       {q ? (
         <div className="theme-title" data-testid="theme-title">
-          <CalmHead title={r && show ? r.sector || q : q} label="Theme" lede={show ? themeLine(dive, shownPrices) : undefined}>
+          <CalmHead title={r && show ? r.sector || q : q} label="Theme" lede={show ? themeLine(dive, shownPrices) : undefined}
+            info={show ? "The listed companies of this industry, part by part, from their own reports and the market's prices. Facts, not advice." : undefined} infoLabel="About this page">
             {/* the theme's own actions in one line: see it as a map (L4), share it, keep it, questions about it (feat207ask, only while the owner has it on) */}
             {r && show && <div className="k-row" data-testid="theme-actions">
               {r.value_chain.some((v) => v.companies.length > 0) && <HeatmapLink q={q} region={region} />}

@@ -325,7 +325,8 @@ def cleared(docs: dict[str, dict], check: Callable[[dict[str, dict]], list], at:
             if any(i in needed for i in ids):
                 raise Refused(bad)
             for i in ids:
-                out.setdefault(kind, {}).setdefault(i, f"{f.code} {f.message}")
+                place = str(f.subject or "").partition(":")[2]          # (the block and its row, where the finding names them: ov r32)
+                out.setdefault(kind, {}).setdefault(i, f"{f.code} {f'at {place}: ' if place and place != i else ''}{f.message}")
         if not out:
             raise Refused(bad)
         # one that names no section ("the same figure prints two ways") may go with the section at fault: the rest is checked again
@@ -341,7 +342,7 @@ def cleared(docs: dict[str, dict], check: Callable[[dict[str, dict]], list], at:
 def note_left(left: dict[str, list[dict]]) -> list:
     """The sections left out as findings of the build's grade (P1, Z0): said to Admin, never silently gone."""
     from .theme_engine.contracts import Finding
-    return [Finding(code="Z0", severity="P1", subject=f"{k}:{x['id']}", message=f"“{x['title']}” left out: {x['why']}"[:300]) for k, xs in left.items() for x in xs]
+    return [Finding(code="Z0", severity="P1", subject=f"{k}:{x['id']}", message=f"“{x['title']}” left out: {x['why']}"[:400]) for k, xs in left.items() for x in xs]
 
 
 LEFT_INTRO = "A page whose figures or words did not pass our last check is left out of this copy. It comes back by itself once it passes."

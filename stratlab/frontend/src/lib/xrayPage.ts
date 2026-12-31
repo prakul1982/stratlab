@@ -7,7 +7,7 @@ type Index = { key: string; name: string; symbol: string; xirr: number | null; l
 export type Moved = { day: string; what: string; name: string; amount: number; currency: "INR" | "USD" };
 export type Apart = { key: string; name: string; xirr: number | null; short: boolean; flows: number; from: string; index: Index };
 export type XrayBlock = { xirr: number | null; from: string; to: string; days: number; flows: number; index: Index[]; short: boolean; note?: string; /** the cash flows the rate is worked from, newest first */ moves?: Moved[]; /** shares and funds apart, when both are held */ apart?: Apart[];
-  covers?: { stocks_trades: number; stocks_saved: number; stocks_left_out: string[]; funds: number; funds_left_out: string[]; dividends?: number } };
+  covers?: { stocks_trades: number; stocks_saved: number; stocks_left_out: string[]; /** held with no price paid saved */ stocks_no_cost?: string[]; funds: number; funds_left_out: string[]; dividends?: number } };
 export interface XrayLine { market: "IN" | "US"; level: string; as_of: string; days: string[]; value: number[]; put_in: number[]; index: { key: string; name: string; values: number[] }[]; /** how far under its best, in percent: the Pro plan's */ under: number[] | null;
   deepest: { pct: number; best: string; low: string } | null; block: XrayBlock | null; first: string | null; last: string | null; flat: string[]; covers: NonNullable<XrayBlock["covers"]> }
 

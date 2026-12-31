@@ -367,14 +367,14 @@ def spans(tid: str, slots: dict, ref_of: Callable[[str], dict]) -> list[dict]:
         if k in FIGURE_KINDS or k == "date":
             out.append(ref_of(x))
         elif k == "quoted":
-            from ..words import uncut          # sweep198: a stored cut ("... Limited, a…") is printed to its last whole clause (L1)
+            from ..words import uncut, whole_end          # sweep198: a stored cut ("... Limited, a…") is printed to its last whole clause (L1)
             if category_only(slots.get(x)):
                 # deep206deck ("An independent director resigned on 19 Mar 2026: General."): a filing titled only by its category is no
                 # reason or subject: the words and the colon before them are left off
                 if out and set(out[-1]) == {"text"} and out[-1]["text"].rstrip().endswith(":"):
                     out[-1] = {"text": out[-1]["text"].rstrip()[:-1]}
                 continue
-            out.append({"text": uncut(str(slots.get(x) or "")), "outlet": "filing"})
+            out.append({"text": whole_end(uncut(str(slots.get(x) or ""))), "outlet": "filing"})
         else:
             out.append({"text": label_text(k, slots.get(x))})
     merged: list[dict] = []

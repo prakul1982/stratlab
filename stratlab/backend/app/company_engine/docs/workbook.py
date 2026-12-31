@@ -39,6 +39,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from ... import half_years
 from ... import xlsx_book as X
 from ...branding import HIDDEN_LINKS, public_text
 from ...data_rules import OTHER_INCOME, growth_means
@@ -57,7 +58,6 @@ from .sections.base import DISCLAIMER, Ctx
 VERSION = 5                        # part of the kept file's key (serve.v2_workbook): raised when what a workbook holds or looks like changes
 YEARS_MAX = 11                     # ten years of change and the year before the first (the model keeps eleven: figures/long.YEARS_KEPT)
 QUARTERS_MAX = 13
-GAPS_MOST = 8                      # the data gaps the cover lists
 OUR_WORDS = ("long piece", "build's inputs", "were parsed")      # a gap told in the store's own words says nothing to a reader: not on the cover
 BOOK_FAMILIES = ("banks", "nbfc", "insurance", "life_insurance", "mortgage_insurance")
 # a band's basis ends with where its closes came from (model/valuation.band): the feeds are not named in print, so that part is left out
@@ -292,14 +292,19 @@ class _Builder:
         lines = -(-len(text) // max(8, int(width * (1.12 if size >= 11 else 1.25))))
         sh.heights[row] = max(sh.heights.get(row, 0), min(400, (15 if size >= 11 else 13.5) * lines + 1))
 
-    def source(self, sheet: str, line: str, period: str, fv, kind: str) -> None:
+    def source(self, sheet: str, line: str, period: str, fv, kind: str, what: str = "") -> None:
+        """`what`: the figure's own name, where the row is a peer's and holds many (ov r1, round 33; Marathon Bancorp under "As filed": "moved +19.2 pts on
+        the year", with no word of what moved)."""
         s = getattr(fv, "source", None)
+        note = public_text(fv.note or "") if fv is not None else ""
+        if note and what and not note.lower().startswith(what.lower()):
+            note = f"{what} {note}"
         period = _day(period) if re.fullmatch(r"\d{4}-\d\d-\d\d", str(period or "")) else period
         words = source_words(s.kind if s else "")
         if words.endswith("statements as filed") and A_DAY.fullmatch(str(period or "")):
             words = AT_A_CLOSE
         self.sources.append([sheet, line, period, fv.value if fv is not None else None, kind, words,
-                             _public_ref(s.ref if s else ""), _day(s.as_of if s else None), public_text(fv.note or "") if fv is not None else ""])
+                             _public_ref(s.ref if s else ""), _day(s.as_of if s else None), note])
 
     def put_figure(self, sh: X.Sheet, row: int, col: int, fv, kind: str, label: str, period: str, scale: float = 1.0,
                    look: X.Style = X.PLAIN) -> str | None:
@@ -490,15 +495,15 @@ class _Builder:
     # ---------- quarters ----------
     def quarters_sheet(self) -> None:
         qs = self.m.quarterly.quarters[-QUARTERS_MAX:]
-        n = len(qs)
+        n, word = len(qs), half_years.word(self.m.quarterly.months)
         if not any(getattr(q, f, None) is not None for q in qs for f in ("sales", "profit")):
-            self.left_out.append("Quarters: none are stored for the company yet.")
+            self.left_out.append(f"{word.capitalize()}s: none are stored for the company yet.")
             return
-        sh = self.book.sheet("Quarters", "7030A0")
+        sh = self.book.sheet(f"{word.capitalize()}s", "7030A0")
         labels = [q.label for q in qs]
         last = C0 + n
-        self.band(sh, f"{self.h.name} ({self.h.symbol}): the quarters",
-                  f"{self.unit}, {self.m.quarterly.basis or self.h.basis or 'consolidated'} results, by the month the quarter ends in. Red is below nil.", last)
+        self.band(sh, f"{self.h.name} ({self.h.symbol}): the {word}s",
+                  f"{self.unit}, {self.m.quarterly.basis or self.h.basis or 'consolidated'} results, by the month the {word} ends in. Red is below nil.", last)
         sh.freeze, sh.repeat = (4, 1), (1, 4)
         self.header(sh, 4, labels)
         sh.width(LABEL, 42)
@@ -551,13 +556,13 @@ class _Builder:
         row = self.part(sh, row, "Worked out", last)
         first = row
         if "sales" in at and "profit" in at:
-            worked("Net margin", lambda i: _div_f(S("profit", i), S("sales", i), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales; n.m. where sales are nil or below.")
+            worked("Net margin", lambda i: _div_f(S("profit", i), S("sales", i), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales; n.m. " + NO_MARGIN)
         for field, label in (("sales", "Revenue" if self.lender else "Sales"), ("profit", "Net profit")):
             if field not in at:
                 continue
             back = lambda q: ends.get(_months_back(q.period_end, 12)) if q.period_end else None  # noqa: E731
             worked(f"{label}, change on the year", lambda i, field=field: None if (j := back(qs[i])) is None else _yoy_f(S(field, i), S(field, j)),
-                   "Against the quarter ending twelve months before; blank where that one is not stored; n.m. from a loss or nil.")
+                   f"Against the {word} ending twelve months before; blank where that one is not stored; n.m. from a loss or nil, or beyond 1,000%.")
         if row == first:
             self._drop(sh, first - 1)
             row = first - 1
@@ -582,7 +587,7 @@ class _Builder:
                 return row
             return end
         grow = "Revenue" if self.lender else "Sales"
-        since = "Over the year before's, less one; n.m. from a loss or nil; blank where the year before is not stored."
+        since = "Over the year before's, less one; n.m. from a loss or nil, or beyond 1,000%; blank where the year before is not stored."
 
         def growth(row: int) -> int:
             for line, get, key, label in (("sales", P, "sales_growth", grow), ("profit", P, "profit_growth", "Net profit"), ("net_worth", B, "book_growth", "Net worth")):
@@ -593,9 +598,9 @@ class _Builder:
 
         def returns(row: int) -> int:
             if not self.lender and P("ebitda", C0) and P("sales", C0):
-                row = W(row, "ebitda_margin", "EBITDA margin", PCT, lambda c: _div_f(P("ebitda", c), P("sales", c), low=-RT.LOSS_MAX), "EBITDA over sales.")
+                row = W(row, "ebitda_margin", "EBITDA margin", PCT, lambda c: _div_f(P("ebitda", c), P("sales", c), low=-RT.LOSS_MAX), "EBITDA over sales; n.m. where sales are nil or below, or a loss is more than twice the sales.")
             if P("profit", C0) and P("sales", C0):
-                row = W(row, "net_margin", "Net margin", PCT, lambda c: _div_f(P("profit", c), P("sales", c), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales.")
+                row = W(row, "net_margin", "Net margin", PCT, lambda c: _div_f(P("profit", c), P("sales", c), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales; n.m. " + NO_MARGIN)
             if P("profit", C0) and B("net_worth", C0):
                 row = W(row, "roe", "Return on equity (ROE)", PCT, lambda c: _roe_f(_own_f(P("profit_owners", c), P("profit", c)), B("net_worth", c), self._worth_before(c)),
                         ("The shareholders' profit" if P("profit_owners", C0) else "Net profit") + " over the average of the year's and the year before's net worth (the year's own where the year before is not stored)."
@@ -900,7 +905,8 @@ class _Builder:
             if got:
                 line("Book value a share, newest", None, f'IF(AND(ISNUMBER({at["cap"]}),ISNUMBER({at["close"]})),{newest["book_now"]}*{at["close"]}/{at["cap"]},"")', PRICE, self.px, n.at)
         if not self.lender:
-            for name, label, val, when in (("ttm_sales", "Sales, last four quarters", n.sales, n.to), ("ttm_ebitda", "EBITDA, last four quarters", n.ebitda, n.to),
+            last12 = "last four quarters" if self.m.quarterly.months == 3 else "last two half-years"
+            for name, label, val, when in (("ttm_sales", f"Sales, {last12}", n.sales, n.to), ("ttm_ebitda", f"EBITDA, {last12}", n.ebitda, n.to),
                                            ("debt_now", "Borrowings, newest balance sheet", n.debt, n.at), ("cash_now", "Cash, newest balance sheet", n.cash, n.at),
                                            ("sti_now", "Short-term investments, newest balance sheet", n.short_term_investments, n.at)):
                 if val is None or not when or (name.endswith("_now") and (n.debt is None or n.cash is None)):
@@ -1105,7 +1111,9 @@ class _Builder:
                   "A row for each line this workbook prints as stored. Every other cell is a formula over these.", last)
         for c, w in zip(range(1, last + 1), (18, 40, 27, 9, 44, 48 if any(s[6] or s[8] for s in self.sources) else 9, 13)):
             sh.width(c, w)
-        for i, t in enumerate(["Sheet", "Line", "Periods", "Figures", "Source", "As filed" if sh.widths[6] > 9 else None, "Read on"]):
+        noted, filed = any(s[8] and not s[6] for s in self.sources), any(s[6] for s in self.sources)
+        sixth = ("As filed, or a note" if filed else "Note") if noted else "As filed" if filed else None
+        for i, t in enumerate(["Sheet", "Line", "Periods", "Figures", "Source", sixth, "Read on"]):
             sh.set(4, 1 + i, t, S_HEAD if i in (3, 6) else S_HEAD_L)
         sh.heights[4] = 20
         sh.freeze, sh.repeat = (4, 0), (1, 4)
@@ -1148,12 +1156,12 @@ class _Builder:
         sh.heights[1] = 34
         row = self.part(sh, 4, "The company", last)
         fam = L_SEC.family_word(h.family, h.region) if h.family else ""
-        n_q = len(m.quarterly.quarters[-QUARTERS_MAX:])
+        n_q, each = len(m.quarterly.quarters[-QUARTERS_MAX:]), half_years.word(m.quarterly.months) + "s"
         facts = [("Market", "United States" if self.region == "US" else (f"{h.exchange}, " if h.exchange else "") + "India"),
                  ("Industry", fam[:1].upper() + fam[1:] if fam else "Not placed in one yet"),
                  ("Statements", f"{(h.basis or 'consolidated').capitalize()}, {self.unit}; a share's figures in {self.filed_px}" + (f"; its price and market value in {self.px}" if self.filed_px != self.px else "") + (f". {h.basis_note}" if h.basis_note else "")),
-                 ("Years and quarters", (f"{len(self.years)} year-ends, {self.years[0]} to {self.years[-1]}" if len(self.years) > 1 else f"One year-end, {self.years[0]}" if self.years else "No yearly figures are stored yet")
-                  + (f"; {n_q} quarters" if n_q else "")),
+                 (f"Years and {each}", (f"{len(self.years)} year-ends, {self.years[0]} to {self.years[-1]}" if len(self.years) > 1 else f"One year-end, {self.years[0]}" if self.years else "No yearly figures are stored yet")
+                  + (f"; {n_q} {each}" if n_q else "")),
                  ("Prices as of", _day(h.prices_as_of)), ("Figures as of", _day(h.figures_as_of)), ("Latest filing read", _day(h.latest_filing_at)), ("Made on", _day(h.built_at))]
         for k, v in facts:
             if v:
@@ -1168,7 +1176,7 @@ class _Builder:
         row = self.part(sh, row + 1, "The sheets", last)
         what = {"Annual P&L": "Profit and loss a year, as filed.", "Balance sheet": "What it owns and owes at each year's end.",
                 "Cash flow": "Cash from operations, investing and financing; capital spending and free cash flow.",
-                "Quarters": "The stored quarters, with the change on the year.", "Ratios": "Every ratio as a live formula, and growth over 3, 5 and 10 years.",
+                "Quarters": "The stored quarters, with the change on the year.", "Half-years": "The stored half-years, with the change on the year.", "Ratios": "Every ratio as a live formula, and growth over 3, 5 and 10 years.",
                 "Industry measures": "The measures its industry is read by, with every stored period.",
                 "Valuation": "Today's price and multiples beside their history" + ("; what today's price assumes." if self.assumes else "."),
                 D.BASIC: "Value it yourself on one page: " + ("book value" if self.book_based else "cash flow") + " for ten years and after. " + ("Filled in, opening on today's price." if self.years else "It waits for the figures you type."),
@@ -1191,18 +1199,15 @@ class _Builder:
         for k, v, st in (("Blue on yellow", "Yours to change (the model sheets" + (" and Valuation" if self.assumes else "") + "). Everything else follows.", X.Style(bold=True, color=INPUT_BLUE, fill=INPUT_FILL)),
                          ("Black", "Filed figures and formulas over them.", S_LABEL_B), ("Red", "A figure below nil.", S_LABEL_B.but(color="C00000")),
                          ("Grey cell", "Not in the stored filings for that year, or does not apply. Never a nil.", S_LABEL_B.but(fill=MISSING_FILL)),
-                         ("n.m.", "Not meaningful: a ratio over a nil or negative figure or one too small to measure by, or growth from a loss or a tiny first year.", S_LABEL_B)):
+                         ("n.m.", "Not meaningful: a ratio over a nil or negative figure or one too small to measure by (a profit above the sales, a loss of more than twice them), or growth from a loss or a tiny first year.", S_LABEL_B)):
             sh.set(row, 1, k, st)
             self.para(sh, row, 2, last, v, S_TEXT)
             row += 1
         gaps = [*self.left_out, *self.model_gaps()]
         if gaps:
             row = self.part(sh, row + 1, "Not in the stored filings yet", last)
-            for t in gaps[:GAPS_MOST]:
+            for t in gaps:          # round 38: every one ("And 13 more: the deck's method page lists them" was not so: that page names the pages left out, not each figure)
                 self.para(sh, row, 1, last, t, S_NOTE)
-                row += 1
-            if len(gaps) > GAPS_MOST:
-                self.para(sh, row, 1, last, f"And {len(gaps) - GAPS_MOST} more: the deck's method page lists them.", S_NOTE)
                 row += 1
         self.para(sh, row + 1, 1, last, DISCLAIMER + " The model sheets are arithmetic on inputs you can change: not a forecast.", S_NOTE)
 
@@ -1330,6 +1335,10 @@ def _sum_if_all(refs: list[str | None]) -> str | None:
     return f'IF(AND({",".join(f"ISNUMBER({b})" for b in bare)}),{"+".join(refs).replace("+-", "-")},"")'
 
 
+# ov r37 (Nimbus Projects: ₹53 cr of profit on ₹2 cr of sales, "n.m.", under a note that spoke of nil sales only): the rule of the margins, whole
+NO_MARGIN = "where sales are nil or below, the profit is above the sales or a loss is more than twice the sales."
+
+
 def _div_f(a: str | None, b: str | None, low: float | None = None, high: float | None = None) -> str | None:
     """a over b: blank where either is not stated, n.m. where b is nil or negative (model/ratios._div), or where the answer in percent is
     past `low` or `high`: the deck's own limits (model/ratios: MARGIN_MAX, LOSS_MAX, TIMES_PROFIT), so the two never print two answers."""
@@ -1351,10 +1360,13 @@ def _fcf_e(fcf: str | None, cfo: str | None, capex: str | None) -> str | None:
 
 
 def _yoy_f(now: str | None, before: str | None) -> str | None:
-    """The change on a period before: blank where either is not stated, n.m. from a loss or nil base (model/ratios.yoy)."""
+    """The change on a period before: blank where either is not stated, n.m. from a loss or nil base, or beyond ±1,000%
+    (model/ratios.no_change)."""
     if now is None or before is None:
         return None
-    return f'IF(OR(NOT(ISNUMBER({now})),NOT(ISNUMBER({before}))),"",IF({before}<=0,"n.m.",{now}/{before}-1))'
+    from ... import stock_pages
+    most = f"{stock_pages.NOT_MEANINGFUL / 100:g}"
+    return f'IF(OR(NOT(ISNUMBER({now})),NOT(ISNUMBER({before}))),"",IF({before}<=0,"n.m.",IF(ABS({now}/{before}-1)>{most},"n.m.",{now}/{before}-1)))'
 
 
 def _own_f(owners: str | None, profit: str | None) -> str | None:

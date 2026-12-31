@@ -166,3 +166,13 @@ test("a theme whose AI read is slow shows one bar and nothing else, then the who
   await expect(page.locator(".k-working-bar")).toHaveCount(0, { timeout: 60_000 });
   expect(errors).toEqual([]);
 });
+
+test("a US theme is made from US companies: its own title, parts and dollars, and no Indian company", async ({ page }, info) => {
+  await open(page, info.project.name === "phone" ? 280 : 277, "light", "/research/themes?region=US&q=Smartphones&open=all");
+  const v2 = page.getByTestId("theme-v2"), main = page.locator("main").first();
+  await expect(page.getByTestId("theme-v2-asof")).toBeVisible({ timeout: 90_000 });
+  await expect(main).toContainText("Smartphones");
+  await expect(v2).toContainText("Apple");
+  await expect(main).toContainText("$416.2 bn");
+  await expect(main).not.toContainText(/₹|Tata Steel|JSW|iron ore/i);
+});

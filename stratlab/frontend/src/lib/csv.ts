@@ -57,7 +57,15 @@ export function plainNumber(t: string): number | null {
 
 /** How a whole column of shown text is best written: as percent figures (every filled cell is "12.5%"), as rupee or dollar amounts
  * (every filled cell is "₹1,234" or "$12.50"), as crores, points or multiples, or as it is. The unit then goes in the column's name. */
-export function columnOf(texts: string[]): { suffix: string; values: CsvValue[] } {
+export function columnOf(texts: string[]): { suffix: string; values: CsvValue[]; notes?: CsvValue[] } {
+  const whole = unitsOf(texts);
+  if (whole.values.every((v) => typeof v !== "string") || !texts.some((t) => t.includes(" · "))) return whole;
+  // a figure with a note under it in every cell ("₹138.25 · Close 27 Oct · −8.4% on the issue price") is a column of figures and one of notes: as words nobody could add them up
+  const cut = texts.map((t) => t.split(" · ")), first = unitsOf(cut.map((x) => x[0]));
+  return first.values.some((v) => typeof v === "number") && first.values.every((v) => typeof v !== "string") ? { ...first, notes: cut.map((x) => shownValue(x.slice(1).join(" · "))) } : whole;
+}
+
+function unitsOf(texts: string[]): { suffix: string; values: CsvValue[] } {
   const filled = texts.map((t) => t.replace(/\s+/g, " ").trim()).map((t) => (t === "–" || t === "—" ? "" : t));
   const all = (re: RegExp) => filled.some((t) => t) && filled.every((t) => !t || re.test(t));
   const strip = (re: RegExp) => filled.map((t) => (t ? plainNumber(t.replace(re, "")) : null));
@@ -69,7 +77,7 @@ export function columnOf(texts: string[]): { suffix: string; values: CsvValue[] 
   if (all(/^[▲▼]?\s?[+−-]?₹\s?[\d,]+(\.\d+)?\s(lakh\s)?cr$/))
     return { suffix: " (₹ cr)", values: filled.map((t) => { const n = t ? plainNumber(t.replace(/₹\s?/, "").replace(/\s(lakh\s)?cr$/, "")) : null; return n != null && /lakh/.test(t) ? Number((n * 1e5).toPrecision(12)) : n; }) };
   if (all(/^[▲▼]?\s?[+−-]?[\d,]+(\.\d+)?\s(pts|points)$/)) return { suffix: " (points)", values: strip(/\s(pts|points)$/) };
-  if (all(/^[\d,]+(\.\d+)?[x×]$/)) return { suffix: " (times)", values: strip(/[x×]$/) };
+  if (all(/^[\d,]+(\.\d+)?([x×]| times)$/)) return { suffix: " (times)", values: strip(/([x×]| times)$/) };
   return { suffix: "", values: texts.map(shownValue) };
 }
 

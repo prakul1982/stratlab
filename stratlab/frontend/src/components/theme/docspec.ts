@@ -124,7 +124,7 @@ export function sameHeading(a: string, b: string): boolean {
 
 export function sourceLine(header: Record<string, unknown> | undefined): string {
   const fy = headerDay(header, "figures_as_of"), px = headerDay(header, "prices_as_of");
-  const parts = [fy ? `company filings (years to ${fy})` : "company filings", ...(px ? [`exchange closes of ${px}`] : [])];
+  const parts = [fy ? `company filings (years to ${fy})` : "company filings", ...(px ? [`exchange closes ${header?.prices_to ? "to" : "of"} ${px}`] : [])];
   return `Source: ${parts.join(" and ")}; StratLab analysis. Not investment advice.`;
 }
 

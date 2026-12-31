@@ -1,10 +1,12 @@
+import { sectorName } from "../lib/sectorName";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useOrder } from "../lib/kept";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { bigMoney, fmtDate, pct, price } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { useRegion, type Region } from "../lib/research";
-import { LISTS, LIST_META, MOVES, VOLUMES, WEEKS, countLine, everyOf, filterMovers, WITHIN, listOf, offHigh, offLow, shortName, times, type EveryRow, type ListId, type MoverRow, type MoversView } from "../lib/movers";
+import { LISTS, LIST_META, MOVES, VOLUMES, WEEKS, countLine, everyOf, filterMovers, WITHIN, listFor, listOf, offHigh, offLow, pickList, shortName, times, type EveryRow, type ListId, type MoverRow, type MoversView } from "../lib/movers";
 import { OWN, overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf, useOwnMoves } from "../lib/ownPeriod";
 import { TYPED, useViewState } from "../lib/viewState";
 import "./movers.css";
@@ -46,7 +48,7 @@ export function MoversPage() {
   const { view: v, set, reset } = useViewState(`movers.${region}`, DEFAULTS, ALLOWED);
   const phone = usePhone();
   const STEP = STEPS[phone ? 1 : 0];
-  const list = v.list as ListId;
+  const list = listFor(v.list as ListId, v);
   const minCap = MIN_CAPS[region].some((o) => o.value === v.min) || parseCustom(v.min)?.kind === "range" ? v.min : "";
   // a link from before the distance from the high and the low were their own choices (wk=h5)
   const near = (side: "h" | "l") => (v.wk[0] === side ? v.wk.slice(1) : ""), wk = v.wk === "nh" || v.wk === "nl" ? v.wk : "", hi = v.hi || near("h"), lo = v.lo || near("l");
@@ -82,7 +84,7 @@ export function MoversPage() {
   // the period: one of the six every row carries, or the reader's own two days, whose moves the server works out from the stored daily closes
   const per = locked ? "1d" : v.p, p = placeOf(per), names = periodNames(per), mine = useOwnMoves(region, per);
   const every = useMemo(() => { const rows = everyOf(view); return rows && p === OWN ? (mine.wait ? null : rows.map((r) => ({ ...r, r: [...r.r, mine.moves?.stocks[r.s] ?? null] }))) : rows; }, [view, p, mine.wait, mine.moves]);
-  const sectors = useMemo(() => [...new Set((every ?? []).map((r) => r.sec ?? "Other"))].sort(), [every]);
+  const sectors = useMemo(() => [...new Set((every ?? []).map((r) => sectorName(r.sec)))].sort(), [every]);
   const picked = useMemo(() => v.sec.split("|").filter((s) => sectors.includes(s)), [v.sec, sectors]);
   // the rows the filters leave: what the picture draws, the figures count and the lists hold
   const kept = useMemo(() => every && (locked ? every : filterMovers(every, { sectors: picked, min: minCap, mv: v.mv, vol: v.vol, wk, hi, lo, q: v.q, p })), [every, locked, picked, minCap, v.mv, v.vol, wk, hi, lo, v.q, p]);
@@ -104,7 +106,7 @@ export function MoversPage() {
     ({ key, header, numeric: true, cell: (r) => { const x = get(r); return x == null ? "–" : say(x); }, get, csv: get, csvHeader });
   const own52 = list === "highs" || list === "lows";
   const all: Col[] = [
-    { key: "sec", header: "Sector", wrap: true, phone: false, cell: (r) => (r as EveryRow).sec ?? "–", get: (r) => (r as EveryRow).sec ?? null, csv: (r) => (r as EveryRow).sec ?? null },
+    { key: "sec", header: "Sector", wrap: true, phone: false, cell: (r) => sectorName((r as EveryRow).sec), get: (r) => sectorName((r as EveryRow).sec), csv: (r) => sectorName((r as EveryRow).sec) },
     figure("px", pxHead, (r) => r.px, (x) => price(x, ccy), `${pxHead} (${ccy})`),
     ...names.map((_, i) => change(i)),
     figure("vx", "Volume vs average", (r) => r.vx, times, "Volume vs 20-session average (×)"),
@@ -131,8 +133,9 @@ export function MoversPage() {
 
   // the table's own order: the list's figure, until a header is pressed
   const listKey = list === "gainers" || list === "losers" || own52 ? `d${p}` : list === "traded" ? "tv" : "vx";
-  const [sort, setSort] = useState<{ key: string; desc: boolean } | null>(null);
-  useEffect(() => setSort(null), [list, v.p, region]);
+  const [sort, setSort] = useOrder<{ key: string; desc: boolean } | null>("companies", null);
+  const sortedOf = useRef(`${list} ${v.p} ${region}`);
+  useEffect(() => { const now = `${list} ${v.p} ${region}`; if (sortedOf.current !== now) { sortedOf.current = now; setSort(null); } }, [list, v.p, region]); // eslint-disable-line react-hooks/exhaustive-deps
   const by = sort && cols.some((c) => c.key === sort.key) ? sort : { key: listKey, desc: list !== "losers" && list !== "lows" };
   const rows = useMemo(() => {
     const col = sort && cols.find((c) => c.key === by.key);
@@ -217,7 +220,7 @@ export function MoversPage() {
                   csv: locked ? null : { name: `movers ${name} ${meta.label}`, label: tableLabel, columns: cols, rows },
                   body: () => (
                     <BehindPart label="The movers" info={`From each stock's ${view.live && line ? line.source : `daily close${asOf ? ` of ${asOf}` : ""}`}. A stock with no trade on that day is left out. ${what}`}>
-                      <div className="mv-lists"><ChipBar label="List" wrap value={list} onChange={(k) => set({ list: k })} options={LISTS.map((k) => ({ value: k, label: LIST_META[k].label }))} />{!phone && picks}</div>
+                      <div className="mv-lists"><ChipBar label="List" wrap value={list} onChange={(k) => set(pickList(k as ListId, v))} options={LISTS.map((k) => ({ value: k, label: LIST_META[k].label }))} />{!phone && picks}</div>
                       <p className="mv-facts" data-testid="mv-facts">
                         {counted && <span>{counted}</span>}
                         <span><b>{(kept && !locked ? kept.length : view.matching).toLocaleString("en-IN")}</b> {(kept && !locked ? kept.length : view.matching) === 1 ? "company" : "companies"} {view.live ? "traded that day" : "with a close that day"}{changed ? " under these filters" : ""}</span>

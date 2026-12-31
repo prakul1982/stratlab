@@ -90,7 +90,7 @@ def test_parts_that_print_the_same_figure_lead_together(monkeypatch):
     monkeypatch.setattr(D.S, "ref_cell", lambda m, ref: {**real(m, ref), "text": "3.9%"} if ref.startswith("layer:") else real(m, ref))
     parts = D._largest_parts(ctx, 10)[:2]
     monkeypatch.setattr(D, "_largest_parts", lambda c, n: parts)
-    assert " and " in text(D.scorecard(ctx)) and " lead the parts on " in text(D.scorecard(ctx)) and "each with a median of 3.9%" in text(D.scorecard(ctx))
+    assert " and " in text(D.scorecard(ctx)) and "Of the two parts shown, " in text(D.scorecard(ctx)) and " lead on " in text(D.scorecard(ctx)) and "each with a median of 3.9%" in text(D.scorecard(ctx))
 
 
 def test_the_mix_speaks_plain_words():

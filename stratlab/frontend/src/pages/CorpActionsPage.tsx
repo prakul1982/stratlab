@@ -1,3 +1,4 @@
+import { lastSaid } from "../lib/lastPrice";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { SCOPE_OPTIONS } from "../lib/companyScope";
@@ -30,7 +31,7 @@ import "../components/invest/invest.css";
 
 /** A row of the calendar with what the app keeps about its company (the same facts the results calendar's table has). */
 export interface ActionRow extends CorpAction {
-  cap?: number | null; band?: string | null; sector?: string | null; last?: number | null; last_at?: string | null; fo?: boolean; indices?: string[]; yield_pct?: number | null;
+  cap?: number | null; band?: string | null; sector?: string | null; last?: number | null; last_at?: string | null; last_live?: boolean; fo?: boolean; indices?: string[]; yield_pct?: number | null;
 }
 interface CalendarView {
   region: Region; scope: "mine" | "all"; kind: string; today: string; updated_at: string | null; ahead: ActionRow[]; recent: ActionRow[];
@@ -160,7 +161,7 @@ export function CorpActionsPage() {
     { key: "px", header: "Price now", numeric: true, cell: (r) => {
       const x = quotes[r.symbol];
       if (x?.price != null) return <span title={x.at ? `Read ${fmtTime(x.at, { tz: marketTz(region), zone: true })}` : undefined}>{price(x.price, cur)}</span>;
-      return r.last == null ? <span className="k-muted">–</span> : <span className="k-muted" title={r.last_at ? `Last close, ${exDay(r.last_at)}` : "Last close"}>{price(r.last, cur)}</span>;
+      return r.last == null ? <span className="k-muted">–</span> : <span className="k-muted" title={lastSaid(r, exDay)}>{price(r.last, cur)}</span>;
     } },
     { key: "yld", header: "Yield of this payment", numeric: true, info: "A dividend's amount over the price now (the last close when no live price is in): what this one payment is, as a share of the price. It is not the year's dividend yield. Only dividends have one.", cell: (r) => share(r) ?? <span className="k-muted">–</span> },
     { key: "cap", header: "Market value", numeric: true, cell: (r) => (r.cap == null ? <span className="k-muted">–</span> : <span title={r.band ? `${SIZE_NAME[r.band]} company` : undefined}>{screenCap(r.cap, r.region)}</span>) },

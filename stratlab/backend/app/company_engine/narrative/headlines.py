@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ... import half_years
 from ..docs import refs as R
+from ..model import ratios as RATIOS
 
 
 @dataclass(frozen=True)
@@ -260,10 +262,18 @@ def balance(model, sym: str, Y: str) -> list[dict] | None:
                  ["Shareholders' equity was " if us else "Net worth was ", Ref(f"st:net_worth@{Y}"), " at the end of ", Y])
 
 
+def quarter_change(model, when: list, Q: str) -> list[list]:
+    """The newest quarter's sales with their change on a year before; where the change is n.m. (ov r35, Avidbank: "+60,640.0%", from $0.05 m), with
+    the amount of that quarter."""
+    was = RATIOS.year_before(R.quarter(model, Q), model.quarterly.quarters)
+    now = [*when, Ref(f"q:sales@{Q}"), ", "]
+    return [[*now, Ref(f"q:sales_yoy@{Q}"), " on a year before"], *([[*now, "against ", Ref(f"q:sales@{was.label}"), " a year before"]] if was else [])]
+
+
 def quarters(model, sym: str, Q: str) -> list[dict] | None:
-    return first(model,
-                 ["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), ", ", Ref(f"q:sales_yoy@{Q}"), " on a year before"],
-                 ["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), Made(" and net profit ", f"q:profit@{Q}", " and the net loss ")])
+    when = ["Sales in ", half_years.the(model.quarterly.months, Q), " were "]
+    return first(model, *quarter_change(model, when, Q),
+                 [*when, Ref(f"q:sales@{Q}"), Made(" and net profit ", f"q:profit@{Q}", " and the net loss ")])
 
 
 def peers(model, sym: str, basis: str, metric_label: str, measures: list[tuple[str, str]] | None = None) -> list[dict] | None:

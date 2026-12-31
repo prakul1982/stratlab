@@ -31,6 +31,7 @@ from types import SimpleNamespace
 
 STAGE = "gates"
 GRADES_KEPT = 4
+REFUSED = 4                        # findings of a refused new build the choice keeps in words
 LISTED = 8                         # findings each candidate keeps in the switch row (the served one keeps its P0s for the notice)
 PRIO = {"new": 2, "good": 1}
 WORDS = {"new": "the new build", "good": "the last good build"}
@@ -224,11 +225,15 @@ def choose(cands: list[dict]) -> dict:
 def decision(cands: list[dict], pick: dict, served: str, mode: str, would: bool, served_summary: dict | None) -> dict:
     """What the switch row keeps: the candidate served and why, each candidate's grade, and whether it is urgent."""
     from datetime import datetime, timezone
+
+    from .. import engine_watch
     return {"served": served, "why": pick["why"] if not pick.get("legacy") else f"{pick['why']}: {WORDS.get(served, served)}",
             "urgent": bool(pick.get("urgent")), "legacy": bool(pick.get("legacy")), "mode": mode, "would": bool(would),
             "known_issues": p0(served_summary),
             "grade": (served_summary or {}).get("grade"), "score": (served_summary or {}).get("score"),
             "model_key": next((c.get("model_key") for c in cands if c.get("id") == served), "") or "",
+            # ov r32 (Gold miners and JK Paper: "F (58, 2 P0)", and nowhere which two): what refused the new build, each with its code and place
+            "refused": next((engine_watch.p0_words(c, REFUSED, 200) for c in cands if c.get("id") == "new" and p0(c)), "") if served != "new" else "",
             "candidates": [{"id": c["id"], "model_key": str(c.get("model_key") or c.get("key") or "")[:40], "grade": c.get("grade"),
                             "score": c.get("score"), "counts": c.get("counts")} for c in cands],
             "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
@@ -240,18 +245,21 @@ def _same(a: dict | None, b: dict | None) -> bool:
 
 
 def record(r: str, tid: str, dec: dict, theme: str = "", subject: str = "theme") -> None:
-    """Keep the decision on the theme's switch row ("serve"), only when it changed. Never raises."""
+    """Keep the decision on the theme's switch row ("serve"), only when it changed (the same version, refused for another reason: since the day it was first served).
+    Never raises."""
     k = f"{r}:{tid}"
+    known = lambda was: _same(was, dec) and (was.get("refused") or "") == (dec.get("refused") or "")          # noqa: E731
     try:
         switch = _switch(subject)
-        if _same((switch.states().get(k) or {}).get("serve"), dec):
+        if known((switch.states().get(k) or {}).get("serve")):
             return
 
         def fn(d):
             rec = d.get(k) if isinstance(d.get(k), dict) else {"region": r, "theme_id": tid, "theme": theme or tid}
-            if _same(rec.get("serve"), dec):
+            was = rec.get("serve")
+            if known(was):
                 return None
-            rec["serve"] = dec
+            rec["serve"] = {**dec, "at": was.get("at") or dec.get("at")} if _same(was, dec) else dec
             d[k] = rec
             return None
         switch._change(switch.STATE, fn)
@@ -273,7 +281,8 @@ def _admin():
 @router.get("/known-issues")
 def known_issues_route(_=Depends(_admin())):
     """The themes being served with known issues, worst first (switch.known_issues_list), and the shadow themes whose would-be version has them;
-    "refused": every subject whose newest build was refused or crashed, both engines, with its codes and place (engine_watch)."""
+    "refused": every subject whose newest build was refused or crashed, both engines, with its codes and place (engine_watch); "medians": the themes
+    whose medians moved from one making to the next, with what changed (median_watch)."""
     from .. import engine_watch
     from . import switch
-    return {**switch.known_issues_list(), "refused": engine_watch.rows()}
+    return {**switch.known_issues_list(), "refused": engine_watch.rows(), "medians": engine_watch.moves()}

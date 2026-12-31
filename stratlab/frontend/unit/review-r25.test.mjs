@@ -53,7 +53,8 @@ test("R25-003: a period table opens at its right end, columns in the same order"
   scrollToEnd(fits); assert.equal(fits.scrollLeft, 0);
   scrollToEnd(null);
   // (updated on purpose, LIVE7B-010: the quarters also stack as blocks on a phone; on a wide screen they still open at the right end)
-  assert.match(read("src/components/Research.tsx"), /<DataTable scrollEnd stack label="The last quarters/);
+  // (updated on purpose, ov r32: the label says half-years for a company that files twice a year)
+  assert.match(read("src/components/Research.tsx"), /<DataTable scrollEnd stack label=\{`The last \$\{perWord\(q\)\}s/);
   // (updated on purpose, LIVE9B-015: and marks itself scrolled; changed on purpose, ui100: snapToEnd scrolls to the end and starts on a whole column)
   assert.match(read("src/components/kit/DataTable.tsx"), /if \(scrollEnd\) \{ snapToEnd\(box\.current\); markScrolled\(box\.current\); \}/);
   assert.match(read("src/lib/phoneFit.ts"), /export function snapToEnd\(el: HTMLElement \| null\): void \{[\s\S]{0,300}scrollToEnd\(el\);/);

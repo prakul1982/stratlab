@@ -48,7 +48,7 @@ test("advance tax: what is due by each date and what was paid, the income and pa
   // the income box is the tax report's own form
   await page.getByTestId("tools-income").click();
   const income = page.getByRole("group", { name: "Your income", exact: true });
-  await income.getByRole("textbox", { name: "Other income", exact: true }).fill("2400000");
+  await income.getByRole("textbox", { name: "Salary and other income", exact: true }).fill("2400000");
   await income.getByRole("button", { name: "Save and update" }).click();
   await expect(income).toHaveCount(0);
   await expect(page.locator('[id="what-due"]')).toContainText("On ₹24,00,000 of other income");

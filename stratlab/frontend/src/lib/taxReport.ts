@@ -90,6 +90,14 @@ export function fundSalesLine(mf: Report["mf"]): string {
 }
 
 /** DH-005: the year's losses (and those brought in) are lines too, so each column adds up to the net shown under it. */
+/** What an estimate with no income entered says beside it. With nothing else earned the sales themselves fall in the income that is not taxed, so
+ * the total read ₹0 over "Tax on these sales ₹18,063" with nothing said (31 Dec 2026): the reason, and what they cost once other income uses that up. */
+export function incomeMissing(y: { tax_with_cess: number; total: { available: boolean; total?: number | null } }, money: (n: number) => string): string {
+  const now = y.total.available ? y.total.total ?? 0 : y.tax_with_cess;
+  if (Math.round(now) >= Math.round(y.tax_with_cess)) return "The tax is on your sales alone until you add it.";
+  return `With nothing else earned, ${now >= 0.5 ? "part of your gain falls" : "your gain falls"} in the income that is not taxed. Once your salary or other income uses that up, the tax on these sales is about ${money(Math.round(y.tax_with_cess))}.`;
+}
+
 export function lossLines(y: Year): Bucket[] {
   const line = (key: string, label: string, lost: number, left: number): Bucket => ({ key, label, rate: null, gains: -lost, after_setoff: -left, exempt: 0, taxable: 0, tax: 0, slab: true });
   return [...(y.losses?.st ? [line("loss_st", "Short-term losses this year", y.losses.st, y.carry_forward.st)] : []), ...(y.losses?.lt ? [line("loss_lt", "Long-term losses this year", y.losses.lt, y.carry_forward.lt)] : []),

@@ -114,10 +114,11 @@ def _family(uid: str) -> int:
 
 
 ALERT_KEYS = ("stock_alerts.KEY", "scan.ALERT_KEY", "results.ALERT_KEY", "corp_actions.ALERT_KEY", "intel.filings.ALERT_KEY",
-              "breadth.ALERT_KEY", "fo_changes.ALERT_KEY", "shareholders.FOLLOW_KEY", "screens.KEY", "market_events.USER_KEY", "ipo.USER_KEY")
+              "breadth.ALERT_KEY", "fo_changes.ALERT_KEY", "shareholders.FOLLOW_KEY", "screens.KEY", "market_events.USER_KEY", "ipo.USER_KEY",
+              "scan_presets.SAVED_KEY", "formula_screen.KEY")          # the scans and the formula screens a person keeps, whose alerts are above
 PREF_KEYS = ("daily_report.PREFS", "lifecycle.PREFS", "lifecycle.SEEN", "alerts.CONFIRMED", "alerts.ALERT_OFF", "push.PREFIX",
              "first_steps.KEY", "plan_interest.KEY", "newsletter_prefs.PREFIX", "alerts.TG_VERIFY", "engine_mail.OPTOUT",
-             "follow_mail.KEY")
+             "follow_mail.KEY", "feedback.NOTE_KEY", "live.TRADE_ALERTS")          # and the small notes: a reply to a report not yet shown, the day's count of alerts sent
 WATCHLIST = "watchlist:"
 
 
@@ -132,6 +133,9 @@ def _keys(names) -> list[str]:
 
 
 def _alerts(uid: str) -> int:
+    from . import scan
+    for market in scan.SEND_AT:                 # which stocks the daily scan alert told them about
+        db.delete_setting(f"{scan.TOLD_KEY}{uid}:{market}")
     return _setting_keys(*_keys(ALERT_KEYS))(uid)
 
 

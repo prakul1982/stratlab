@@ -22,7 +22,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, deals, figure_scale, job_status, leader, memguard, old_quarters, sector_members, stock_pages, surveillance, us_industry
+from . import db, deals, figure_scale, half_years, job_status, leader, memguard, old_quarters, sector_members, stock_pages, surveillance, us_industry
 from .intel.screener import ROE_WORDS
 from .newsletter import job as news_job
 
@@ -302,6 +302,8 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
            # a foreign company's page (a 20-F filer, depositary shares): a US company's peers aren't foreign filers (R10V-007)
            "foreign": bool(f["foreign"]) if region == "US" and f.get("foreign") is not None else None,
            "price_at": str(f.get("price_at") or "")[:10] or None, "built_at": f.get("built_at")}
+    if price is not None and not stock_pages.is_close(f):
+        out["price_last"] = True                 # rx260: a trade read during that day, not its close: every table that says "Last close" says so
     # LIVE16A-005: the currency a US-listed company reports in when it isn't the dollar (a foreign filer), and today's dollars for one unit of
     # it, for the results page, which printed Alibaba's RMB 270 billion revenue as "$270.00 billion"
     cur = str(f.get("report_currency") or "").upper()
@@ -314,7 +316,7 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
     yrs = [y for y in f.get("years") or [] if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM" and (_num(y.get("sales")) or 0) > 0]
     if yrs and not old and unit in ("₹ crore", "$ million"):
         out["sales"], out["sales_year"], out["sales_unit"] = _num(yrs[-1]["sales"]), str(yrs[-1].get("year") or "")[:20] or None, unit
-    q = f.get("q") if isinstance(f.get("q"), dict) else None       # the latest quarter against its year-ago quarter, for the results calendar
+    q = f.get("q") if isinstance(f.get("q"), dict) and half_years.per(f) == 3 else None       # the latest quarter against its year-ago quarter, for the results calendar and the screens: a half-year stands beside no quarter
     if q:
         out["q_sales"], out["q_profit"], out["q_of"] = _num(q.get("sales")), _num(q.get("profit")), str(q.get("of") or "")[:40] or None
     return out
@@ -356,7 +358,7 @@ def note_page(region: str, symbol: str, facts: dict | None) -> None:
 # every stored page to the newest close in the evening, but the index (the themes, the screens, the peers, the watchlist's facts) took
 # the new prices only at its next gathering. Now each page the job moves tells the index, which takes the page's own price, market value,
 # P/E, yield and distance from the high at once: one small entry a company, dropped once a gathering has them.
-PRICE_FIELDS = ("price", "price_at", "market_cap", "pe", "div_yield", "from_high")
+PRICE_FIELDS = ("price", "price_at", "price_last", "market_cap", "pe", "div_yield", "from_high")
 _priced: dict[str, dict[str, tuple[float, dict]]] = {}
 
 
@@ -451,7 +453,8 @@ def build_index(region: str, store: bool = True) -> dict:
         # an Indian page whose range and trend still count a business split off within the year as a fall (demergers.level): built again (once)
         due = due or (stock_pages.level_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
         # Release 236: a page built before today's rules for EBITDA (US) and capex (India): built again (once), behind the pages with stale numbers
-        rule = not due and stock_pages.figure_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
+        # round 38: and a US page whose P/B is on the year's book value, built before it was the newest quarter's
+        rule = not due and (stock_pages.figure_rule_due(facts) or stock_pages.book_rule_due(facts)) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
         # Release 230: a business of some size with a price and no market value (McDonald's, SBI Cards)
         # after the pages behind their company's report, before every other
         gap = rule or not due and stock_pages.cap_gap_due(facts, started - (ages[sym] or 0))

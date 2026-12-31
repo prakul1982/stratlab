@@ -105,7 +105,11 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
     except Exception as e:                      # a peer page that can't be read: listed with no figures, never counted
         print("company peers: figures not read:", sym, type(e).__name__, str(e)[:100])
         return PeerMember(symbol=sym, name=name, family=family)
+    from ...theme_engine.figures.bounds import from_a_tiny_base
+    tiny = {own_key(k) for k in METRICS if k in cf.figures and from_a_tiny_base(k, cf.figures[k].value)}
     figs = {own_key(k): cf.figures[k].model_copy(update={"key": own_key(k)}) for k in METRICS if k in cf.figures}
+    for k in tiny:                                 # ov r36 (B2Gold's "+289.8%" beside a company whose own such growth is n.m.): the company's own rule for its peers too
+        figs[k] = figs[k].model_copy(update={"state": "not_meaningful", "value": None})
     _year_debt(figs, facts)
     for k in ("ebitda_margin", "net_margin"):       # ov252 (Camp4 beside Altimmune: "−2,297.1%"): the company's own rule for its peers too
         if k in figs and no_margin(figs[k].value):
@@ -114,7 +118,8 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
             # ov r1 (MeiraGTx: its own −114.8% beside a median of 0.3%, every peer that lost more than its sales left out as n.m.): the same bound for both
             figs[k] = figs[k].model_copy(update={"state": "ok"})
     return PeerMember(symbol=sym, name=name, family=family, figures=figs,
-                      source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None))
+                      source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None),
+                      price_at=str(facts.get("price_at") or "")[:10] or None)
 
 
 def _one_set_of_accounts(me: PeerMember, members: list[PeerMember]) -> dict[str, str]:

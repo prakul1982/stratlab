@@ -591,3 +591,29 @@ def test_a_uuid_in_a_providers_error_is_shown_as_the_models_name():
     st = SimpleNamespace(aliases={u: "@cf/meta/llama-3.1-8b"})
     assert ai_providers.named(st, f"model {u} is gone") == "model @cf/meta/llama-3.1-8b is gone"
     assert ai_providers.named(SimpleNamespace(aliases={}), f"model {u} is gone") == "model unnamed model (0f2a81b6…) is gone"
+
+
+# ---------- rx260: a column named "Last close" holds closes ----------
+def test_during_a_session_the_live_quote_is_not_put_in_the_close_column():
+    from app.page_close import overlay
+    quotes = {"TCS": {"price": 3050.04, "change_pct": 0.4, "at": "2026-10-28T11:00:00+05:30"}}
+    today = [{"symbol": "TCS", "price": 3040.0, "price_at": "2026-10-28"}]
+    got = overlay(today, quotes, "price_at", closed="2026-10-27")          # the market still trades: 28 Oct has no close
+    assert got == [{**today[0], "price_last": True}]
+    got = overlay([{**today[0], "price_last": True}], quotes, "price_at", closed="2026-10-28")          # its close is out: the quote is it
+    assert got == [{"symbol": "TCS", "price": 3050.04, "price_at": "2026-10-28", "price_source": "NSE"}]
+    assert overlay([{"symbol": "TCS", "price": 3040.0, "price_at": "2026-10-27"}], quotes, "price_at", closed="2026-10-27")[0] == {"symbol": "TCS", "price": 3040.0, "price_at": "2026-10-27"}
+
+
+def test_a_page_priced_by_a_trade_says_so_in_the_screeners_index():
+    from app import screens
+    f = {"region": "US", "symbol": "KO", "name": "Coca-Cola", "price": 70.0, "price_at": "2026-10-27", "high52": 74.0, "market_cap": 300000}
+    assert "price_last" not in screens.row("US", "KO", {**f, "price_basis": "close"}) and screens.row("US", "KO", {**f, "price_basis": "last"})["price_last"] is True
+    # ...and a close that takes its place takes the word away too
+    index = {"rows": [screens.row("US", "KO", {**f, "price_basis": "last"})]}
+    screens._priced.setdefault("US", {})["KO"] = (0.0, {k: screens.row("US", "KO", {**f, "price": 71.0, "price_basis": "close"}).get(k) for k in screens.PRICE_FIELDS})
+    try:
+        got = screens._with_prices("US", index)["rows"][0]
+    finally:
+        screens._priced["US"].pop("KO")
+    assert got["price"] == 71.0 and not got["price_last"]

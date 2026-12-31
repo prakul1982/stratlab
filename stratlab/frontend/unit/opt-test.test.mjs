@@ -54,3 +54,10 @@ test("a test with no trade says what kept it out", () => {
   assert.equal(leftOut({ "no expiry to trade": 2, "India VIX outside the band": 50 }), "Entries left out: 50 for India VIX outside the band, 2 for no expiry to trade.");
   assert.equal(leftOut({}), "No day fitted the entry you chose."); assert.equal(leftOut(undefined), "No day fitted the entry you chose.");
 });
+
+test("'moved 1.7% or more' counts every trade whose row says 1.7% (31 Dec: three were left out)", () => {
+  const at = (pct, pnl, i) => t(`2026-01-${10 + i}`, pnl, { atm: 10000, forward: 10000, settle: 10000 * (1 + pct / 100) });
+  const rows = [[2.4, -900], [2.2, -900], [1.74, -900], [1.72, -300], [-1.66, -300], [0.5, 600], [0.4, 600], [0.3, 600], [0.2, 600], [0.1, 600]].map(([m, p], i) => at(m, p, i));
+  const got = moveSays(rows, "NIFTY");
+  assert.equal(got.from, 1.7); assert.equal(got.wide, (-900 * 3 - 300 * 2) / 5); assert.equal(got.rest, 600);
+});

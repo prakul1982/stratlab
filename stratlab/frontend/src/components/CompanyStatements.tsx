@@ -4,6 +4,7 @@ import { useApp } from "../lib/app";
 import { useViewState } from "../lib/viewState";
 import { download as saveFile } from "../lib/share";
 import { cellText, downloadPath, periodWindow, wholeOnly, yearLabel, type Region, type StatementRow, type Statements } from "../lib/companyTables";
+import { perWord, perWords } from "../lib/halfYears";
 import { CsvIcon, DataTable, PlanNote, Skeleton, usePhone, type Column } from "./kit";
 import { BehindPart, ColumnPick, PartTabs, partProps, shownColumns } from "./viz";
 import "./companyTables.css";
@@ -18,8 +19,8 @@ const VIEW = { stmt: "pl", scols: "" };
 const SHORT: Record<string, string> = { pl: "Profit", balance: "Balance", cashflow: "Cash" };
 
 /** A table of periods: one line a figure, one column a year or a quarter, the newest last. */
-export const periodColumns = (cols: string[], region: Region, quarters: boolean): Column<StatementRow>[] => [
-  { key: "label", header: quarters ? "Quarter" : "Year", rowHeader: true, wrap: true,
+export const periodColumns = (cols: string[], region: Region, quarters: boolean, months?: number): Column<StatementRow>[] => [
+  { key: "label", header: quarters ? (months === 6 ? "Half-year" : "Quarter") : "Year", rowHeader: true, wrap: true,
     // LIVE12B-017 (owner pattern 9): a star with its note under the table, never a "·" left at the label's end with its meaning out of sight
     cell: (r) => <>{r.label}{r.worked && <span className="ct-worked">, worked out</span>}</> },
   ...cols.map((c, i): Column<StatementRow> => ({ key: `c${i}`, header: quarters ? c : yearLabel(c, region), numeric: true,
@@ -76,12 +77,12 @@ export function StatementsCard({ region, symbol, v }: { region: Region; symbol: 
   if (!v.sections.length) return <p className="k-small k-muted">No statements are stored for this company yet.</p>;
 
   const options = [...v.sections.map((s) => ({ value: s.key, label: s.key === "pl" ? "Profit and loss" : s.title })),
-    ...(v.quarters ? [{ value: "quarters", label: "Quarters" }] : [])];
+    ...(v.quarters ? [{ value: "quarters", label: perWords(v.quarters) }] : [])];
   const shown = options.some((o) => o.value === view) ? view : "pl";
   const quarters = shown === "quarters" && v.quarters;
   const cols = quarters ? v.quarters!.cols : v.cols;
   const rows: StatementRow[] = quarters ? v.quarters!.rows : (v.sections.find((s) => s.key === shown)?.rows ?? []);
-  const columns = periodColumns(cols, region, !!quarters), what = quarters ? "quarter" : region === "IN" ? "financial year" : "fiscal year";
+  const columns = periodColumns(cols, region, !!quarters, v.quarters?.months), what = quarters ? perWord(v.quarters) : region === "IN" ? "financial year" : "fiscal year";
   return (
     <BehindPart label="Financial statements" tools={<>
         <ColumnPick all={columns} value={picked.scols} onChange={(x) => set({ scols: x })} />
@@ -99,7 +100,7 @@ export function StatementsCard({ region, symbol, v }: { region: Region; symbol: 
       {/* the "–" note only under a table that has one */}
       {rows.some((r) => r.values.some((x) => x == null)) && v.notes.map((n) => <p key={n} className="k-note">{n}</p>)}
       {/* how the rows are counted, said here since the row that holds the table has no (i) */}
-      <p className="k-note">The company's reported figures by financial year and by quarter, as filed.</p>
+      <p className="k-note">The company's reported figures by financial year and by {perWord(v.quarters)}, as filed.</p>
       {v.locked && <PlanNote plan={v.locked.plan}>{v.locked.message}</PlanNote>}
       {v.export_locked && <p className="k-note">{v.export_locked.message}</p>}
     </BehindPart>

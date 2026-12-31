@@ -346,13 +346,14 @@ def stock_flows(trades: list[dict], held: dict[str, dict], dividends: list[dict]
     """Dated cash flows of Indian stocks: money in is negative. `held`: {SYMBOL: {qty, avg, since}} of what is held now.
     A held symbol whose trades add up to the quantity held (within 1%) uses its trades; one without trades, or whose trades
     don't add up to what is held, uses its cost (quantity x average price) on the day it was saved (`saved`); a symbol sold
-    out whose trades add up to nothing uses its trades; a symbol sold more than bought in the files is left out (`skipped`)."""
+    out whose trades add up to nothing uses its trades; a symbol sold more than bought in the files is left out (`skipped`), and so is one held
+    with no price paid saved (`no_cost`: added by hand without its average price, its files were blamed for not adding up)."""
     by: dict[str, list[dict]] = {}
     for t in trades:
         s = str(t.get("symbol") or t.get("sym") or "").upper()
         if s:
             by.setdefault(s, []).append(t)
-    flows, used, saved, skipped, start, moves = [], [], [], [], {}, []
+    flows, used, saved, skipped, no_cost, start, moves = [], [], [], [], [], {}, []
     for s in sorted(set(by) | set(held)):
         ts, h = by.get(s, []), held.get(s)
         net = sum(t["qty"] if t["side"] == "B" else -t["qty"] for t in ts)
@@ -363,7 +364,9 @@ def stock_flows(trades: list[dict], held: dict[str, dict], dividends: list[dict]
         elif not h and ts and abs(net) <= 1e-6:
             use = "trades"
         else:
-            if ts or h:
+            if h and not ts and not h.get("avg"):
+                no_cost.append(s)
+            elif ts or h:
                 skipped.append(s)
             continue
         if use == "trades":
@@ -383,7 +386,7 @@ def stock_flows(trades: list[dict], held: dict[str, dict], dividends: list[dict]
         if dv.get("cur") == currency and s in start and dv["d"] >= start[s]:
             flows.append((dv["d"], dv["amount"]))
             moves.append((dv["d"], "Dividend", s, dv["amount"]))
-    return {"flows": flows, "trades": used, "saved": saved, "skipped": skipped, "moves": moves}
+    return {"flows": flows, "trades": used, "saved": saved, "skipped": skipped, "no_cost": no_cost, "moves": moves}
 
 
 def fund_flows(rows: list[dict], flows_of: dict[str, list[tuple[str, float]]]) -> dict:
@@ -509,7 +512,7 @@ def build(level, view: dict, items: list[dict], mf_data: dict, trades: list[dict
             x_in["apart"] = [{"key": k, "name": n, **{f: b[f] for f in ("xirr", "short", "flows", "from")}, "index": b["index"][0]} for k, n, part, ends in
                              (("shares", "Indian shares", india, in_terms), ("funds", "Mutual funds", fund, fund["terminals"]))
                              if (b := xirr_block(part["flows"], ends, series, names[:1], INDEX_LABEL))]
-        x_in["covers"] = {"stocks_trades": len(india["trades"]), "stocks_saved": len(india["saved"]), "stocks_left_out": india["skipped"],
+        x_in["covers"] = {"stocks_trades": len(india["trades"]), "stocks_saved": len(india["saved"]), "stocks_left_out": india["skipped"], "stocks_no_cost": india["no_cost"],
                           "funds": fund["count"], "funds_left_out": fund["left_out"],
                           "dividends": sum(1 for d in dividends if d.get("cur") == "INR" and str(d.get("sym", "")).upper() in counted)}
     us = {"flows": [(h["since"], -h["qty"] * h["avg"]) for h in held_us.values() if h.get("avg") and h.get("since")]}

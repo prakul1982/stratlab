@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useOrder } from "../lib/kept";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { unread, type Unread } from "../lib/http";
@@ -17,7 +18,7 @@ export function PeersCard({ region, symbol }: { region: Region; symbol: string }
   const [v, setV] = useState<Peers | null>(null);
   const [error, setError] = useState<Unread | null>(null);
   const [tries, setTries] = useState(0);
-  const [sort, setSort] = useState<{ key: PeerKey; desc: boolean } | null>(null);
+  const [sort, setSort] = useOrder<{ key: PeerKey; desc: boolean } | null>("peers", null);
   const [getting, setGetting] = useState(false);
   const phone = usePhone();
 

@@ -2737,7 +2737,7 @@ def scan_sets(region: str = "IN", profile=Depends(current_profile)):
     return {"sets": [{"id": "watchlist", "name": "Your watchlist", "count": len(scan.watchlist_members(profile["id"], region))}]
             + [{"id": p["id"], "name": p["name"], "count": p["count"], "as_of": p.get("as_of")} for p in universes.presets(region)] + big,
             "alerts": scan.alert_on(profile["id"]), "alert_rules": scan.alert_rules(profile["id"]), "channels": stock_alerts.channels(profile), "template": scan.ST_S2, "fresh_days": scan.FRESH,
-            "scans": scan_presets.listing(),
+            "scans": scan_presets.listing(), "own": [{"id": x["id"], "name": x["name"]} for x in scan_presets.saved(profile["id"]) if x.get("region") == region],
             "rotation_sets": [{"id": k, "name": v["name"]} for k, v in rotation.index_sets(region).items()]}
 
 
@@ -2761,6 +2761,8 @@ def scan_custom_save(req: CustomScanReq, profile=Depends(current_profile)):
 @app.delete("/research/scan/custom/{sid}")
 def scan_custom_delete(sid: str, profile=Depends(current_profile)):
     need(profile, "scans", "Trend scans")
+    if sid in scan.alert_rules(profile["id"]) and sid not in scan_presets.BY_ID:
+        scan.set_alert(profile["id"], False, sid)          # its alert goes with it
     return {"items": scan_presets.remove_custom(profile["id"], sid), "limit": scan_presets.CUSTOM_SAVED}
 
 
@@ -2843,12 +2845,12 @@ def nse_quotes(symbols: list[str]) -> dict[str, dict]:
     return got
 
 
-def with_nse_close(region: str, rows: list[dict], day_key: str, change_key: str | None = None) -> list[dict]:
-    """Indian rows with the company page's close (R6O-009); other markets as they are."""
+def with_nse_close(region: str, rows: list[dict], day_key: str, change_key: str | None = None, closed: str | None = None) -> list[dict]:
+    """Indian rows with the company page's close (R6O-009); other markets as they are. `closed`: see page_close.overlay."""
     if region != "IN" or not rows:
         return rows
     from . import page_close
-    return page_close.overlay(rows, nse_quotes([r.get("symbol") for r in rows]), day_key, change_key)
+    return page_close.overlay(rows, nse_quotes([r.get("symbol") for r in rows]), day_key, change_key, closed)
 
 
 @app.post("/research/scan")
@@ -3171,7 +3173,8 @@ def sector_rotation(region: str = "IN", set: str = "sectors", interval: str = "w
 def scan_alerts(req: ScanAlertReq, profile=Depends(current_profile)):
     if req.on:
         need(profile, "scans", "ST S2 watchlist alerts")
-    if req.rule not in scan_presets.BY_ID:
+    # a ready-made rule, or a scan the person keeps on the account (its own limit, scan_presets.CUSTOM_SAVED)
+    if req.rule not in scan_presets.BY_ID and not any(x["id"] == req.rule for x in scan_presets.saved(profile["id"])):
         err(404, "not_found", "That scan isn't available.")
     scan.set_alert(profile["id"], req.on, req.rule)
     # where the alert would go, so the page can say when nothing is set up to reach the person (DE-008)
@@ -3194,7 +3197,8 @@ def alerts_page(profile) -> dict:
     to = alerts.newsletter_email(profile)
     return {"active": [alert_view(a) for a in active], "triggered": [alert_view(a) for a in done],
             "limit": stock_alert_limit(profile), "count": len(active), "channels": stock_alerts.channels(profile),
-            "email": to, "email_confirmed": bool(to) and alerts.email_confirmed(profile)}
+            "email": to, "email_confirmed": bool(to) and alerts.email_confirmed(profile),
+            "ipos": ipo.reminders(profile), "scans": scan.alert_names(profile["id"])}          # the trend scan's daily alerts: set on that page, not counted here
 
 
 def alert_seed(region: str, sym: str) -> dict | None:
@@ -5641,16 +5645,29 @@ WORKBOOK_LOCK = ("A company's Excel model is on {plan}, as its slide deck is: it
                  "measures, valuation and sources. It counts as that company's deck of the month.")
 
 
+def own_figures(dcf: str, dcffull: str) -> dict | None:
+    """What a reader typed in "Value it yourself" (dcf_own.asked), refused in words when a figure is outside its box's limits; None when nothing was."""
+    if not (dcf or dcffull):
+        return None
+    from . import dcf_own                          # with the engine's Excel sheets: read in only when a reader's figures come
+    try:
+        return dcf_own.asked(dcf, dcffull)
+    except dcf_own.OwnError as e:
+        err(400, "bad_input", str(e))
+
+
 @app.get("/research/deep/{symbol}/workbook")
-def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_profile)):
+def deep_dive_workbook(symbol: str, region: str = "IN", dcf: str = Query("", max_length=600), dcffull: str = Query("", max_length=600), profile=Depends(current_profile)):
     """feat207xls: the company's model as an Excel workbook (company_engine/docs/workbook.py): its statements a year, the quarters, every
     ratio as a live formula over the statement cells, the industry's own measures, valuation (and, for the deck's page-13 audience, the
     deck's grid of what the price assumes), a basic and a full DCF filled in for every reader (rel217) and the source of every figure. Built from
     the version the deck serves; a company whose ten-year statements are not kept yet has them read first (R217), no other read is started. The
     plan rules are a company deck's (plans.DECK_RULES: Basic and Pro), and it
-    counts as the company's deck of the month, so its PDF, PowerPoint and workbook are one deck; counted only once a file is sent."""
+    counts as the company's deck of the month, so its PDF, PowerPoint and workbook are one deck; counted only once a file is sent.
+    `dcf`, `dcffull`: what the reader typed in "Value it yourself", as that page's address holds it, typed into the DCF sheets (dcf_own.py)."""
     region = deep_region(region)
     sym = deep_symbol(symbol, region)
+    own = own_figures(dcf, dcffull)
     if deck_refusal(profile, "company", "pdf") and not deck_pass.active_until(profile["id"], region, sym):
         from .plans import plan_of
         upgrade(WORKBOOK_LOCK.format(plan=bigger_plan(plan_of(profile), "decks_per_month") or "Basic"), "deck_limit")
@@ -5676,7 +5693,14 @@ def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_
         except HTTPException:
             pass
     md = company_serve.served_mode(region, sym)
-    got = company_serve.v2_workbook(region, sym, name, audience=company_deck_audience(profile), last_good=md == "last_good", usd=usd)
+    if own:
+        from . import dcf_own
+        try:
+            got = dcf_own.workbook(region, sym, name, own, audience=company_deck_audience(profile), last_good=md == "last_good", usd=usd)
+        except dcf_own.OwnError as e:
+            err(400, "bad_input", str(e))
+    else:
+        got = company_serve.v2_workbook(region, sym, name, audience=company_deck_audience(profile), last_good=md == "last_good", usd=usd)
     if isinstance(got, dict):
         return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
     if isinstance(got, bytes):
@@ -7242,7 +7266,7 @@ def screens_run(req: ScreenRunReq, profile=Depends(current_profile)):
     """The companies that meet the filters, from the stored index (never a data source or AI per request)."""
     try:
         got = screens.run(req.region, req.filters or {}, req.sort, req.desc, req.limit, req.offset, points=req.points, periods=req.periods)
-        got["rows"] = with_nse_close(got["region"], got["rows"], "price_at")      # the company page's close (R6O-009)
+        got["rows"] = with_nse_close(got["region"], got["rows"], "price_at", closed=stock_pages.last_close(got["region"])[0].isoformat())      # the company page's close (R6O-009)
         # the evening of a session whose closes aren't in the list yet: "Latest 8 Oct · 9 Oct due about 18:30 IST" (R8B-008)
         got["pending"] = stock_pages.day_due(got["region"], got.get("as_of_newest") or got.get("as_of"))
         return ok(got)

@@ -308,7 +308,8 @@ def test_every_company_is_compared_in_the_same_year_and_a_missing_one_says_why()
     cs2.members["ITC"] = cs2.members["ITC"].model_copy(update={"statements": cs2.members["ITC"].statements.model_copy(update={"lines": {
         **cs2.members["ITC"].statements.lines, "sales": cs2.members["ITC"].statements.lines["sales"][:-1] + [None]}})})
     c2 = doc.Cmp(cs2)
-    assert fn is not None and doc.at_year("st:sales", c2)("ITC") in (("text", f"Not filed for {doc.year_of(c2, 'st:sales')}"),
+    # (changed on purpose, ov r1 round 33: its year is filed and the line not held, so "Not stored for" that year)
+    assert fn is not None and doc.at_year("st:sales", c2)("ITC") in (("text", f"Not stored for {doc.year_of(c2, 'st:sales')}"),
                                                                      f"st:sales@{doc.year_of(c2, 'st:sales')}")
 
 

@@ -64,6 +64,10 @@ test("a column of percents or of rupees is a column of numbers with the unit in 
   assert.deepEqual(columnOf(["12.4x", "1.0×", ""]), { suffix: " (times)", values: [12.4, 1, null] });
   assert.deepEqual(columnOf(["₹925 cr", "not filed"]).suffix, "");
   assert.deepEqual(columnOf(["12", "1,200", "–"]), { suffix: "", values: [12, 1200, null] });
+  // a figure with a note under it: the figures in one column, the notes in the next (IPOs, ETFs)
+  assert.deepEqual(columnOf(["₹138.25 · Close 27 Oct", "–", "₹56.50"]), { suffix: " (₹)", values: [138.25, null, 56.5], notes: ["Close 27 Oct", null, null] });
+  assert.deepEqual(columnOf(["3.06 times", "46.06 times · as of 19 Oct"]), { suffix: " (times)", values: [3.06, 46.06], notes: [null, "as of 19 Oct"] });
+  assert.deepEqual(columnOf(["25 shares · ₹14,650", "Infosys · INFY"]), { suffix: "", values: ["25 shares · ₹14,650", "Infosys · INFY"] });
   assert.deepEqual(columnOf(["–", "–"]), { suffix: "", values: [null, null] });
 });
 

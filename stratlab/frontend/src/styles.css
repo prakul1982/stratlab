@@ -532,6 +532,8 @@ td.num, .num { font-family: var(--sans); }
   font: 400 13.5px/1.5 var(--sans); letter-spacing: 0; text-transform: none; text-align: left; white-space: normal;
 }
 .info-pop b { color: var(--on-ink); }
+.info-words, .info-words > span { display: block; } .info-words { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--on-ink) 25%, transparent); } .info-words > span { margin-top: 6px; }
+.info-pop:has(.info-words) { width: min(380px, calc(100vw - 24px)); max-height: min(520px, calc(100vh - 24px)); }
 .info-pop a, .info-pop a:hover { color: var(--on-ink); text-decoration: underline; }   /* (A11Y-008) the box is ink with light text: the page's blue link on it is 2:1 */
 
 /* ---------- exchange surveillance flags: small, factual, not alarming ---------- */
@@ -1745,7 +1747,7 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 /* MO-3a: three columns at most, whatever the card's width (a column is never narrower than a three-choice switch) */
 /* owner, 5 Nov ("fix ui", the tax report's inputs): three equal columns across the whole card (two on a tablet, one on a phone), each
    switch as wide as the boxes under it, so every control lines up with its column; the button takes the next free cell, level with
-   the boxes (beside "Of which salary"), or the first cell of its own row when the row is full */
+   the boxes (beside "How much of it is salary"), or the first cell of its own row when the row is full */
 .k-form.k-form-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .k-form.k-form-trio { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .k-form.k-form-trio { grid-template-columns: minmax(0, 1fr); } }
@@ -3683,7 +3685,7 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 .k-chip:disabled { opacity: .55; cursor: not-allowed; }
 
 /* Release 225: a word that opens its own meaning where it stands (kit/Term.tsx) */
-.k-term { all: unset; cursor: pointer; text-decoration: underline dotted var(--line-2); text-underline-offset: 3px; }
+.k-term { all: unset; cursor: pointer; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
 .k-term:hover { text-decoration-color: currentColor; }
 .k-term:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
 .k-term-means { display: block; margin-top: 4px; max-width: 46ch; font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--ink-2); white-space: normal; }

@@ -4,7 +4,7 @@ import { api } from "../../lib/api";
 import { endLabel, fmtDate, money, pct, when } from "../../lib/format";
 import { moneyCompact } from "../../lib/chartFormat";
 import { sessionPath } from "../../lib/tradeUi";
-import { daysOf, drawing, gainText, holdRet, isOn, joinRows, PERIOD, type Overview, type PaperRow } from "../../lib/paperView";
+import { dayNow, daysOf, drawing, gainText, holdRet, isOn, joinRows, PERIOD, type Overview, type PaperRow } from "../../lib/paperView";
 import type { LiveRow } from "../../lib/types";
 import type { Figure } from "../../lib/viz";
 import { TYPED, useViewState } from "../../lib/viewState";
@@ -35,11 +35,12 @@ export function useDeepest(facts: PaperSessions, sid: string, capital: number) {
   return useMemo(() => { const d = row ? drawing([row]) : null; return { row, fall: d && !d.intraday ? daysOf(d.at, d.total, capital).fall : null }; }, [row, capital]);
 }
 
-/** What the session made today, as a tile: the market's last session, named with its day, while today has none; when it isn't running, why there is no figure. */
-export function todayTile(facts: PaperSessions, row: PaperRow | null, cur: string, capital: number): FigureTile | null {
+/** What the session made today, as a tile, at the account's value now (`equity`): the market's last session, named with its day, while today has none; when it isn't running, why there is no figure. */
+export function todayTile(facts: PaperSessions, row: PaperRow | null, cur: string, capital: number, equity?: number): FigureTile | null {
   if (!row || row.today == null) return null;
-  const last = facts.last?.[cur], part = capital ? pct(row.today / capital * 100, 2) : "";
-  return { label: last ? "Last session" : "Today", value: gainText(row.today, cur, Math.abs(row.today) < 100 ? 2 : 0), tone: row.today > 0 ? "up" : row.today < 0 ? "down" : undefined, note: last ? `${fmtDate(last, { weekday: true, year: false })}, ${part}` : part };
+  const today = dayNow(row.today, row.equity, equity);
+  const last = facts.last?.[cur], part = capital ? pct(today / capital * 100, 2) : "";
+  return { label: last ? "Last session" : "Today", value: gainText(today, cur, Math.abs(today) < 100 ? 2 : 0), tone: today > 0 ? "up" : today < 0 ? "down" : undefined, note: last ? `${fmtDate(last, { weekday: true, year: false })}, ${part}` : part };
 }
 
 /** Another session, or back to all of them, from a session's own page. */

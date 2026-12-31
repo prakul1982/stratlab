@@ -93,7 +93,9 @@ test("a file that is not a tax file gets a plain message, not a result", async (
 test("a file over 5 MB is turned down before it is sent", async ({ page }) => {
   await open(page, "/tax/advance-tax");
   let sent = 0;
-  page.on("request", (r) => { if (r.url().includes("/public/tax-tryout")) sent += 1; });
+  // the file's own address, /public/tax-tryout: the page works out its example at /typed as it opens, which on a slow machine came after the heading and was
+  // counted as the file (31 Dec 2026). And nothing of the file's size goes anywhere else.
+  page.on("request", (r) => { if (new URL(r.url()).pathname === "/public/tax-tryout" || (r.postDataBuffer()?.length ?? 0) > 1_000_000) sent += 1; });
   await page.getByTestId("tax-file").setInputFiles({ name: "big.csv", mimeType: "text/csv", buffer: Buffer.alloc(5 * 1024 * 1024 + 10, 97) });
   await expect(page.getByRole("alert")).toContainText("larger than 5 MB");
   expect(sent).toBe(0);

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
-import { fmtDate, money, pct, signCls } from "../lib/format";
+import { fmtDate, money, pct, signCls, workedLines } from "../lib/format";
 import { USD_INR_FALLBACK } from "../lib/currency";
 import { REGION_NAME, type Region } from "../lib/research";
 import { TYPED, useViewState } from "../lib/viewState";
@@ -250,7 +250,7 @@ function BtBody({ r, view, set, stale, count }: { r: BtResult; view: typeof VIEW
       body: () => (
         <BehindPart label="What you'd keep" info={r.tax.note}>
           <FactTable label="Result, costs and tax" itemHead="Item" figureHead="Amount" numeric rows={money_.map(({ id, k, v }) => ({ id, k, v }))} />
-          {r.tax.steps.length > 0 && <div className="k-small" data-testid="screen-bt-tax-steps"><b>How the tax estimate was worked out</b><ul className="k-list">{r.tax.steps.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+          {r.tax.steps.length > 0 && <div className="k-small" data-testid="screen-bt-tax-steps"><b>How the tax estimate was worked out</b><ul className="k-list">{workedLines(r.tax.steps).map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
         </BehindPart>) },
     { id: "years", name: "Calendar years", count: years.length, what: `against ${r.bench.name}`, csv: { name: "screen backtest years", label: "Calendar years", columns: pair("Year", (y) => y), rows: years },
       body: () => <BehindPart label="Calendar years"><DataTable label="Calendar years against the benchmark" rows={years} rowKey={(x) => x.y} columns={pair("Year", (y) => y)} /></BehindPart> },

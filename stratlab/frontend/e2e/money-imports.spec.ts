@@ -97,7 +97,8 @@ test("MONEY-6a/1: a file with good and bad lines says exactly what was saved and
   await expect(page.getByText("1 stock saved.")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("4 lines couldn't be matched (below).")).toBeVisible();
   const missed = page.getByRole("table", { name: "Lines that couldn't be matched" });
-  for (const [line, why] of [["3", /"notanumber" isn't a number/], ["4", /No stock symbol/], ["5", /below 0/], ["6", /FAKESYM123|no listed company|isn't/i]] as const) {
+  // (31 Dec 2026: each place is named in words, "Line 3" where it was a bare 3)
+  for (const [line, why] of [["Line 3", /"notanumber" isn't a number/], ["Line 4", /No stock symbol/], ["Line 5", /below 0/], ["Line 6", /FAKESYM123|no listed company|isn't/i]] as const) {
     await expect(missed.getByRole("row").filter({ has: page.getByRole("rowheader", { name: line, exact: true }) }).getByText(why).first()).toBeVisible();
   }
   await page.getByText("Show the 1 stock saved from this file").click();

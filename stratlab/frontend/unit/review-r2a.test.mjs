@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
+import { readFileSync } from "node:fs";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
@@ -58,4 +59,12 @@ test("every Money page opens on the year being filed, even one with nothing in i
   const { pickFy } = await import("../src/lib/fy.ts");
   // tax report (sales in 2024 only), tax tools (dividends in 2025), ITR: all list the filing year, so all open on it
   for (const years of [[2026, 2025, 2024], [2026, 2025]]) assert.equal(pickFy(years, 2026, (y) => y === 2024, null), 2025);
+});
+
+test("the tax estimate's own lines take the page's minus, wherever a run shows them", async () => {
+  const { workedLines } = await import("../src/lib/format.ts");
+  assert.deepEqual(workedLines(["FY 2025-26: short-term net -₹4,563, long-term net ₹0 (gains before STT).", "Set off -₹1,20,000 FY 2024-25."]),
+    ["FY 2025-26: short-term net −₹4,563, long-term net ₹0 (gains before STT).", "Set off −₹1,20,000 FY 2024-25."]);
+  assert.deepEqual(workedLines(undefined), []);
+  for (const f of ["src/pages/ExperimentPage.tsx", "src/pages/ScreenBacktest.tsx"]) assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /tax\.steps!?\.map/, f);
 });

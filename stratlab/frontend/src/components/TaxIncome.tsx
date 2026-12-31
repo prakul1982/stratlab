@@ -45,9 +45,9 @@ export function InputsPanel({ y, onSave }: { y: { fy: number; label: string; inp
         <FieldGroup label="Resident in India?" infoLabel="About residency" info="Residency for tax depends mainly on the days spent in India in the year. A non-resident gets no section 87A rebate, can't set the unused basic exemption against share gains (sections 111A and 112A), and has the ₹2.5 lakh old-regime limit at any age. Surcharge and cess apply as usual. TDS on NRI sales is deducted by the broker; this estimate does not reconcile TDS.">
           <Seg label="Resident in India" options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]} value={resident ? "yes" : "no"} onChange={(r) => setResident(r === "yes")} />
         </FieldGroup>
-        <Field label="Other income" unit="₹" inputMode="decimal" placeholder="e.g. 1200000" value={other} onChange={(e) => setOther(e.target.value)} onBlur={() => setOther(regroup)} aria-label="Other income"
+        <Field label="Salary and other income" unit="₹" inputMode="decimal" placeholder="e.g. 1200000" value={other} onChange={(e) => setOther(e.target.value)} onBlur={() => setOther(regroup)} aria-label="Salary and other income"
           info="Salary, pension, interest, rent and the like for the year, before deductions, as one number. Not the trades in your files: those are added from the files." />
-        <Field label="Of which salary" optional unit="₹" inputMode="decimal" placeholder="all of it" value={salary} onChange={(e) => setSalary(e.target.value)} onBlur={() => setSalary(regroup)} aria-label="Of which salary"
+        <Field label="How much of it is salary" optional unit="₹" inputMode="decimal" placeholder="all of it" value={salary} onChange={(e) => setSalary(e.target.value)} onBlur={() => setSalary(regroup)} aria-label="How much of it is salary"
           info="Used for the standard deduction, which is only for salary and pension, and because business losses can't be set off against salary. Leave it blank if all of it is salary." />
         {regime === "old" && (
           <Field label="Deductions" unit="₹" inputMode="decimal" placeholder="e.g. 150000" value={ded} onChange={(e) => setDed(e.target.value)} onBlur={() => setDed(regroup)} aria-label="Deductions"
@@ -55,7 +55,7 @@ export function InputsPanel({ y, onSave }: { y: { fy: number; label: string; inp
         )}
         <FormActions>
           <button type="submit" className="btn" disabled={bad || saving}>{saving ? "Saving…" : "Save and update"}</button>
-          {bad && <span className="k-small k-down">Enter amounts in rupees, 0 or more, like 2500000 or 25 lakh; the salary part can't be more than the other income.</span>}
+          {bad && <span className="k-small k-down">Enter amounts in rupees, 0 or more, like 2500000 or 25 lakh; the salary can't be more than the whole.</span>}
         </FormActions>
       </FormGrid>
     </div>

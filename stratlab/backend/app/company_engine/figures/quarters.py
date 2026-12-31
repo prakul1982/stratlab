@@ -8,8 +8,9 @@ OPM is not its margin (K7) and is left out. The change on the year and the seaso
 from __future__ import annotations
 
 from datetime import date
+from itertools import zip_longest
 
-from ... import old_quarters
+from ... import half_years, old_quarters
 from ...theme_engine import hashing
 from ...theme_engine.contracts import SourceRef
 from ...theme_engine.figures.rows import period_end
@@ -83,5 +84,11 @@ def quarterly(inputs: dict, lender: bool, fye_month: int = 3) -> tuple[Quarterly
     elif not qs:
         gaps.append(DataGap(section="quarters", what="no stored quarters", why="source_unavailable"))
     qs.sort(key=lambda q: (q.period_end or "", q.label))
+    pl = tables.get("pl") if isinstance(tables.get("pl"), dict) else {}
+    years = list(zip_longest(pl["cols"], L.row(pl, ROWS["sales"])[1][:len(pl["cols"])])) if pl.get("cols") else \
+        [(y.get("year"), y.get("sales")) for y in pf.get("years") or [] if isinstance(y, dict)]
+    spans = half_years.months([(q.label, q.sales) for q in qs], years, region)          # ov r32: a half-year is no quarter, and stands beside none
+    months = half_years.newest(spans)
+    qs = [q.model_copy(update={"sales_yoy": None}) if half_years.mixed(q.label, spans) else q for q in qs if spans.get(q.label, months) == months]
     qs = ratios.quarter_changes(qs)[-KEEP:]
-    return Quarterly(basis=basis, source=src, quarters=qs, seasonality=ratios.seasonality(qs, fye_month)), gaps
+    return Quarterly(basis=basis, source=src, quarters=qs, seasonality=ratios.seasonality(qs, fye_month), months=months), gaps

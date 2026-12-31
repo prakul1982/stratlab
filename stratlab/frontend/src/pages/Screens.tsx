@@ -2,7 +2,8 @@ import { paced } from "../lib/addressGuard";
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useApp } from "../lib/app";
-import { asOf, fmtDate, latestDue, marketTz, pct, price, ratio } from "../lib/format";
+import { lastHead, lastLine } from "../lib/lastPrice";
+import { asOf, latestDue, marketTz, pct, price, ratio } from "../lib/format";
 import { REGION_NAME, marginText, screenCap, screenNum, useRegion, type Region } from "../lib/research";
 import {
   NO_FILTERS, conditionCount, screensApi, staleNote, type Bound, type Filters, type RangeId, type SavedPage, type ReadyScreen, type SavedScreen,
@@ -118,7 +119,7 @@ function FormulaView({ viewSwitch, view }: { viewSwitch: ReactNode; view: "formu
   return (
     <div className="k-page">
       <Suspense fallback={<><CalmHead eyebrow="Invest · Screener" title={view === "backtest" ? "What this screen would have done" : "Screen with a formula"} lede={view === "backtest" ? <>&nbsp;</> : undefined}>{switches}</CalmHead><Card><Skeleton label="Opening the formula screener" lines={4} /></Card></>}>
-        <FormulaScreen region={region} switches={switches} view={view} />
+        <FormulaScreen region={region} onRegion={setRegion} switches={switches} view={view} />
       </Suspense>
     </div>
   );
@@ -264,8 +265,9 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
   // the US column is a kind of business read off the company's SEC industry (us149: Semiconductors, Software, Banks), not a market sector (R13S-015)
   const sectorName = region === "US" ? "Industry" : "Sector";
   const moved: Col[] = owns.map((id) => ({ id, label: ownName(id), cell: (r) => heat(r[id], 120) }));
+  const priceHead = lastHead(out?.rows ?? []);
   const at = COLS.findIndex((c) => c.id === "price");
-  const cols = [...COLS.slice(0, at), ...moved, ...COLS.slice(at)].filter((c) => !c.india || region === "IN").map((c) => (c.id === "sector" ? { ...c, label: sectorName, short: region === "US" ? "Industry" : undefined } : c));
+  const cols = [...COLS.slice(0, at), ...moved, ...COLS.slice(at)].filter((c) => !c.india || region === "IN").map((c) => (c.id === "sector" ? { ...c, label: sectorName, short: region === "US" ? "Industry" : undefined } : c.id === "price" ? { ...c, label: priceHead } : c));
   const full = !!saved && saved.count >= saved.limit;
   const help = meta?.help ?? {};
   // the first seven columns (and the one sorted by) fit a laptop; the rest are one click away
@@ -277,8 +279,8 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
     : { key: c.id, header: c.short ?? c.label, numeric: !c.text, sortable: true, cell: (r: ScreenRow) => {
       if (c.id !== "price" || r.price == null) return c.cell(r, region);
       // a row whose close is of another day than the header's says its own day (R7O-004)
-      const other = r.price_at && out?.as_of && r.price_at.slice(0, 10) !== out.as_of.slice(0, 10);
-      return <>{c.cell(r, region)}{other && <span className="k-sub-line">{fmtDate(r.price_at!.slice(0, 10), { year: false })} close</span>}</>;
+      const line = lastLine(r, priceHead, out?.as_of);
+      return <>{c.cell(r, region)}{line && <span className="k-sub-line">{line}</span>}</>;
     } });
 
   // a column a condition is on is shown with the first six, so the value filtered on is in view (DE-011)

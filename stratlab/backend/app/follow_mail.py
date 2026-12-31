@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timedelta, timezone
 
-from . import db
+from . import db, half_years
 from . import email_kit as kit
 from .plans import IST
 
@@ -320,7 +320,8 @@ def year_before_lines(facts: dict | None, filed: str) -> list[str]:
         v, a = now.get(k), ago.get(k)
         if not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (v, a)):
             continue
-        s = f"{name}: {_amount(facts, v)} in {now['quarter']}, against {_amount(facts, a)} in {ago['quarter']}"
+        of = "the half-year to " if half_years.per(facts) == 6 else ""
+        s = f"{name}: {_amount(facts, v)} in {of}{now['quarter']}, against {_amount(facts, a)} in {of}{ago['quarter']}"
         if a > 0 and v >= 0:                 # a change over a loss or to a loss isn't a percentage
             s += f" ({kit.delta((v / a - 1) * 100, 1)[1]})"
         out.append(s)

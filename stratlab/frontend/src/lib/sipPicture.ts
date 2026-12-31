@@ -35,9 +35,9 @@ export function sipTitle(ask: SipAsk, value: number): string {
   const what = ask.mode === "amount" ? inr(ask.amount) : `${ask.qty.toLocaleString("en-IN")} share${ask.qty === 1 ? "" : "s"}`;
   return `${what} a ${EACH[ask.freq]}${ask.step ? `, raised ${ask.step}% a year,` : ""} became ${inrCompact(value)}`;
 }
-/** Where it went, when, and how much was put in. */
-export function sipWords(ask: SipAsk, legs: { symbol: string; weight: number }[], start: string, invested: number, until?: string): string {
-  const into = legs.length > 1 ? legs.map((l) => `${l.weight}% ${l.symbol}`).join(", ") : legs[0]?.symbol ?? "";
+/** Where it went (one stock or fund with its name: a reader new to it met "NIFTYBEES" alone), when, and how much was put in. */
+export function sipWords(ask: SipAsk, legs: { symbol: string; name?: string; weight: number }[], start: string, invested: number, until?: string): string {
+  const into = legs.length > 1 ? legs.map((l) => `${l.weight}% ${l.symbol}`).join(", ") : legs[0] ? `${legs[0].symbol}${legs[0].name && legs[0].name.toUpperCase() !== legs[0].symbol ? ` (${legs[0].name})` : ""}` : "";
   const when = ask.freq === "daily" ? "every trading day" : ask.freq === "weekly" ? `every ${DAYS[ask.weekday] ?? "week"}` : ask.dom === 1 ? "the first trading day of each month" : `day ${ask.dom} of each month`;
   return `${into}, ${when} ${until ? `from ${monthLong(start.slice(0, 7))} to ${monthLong(until.slice(0, 7))}` : `since ${monthLong(start.slice(0, 7))}`}. You would have put in ${inrCompact(invested)}.`;
 }

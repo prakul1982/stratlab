@@ -4,10 +4,11 @@ table that supports it. Lenders and insurers: pages 7-9 are not drawn; their own
 place; a lender is never shown EBITDA, a cash conversion cycle or debt to equity (K7)."""
 from __future__ import annotations
 
+from .... import half_years
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import drawn as DR
-from .base import Ctx, cell, group, raw, section, series, text, top_line, us_line, usable, year_table, years_behind, years_with
+from .base import Ctx, cell, group, raw, section, series, stated, text, top_line, us_line, usable, year_table, years_behind, years_with
 
 DEFERRED_WHY = "not a page of a lender's or an insurer's deck: its own pages (asset quality, funding and capital; or solvency and persistency) take its place"
 
@@ -99,7 +100,7 @@ def margins(ctx: Ctx):
         rid = prefix.split(":", 1)[1]
         own, med = f"co:{ctx.sym}:{rid}", f"co:peers:{rid}"
         if usable(ctx, own):
-            rows.append(S.row(rid, {"m": text(name), "own": cell(ctx, own), "peers": cell(ctx, med) if usable(ctx, med) else {"text": "–"}}))
+            rows.append(S.row(rid, {"m": text(name), "own": cell(ctx, own), "peers": stated(ctx, med)}))
     # cfix191: the company's yearly ratios now print as its own figure (docs/refs.own_figure), so the table is drawn only where a peers'
     # median stands beside one (a column no row fills is D16, and "beside the peers' median" with none says nothing)
     if rows and any(r["cells"]["peers"].get("ref") for r in rows):
@@ -246,8 +247,9 @@ def whose(ctx: Ctx) -> str:
 
 def quarters(ctx: Ctx):
     labs = [q for q in ctx.quarters if usable(ctx, f"q:sales@{q}")][-12:]
+    n = half_years.word(ctx.model.quarterly.months)
     if len(labs) < 2:
-        ctx.omit("quarters", "fewer than two quarters are stored")
+        ctx.omit("quarters", f"fewer than two {n}s are stored")
         return None
     what = "Revenue" if ctx.lender or ctx.insurer else "Sales"
     groups = []
@@ -256,11 +258,11 @@ def quarters(ctx: Ctx):
                if usable(ctx, f"q:{field}@{q}")]
         if len(pts) >= 2:
             groups.append({"name": name, "key": field, "points": pts})
-    blocks = [S.visual("small_multiples", "quarters", "The quarters", {"groups": groups, "shared": False, "cols": len(groups)},
-                       ("A small chart a measure, a point a quarter, labelled by the quarter's last month. " + whose(ctx)).strip(), min_h=2.6)]
+    blocks = [S.visual("small_multiples", "quarters", f"The {n}s", {"groups": groups, "shared": False, "cols": len(groups)},
+                       (f"A small chart a measure, a point a {n}, labelled by the {n}'s last month. " + whose(ctx)).strip(), min_h=2.6)]
     blocks = DR.lead(DR.quarters(ctx, labs, what), blocks)
     # cdeck2b: every quarter, with its change on a year before, is the appendix's table of quarters (one copy)
-    return section("quarters", "quarters", "The quarters", H.quarters(ctx.model, ctx.sym, labs[-1]), blocks)
+    return section("quarters", "quarters", f"The {n}s", H.quarters(ctx.model, ctx.sym, labs[-1]), blocks)
 
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
@@ -281,7 +283,7 @@ def seasons(ctx: Ctx):
     sh = m.quarterly.seasonality.shares
     qs = [q for q in ("Q1", "Q2", "Q3", "Q4") if usable(ctx, f"season:{q}")]
     if len(qs) < 4 or not usable(ctx, "season:n"):
-        ctx.omit("seasons", "no whole fiscal year of quarters is stored")
+        ctx.omit("seasons", "no whole fiscal year of quarters is stored" if m.quarterly.months == 3 else "the company files its results by half-years, not by quarters")
         return None
     if max(abs(sh[q] - 25.0) for q in qs) < SEASON_MIN_GAP:
         ctx.omit("seasons", top_line(ctx, "its quarters carry about even shares of the year's sales"))

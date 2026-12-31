@@ -762,16 +762,19 @@ def _highest_in(d, ln, m):
 _MEASURE = {"EBITDA margin": "ebitda", "return on assets": "roa", "ROCE": "roce", "ROE": "roe", "net margin": "net", "P/E": "pe"}
 
 
-@claim(r"^(.*)\{layer:([^}]+)\} (?:has the widest|leads the parts on) (EBITDA margin|net margin|ROCE|ROE)|The widest margin is in \{layer:([^}]+)\}")
+@claim(r"^(.*)\{layer:([^}]+)\} (?:has the widest|leads(?: the parts)? on) (EBITDA margin|net margin|ROCE|ROE)|The widest margin is in \{layer:([^}]+)\}")
 def _leads(d, ln, m):
     k, x = _MEASURE.get(m[3] or "EBITDA margin", ""), m[2] or m[4]
     v = _layers(d, f"{k}:median")
     shown = {y: c for y, c in v.items() if d.cells[f"layer:{y}:{k}:median"]["text"] != "few"}
     if x in shown and shown[x] < max(shown.values()) - NEAR:
         return f"{max(shown, key=shown.get)} has more"
+    many = re.match(r"Of the (\w+) parts shown, ", m[1] or "")
+    if many and (rows := [len(meta["rows"]) for *_, meta in _blocks(d, "scorecard") if meta.get("rows")]) and _NUMBER.get(many[1]) not in rows:        # ov r35's title, r36's check of it
+        return f"{rows[0]} parts are shown, not {many[1]}"
 
 
-@claim(r"^\{layer:([^}]+)\} and \{layer:([^}]+)\} lead the parts on ([^,]+), each with a median of <")
+@claim(r"^(?:Of the \w+ parts shown, )?\{layer:([^}]+)\} and \{layer:([^}]+)\} lead(?: the parts)? on ([^,]+), each with a median of <")
 def _lead_both(d, ln, m):
     k = _MEASURE.get(m[3], "")
     said = {x: d.cells[f"layer:{x}:{k}:median"]["text"] for x in _layers(d, f"{k}:median")}
@@ -837,15 +840,17 @@ def _leads_part(d, ln, m):
         return f"{more[0].split(':')[1]} has more" if more else "the share is another company's"
 
 
-@claim(r"[Oo]f the (\w+) largest by revenue, \{([^}]+)\} (?:grew fastest|shrank least), at <(\d+)>")
+@claim(r"[Oo]f the (\w+) largest by revenue(?P<both> with both figures)?, \{([^}]+)\} (?:grew fastest|shrank least), at <(\d+)>")
 def _grower(d, ln, m):
     for *_, b, meta in _blocks(d, "scatter"):
         # the picture of growth alone: the page of a theme on the web draws its valuation as dots too, with another measure across
         pts = [p for p in meta.get("points") or [] if isinstance(p.get("size"), int | float)
                and str(((p.get("cells") or {}).get("x") or {}).get("ref") or "").endswith(":sales_3y")]
         top = sorted(pts, key=lambda p: -p["size"])[:_NUMBER.get(m[1], 10)]
-        if top and m[2] in {p["key"] for p in top} and max(p["x"] for p in top) > next(p["x"] for p in top if p["key"] == m[2]) + NEAR:
+        if top and m[3] in {p["key"] for p in top} and max(p["x"] for p in top) > next(p["x"] for p in top if p["key"] == m[3]) + NEAR:
             return "another of them grew faster"
+        if top and pts and not m["both"] and any((g.get("size") or 0) > top[-1]["size"] for g in meta.get("dropped") or []):
+            return "a larger company has no growth figure"
 
 
 def _drawn_lines(d: Doc, key: str) -> list[dict]:
@@ -1055,7 +1060,7 @@ def mended(kind: str, spec: dict) -> tuple[dict, list[Fault]]:
     return out, bad
 
 
-_CLAIMING = re.compile(r"\b(?:every|largest|smallest|highest|lowest|fastest|slowest|widest|most|least|half|more than|less than|fewer|above|below|grew|fell|rose|shrank|higher|lower|leads?|only|"
+_CLAIMING = re.compile(r"\b(?:every|largest|smallest|highest|lowest|fastest|slowest|widest|most|least|half(?!-year)|more than|less than|fewer|above|below|grew|fell|rose|shrank|higher|lower|leads?|only|"
                        r"none of|twice|times|all of)\b")
 
 

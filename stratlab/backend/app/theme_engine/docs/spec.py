@@ -171,6 +171,18 @@ def visual(kind: str, bid: str, title: str, meta: dict, how_to_read: str, exclud
                  how_to_read=how_to_read, excluded_note=excluded_note, visual=True)
 
 
+_DECKS = ("web_headline", "web_only", "web_note", "again")
+
+
+def _on_web(b: Block) -> Block:
+    """A block as the web page has it, without the marks that are the deck's. ov r1 (round 33): `web_note` is the section's sentence where the deck says it
+    under a picture of its own (company_engine one_offs.with_note)."""
+    if not any(b.meta.get(k) for k in _DECKS):
+        return b
+    note = " ".join(x for x in (b.excluded_note, b.meta.get("web_note")) if x)
+    return b.model_copy(update={"excluded_note": note, "meta": {k: v for k, v in b.meta.items() if k not in _DECKS}})
+
+
 def web_sections(sections: list) -> list:
     """deck241: the web page's sections of a deck's: the pictures drawn for the deck alone (meta "deck_only") left out, a section left with
     nothing with them; a page whose title the deck's own picture took (its lead's meta "web_headline") keeps the title it had. rel247: a chart
@@ -178,15 +190,13 @@ def web_sections(sections: list) -> list:
     out = []
     for s in sections:
         head = next((b.meta["web_headline"] for b in s.blocks if b.meta.get("web_headline")), None)
-        kept = [b.model_copy(update={"meta": {k: v for k, v in b.meta.items() if k not in ("web_headline", "web_only")}})
-                if b.meta.get("web_headline") or b.meta.get("web_only") else b
-                for b in s.blocks if not b.meta.get("deck_only")]
+        kept = [_on_web(b) for b in s.blocks if not b.meta.get("deck_only")]
         if not kept:
             continue
         if head:                # Release 246: the deck's page behind carries that title too; on the web it is the section's, said once
             kept = [b.model_copy(update={"meta": {k: v for k, v in b.meta.items() if k != "headline_spans"}}) if b.meta.get("headline_spans") == head else b
                     for b in kept]
-        if head or len(kept) != len(s.blocks):
+        if head or len(kept) != len(s.blocks) or any(a is not b for a, b in zip(kept, s.blocks)):
             from ..narrative.text import joined
             s = s.model_copy(update={"blocks": kept, **({"headline_spans": head, "headline": joined(head)} if head else {})})
         out.append(s)
@@ -402,7 +412,7 @@ def narrative(spec: DocSpec, model: ThemeModel) -> list[Finding]:
         if w := T.former_name(text, model):
             out.append(_f("N2", "P0", where, w))
         if w := T.placeholder(text):
-            out.append(_f("N3", "P0", where, w))
+            out.append(_f("N3", "P0", where, w + T.last_words(text)))
         if grammar and (w := T.grammar(text, model.header.name)):
             out.append(_f("N4", "P1", where, w))
     for s in spec.sections:

@@ -67,3 +67,17 @@ test("the page: the picture leads, five filters, one filled button, and no advic
   // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the companies are a card of their own and the rest boxes, picture 96)
   assert.ok(p.indexOf("<RuleGrid") < p.indexOf("<TradeBoxes page")); assert.match(p, /nothing here is investment advice/);
 });
+
+test("a match of one's own rules run while the market trades is on the last price so far, beside ready-made ones read after the close", () => {
+  const r = row("AAA", { [T.OWN]: m(0), high52: m(0) });
+  assert.equal(T.bestMatch(r, T.OWN).id, T.OWN);
+  assert.equal(T.bestMatch(row("BBB", { st_s2: m(3), high52: m(1) }), "").id, "high52", "the newest of any when no rule is picked");
+  assert.equal(T.bestMatch(row("CCC", {}), ""), null);
+  const on = { live: false, own: true };
+  assert.equal(T.matchAgo(0, T.OWN, on), "on today's last price");
+  assert.equal(T.matchAgo(0, "high52", on), "on the latest close");
+  assert.equal(T.matchAgo(0, "high52", { live: true }), "on today's last price");
+  assert.equal(T.matchAgo(0, "volume_surge", { live: true, whole: true }), "on the last whole session");
+  assert.equal(T.matchAgo(1, T.OWN, on), "1 session before it");
+  assert.match(read("src/pages/TrendScanPage.tsx"), /matchAgo\(b\.m\[0\], b\.id, \{ live: out\?\.live, own: own\?\.live/);
+});

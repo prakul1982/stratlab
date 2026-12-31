@@ -134,3 +134,52 @@ test("on a phone Columns and Sort share a line where both fit", async ({ page, v
   const bar = page.locator(".behind-bar", { hasText: "Coming up" }), a = await bar.locator(".viz-many").first().boundingBox(), b = await bar.locator(".k-sort-by").first().boundingBox();
   expect(Math.abs(a!.y - b!.y)).toBeLessThan(6);
 });
+
+test("the (i) of a page's title tells the short names that page shows, India and US", async ({ page }) => {
+  for (const [path, ready, words] of [["/research/IN/RELIANCE", "The past year", ["P/E:", "Debt to equity:"]], ["/research/US/AAPL", "The past year", ["P/E:"]], ["/trade/positioning", "Where the NIFTY options are", ["Max pain:", "Strike:"]]] as const) {
+    await open(page, path, ready);
+    await page.locator("main .k-page-head .info-btn").first().click();
+    for (const w of words) await expect(page.locator(".info-pop .info-words")).toContainText(w);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".info-pop")).toHaveCount(0);
+  }
+});
+
+test("a word a beginner looks up is told in the search, and is on Help", async ({ page }) => {
+  await open(page, "/help", "Take a tour");
+  await page.getByRole("button", { name: /Futures and options/ }).first().click();
+  await expect(page.getByTestId("help-words")).toContainText("Max pain");
+  await page.getByRole("button", { name: "Search all of StratLab" }).click();
+  const box = page.locator(".palette");
+  await expect(box).toBeVisible();
+  await page.keyboard.type("what is TDS");
+  await expect(box).toContainText("Tax taken out before the money reaches you.");
+  await page.keyboard.press("Enter");
+  await expect(box).toContainText("Tax taken out before the money reaches you.");
+});
+
+test("back from a company, a list stands in the order and at the place it was left", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone sorts by its own select");
+  await open(page, "/invest/movers", "Movers");
+  const table = page.locator("main table").last(), first = () => table.locator("tbody tr").first().innerText();
+  await table.scrollIntoViewIfNeeded();
+  const was = await first();
+  await table.getByRole("button", { name: "Sector" }).click();
+  await expect.poll(first).not.toBe(was);
+  const sorted = await first(), y = await page.evaluate(() => window.scrollY);
+  await table.locator("tbody a").first().click();
+  await page.waitForURL(/\/research\/IN\//);
+  await page.goBack();
+  await expect.poll(first).toBe(sorted);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y - 60);
+});
+
+test("on a phone's one line of filters, one that leaves nothing out shows its name, not \"Everything\"", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the one line is a phone's");
+  await page.addInitScript(() => localStorage.setItem("stratlab.filters", ""));
+  await open(page, "/money/rates", "Rates");
+  const picks = page.locator("main .viz-filters").first().locator(".viz-pick[data-keep], [data-keep] .viz-pick");
+  await expect(picks).toHaveCount(2);
+  await expect(picks.nth(1).locator(".viz-pick-k")).not.toHaveClass(/sr-only/);
+  await expect(picks.nth(1).locator(".viz-pick-v")).toHaveClass(/sr-only/);
+});

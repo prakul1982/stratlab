@@ -75,7 +75,8 @@ const Pages = ({ list, label, testId }: { list: Place[]; label: string; testId?:
 
 const WORD_BOXES: { id: WordGroup; name: string; icon: IconName; tint: Tint }[] = [
   { id: "company", name: "A company", icon: "building", tint: "green" }, { id: "prices", name: "Prices and value", icon: "percent", tint: "blue" },
-  { id: "chart", name: "Reading a chart", icon: "line", tint: "orange" }, { id: "test", name: "Testing an idea", icon: "candles", tint: "purple" }];
+  { id: "chart", name: "Reading a chart", icon: "line", tint: "orange" }, { id: "test", name: "Testing an idea", icon: "candles", tint: "purple" },
+  { id: "options", name: "Futures and options", icon: "layers", tint: "gold" }, { id: "tax", name: "Tax", icon: "doc", tint: "teal" }];
 const TOPIC_LOOK: Look[] = [["pulse", "green"], ["shield", "orange"], ["book", "gold"], ["layers", "blue"], ["building", "purple"]];
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const askAll = () => window.dispatchEvent(new Event("stratlab:search"));

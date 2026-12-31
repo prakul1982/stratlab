@@ -13,7 +13,7 @@ import {
 } from "../lib/ipoText";
 import { shortName } from "../lib/ipoView";
 import { Badge, Card, CardHead, CheckField, DataTable, Disclosure, FactTable, type Fact, EmptyState, ErrorState, PlanNote, Signed, type Column } from "../components/kit";
-import type { IconName, Tint } from "../components/kit/blocks";
+import { EmptyBox, type IconName, type Tint } from "../components/kit/blocks";
 import { AlertPop, Behind, BehindPart, CalmHead, HowMade, PictureWait, type BehindRow, type Open } from "../components/viz";
 import { IpoCard, PaidBars, PeerBars, UseBars, Years } from "../components/ipo/IpoCard";
 import { Download } from "../components/Icons";
@@ -118,9 +118,9 @@ function noBids(d: IpoDetail) {
   return d.ipo.market === "IN" && d.ipo.stage !== "listed" && d.ipo.stage !== "withdrawn" && d.ipo.stage !== "social" ? (
       <section className="viz-part" aria-label="Bids received" data-testid="ipo-bids">
         {/* an issue only BSE lists has no NSE page here: said as that, not as "no bids" (RC2A-005: the one open SME issue read as having none) */}
-        <p className="k-small k-muted" data-testid="ipo-no-bids">{d.ipo.stage === "upcoming" ? "Bidding has not opened. The bids received by category show here, refreshed through the day, once it does."
-          : !d.ipo.symbol && d.ipo.exchanges?.length === 1 && d.ipo.exchanges[0] === "BSE" ? "This issue is listed on BSE only. Its bids are on BSE's own page for the issue; they are not read here yet, so none are shown."
-          : "The exchange has no bids to show for this issue."}</p>
+        {d.ipo.stage === "upcoming" ? <EmptyBox icon="list" tint="grey" name="Bidding has not opened" testId="ipo-no-bids">The bids received by category show here once it does{d.ipo.open ? `, from ${fmtDate(d.ipo.open, { year: false, weekday: true })}` : ""}, refreshed through the day.</EmptyBox>
+          : !d.ipo.symbol && d.ipo.exchanges?.length === 1 && d.ipo.exchanges[0] === "BSE" ? <EmptyBox icon="list" tint="grey" name="Its bids are on BSE's own page" testId="ipo-no-bids">This issue is listed on BSE only. Its bids are not read here yet, so none are shown.</EmptyBox>
+          : <EmptyBox icon="list" tint="grey" name="No bids to show" testId="ipo-no-bids">The exchange has no bids to show for this issue.</EmptyBox>}
       </section>
     ) : null;
 }
@@ -519,7 +519,7 @@ function Remind({ d, onSave }: { d: IpoDetail; onSave: (id: string, yes: boolean
     <AlertPop text={on ? "Reminder on" : "Remind me"} on={on} label="Reminder for this issue" testId="ipo-remind">
       <div className="ipo-alerts" data-testid="ipo-remind-box">
         {p.allowed ? <CheckField checked={on} onChange={(yes) => onSave(d.ipo.id, yes)} label={us ? "Message me when this offering prices and starts trading" : "Message me when this issue opens, closes, is allotted and lists"} />
-          : <PlanNote plan="basic">IPO alerts are on the {p.plan} plan: a message when an issue opens, closes, is allotted or lists. This page stays free.</PlanNote>}
+          : <PlanNote plan="basic">IPO alerts are on the {p.plan} plan: a message when an issue opens, closes, is allotted or lists. This page stays free, and so do its dates on the <Link className="link" to="/calendar">Calendar</Link>, which you can add to your phone's.</PlanNote>}
         {p.allowed && on && !p.channels.length && <p className="k-callout k-small" role="status">There is nowhere to send it yet: add a phone, Telegram or a confirmed email in <Link className="link" to="/settings#notifications">Settings</Link>.</p>}
         <p className="k-note">One message on the morning of each date. Alerts for every IPO are set on the <Link className="link" to={`/invest/ipos?m=${d.ipo.market}`}>IPOs page</Link>.</p>
       </div>
@@ -583,7 +583,8 @@ export function IpoPage() {
   return (
     // the reminder's plan note is in the box under its button, the summary's in its own row
     <div className="k-page ipo-page" data-plan-notes="">
-      <CalmHead eyebrow={eyebrowOf("/invest/ipos")} title={r ? shortName(r.name) : "IPO"} label={r?.name} lede={lede}>
+      <CalmHead eyebrow={eyebrowOf("/invest/ipos")} title={r ? shortName(r.name) : "IPO"} label={r?.name} lede={lede}
+        info={r ? "One share issue, from its own offer document and the exchange's notices. Facts, not advice." : undefined} infoLabel="About this page">
         {!error && <span className="ipo-stage">{badge && <Badge tone={badge.tone}>{badge.word}</Badge>}</span>}
         <Link className="btn quiet" to={`/invest/ipos?m=${r?.market ?? "IN"}`}>All IPOs</Link>
         {d && r && (r.stage === "upcoming" || r.stage === "open" || r.stage === "closed") && <Remind d={d} onSave={remind} />}

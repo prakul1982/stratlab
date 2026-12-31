@@ -133,6 +133,10 @@ def _agg(model: ThemeModel, ref: str) -> Resolved:
         # polish171 (live hospitals: "bed occupancy median 68.0%" of 1 of 50): a median needs MEDIAN_MIN_N companies; under that it prints
         # "too few" everywhere (the companies' own figures are printed where a page lists them), and no page reads it as a value
         return Resolved(None, kind, "too_few", unit=a.unit)
+    if a.method == "growth" and a.value is None and a.n:
+        # ov r37 (US Cybersecurity: "–", not stored, for the growth of a part whose Zscaler and Cloudflare print theirs four pages on): some of the
+        # part's companies have both years, too little of its revenue to speak for it (aggregates.GROWTH_COVER)
+        return Resolved(None, kind, "too_few", unit=a.unit)
     if a.metric == "cap" and base.endswith(":cap:top3") and (total := model.aggregates.get(base[:-5] + ":sum")) is not None and not total.complete:
         # a share of a total that lacks a large company is no share of the theme (the Gold miners deck said "the three largest hold 46.4%" on one page
         # and "no share of it is stated" on another): it is stated nowhere

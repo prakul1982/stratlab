@@ -9,7 +9,7 @@ import re
 
 import httpx
 
-from .. import figure_scale, html_tree, old_quarters
+from .. import figure_scale, half_years, html_tree, old_quarters
 from .net import BROWSER_UA, Packed, Source, SourceError, TTLCache, num, in_job, rate_wait, with_rate_wait
 
 
@@ -306,6 +306,35 @@ def pe_agrees(shown: float, implied: float, ttm: float) -> bool:
     return abs(implied - shown) <= PE_ROUNDING or abs(implied - shown) / abs(shown) <= slack
 
 
+def on_todays_shares(p: dict, pe: float | None, price: float | None, cap_cr: float | None) -> float | None:
+    """The P/E on the shares in issue now, where shares issued since (or within) the period its earnings are of make the price over the earnings per share
+    too low; None where nothing says so. ov r1 (round 34; Millworks Technologies, listed in the year: ₹800.10 over the year's ₹29.06 a share is 27.5, on
+    1.27 crore shares, beside a market value of ₹1,440 crore on 1.8 crore shares and a profit of ₹37 crore, which are 38.9 times apart). Only where the share
+    capital itself tells it: the count behind the earnings per share is one of the year's own (between the capital's at its two ends), and the count now is
+    above it: the newest balance sheet's, or up to twice the last one's where the issue is newer than that (a listing sells a quarter or so).
+    A minority's share of a loss, which gives the same gap with no new share, is left as it is."""
+    pl, bal, face = p.get("pl") or {}, p.get("balance") or {}, num((p.get("ratios") or {}).get("Face Value"))
+    if p.get("region") == "US" or not pe or pe <= 0 or not price or not cap_cr or not face:
+        return None
+    cols = [str(c).strip() for c in pl.get("cols") or []]
+    held = [(c, n, e) for c, n, e in zip(cols, _row(pl, "Net Profit"), _row(pl, "EPS")) if n and e and n > 0 and e > 0]
+    if not held or held[-1][0] != cols[-1]:
+        return None
+    col, profit, eps = held[-1]
+    capital = [(str(c).strip(), v) for c, v in zip(bal.get("cols") or [], _row(bal, "Equity Capital")) if v]
+    year = col if col.upper() != "TTM" else next(iter(reversed(cols[:-1])), None)
+    at = next((i for i, (c, _v) in enumerate(capital) if c == year), None)
+    if at is None:
+        return None
+    ends, newest = [v / face for _c, v in capital[max(at - 1, 0):at + 1]], capital[-1][1] / face
+    behind, now, slack = profit / eps, cap_cr / price, EPS_AGREE + (0.005 if profit < 10 else 0.5) / profit
+    if not min(ends) * (1 - slack) <= behind <= max(ends) * (1 + slack) or now <= min(ends) * (1 + SHARES_DRIFT) or behind >= now:
+        return None
+    if abs(now / newest - 1) > TRUST_GAP and not newest < now <= 2 * newest or pe_agrees(pe, cap_cr / profit, profit):
+        return None
+    return round(cap_cr / profit, 1)
+
+
 def checked_pe(p: dict, price: float | None, cap_cr: float | None) -> tuple[float | None, str | None]:
     """(P/E, why it is n/a). The price over the trailing earnings per share (_pe), set against the market value over the
     last 12 months' profit (LIVE2-025): where the two bases disagree beyond PE_AGREE the figure is not published unless something
@@ -314,6 +343,8 @@ def checked_pe(p: dict, price: float | None, cap_cr: float | None) -> tuple[floa
     note says); with neither, no P/E is shown, with the reason, until the numbers agree."""
     pe = _pe(p, price)
     ttm = ttm_profit(p)
+    if more := on_todays_shares(p, pe, price, cap_cr):
+        return more, None
     if p.get("region") == "US" or pe is None or pe <= 0 or not cap_cr or not ttm or ttm <= 0:
         return pe, None
     implied = cap_cr / ttm
@@ -346,7 +377,7 @@ def gain_driven_why(p: dict, book: float | None) -> str | None:
     lift = pe_one_off_note(base_effects(p), p)
     if not lift:
         return None
-    return (f"The last 12 months' profit rests on a one-off: {lift}, and " + ("the newest quarter is a net loss" if qp and qp[-1] < 0 else "the book value is negative")
+    return (f"The last 12 months' profit rests on a one-off: {lift}, and " + (f"the newest {half_years.word(half_years.per(p))} is a net loss" if qp and qp[-1] < 0 else "the book value is negative")
             + ", so a price over those earnings isn't a P/E (n/m, gain-driven)")
 
 
@@ -371,9 +402,10 @@ def gain_driven_profit(p: dict, latest: int | None) -> str | None:
     o, b = (oi[latest] if latest < len(oi) else None), (pbt[latest] if latest < len(pbt) else None)
     if isinstance(o, (int, float)) and isinstance(b, (int, float)) and o > 0 and b > 0 and o > GAIN_SHARE * b:
         return "other income is over half the year's profit before tax"
-    q4 = [v for v in _row(p.get("quarters"), "Net Profit") if isinstance(v, (int, float))][-4:]
-    if len(q4) == 4 and sum(q4) < 0:
-        return "the last four reported quarters together are a loss"
+    n = half_years.per(p)
+    q4 = [v for v in _row(p.get("quarters"), "Net Profit") if isinstance(v, (int, float))][-(12 // n):]
+    if len(q4) == 12 // n and sum(q4) < 0:
+        return f"the {half_years.last_year(n)} together are a loss"
     return None
 
 
@@ -656,7 +688,7 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
     cols = (pl or {}).get("cols") or []
     year_name = lambda k: str(cols[k]).strip() if k is not None and k < len(cols) else None       # noqa: E731
     if q_sales is not None or q_profit is not None:
-        latest_yoy = {"sales": q_sales, "profit": q_profit, "basis": "quarter", "of": f"{qcols[-1]} vs {ago}",
+        latest_yoy = {"sales": q_sales, "profit": q_profit, "basis": "half" if half_years.per(p) == 6 else "quarter", "of": f"{qcols[-1]} vs {ago}",
                       # deck162: the two quarters' revenue, so a change from a near-zero base is said with its base, never ranked as a move
                       "sales_now": cell(qs, i), "sales_base": cell(qs, j) if j is not None else None}
     else:

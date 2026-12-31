@@ -1,4 +1,6 @@
+import { sectorName } from "../lib/sectorName";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useOrder } from "../lib/kept";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { endLabel, bigMoney, fmtDate, pct, price } from "../lib/format";
@@ -79,7 +81,7 @@ export function HeatmapPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(0);
-  const [sort, setSort] = useState<{ key: string; desc: boolean }>({ key: "cap", desc: true });
+  const [sort, setSort] = useOrder<{ key: string; desc: boolean }>("companies", { key: "cap", desc: true });
   const seq = useRef(0);
   // the map over the whole screen: Esc or Close goes back
   const [full, setFull] = useState(false), [tall, setTall] = useState(0);
@@ -129,11 +131,11 @@ export function HeatmapPage() {
   // every company of the group, with its theme's layer and the move over the reader's own days when there are any
   const every: Tile[] = useMemo(() => (view?.tiles ?? []).map((t) => ({ ...t, ...(cos ? { layer: cos.layers.get(t.s) ?? "Other" } : {}), ...(pi === OWN ? { r: [...t.r, mine.moves?.stocks[t.s] ?? null] } : {}) })), [view, cos, pi, mine.moves]);
   const index = useMemo(() => (pi === OWN && view?.index.r ? [...view.index.r, mine.moves?.index[view.universe ?? ""] ?? null] : view?.index.r ?? null), [view, pi, mine.moves]);
-  const sectors = useMemo(() => [...new Set(every.map((t) => t.sec ?? "Other"))].sort(), [every]);
+  const sectors = useMemo(() => [...new Set(every.map((t) => sectorName(t.sec)))].sort(), [every]);
   const picked = useMemo(() => v.sec.split("|").filter((s) => sectors.includes(s)), [v.sec, sectors]);
   const holds = useMemo(() => holdsOf(every.map((t) => t.r[pi])), [every, pi]);
   // what the filters leave: the map draws it, the facts count it and the list holds it
-  const tiles = useMemo(() => every.filter((t) => (!picked.length || picked.includes(t.sec ?? "Other")) && moved(v.mv, t.r[pi])), [every, picked, v.mv, pi]);
+  const tiles = useMemo(() => every.filter((t) => (!picked.length || picked.includes(sectorName(t.sec))) && moved(v.mv, t.r[pi])), [every, picked, v.mv, pi]);
   // known before the map is drawn, so its line never comes late and moves the map
   const leftOut = useMemo(() => tiles.filter((t) => sizeValue(t, size) == null).length, [tiles, size]);
   const onMap = Math.max(0, tiles.length - leftOut);
@@ -180,7 +182,7 @@ export function HeatmapPage() {
     { key: "n", header: "Company", rowHeader: true, wrap: true, sortable: true, get: (t) => t.s, csv: (t) => t.n, cell: (t) => <Link className="link" to={href(t)}><b>{t.s}</b><span className="k-sub-line k-muted">{t.n}</span></Link> },
     { key: "sym", header: "Symbol", csvOnly: true, get: (t) => t.s, cell: (t) => t.s, csv: (t) => t.s },
     ...(cos ? [{ key: "lay", header: "Layer", wrap: true, narrow: false, sortable: true, get: (t: Tile) => t.layer ?? null, csv: (t: Tile) => t.layer ?? null, cell: (t: Tile) => t.layer ?? "–" } as Col] : []),
-    { key: "g", header: "Sector", wrap: true, narrow: false, sortable: true, get: (t) => t.sec, csv: (t) => t.sec, cell: (t) => t.sec ?? "–" },
+    { key: "g", header: "Sector", wrap: true, narrow: false, sortable: true, get: (t) => sectorName(t.sec), csv: (t) => sectorName(t.sec), cell: (t) => sectorName(t.sec) },
     { key: "ind", header: "Industry", wrap: true, phone: false, sortable: true, get: (t) => t.ind, csv: (t) => t.ind, cell: (t) => t.ind ?? "–" },
     { key: "px", header: priceLabel, line: true, numeric: true, sortable: true, get: (t) => t.px, csv: (t) => t.px, csvHeader: `${priceLabel} (${ccy})`, cell: (t) => (t.px == null ? "–" : price(t.px, ccy)) },
     change(pi),

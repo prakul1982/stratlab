@@ -191,6 +191,9 @@ export function match(q: string, limit = 6): Feature[] {
     }, 0);
     if (words.length > 1 && (hay.includes(text) || hay.includes(words.join(" ")))) s += 4;       // the whole phrase ("borrowed money") counts for more than its words
     if (title === text || f.names?.includes(text)) s += 6;
+    // a page whose own name holds the word stands before the pages that only share its group's name ("ipo": "Results & IPOs › IPOs" before "Results & IPOs › Results")
+    const own = tokensOf(title.split("›").pop() ?? title);
+    if (words.every((w) => own.some((t) => t === w || t === `${w}s`))) s += 1;
     if (s > 0 && !solid) typoOnly.add(f);
     return [s, f] as const;
   }).filter(([s]) => s > 0);

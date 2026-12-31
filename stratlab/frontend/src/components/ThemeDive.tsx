@@ -1,5 +1,6 @@
 import { ReportScope } from "./kit/ReportFigure";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useOrder } from "../lib/kept";
 import { deckFileName } from "../lib/deckName";
 import { deckWhenReady } from "../lib/deckReady";
 import { REGION_NAME } from "../lib/research";
@@ -39,6 +40,8 @@ const Name = ({ r, sym, name, wide }: { r: Region; sym: string; name: string; wi
 const dash = <span className="k-muted">–</span>;
 
 const chg = (v: number | null | undefined) => (v == null ? dash : <Signed value={v} fmt={(x) => pct(x, 1)} />);
+/** One company's change on its year-ago quarter: beyond ±1,000% the year before is next to nothing, and n.m. as in the decks (ov r35). */
+const chgQuarter = (v: number | null | undefined) => (v != null && Math.abs(v) > 1000 ? <span title="Beyond ±1,000%: the quarter a year before is next to nothing">n.m.</span> : chg(v));
 
 /** The basis line without "in $ million": the page writes each amount with its own unit ($14.2B), so a unit note under it would contradict
  *  the figures (LIVE6-017). */
@@ -539,7 +542,7 @@ export function NumbersCards({ dive, prices, pricesBusy }: { dive: Dive; prices:
         <CardHead title="The latest quarter against a year earlier" info="Each company's latest reported quarter against the same quarter a year before, as its company page gives it. It compares a company with its own past, not with anyone's estimate." />
         <DataTable label="Latest reported quarter against the same quarter a year before" columns={[
           { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (x: (typeof s.quarter.companies)[number]) => <Name r={r} sym={x.symbol} name={x.name} /> },
-          { key: "q", header: "Quarter", cell: (x) => x.of }, { key: "s", header: "Revenue", numeric: true, cell: (x) => chg(x.sales) }, { key: "p", header: "Net profit", numeric: true, cell: (x) => chg(x.profit) },
+          { key: "q", header: "Quarter", cell: (x) => x.of }, { key: "s", header: "Revenue", numeric: true, cell: (x) => chgQuarter(x.sales) }, { key: "p", header: "Net profit", numeric: true, cell: (x) => chgQuarter(x.profit) },
         ]} rows={s.quarter.companies} rowKey={(x) => x.symbol} empty="No company in the theme has a latest quarter stored against a year before."
           foot={s.quarter.companies.length ? { c: `${s.quarter.sales_up} up, ${s.quarter.sales_down} down on revenue; ${s.quarter.profit_up} up, ${s.quarter.profit_down} down on profit`, q: "Median", s: chg(s.quarter.sales?.median), p: chg(s.quarter.profit?.median) } : undefined} />
       </Card>
@@ -682,7 +685,7 @@ function PriceCards({ dive, prices, busy }: { dive: Dive; prices: Prices | null;
 type Sort = { key: string; desc: boolean };
 function LeadersCard({ dive, prices }: { dive: Dive; prices: Prices | null }) {
   const r = dive.region;
-  const [sort, setSort] = useState<Sort>({ key: "cap", desc: true });
+  const [sort, setSort] = useOrder<Sort>("companies", { key: "cap", desc: true });
   const ret = useMemo(() => Object.fromEntries((prices?.companies ?? []).map((p) => [p.symbol, p.ret["1Y"]])), [prices]);
   type L = DiveRow & { r1y: number | null };
   const rows: L[] = dive.sections.leaders.map((x) => ({ ...x, r1y: ret[x.symbol] ?? null }));

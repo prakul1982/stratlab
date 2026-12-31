@@ -182,7 +182,7 @@ export interface DateOpts { year?: boolean; weekday?: boolean; tz?: string; zone
 
 const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})(?:T00:00:00)?$/;
 
-function toDate(v: DateInput): Date | null {
+export function toDate(v: DateInput): Date | null {
   if (v == null || v === "") return null;
   const m = typeof v === "string" ? CALENDAR_DAY.exec(v) : null;
   if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12);
@@ -238,25 +238,6 @@ export function fmtDateTime(v: DateInput, o: DateOpts & { seconds?: boolean } = 
 export function when(iso: string | null | undefined, tz: string, intraday: boolean, zone = false): string {
   if (!iso) return "–";
   return intraday ? fmtDateTime(iso, { tz, year: false, zone }) : fmtDate(iso, { tz });
-}
-
-const TF_MINUTES: Record<string, number> = { "5m": 5, "15m": 15, "1h": 60 };
-
-/** An intraday candle by the time it covers, "8 Oct, 09:30–09:45": a paper session's rule order fills at the
- * candle's close, the end of that span, while the candle is named by its start (R11C-011: "Opened 8 Oct 09:30" at the 09:45
- * close); a backtest's fills at the open of the candle after the signal, the start of its span. The span stops at the market's close (`close`, "15:30"): an hour candle from 15:15 ends at 15:30. A daily candle
- * is its day. */
-export function candleSpan(iso: string | null | undefined, tf: string, tz: string, close?: string | null): string {
-  const mins = TF_MINUTES[tf];
-  if (!iso || !mins) return when(iso, tz, false);
-  const d = toDate(iso);
-  if (!d) return "–";
-  let end = new Date(d.getTime() + mins * 60_000);
-  if (close && /^\d{2}:\d{2}$/.test(close)) {
-    const startT = fmtTime(d, { tz }), endT = fmtTime(end, { tz });
-    if (startT < close && endT > close) end = new Date(d.getTime() + (((+close.slice(0, 2) * 60 + +close.slice(3)) - (+startT.slice(0, 2) * 60 + +startT.slice(3))) * 60_000));
-  }
-  return `${fmtDateTime(d, { tz, year: false })}–${fmtTime(end, { tz })}`;
 }
 
 /** When a quote's price was traded, in its market's zone: "15:01 IST" today, "7 Oct, 15:29 IST" on an earlier day, and
@@ -449,6 +430,9 @@ export function minus(s: string): string {
   // site87 (owner: Breadth's McClellan read "−0" on 30 Oct): a figure that rounds to zero is "0", never "−0" (nor "−0.0", "−₹0" or "−0%")
   return s.replace(/(^|[\s(+])[-−]((?:[₹$€£]\s?)?0(?:[.,]0+)?)(?![\d.,]*[1-9])(?=$|[^\d.,])/g, "$1$2").replace(/(^|[\s(])-(?=\.?\d|[₹$€£])/g, "$1−");
 }
+
+/** Lines the server worded (how a tax estimate was worked out), as the page writes them: the money helper there marks a loss with a hyphen (31 Dec 2026). */
+export const workedLines = (steps: readonly string[] | null | undefined): string[] => (steps ?? []).map(minus);
 
 /** The same for what a table cell or a figure holds: text is fixed, a number is written with its real minus. */
 export function minusNode<T>(n: T): T | string {

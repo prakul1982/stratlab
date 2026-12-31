@@ -3,7 +3,7 @@ import { api } from "../lib/api";
 import { money } from "../lib/format";
 import { useApp } from "../lib/app";
 import { INDIA_FEED, reconnectAt, searchableNow, type DataNote } from "../lib/dataBack";
-import { defaultExit, opSay, READ_MARK, readAs, refName, saysWhenToSell, sizedWithoutStop, statedIn, suggestedStop } from "../lib/rules";
+import { defaultExit, endWords, opSay, READ_MARK, readAs, refName, saysHowItEnds, saysWhenToSell, sizedWithoutStop, statedIn, suggestedStop } from "../lib/rules";
 import type { Instrument, Market, Strategy } from "../lib/types";
 import { InstrumentSearch } from "./InstrumentSearch";
 import { Badge, Card, CardHead, Notice } from "./kit";
@@ -75,17 +75,19 @@ function questions(s: Strategy, gaps: GapInfo, hasInstrument: boolean, defaults:
     // the default sell rule is already in the rules (withDefaultExit), so leaving this question changes nothing
     const opts: Opt[] = [];
     const dflt = defaultExit(s);
+    const ends = saysHowItEnds(r) && !s.exit.length ? endWords(r) : null;       // the idea's own way out: it stands, and a sell rule is only offered
     const spoke = saysWhenToSell(s.text);          // the words speak of selling, and nothing could be made of it (trader 9)
     if (dflt.length) {
       const d = dflt[0];
       // worded as the rule is: "crosses below", not "drops below" over a rule that says crosses (DA-006)
-      opts.push({ label: `${sell ? "Buy back" : "Sell"} when ${plain(d.l)} ${opSay(d.op)} ${d.r.t === "num" ? d.r.v : plain(d.r)}`, rec: true,
+      opts.push({ label: `${sell ? "Buy back" : "Sell"} when ${plain(d.l)} ${opSay(d.op)} ${d.r.t === "num" ? d.r.v : plain(d.r)}`, rec: !ends,
         explain: "Exit when the entry condition no longer holds.", apply: (st) => ({ ...st, exit: defaultExit(st) }) });
     }
-    opts.push({ label: r.tgt > 0 ? (r.sl > 0 ? "Only my stop loss and target" : "Only my target") : r.sl > 0 ? `No ${outRule} rule, only my stop loss` : `No ${outRule} rule`, rec: !opts.length,
+    if (ends) opts.unshift({ label: `Only ${ends}`, rec: true, explain: "As your idea says: nothing else closes a trade.", apply: (st) => ({ ...st, exit: [] }) });
+    else opts.push({ label: r.tgt > 0 ? (r.sl > 0 ? "Only my stop loss and target" : "Only my target") : r.sl > 0 ? `No ${outRule} rule, only my stop loss` : `No ${outRule} rule`, rec: !opts.length,
       explain: r.tgt > 0 ? (r.sl > 0 ? "Exit only at a fixed loss or gain." : "Exit only at a fixed gain.") : r.sl > 0 ? "A trade closes only if the stop loss is hit, or at the end of the test." : "A trade closes only at a stop loss or a target, if you set one, or at the end of the test.", apply: (st) => ({ ...st, exit: [] }) });
     qs.push({ id: "exit", short: sell ? "Buy-back rule" : "Sell rule", title: `When should it ${outOf}?`,
-      why: spoke ? `We couldn't turn what your words say about ${sell ? "buying back" : "selling"} into a rule. ${dflt.length ? `Until you choose, the default below is the ${outRule} rule.` : "Add it under The rules, or choose one here."}` : !s.entry.length ? "No rule is written yet." : dflt.length ? `Your idea says when to ${into} but not when to ${outOf}. Until you choose, the default below is the ${outRule} rule.` : `Your idea says when to ${into} but not when to ${outOf}, and no ${outRule} rule is set.`,
+      why: ends ? `Your idea says when to ${into} but not when to ${outOf}, other than ${ends}. ${spoke ? `If your words name another way to ${outOf}, it wasn't read: choose one here or add it under The rules.` : `Add a ${outRule} rule too, if you want one.`}` : spoke ? `We couldn't turn what your words say about ${sell ? "buying back" : "selling"} into a rule. ${dflt.length ? `Until you choose, the default below is the ${outRule} rule.` : "Add it under The rules, or choose one here."}` : !s.entry.length ? "No rule is written yet." : dflt.length ? `Your idea says when to ${into} but not when to ${outOf}. Until you choose, the default below is the ${outRule} rule.` : `Your idea says when to ${into} but not when to ${outOf}, and no ${outRule} rule is set.`,
       options: opts });
   }
   if (!m.has("tf")) {

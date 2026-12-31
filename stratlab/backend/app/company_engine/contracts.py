@@ -209,6 +209,7 @@ class Quarterly(Contract):
     source: SourceRef | None = None                    # phase 1 (additive)
     quarters: list[CompanyQuarter] = Field(default=[], max_length=13)
     seasonality: Seasonality = Seasonality()
+    months: int = 3                                    # ov r32: 6 where the company files its results by half-years (app/half_years.py)
 
 
 class Ratios(Contract):
@@ -322,6 +323,7 @@ class PeerMember(Contract):
     family: str = ""                     # phase 1 (additive, K6): the member's own lens family ("" when unknown: not in the median)
     figures: dict[str, FigureValue] = {}
     source: SourceRef | None = None
+    price_at: str | None = None          # ov r1 (additive): the day of the close its multiples stand on
 
 
 class Peers(Contract):
@@ -408,6 +410,7 @@ class Valuation(Contract):
     div_yield: FigureValue | None = None
     history: dict[str, ValuationBand] = {}           # metric ("pe" | "pb" | ...) -> its band
     assumes: Assumes = Assumes()
+    pe_on: str = ""                      # ov r1 (additive): "ttm" where today's P/E is on the last twelve months' earnings, not the last full year's
 
 
 class OwnershipQuarter(Contract):

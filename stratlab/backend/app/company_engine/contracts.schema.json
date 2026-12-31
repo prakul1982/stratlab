@@ -5347,6 +5347,18 @@
       "title": "Name",
       "type": "string"
      },
+     "price_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price At"
+     },
      "source": {
       "anyOf": [
        {
@@ -5709,6 +5721,11 @@
       ],
       "title": "Basis",
       "type": "string"
+     },
+     "months": {
+      "default": 3,
+      "title": "Months",
+      "type": "integer"
      },
      "quarters": {
       "default": [],
@@ -7710,6 +7727,11 @@
        }
       ],
       "default": null
+     },
+     "pe_on": {
+      "default": "",
+      "title": "Pe On",
+      "type": "string"
      }
     },
     "title": "Valuation",
@@ -8109,6 +8131,7 @@
     "$ref": "#/$defs/Quarterly",
     "default": {
      "basis": "consolidated",
+     "months": 3,
      "quarters": [],
      "seasonality": {
       "shares": {},
@@ -8259,7 +8282,8 @@
      "ev_ebitda": null,
      "history": {},
      "pb": null,
-     "pe": null
+     "pe": null,
+     "pe_on": ""
     }
    }
   },
@@ -12660,6 +12684,18 @@
     "title": "Name",
     "type": "string"
    },
+   "price_at": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Price At"
+   },
    "source": {
     "anyOf": [
      {
@@ -12924,6 +12960,18 @@
       "default": "",
       "title": "Name",
       "type": "string"
+     },
+     "price_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price At"
      },
      "source": {
       "anyOf": [
@@ -13700,6 +13748,11 @@
     ],
     "title": "Basis",
     "type": "string"
+   },
+   "months": {
+    "default": 3,
+    "title": "Months",
+    "type": "integer"
    },
    "quarters": {
     "default": [],
@@ -18407,6 +18460,11 @@
      }
     ],
     "default": null
+   },
+   "pe_on": {
+    "default": "",
+    "title": "Pe On",
+    "type": "string"
    }
   },
   "title": "Valuation",

@@ -21,7 +21,7 @@ from html import escape as e
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import db
+from . import db, half_years
 from . import seo_kit as K
 from . import stock_pages as sp
 from .config import settings
@@ -297,6 +297,8 @@ def results_page(symbol: str, co: dict, f: dict, have: list[str]) -> str:
     if dates["past"]:
         figs.append(("Last results day", K.day(dates["past"][0])))
     said = sp.quarter_said(f)
+    per = half_years.word(half_years.per(f))
+    by = "half-yearly" if per != "quarter" else "quarterly"
     body.append(K.facts_list(figs))
     if said:
         body.append(f"<p>{e(said)} As the company reported them.</p>")
@@ -311,12 +313,12 @@ def results_page(symbol: str, co: dict, f: dict, have: list[str]) -> str:
             trs.append([e(str(q.get("quarter") or "")), (amount(sales), sales if sales is not None else -1e18), (amount(profit), profit if profit is not None else -1e18),
                         (sp._pct(margin) if margin is not None and abs(margin) <= sp.EXTREME else "–", margin if margin is not None else -1e9),
                         (K.change(q.get("sales_yoy")) if sp._num(q.get("sales_yoy")) is not None else "–", sp._num(q.get("sales_yoy")) if sp._num(q.get("sales_yoy")) is not None else -1e9)])
-        body.append(f"<h2>Quarterly results</h2><p class=\"small muted\">{e(unit)}, as the company reported each quarter. Newest first. "
-                    f"{e(quarter_note('IN', f.get('basis')))}</p>" + K.table(f"{name} quarterly results", [("Quarter", "l"), ("Revenue", ""), ("Net profit", ""), ("Net margin", ""),
+        body.append(f"<h2>{by.capitalize()} results</h2><p class=\"small muted\">{e(unit)}, as the company reported each {per}. Newest first. "
+                    f"{e(quarter_note('IN', f.get('basis')))}</p>" + K.table(f"{name} {by} results", [(per.capitalize(), "l"), ("Revenue", ""), ("Net profit", ""), ("Net margin", ""),
                                                                                     ("Revenue against a year before", "")], trs))
     if dates["past"][1:]:
         body.append("<h2>Earlier results days</h2><p>" + e(", ".join(K.day(d) for d in dates["past"])) + ".</p>")
-    lede = (f"When {e(name)} reports next, and its last {len(qs)} quarters' revenue and net profit as reported." if qs else
+    lede = (f"When {e(name)} reports next, and its last {len(qs)} {per}s' revenue and net profit as reported." if qs else
             f"When {e(name)} reports next.")
     items = []
     if nxt:
@@ -325,16 +327,16 @@ def results_page(symbol: str, co: dict, f: dict, have: list[str]) -> str:
         items.append((f"When is {name}'s next results date?", f"{K.day(nxt['date'])}" + (f", {when}" if when else "")
                       + (f" (the exchange's notice: {purpose})" if purpose else "") + ". Dates are as the company announced them."))
     if said:
-        items.append((f"How did {name}'s latest quarter compare with a year before?", f"{said} As the company reported them."))
+        items.append((f"How did {name}'s latest {per} compare with a year before?", f"{said} As the company reported them."))
     if qs:
         q = qs[-1]
-        items.append((f"What was {name}'s revenue and profit in its latest quarter?",
-                      f"In the quarter to {q.get('quarter')}, revenue was {sp._amount({'region': 'IN'}, q.get('sales'), sp.small_digits(q.get('sales'), q.get('profit')))} {unit} and net profit "
+        items.append((f"What was {name}'s revenue and profit in its latest {per}?",
+                      f"In the {per} to {q.get('quarter')}, revenue was {sp._amount({'region': 'IN'}, q.get('sales'), sp.small_digits(q.get('sales'), q.get('profit')))} {unit} and net profit "
                       f"{sp._amount({'region': 'IN'}, q.get('profit'), sp.small_digits(q.get('sales'), q.get('profit')))} {unit}."))
-    title = f"{name} ({symbol}) results: date and quarterly results"
+    title = f"{name} ({symbol}) results: date and {by} results"
     desc = ((f"{name}'s next results: {K.day(nxt['date'])}. " if nxt else "") +
-            (f"Revenue and net profit for its last {len(qs)} quarters, as reported, with margins and the change from a year before." if qs else ""))
-    return _frame("results", symbol, name, f, have, title, desc, f"{name} quarterly results", lede, body, items,
+            (f"Revenue and net profit for its last {len(qs)} {per}s, as reported, with margins and the change from a year before." if qs else ""))
+    return _frame("results", symbol, name, f, have, title, desc, f"{name} {by} results", lede, body, items,
                   K.day((f.get("built_at") or "")[:10]) or K.day(date.today().isoformat()),
                   "the company's reported results and the exchange's board-meeting notices")
 

@@ -66,7 +66,8 @@ def served() -> list[dict]:
             region, _, sid = str(k).partition(":")
             if isinstance(s, dict) and sid:
                 out.append({"kind": kind, "region": region, "id": sid, "name": str(rec.get("theme") or rec.get("name") or sid), "key": s.get("model_key") or "",
-                            "served": s.get("served"), "since": str(s.get("at") or ""), "why": str(s.get("why") or "")})
+                            "served": s.get("served"), "since": str(s.get("at") or ""), "why": str(s.get("why") or ""),
+                            "refused": str(s.get("refused") or ""), "new": next((str(c.get("model_key") or "") for c in s.get("candidates") or [] if isinstance(c, dict) and c.get("id") == "new"), "")})
     return out
 
 
@@ -90,14 +91,30 @@ def sample(rows: list[dict], seen: dict, kind: str, most: int) -> list[dict]:
     return out
 
 
-def old_ones(rows: list[dict], now: datetime) -> None:
-    """The decks whose readers have been given an older version, or none, for days: listed; the others' entry closed."""
+def _refused(x: dict, store) -> str:
+    """What refused a subject's new build, each finding with its code and place: as its choice of version kept it, else from the build's kept grade (a choice made
+    before ov r32 kept the count alone)."""
+    from . import engine_watch
+    if x.get("refused") or not x.get("new") or store is None:
+        return x.get("refused") or ""
+    try:
+        from .theme_engine import best
+        items = (store.get(best.STAGE, best._memo_key(x["region"], x["id"], x["kind"])) or {}).get("items") or []
+        return next((engine_watch.p0_words(i.get("graded"), best.REFUSED, 200) for i in items if str(i.get("model_key") or "").startswith(x["new"])), "")
+    except Exception as e:
+        print("engine night: a refusal's reasons not read:", type(e).__name__, str(e)[:120])
+        return ""
+
+
+def old_ones(rows: list[dict], now: datetime, store=None) -> None:
+    """The decks whose readers have been given an older version, or none, for days: listed, with what refused the new one; the others' entry closed."""
     from . import engine_watch
     since = (now - timedelta(days=OLD_DAYS)).isoformat(timespec="seconds")
     for x in rows:
         if x["served"] != "new" and x["since"] and x["since"] < since:
             what = "no version passes" if not x["key"] else "an older version is served"
-            engine_watch.missing(x["kind"], x["region"], x["id"], x["name"], f"{what} since {x['since'][:10]}: {x['why'][:300]}", part="served")
+            engine_watch.missing(x["kind"], x["region"], x["id"], x["name"], f"{what} since {x['since'][:10]}: {x['why'][:300]}"
+                                 + (f". The new build: {got}" if (got := _refused(x, store)) else ""), part="served")
         else:
             engine_watch.passed(x["kind"], x["region"], x["id"], part="served")
 
@@ -184,7 +201,7 @@ def tick(now: datetime | None = None, turn=None, store=None, rows: list[dict] | 
             store = Store()
         if st.get("day") != day:
             rows = served() if rows is None else rows
-            old_ones(rows, now)
+            old_ones(rows, now, store)
             seen = st.get("seen") or {}
             st = {"day": day, "at": now.isoformat(timespec="seconds"), "todo": sample(rows, seen, "theme", THEMES) + sample(rows, seen, "company", COMPANIES),
                   "looked": 0, "cpu": 0.0, "found": [], "seen": seen, "done": False}

@@ -111,6 +111,21 @@ and what its artifacts now hold differently. A test checks that every current ve
   guide's parts name their largest companies by revenue, what the bar beside them measures (Semiconductors: ASML was left out for want of a market value).
 - 2026-12-31, round 29, under the same versions: the credit under a part's picture names only the companies whose lines it has room for (Oil and gas credited Expand
   Energy's, which was not on the page).
+- 2026-12-31, round 30, under the same versions: a company's line under a part's picture, shown without its seat, is without the comma that closed it (Nuclear and
+  SMRs: "BWX Technologies is an American company, that supplies nuclear components").
+- 2026-12-31, round 31, under the same versions: a company's borrowings filed at a thousand times their amount are left out of its part's medians, with the ROCE worked out on
+  them (Solitron Devices).
+- 2026-12-31, round 32, under the same versions: a cover with a median P/E says the day of its prices; each theme's medians are kept with their companies and the day of their
+  prices, and one that moves more than 5% between two makings is listed for Admin with what changed (median_watch); an Indian company's half-year is not added to, or counted among,
+  the others' quarters (app/half_years.py); words in a cell of a scorecard wrap; a choice of an older version keeps what refused the new build, with codes and places.
+- 2026-12-31, round 32 (2), under the same versions: the workbook's Figures with care also lists a figure that only the industry's median leaves out, with why.
+- 2026-12-31, round 33, under the same versions: the profit pool's key calls its blocks "with no name on them", not narrow (one may be wide and low); a deck's block may say its section's sentence
+  once more on a page of its own (meta "again"), or give it to the web page (meta "web_note").
+- 2026-12-31, round 35, under the same versions: a title that one part leads "the parts" speaks only for the parts shown where the theme
+  has more, a part of one or two companies too (Paper: "leads the parts on ROCE, 11.0%", its two specialty makers above 18%).
+- 2026-12-31, round 36, under the same versions: a counted sales growth that starts from next to nothing is said in "Figures to read with care" ("grown from a tiny first year") and still counts in its median; the recomputing check knows round 35's "Of the five parts shown, ... leads on ROCE" and counts the parts.
+- 2026-12-31, round 37, under the same versions: the last check of a page (L5) reads the names written inside circles and boxes too, so a line through one is found. The growth of a part together prints "few", not "–", when some of its companies have both years but too little of its revenue (US Cybersecurity's Cloud security; refs._agg, the workbook too), and the mark's meaning says so; the recomputing check doesn't read "half-year" as a claim.
+- 2026-12-31, round 38, under the same versions: "Of the ten largest by revenue, X grew fastest" says "with both figures" where a larger company has no growth or margin figure (US Steel: ArcelorMittal, POSCO and Nucor), and the recomputing check reads the companies left out of the picture; a company's line that only adds to another ("also ...") is not its card's even when cut, and a sentence on what a company gives to its communities is not one on its work (Ternium). A theme's kept piece whose price to book stands on the year's book value is taken again once the company's page has the newer one.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

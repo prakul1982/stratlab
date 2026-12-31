@@ -4,6 +4,7 @@ import { unread, type Unread } from "../../lib/http";
 import { cellText, wholeOnly, yearLabel, type Region, type Statements } from "../../lib/companyTables";
 import { bigMoney, CRORE, currencySymbol } from "../../lib/format";
 import { boxesOf, boxesTitle, firstNine, lineName, salesOf, SHOWN, shownAs, type Shown, type YearBox } from "../../lib/yearBoxes";
+import { perWords, perYear } from "../../lib/halfYears";
 import { TYPED, useViewState } from "../../lib/viewState";
 import { PeersCard } from "../CompanyPeers";
 import { StatementsCard } from "../CompanyStatements";
@@ -62,25 +63,26 @@ export function CompanyYears({ region, symbol, delisted = false, more, made }: {
   const dividends = paid.length ? <SmallBars label="Dividends" testId="co-dividend-bars" cols={cols} boxes={paid.map((b) => { const says = b.values.map((x) => say(b, x, "own", region, (n) => bigMoney(n * (india ? CRORE : 1e6), ccy).replace("-", "−"), "amount", ccy)), last = b.values.reduce<number>((m, x, i) => (x == null ? m : i), -1); return { id: b.id, name: b.name, tone: b.tone, tint: b.tint, values: b.values, says, now: says[last] ?? "" }; })} /> : null;
   // the lines worked out here and drawn, named in the note
   const worked = boxes.filter((b) => b.worked && drawn.some((d) => d.id === b.id)).map((b) => b.name);
-  const missing = on.length - drawn.length, steps = (per === "quarters" ? [4, 8] : [3, 5, 10]).filter((n) => n < cols.length), shownCols = cols.slice(from);
+  const spans = per === "years" ? per : perWords(v?.quarters).toLowerCase();
+  const missing = on.length - drawn.length, steps = (per === "quarters" ? [perYear(v?.quarters), 2 * perYear(v?.quarters)] : [3, 5, 10]).filter((n) => n < cols.length), shownCols = cols.slice(from);
   const lines = v ? v.sections.reduce((n, s) => n + s.rows.length, 0) + (v.quarters?.rows.length ?? 0) : null;
 
   return (
     <>
       <Card className="viz-card" id="co-years" label="The years, one measure in each box">
         {error && !v ? <ReadFailed title="The statements couldn't be read" none="No statements are stored for this company" why={error} again={() => setTries((n) => n + 1)} /> : <div className="viz-part">
-          <div className="viz-headline"><h2>{v && !boxes.length ? "The years" : boxesTitle(v ? shownCols.length : 12, per)}</h2>
+          <div className="viz-headline"><h2>{v && !boxes.length ? "The years" : boxesTitle(v ? shownCols.length : 12, spans)}</h2>
             <ViewControls>
               {boxes.length > 1 && <PickMany label="Measures" whole testId="year-measures" options={boxes.map((b) => ({ value: b.id, label: b.name }))} on={on} onChange={(ids) => set({ ym: ids.length === nine.length && nine.every((x) => ids.includes(x)) ? "" : ids.join("|") })} />}
-              {v?.quarters && <Pick label="Period" value={per} fallback="years" onChange={(x) => set({ yper: x, ylast: "all" })} options={[{ value: "years", label: "Years" }, { value: "quarters", label: "Quarters" }]} />}
-              {cols.length > 3 && <Pick label={per === "years" ? "How many years" : "How many quarters"} value={view.ylast} fallback="all" onChange={(x) => set({ ylast: x })} custom={{ kind: "number", min: 2, max: cols.length, step: 1 }}
+              {v?.quarters && <Pick label="Period" value={per} fallback="years" onChange={(x) => set({ yper: x, ylast: "all" })} options={[{ value: "years", label: "Years" }, { value: "quarters", label: perWords(v.quarters) }]} />}
+              {cols.length > 3 && <Pick label={per === "years" ? "How many years" : `How many ${perWords(v?.quarters).toLowerCase()}`} value={view.ylast} fallback="all" onChange={(x) => set({ ylast: x })} custom={{ kind: "number", min: 2, max: cols.length, step: 1 }}
                 options={[{ value: "all", label: `All ${cols.length}` }, ...steps.map((n) => ({ value: String(n), label: String(n) }))]} />}
               {v?.full && v.bases.length > 1 && <Pick label="Basis" value={v.basis} onChange={(b) => set({ ybasis: b })} options={v.bases.map((b) => ({ value: b, label: BASIS[b] ?? b }))} />}
               {boxes.length > 0 && <Pick label="Show" value={how} fallback="amount" onChange={(x) => set({ yshow: x })} options={SHOWN} />}
               {changed > 0 && <button type="button" className="viz-reset" onClick={() => reset()}>Reset</button>}
             </ViewControls></div>
           {!v ? <PictureWait high={500} label="Reading the statements" lines={6} />
-            : drawn.length ? <SmallBars boxes={drawn} cols={shownCols} label={boxesTitle(shownCols.length, per)} testId="year-boxes" />
+            : drawn.length ? <SmallBars boxes={drawn} cols={shownCols} label={boxesTitle(shownCols.length, spans)} testId="year-boxes" />
             : <p className="k-small k-muted" role="status">{boxes.length ? "None of these measures can be shown this way. Pick others, or show amounts." : "No statements with two years of figures are stored for this company yet."}</p>}
           {v && drawn.length > 0 && <p className="k-note">{BASIS[v.basis] ?? v.basis} figures{v.basis_note ? `. ${v.basis_note}` : "."}{worked.length ? ` ${worked.length > 1 ? `${worked.slice(0, -1).map((x, i) => (i ? x.toLowerCase() : x)).join(", ")} and ${worked[worked.length - 1]!.toLowerCase()} are` : `${worked[0]} is`} worked out from two figures of the same period.` : ""}{missing > 0 ? ` ${missing} of the measures picked can't be shown this way.` : ""}</p>}
           {v?.locked && <PlanNote plan={v.locked.plan}>{v.locked.message}</PlanNote>}

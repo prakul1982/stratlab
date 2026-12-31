@@ -666,7 +666,8 @@ class _Builder:
                     sh.set(row, 2 + i, R.value(m, ref) / 100, st.but(fmt=CHG, align="right"))
                     self.checked(ref, sh.name, row, 2 + i)
                 else:
-                    sh.set(row, 2 + i, fmt.DASH, st.but(color=MUTED, align="right"))
+                    a = m.aggregates.get(ref)          # ov r37: "few" with the deck where some of the part's companies have both years, "–" where none has
+                    sh.set(row, 2 + i, fmt.TOO_FEW if a is not None and a.n else fmt.DASH, st.but(color=MUTED, align="right"))
         self.note(sh, row + 1, "Given where the companies with both years hold at least 70% of the part's revenue. These companies are not always the ones in the "
                                "tables above, which need every year shown.", 3 + n)
 
@@ -819,7 +820,12 @@ class _Builder:
                 fv = R.company_figure(m, s, k)
                 if fv is not None and marks.mark_of(fv):
                     rows.append((x, s, k, fv))
-        if not rows:
+        # ov r1 (round 32: SBI Card's net interest income of 25.5% of assets, counted in its part's median and left out of the industry's, with nothing
+        # said): a figure an industry's median leaves out as outside the range it reads is listed too, whatever its part does with it
+        have = {(s, k) for _, s, k, _ in rows}
+        wide = [(x, s, a.metric) for a in m.aggregates.values() if a.scope.startswith("family:") and a.method == "median" and a.value is not None
+                and a.metric in self.has for e in a.excluded if "F7: outside" in e.why for x, s in self.syms if s == e.symbol and (s, a.metric) not in have]
+        if not rows and not wide:
             return
         sh = self.sheet("Figures with care", "C00000", f"{m.header.name}: figures to read with care",
                         "Each figure our checks flagged, as the Companies sheet prints it, the value held and why.",
@@ -847,6 +853,21 @@ class _Builder:
             note = text(marks.note_of(fv))
             sh.set(row, 8, note[:1].upper() + note[1:], S_TEXT.but(valign="center"))
             fit(sh, row, note, 80)
+        for x, s, k in wide:
+            fv = R.company_figure(m, s, k)
+            if fv is None or not fv.usable():
+                continue
+            row += 1
+            kind = KIND_OF.get(k, "amt")
+            v = float(fv.value)
+            why = "Left out of the industry's median, as outside the range that measure reads; its part's figures count it."
+            for c, t in ((1, self.company(s)), (2, s), (3, self.names[x.def_.id]), (4, HEAD_OF.get(k) or fmt.label(k))):
+                sh.set(row, c, t, S_LABEL)
+            sh.set(row, 5, R.display(m, f"co:{s}:{k}"), X.Style(color=INK, align="right"))
+            sh.set(row, 6, v / 100 if kind in ("pct", "chg") else v, X.Style(fmt=self.fmt_of(kind, v)))
+            sh.set(row, 7, "Its part's", X.Style(color=INK, align="center"))
+            sh.set(row, 8, why, S_TEXT.but(valign="center"))
+            fit(sh, row, why, 80)
         sh.freeze = (4, 1)
         sh.repeat = (4, 4)
         sh.filter = f"A4:H{row}"

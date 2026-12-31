@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { TrendWords } from "../components/TrendWords";
 import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
-import { ago, fmtDate, pct, price } from "../lib/format";
-import { CHANNEL_NAME, CONDITIONS, alertsApi, type AlertsPage as Page, type AnyAlert, type StockAlert } from "../lib/alerts";
-import { ALERT_ALLOWED, ALERT_FILTERS, ALERT_MARKETS, ALERT_REPEATS, ALERT_SET, ALERT_SORTS, ALERT_VIEW, ALERT_WITHIN, KIND_NAMES, alertSortDown, closestOf, daysText, filterAlerts, goText, isNear, lineOf, most, nextAlertSort, sortAlerts,
+import { ago, fmtDate, istToday, pct, price } from "../lib/format";
+import { CHANNEL_NAME, CONDITIONS, alertsApi, reminderNext, type AlertsPage as Page, type AnyAlert, type StockAlert } from "../lib/alerts";
+import { ALERT_ALLOWED, ALERT_FILTERS, ALERT_MARKETS, ALERT_REPEATS, ALERT_SET, ALERT_SORTS, ALERT_VIEW, ALERT_WITHIN, KIND_NAMES, alertSortDown, closestOf, daysText, filterAlerts, goText, isNear, lineOf, noneOn, scansOn, most, nextAlertSort, sortAlerts,
   type AlertLine } from "../lib/alertPage";
 import { AlertForm } from "../components/AlertForm";
 import { AlertPicture } from "../components/AlertPicture";
@@ -24,7 +24,7 @@ import "../components/holdpic.css";
 import "./alerts.css";
 import { Figures } from "../components/invest/Figures";
 import { AlertRows, FiredRows, KindBoxes } from "../components/invest/AlertRows";
-import { Box, EmptyBox } from "../components/kit/blocks";
+import { Box, BoxRow, DateTile, EmptyBox, Rows, SlimRow, dateTint, inDays } from "../components/kit/blocks";
 import { useEvenPairs } from "../lib/evenPairs";
 
 const EXTRA = ["days", "note", "set", "sent"];
@@ -150,11 +150,12 @@ export function AlertsPage() {
             { label: "Fired today", value: String(firedNow), note: firedNow ? fired.today.map((a) => a.symbol).slice(0, 3).join(", ") : fired.earlier.length ? `${fired.earlier.length} before today` : "none before today", icon: "check", tint: "green" },
             { label: "Sent by", value: page.channels.length ? sentBy[0].toUpperCase() + sentBy.slice(1) : "This page only", note: page.channels.length ? "change it in Settings" : "nothing else is set up", icon: "mail", tint: "grey" }]} />}
           {page.active.length === 0
-            ? <EmptyState title="No alerts on">Set one with New alert, or with Set alert on any company page or your watchlist. For your own buy and sell rules, use Alert me in a notebook.</EmptyState>
+            ? <EmptyState title={noneOn(page.scans, "No alerts on", page.ipos)}>Set one with New alert, or with Set alert on any company page or your watchlist. For your own buy and sell rules, use Alert me in a notebook.</EmptyState>
             : left.length === 0 ? <EmptyState title="No alert meets these filters" action={{ label: "Clear filters", onClick: wipe }}>{page.active.length} {page.active.length === 1 ? "alert is" : "alerts are"} on; none meets every filter{f.q ? `, and no alert on matches "${f.q.trim()}"` : ""}.</EmptyState>
             : <div className="viz-part"><div className="viz-headline"><h2>Alerts that are on</h2><span className="k-note">{left.length}</span>
               <ViewControls label="The order"><Pick label="Sort" value={f.sort} fallback="near" options={sorts} onChange={(sort) => set({ sort })} testId="alert-sort" /></ViewControls></div>
               <AlertRows rows={left} near={near} wait={wait} held={held} words={words} acts={acts} /></div>}
+          {!!page.scans?.length && <SlimRow testId="alerts-scans" icon="pulse" tint="orange" name={`${page.scans.length} trend scan alert${page.scans.length === 1 ? " is" : "s are"} on`} actions={<Link className="btn quiet sm" to="/research/scan">Open the trend scan</Link>}>{scansOn(page.scans)}: after each close, for your watchlist, outside the count above</SlimRow>}
           {/* one sentence row, not two stats beside a three-line note with the settings link alone under them (VR1-130); where a
               fired alert goes, in plain words (DP2-023, DP1-023: "Sent by: Nowhere yet") */}
           <div className="viz-part alert-foot">
@@ -177,6 +178,14 @@ export function AlertsPage() {
           {page.channels.length > 0 && page.email && !page.email_confirmed && <p className="k-note">Alerts go to your email too once you've confirmed the address in Settings (Notifications).</p>}
           </div>
         </Card>
+        {/* the reminders set on an IPO's own page are found again here, beside every other alert (31 Dec 2026) */}
+        {page.ipos && <Box title="IPO reminders" note={page.ipos.issues.length || undefined} testId="alerts-ipos" tools={<Link className="btn quiet sm" to="/invest/ipos">{page.ipos.on ? "IPO alerts" : "All IPOs"}</Link>}>
+          {!page.ipos.allowed && <PlanNote plan="basic">IPO alerts are on the {page.ipos.plan} plan, so these are kept and not sent.</PlanNote>}
+          <Rows label="IPO reminders">
+            {page.ipos.on && <BoxRow icon="bell" tint="blue" name="Every IPO" to="/invest/ipos">In {page.ipos.markets.map((m) => (m === "IN" ? "India" : "the US")).join(" and ")}, on the dates picked on the IPOs page</BoxRow>}
+            {page.ipos.issues.map((r) => <BoxRow key={r.id} {...(r.date ? { lead: <DateTile date={r.date} tint={dateTint("ipo", r.date, istToday())} />, under: inDays(r.date, istToday()) } : { icon: "check" as const, tint: "grey" as const })} name={r.name} to={`/invest/ipos/${r.id}`}>{reminderNext(r)}</BoxRow>)}
+          </Rows>
+        </Box>}
         {/* today's and earlier ones both stand open (the owner, 30 Dec 2026), one box each: set it again or delete it */}
         <div className="even-pair" data-testid="alerts-fired">
           <Box title="Fired today" note={firedNow || undefined} tools={firedAll.length > 0 && <><CsvButton name="fired alerts" label="Fired alerts" columns={firedCols} rows={firedAll} /><button className="btn quiet sm" title="Takes every fired alert off this page, today's and earlier ones" disabled={busy === "clear"} onClick={clear}>Clear the list</button></>}>

@@ -123,3 +123,11 @@ export function totalLine(total: number, more: boolean): string {
 /** The address of the search inside one company's documents (the company page's link). */
 export const companySearch = (region: DocRegion, symbol: string, q = "") =>
   `/research/search?${writeQuery({ ...EMPTY, region, symbols: [symbol], q }, "US")}`;
+
+/** How the words were looked for, said beside the count: "order book" searched as two words also finds "the loan book ... the order of priorities", which nobody
+ * would call a mention of it (31 Dec 2026). Nothing to say for one word, a phrase, or a search written with its own quotes, "or" or a minus. */
+export function matchSaid(q: string, match: string): string {
+  const t = q.trim();
+  if (!/\s/.test(t) || match === "phrase" || /"|(^|\s)-\w|\sor\s/i.test(t)) return "";
+  return match === "any" ? " (any of its words)" : " (its words, together or apart)";
+}

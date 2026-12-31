@@ -4,6 +4,7 @@ one, the peers' median beside it ("Sales grew 14.2% a year over ten years; the p
 left out; the order is fixed (growth, margin, returns, cash, debt, ownership, the latest quarter)."""
 from __future__ import annotations
 
+from ... import half_years
 from . import headlines as H
 from .headlines import Grew, Made, Ref, _below
 
@@ -48,8 +49,7 @@ def items(model, lender: bool = False) -> list[dict]:
                                                                                           " against a net loss of "), " over five years"]]),
         ("debt", [] if lender else [_with_peer(["Debt was ", Ref(f"co:{sym}:debt_equity"), " equity at the end of ", Y], "debt_equity", model)]),
         ("holding", [["Promoters held ", Ref(f"hold:{HQ}@promoter"), " of the shares in ", HQ]] if HQ else []),
-        ("quarter", [["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), ", ", Ref(f"q:sales_yoy@{Q}"), " on a year before"]]
-                    if Q else []),
+        ("quarter", H.quarter_change(model, ["Sales in ", half_years.the(model.quarterly.months, Q), " were "], Q) if Q else []),
     ]
     out = []
     for key, wordings in cands:

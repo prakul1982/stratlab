@@ -153,6 +153,12 @@ def test_erase_takes_down_share_links_and_library_entries(w):
 
 
 # ---------- every per-user store (newsletters, screens, reminders, MCP, invites, sessions, profile alert fields) ----------
+def kept_scans(uid: str) -> list[str]:
+    """What a person keeps of the scans: the ones of their own, their formula screens, and the stocks the daily alert told them about."""
+    from app import formula_screen, scan, scan_presets
+    return [scan_presets.SAVED_KEY + uid, formula_screen.KEY + uid, f"{scan.TOLD_KEY}{uid}:IN", f"{scan.TOLD_KEY}{uid}:US"]
+
+
 def seed_more(uid: str):
     from app import company_cards, invite_rewards, market_events, mcp_keys, newsletter_prefs, plans, screens
     from app.connect import kite_user
@@ -160,6 +166,8 @@ def seed_more(uid: str):
     db.set_setting(screens.KEY + uid, json.dumps({"uid": uid, "items": [{"id": "s"}]}))
     db.set_setting(market_events.USER_KEY + uid, json.dumps({"remind": True}))
     db.set_setting(alerts.ALERT_OFF + uid, "1")
+    for key in kept_scans(uid):
+        db.set_setting(key, json.dumps([{"id": "c1", "name": "Mine"}]))
     db.set_setting(lifecycle.SEEN + uid, "2026-10-01")
     db.set_setting("watchlist:" + uid, json.dumps({"items": [{"symbol": "TCS"}]}))
     token, _ = mcp_keys.create(uid, "Claude", True)
@@ -192,7 +200,7 @@ def more_keys(uid: str) -> list[str]:
             lifecycle.SEEN + uid, "watchlist:" + uid, mcp_keys.KEY_USER + uid, mcp_keys.KEY_LOG + uid,
             mcp_keys.KEY_INDEX + "stale-" + uid, f"ref:user:{uid}", f"ref:code:CODE-{uid}", f"ref:by:{uid}",
             f"ref:joined:{uid}", invite_rewards.DAYS + uid, plans.FREE_KEY + uid, f"cards:user:{uid}",
-            f"cardtok:{uid}:IN:TCS", f"card:cardTok{uid[-3:]}", kite_user.PENDING + "p-" + uid]
+            f"cardtok:{uid}:IN:TCS", f"card:cardTok{uid[-3:]}", kite_user.PENDING + "p-" + uid, *kept_scans(uid)]
 
 
 def test_erase_reaches_every_per_user_store(w):
@@ -234,7 +242,7 @@ def test_export_has_sessions_assistant_referrals_usage_and_no_secrets(w):
     assert out["usage"] == {"backtest": 1}
     assert out["watchlist"]["watchlist"]["items"][0]["symbol"] == "TCS"
     assert out["preferences"]["newsletters"] == {"uid": ME}
-    assert {"screens:user", "mktevents:user"} <= set(out["alerts"])
+    assert {"screens:user", "mktevents:user", "scancustom", "fscreens:user"} <= set(out["alerts"])
     assert out["free_basic"]["freebasic"]["banked"] == 30
     text = json.dumps(out)
     from app import mcp_keys
@@ -270,3 +278,44 @@ def test_erase_and_export_include_the_telegram_verification(w):
     assert tg["verified"] == "12345" and tg["pending"]["chat"] == "678" and "h-" + ME not in json.dumps(out)
     assert user_data.erase(ME)["failed"] == []
     assert db.get_setting(alerts.TG_VERIFY + ME) is None and db.get_setting(alerts.TG_VERIFY + OTHER) is not None
+
+
+# ---------- every record kept per person, found in the code itself (31 Dec 2026: a person's own scans and formula screens were neither erased nor exported) ----------
+# what stays after an erase, and why: the money and plan records the page names ("Kept: ..."), and which account mails already went, so none is sent twice
+STAYS = {"deck_pass.KEY": "decks paid for", "refunds.KEY": "refunds given", "tax_pass.KEY": "a pass paid for", "offers.STUDENT_KEY": "the student price decided for the account",
+         "lifecycle.SENT": "account mails already sent", "lifecycle.PENDING": "an account mail (a receipt) still to be sent", "lifecycle.PREFS": "a no to tips stays, as the account does",
+         "engine_mail.OPTOUT": "a no to a kind of mail stays, as the account does"}
+
+
+def per_person_records() -> dict[str, str]:
+    """{"module.CONSTANT": the key with <uid> in it}, from the line each module describes its own record in."""
+    import pathlib
+    import re
+    root, out = pathlib.Path(user_data.__file__).parent, {}
+    for f in sorted(root.rglob("*.py")):
+        mod = ".".join(f.relative_to(root).with_suffix("").parts)
+        for m in re.finditer(r'^([A-Z_]+) *= *"([a-z_:]+:)" *#[^\n]*?\2(<uid>(?::<\w+>)?)', f.read_text(), re.M):
+            out[f"{mod}.{m.group(1)}"] = m.group(2) + m.group(3)
+    return out
+
+
+def test_every_record_of_a_person_is_erased_or_is_named_as_kept(w):
+    found = per_person_records()
+    assert len(found) >= 30 and {"scan_presets.SAVED_KEY", "formula_screen.KEY", "scan.TOLD_KEY", "saved_searches.SNAP"} <= set(found)
+    assert set(STAYS) <= set(found)
+    keys = {name: key.replace("<uid>", ME).replace("<market>", "IN").replace("<id>", "s1") for name, key in found.items()}
+    for name, key in keys.items():
+        db.set_setting(key, json.dumps({"uid": ME, "items": []}))
+    assert user_data.erase(ME)["failed"] == []
+    left_over = sorted(n for n, k in keys.items() if db.get_setting(k) is not None and n not in STAYS)
+    assert left_over == [], "erase these in app/user_data.py, or name why they stay in STAYS"
+
+
+def test_every_daily_alert_reads_all_its_subscribers():
+    """The plain prefix read stops at the newest 1,000 rows: the daily filing and scan alerts read that way, so the next subscriber heard nothing."""
+    import pathlib
+    import re
+    root = pathlib.Path(user_data.__file__).parent
+    bad = [f"{f.name}:{t[:m.start()].count(chr(10)) + 1}" for f in root.rglob("*.py") for t in [f.read_text()]
+           for m in re.finditer(r"db\.settings_with_prefix\((\w*(?:ALERT|USER|FOLLOW)\w*)\)", t)]
+    assert bad == []

@@ -27,7 +27,7 @@ test("MO-3a: the tax inputs are a three-column form, its switches sized to their
   const src = read("src/components/TaxIncome.tsx");          // (moved on purpose, Release 246: one form for the report and Tax tools)
   assert.match(src, /label: "New \(default\)"/);                         // the words are kept
   // other income and its salary part come one after the other, inside the same grid
-  assert.ok(src.indexOf('label="Other income"') < src.indexOf('label="Of which salary"'));
+  assert.ok(src.indexOf('label="Salary and other income"') > 0 && src.indexOf('label="Salary and other income"') < src.indexOf('label="How much of it is salary"'));
 });
 
 test("MO-3b: the year's two figures fill the card, and the Tax tools link is not left after a dot", () => {

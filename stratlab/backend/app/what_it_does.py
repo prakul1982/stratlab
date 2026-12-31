@@ -284,6 +284,12 @@ _NEVER = re.compile(r",? (?:(?:by|based on|in terms of) (?:net |total |market )*
                     r"|(?:and |(?:which|that) is )?(?:partially|partly|majority|wholly)[- ](?:operated|owned)\b).*$| in the country$")
 
 
+def _cut(what: re.Pattern, x: str, by="", count: int = 0) -> str:
+    """`x` without what `what` matches. A comma that closed the aside goes with it before "that" ("is an American company based in Lynchburg, Virginia, that supplies
+    nuclear components" is "is an American company that supplies")."""
+    return re.sub("\0, (?=that\\b)", " ", what.sub(lambda m: (by(m) if callable(by) else by) + "\0", x, count=count)).replace("\0", "")
+
+
 def _entry_text(e: dict, name: str) -> str:
     """An entry's text as the gate reads it: an aside between dashes or before a stray space is one between commas, and a company the entry's title names by the
     letters it goes by (GE Aerospace, "General Electric Company is an American aircraft engine supplier") is called so."""
@@ -302,8 +308,8 @@ def _without(text: str, name: str, sym: str, short: str) -> str:
         x = _NEVER.sub("", x.rstrip("."))
         steps, y = [x], x
         for cut, by in _LESS:
-            steps.append(cut.sub(by, x, count=1))
-            y = cut.sub(by, y, count=1)
+            steps.append(_cut(cut, x, by, 1))
+            y = _cut(cut, y, by, 1)
             steps.append(y)
         for s in dict.fromkeys(steps):
             if got := proved(s.rstrip(".") + ".", name, sym, short):
@@ -314,7 +320,7 @@ def _without(text: str, name: str, sym: str, short: str) -> str:
 def short_of_seat(text: str, name: str, sym: str = "") -> str:
     """An encyclopedia's line for a small card: without its seat, where what is left proves itself; else as it is."""
     for cut in _ADDS[1:3]:
-        t = cut.sub("", text.rstrip(".")) + "."
+        t = _cut(cut, text.rstrip(".")) + "."
         if t != text and fits(t, name, sym):
             return t
     return text
@@ -328,7 +334,7 @@ def _lead(text: str | None, name: str, sym: str, short: str, tech: bool = False)
         x = re.sub(r"\bmultinational technology (?=(?:company|corporation|conglomerate)\b)", "multinational software technology ", x)
     for cut in (None, *_ADDS):
         if cut is not None:
-            y = cut.sub("", x.rstrip(".")) + "."
+            y = _cut(cut, x.rstrip(".")) + "."
             if y == x:
                 continue
             x = y

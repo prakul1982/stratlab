@@ -189,6 +189,8 @@ def _domain(vals: list[float], pads: list[float], length: float) -> tuple[float,
     if lo >= 0 and a < 0 and lo - a < 0.0:
         a = 0.0
     ticks = [t for t in nice_ticks(a, b, 6) if a - 1e-9 <= t <= b + 1e-9]
+    if lo >= 0:
+        ticks = [t for t in ticks if t >= 0] or ticks          # ov r1 (NVIDIA: a step of "-200" on a scale of P/E, room for the circles only)
     return a, b, ticks
 
 
@@ -343,7 +345,8 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
                 spots = [(0.0, 0.0)] + [(slack * k * math.cos(a * math.pi / 4), slack * k * math.sin(a * math.pi / 4)) for k in (0.5, 1.0) for a in range(8)]
                 for dx, dy in spots:
                     b = Box(cx + dx - bw / 2, cy + dy - bh / 2, bw, bh)
-                    if not _hits(b, over, 0.0) and not any(b.overlaps(q) for q in placed):
+                    # ov r37 (Zelio E-Mobility: the line to Hero MotoCorp struck out "P/B 8.8x" in Eicher's circle): a name inside keeps clear of the lines drawn
+                    if not _hits(b, over, 0.0) and not any(b.overlaps(q) for q in placed) and not any(seg_hits_box(*s, b, -LINE_APART) for s in leads):
                         ink = WHITE if me else C["ink"]
                         sc.text(b.x, b.y, bw, p["name"], nz, bold=True, align="center", color=ink, role="inside")
                         sc.text(b.x, b.bottom - lab, bw, val, tk.SMALL, h=lab, align="center", color=ink, role="inside")
@@ -367,7 +370,7 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
                              *(((cx + g, cy - g - bh, "left"), (cx + g, cy - bh, "left"), (cx + g, cy, "left"), (cx - r, cy - g - bh, "left"),
                                 (cx - g - bw, cy - bh, "right"), (cx - g - bw, cy, "right"), (cx + r - bw, cy - g - bh, "right")) if me else ())):
                 b = Box(x, y, bw, bh)
-                if any(seg_hits_box(*s, b, 0.0) for s in leads):
+                if any(seg_hits_box(*s, b, -LINE_APART) for s in leads):
                     continue
                 wide = Box(x - NAMES_APART, y, bw + 2 * NAMES_APART, bh)          # ov r1 ("Chemical & Mining Co of Knife River"): two names never read as one line
                 if not frame_.contains(b) or any(b.overlaps(q, 0.0) for q in squares) or any(wide.overlaps(q) for q in placed):
@@ -391,6 +394,7 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
     return left
 
 
+LINE_APART = 0.03                    # ov r37 (South Plains Financial: the line to Southern Missouri Bancorp stood on the "F" of Financial Institutions)
 CLOSE = 0.13                         # a name this near its own circle, in inches, needs no line to it
 
 
@@ -421,7 +425,7 @@ def _to_circle(b: Box, own: tuple, over: list[tuple], others: list[tuple], place
 
 def _clear_lead(seg: tuple, boxes: list[Box], circles: list[tuple], leads: list[tuple]) -> bool:
     from ..layout.scene import seg_hits_box, segs_cross
-    if any(seg_hits_box(*seg, b, 0.0) for b in boxes) or any(segs_cross(seg, o) for o in leads):
+    if any(seg_hits_box(*seg, b, -LINE_APART) for b in boxes) or any(segs_cross(seg, o) for o in leads):
         return False
     x1, y1, x2, y2 = seg
     ll = (x2 - x1) ** 2 + (y2 - y1) ** 2 or 1e-9

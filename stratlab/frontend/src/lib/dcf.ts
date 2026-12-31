@@ -49,6 +49,14 @@ export function dcf(x: DcfInputs): DcfOut | null {
 }
 
 export const GROWTH = { min: -20, max: 60 };
+/** The figures each sum's boxes take, in the units they are typed in: an amount (1e12 either way) is taken as typed. The Excel model holds a reader's figures to the same table
+ *  (backend app/dcf_own.py LIMITS; its test reads this one). The multiple goes up to today's own where that is higher. */
+export const LIMITS = {
+  basic: { g1: [-20, 60], g2: [-20, 60], margin: [-10, 60], rate: [4, 25], forever: [0, 10], sales: [-1e12, 1e12], netDebt: [-1e12, 1e12] },
+  book: { roe: [-10, 60], g1: [-20, 60], g2: [-20, 60], rate: [4, 25], forever: [0, 10], book: [-1e12, 1e12] },
+  full: { g1: [-20, 60], g2: [-20, 60], margin: [-20, 90], tax: [0, 60], dep: [0, 60], capex: [0, 80], capexEnd: [0, 80], wc: [-40, 60], rf: [0, 15], beta: [0, 3], erp: [0, 15],
+    kd: [0, 25], forever: [0, 10], multiple: [0, 60], sales: [-1e12, 1e12], debt: [-1e12, 1e12], cash: [-1e12, 1e12] },
+} as const;
 
 /** The one growth a year for all ten years at which the sum is `price` a share; null when no growth from GROWTH.min to GROWTH.max gives it. */
 export function growthFor(price: number, x: Omit<DcfInputs, "g1" | "g2">): number | null {

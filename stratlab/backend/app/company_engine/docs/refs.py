@@ -54,6 +54,7 @@ from dataclasses import dataclass
 from ...theme_engine.contracts import FigureValue
 from ...theme_engine.docs import fmt
 from ..contracts import RATIO_IDS, CompanyModel
+from ..model import ratios as RATIOS
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,7 @@ VALUATION = {"cap": "amt", "pe": "x", "pb": "x", "ev_ebitda": "x", "div_yield": 
 QUARTER_FIELDS = {"sales": "amt", "profit": "amt", "other_income": "amt", "exceptional": "amt", "opm": "pct", "operating_margin": "pct", "eps": "price",
                   "sales_yoy": "chg", "profit_yoy": "chg"}
 HOLD_FIELDS = ("promoter", "fii", "dii", "govt", "public", "others", "pledge_pct")
+PEERS_DAY = "peers:prices_as_of"          # ov r1: the closes its peers' multiples stand on, by the one rule a theme's price day has
 HEADER_DATES = ("prices_as_of", "figures_as_of", "latest_filing_at", "built_at")
 PEERS = "peers"
 
@@ -326,6 +328,10 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         if k == "next_results":
             return Resolved((model.next_results.date if model.next_results else None), "date")
         raise UnknownRef(ref)
+    if ref == PEERS_DAY:
+        from ...theme_engine.model.build import prices_as_of
+        return Resolved(prices_as_of([p.price_at for p in model.peers.members if p.price_at and any(
+            k in p.figures and p.figures[k].usable() for k in ("pe", "pb", "cap", "ev_ebitda"))]), "date")
     if ref.startswith("co:"):
         parts = ref.split(":", 2)
         if len(parts) != 3:
@@ -363,6 +369,10 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         st = "ok" if v is not None else "unavailable"
         if field in ("sales", "profit") and q.state != "ok" and q.state in fmt.STATE_TEXT:
             st = q.state
+        if kind == "chg":
+            was, of = RATIOS.year_before(q, model.quarterly.quarters), field.removesuffix("_yoy")
+            if RATIOS.no_change(getattr(q, of), getattr(was, of, None), v):
+                return Resolved(None, kind, "not_meaningful", unit)
         return Resolved(v, kind, st, unit, whole=filed_in_points(model, field) and _in_points(v))
     if ref.startswith("season:"):
         k = ref.split(":", 1)[1]
@@ -930,7 +940,10 @@ def _changes(model: CompanyModel, ref: str) -> Resolved:
         if row is None or key not in CHG_RESULT:
             raise UnknownRef(ref)
         if field in ("qoq", "yoy"):
-            return _ok(row.get(field), "pts" if row.get("change_kind") == "pts" else "chg")
+            pts = row.get("change_kind") == "pts"
+            if not pts and RATIOS.no_change(row.get("now"), row.get("prev" if field == "qoq" else "year_ago"), row.get(field)):
+                return Resolved(None, "chg", "not_meaningful")
+            return _ok(row.get(field), "pts" if pts else "chg")
         kind = CHG_RESULT[key]
         return _ok(row.get(field), kind, amount_unit(model) if kind == "amt" else filed_price_unit(model) if kind == "price" else "")
     if field.startswith("hold_"):

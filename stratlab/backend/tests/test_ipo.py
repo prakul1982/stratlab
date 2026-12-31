@@ -569,6 +569,26 @@ def test_one_issue_can_be_followed_from_its_own_page_whatever_the_alerts_are_set
     assert c.put("/invest/ipos/alerts", headers=headers("basic-token"), json={**off, "issues": []}).json()["issues"] == []
 
 
+def test_a_reminder_set_on_an_issue_is_listed_on_the_alerts_page_with_its_next_date(w):
+    """31 Dec 2026: a reminder was kept and sent, and the page that lists every alert said "No alerts on"."""
+    read_all(w)
+    c, off = w["client"], {"on": False, "events": ["open"], "markets": ["IN"], "sme": False}
+    assert c.get("/alerts", headers=headers("basic-token")).json()["ipos"] is None
+    c.put("/invest/ipos/alerts", headers=headers("basic-token"), json={**off, "issues": ["in-mksons"]})
+    row = next(r for r in I.load("IN")["rows"] if r["id"] == "in-mksons")
+    opens, closes = date.fromisoformat(row["open"]), date.fromisoformat(row["close"])
+    profile = {"id": "u-basic", "_plan": "basic"}
+    got = I.reminders(profile, at(opens.year, opens.month, opens.day, 8, 0))
+    assert got["on"] is False and got["allowed"] is True
+    assert [(x["id"], x["kind"], x["date"], x["expected"]) for x in got["issues"]] == [("in-mksons", "open", row["open"], False)]
+    assert I.reminders(profile, at(closes.year, closes.month, closes.day, 8, 0))["issues"][0]["kind"] == "close"
+    assert I.reminders(profile, at(closes.year + 1, closes.month, closes.day, 8, 0))["issues"][0] == {"id": "in-mksons", "name": row["name"], "market": "IN", "kind": None, "date": None, "expected": False}
+    assert I.reminders({**profile, "_plan": "free"})["allowed"] is False                                    # kept and not sent: the page says so
+    assert c.get("/alerts", headers=headers("basic-token")).json()["ipos"]["issues"][0]["id"] == "in-mksons"
+    c.put("/invest/ipos/alerts", headers=headers("basic-token"), json={**off, "issues": []})
+    assert c.get("/alerts", headers=headers("basic-token")).json()["ipos"] is None
+
+
 def test_a_downgraded_account_stops_receiving_alerts_and_the_admin_refresh_is_for_admins(w):
     read_all(w)
     set_prefs("u-free", on=True, events=["open"], markets=["IN"])
