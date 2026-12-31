@@ -14,7 +14,7 @@ import { Info } from "../ui";
 import { textOf } from "./Card";
 import { istToday, minusNode } from "../../lib/format";
 import { useOrder } from "../../lib/kept";
-import { useBoxPlace } from "../../lib/scrollMemory";
+import { useBoxPlace } from "../../lib/boxPlace";
 import { snapToEnd } from "../../lib/phoneFit";
 import { columnOf, csvName, plainNumber, type CsvValue } from "../../lib/csv";
 import { downloadCsv } from "../../lib/csvDownload";

@@ -2,7 +2,7 @@
  * own (payoff), so the picture, the summary and the backend agree. Pure, with unit tests. */
 import { curve, type ModelLeg } from "./greeks";
 import { fmtDate } from "./format";
-import { exchangeStamp } from "./marketHours";
+import { exchangeStamp } from "./marketStamps";
 import { heldLegs, levelText, optMoney, payoff, STRUCTURES } from "./options";
 import type { OptChain, OptionStrategy, OptPreview } from "./types";
 

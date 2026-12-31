@@ -6,7 +6,8 @@ import { register } from "node:module";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
-const { marketState, optionsMarket, sessionFeed } = await import("../src/lib/marketHours.ts");
+const { marketState } = await import("../src/lib/marketHours.ts");
+const { optionsMarket, sessionFeed } = await import("../src/lib/marketStamps.ts");
 
 const mk = (id, tz, open, close, extra = {}) => ({ id, name: id, venues: "", currency: "INR", symbol: "₹", tz, hours: { open, close, days: "Mon–Fri", ...extra },
   what: "", costs: "", brokerage: 0, status: "live", max_days: null, holidays: [] });

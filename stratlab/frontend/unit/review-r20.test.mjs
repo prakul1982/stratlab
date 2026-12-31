@@ -58,7 +58,7 @@ const IN = { id: "IN", name: "India", venues: "NSE", currency: "INR", symbol: "â
   what: "", costs: "", brokerage: 0, status: "live", max_days: null, holidays: [] };
 
 test("R20-012: the option chain says live only while the exchange trades, else when it last traded", async () => {
-  const { chainStamp } = await import("../src/lib/marketHours.ts");
+  const { chainStamp } = await import("../src/lib/marketStamps.ts");
   const times = ["2026-10-14T15:29:58", null, "2026-10-14T15:30:00+05:30"];     // the broker's feed sends no offset: IST
   assert.equal(chainStamp({ market: IN, times, now: new Date("2026-10-14T21:55:00Z") }), "as of Wed 14 Oct, 15:30 IST (market closed)");   // 03:25 IST on 15 Oct
   assert.equal(chainStamp({ market: IN, times, now: new Date("2026-10-15T05:00:00Z") }), "live");                    // 10:30 IST, open
