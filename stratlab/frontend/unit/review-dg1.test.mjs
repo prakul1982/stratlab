@@ -43,7 +43,7 @@ test("DG-001, DG-050: a gain of one line of nine is labelled as such, on Holding
 test("DG-005: Friday's move on a Sunday is the last session's, and the US line reads plainly", async () => {
   assert.equal(H.dayLabel("2026-10-23", "2026-10-25", day), "Last session (Fri 23 Oct)");
   assert.equal(H.dayLabel("2026-10-26", "2026-10-26", day), "Today");
-  assert.match(read("src/lib/marketHours.ts"), /return `Today includes your US stocks \$\{live \? "live, moving until the US close" : "at their last close"\}/);
+  assert.match(read("src/lib/marketStamps.ts"), /return `Today includes your US stocks \$\{live \? "live, moving until the US close" : "at their last close"\}/);
 });
 
 test("DG-060, DP2-040: one gold price in India, with the duty that is most of the gap to the world price", () => {

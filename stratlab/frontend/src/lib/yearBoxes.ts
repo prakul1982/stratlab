@@ -27,7 +27,7 @@ export function lineName(label: string): string {
 const has = (v: (number | null)[]) => v.filter((x) => x != null).length >= 2;
 /** Every line that has figures for two periods or more, in the statements' own order, with the cash left after investing worked out where both its parts are stored. */
 export function boxesOf(v: Statements, per: "years" | "quarters"): YearBox[] {
-  const groups: { title: string; rows: StatementRow[] }[] = per === "quarters" ? (v.quarters ? [{ title: "Quarters", rows: v.quarters.rows }] : []) : v.sections.map((s) => ({ title: s.title, rows: s.rows }));
+  const groups: { title: string; rows: StatementRow[] }[] = per === "quarters" ? (v.quarters ? [{ title: v.quarters.months === 6 ? "Half-years" : "Quarters", rows: v.quarters.rows }] : []) : v.sections.map((s) => ({ title: s.title, rows: s.rows }));
   const out: YearBox[] = [], seen = new Set<string>();
   const add = (r: StatementRow, group: string) => {
     if (!has(r.values) || seen.has(r.label)) return;
@@ -72,4 +72,4 @@ export const salesOf = (boxes: YearBox[]): (number | null)[] => boxes.find((b) =
 
 const WORDS = ["", "", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 /** "Twelve years, one measure in each box". */
-export const boxesTitle = (n: number, per: "years" | "quarters") => `${WORDS[n] ?? n} ${per}, one measure in each box`;
+export const boxesTitle = (n: number, per: string) => `${WORDS[n] ?? n} ${per}, one measure in each box`;

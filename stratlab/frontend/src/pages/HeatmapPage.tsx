@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useKept } from "../lib/kept";
+import { useOrder } from "../lib/kept";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { endLabel, bigMoney, fmtDate, pct, price } from "../lib/format";
@@ -80,7 +80,7 @@ export function HeatmapPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(0);
-  const [sort, setSort] = useKept<{ key: string; desc: boolean }>("sort companies", { key: "cap", desc: true });
+  const [sort, setSort] = useOrder<{ key: string; desc: boolean }>("companies", { key: "cap", desc: true });
   const seq = useRef(0);
   // the map over the whole screen: Esc or Close goes back
   const [full, setFull] = useState(false), [tall, setTall] = useState(0);

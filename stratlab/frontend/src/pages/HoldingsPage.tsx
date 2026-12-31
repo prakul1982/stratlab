@@ -5,7 +5,7 @@ import { api, dataUrl, type ApiError } from "../lib/api";
 import { numberProblem, problems, qtyProblem, type Limits } from "../lib/validate";
 import { useApp } from "../lib/app";
 import { useMarketRefresh } from "../lib/marketLive";
-import { usTodayNote } from "../lib/marketHours";
+import { usTodayNote } from "../lib/marketStamps";
 import { aFile, ago, asOf as asOfText, dateOnly, daysOld, fmtDate, HOLDINGS_OLD_DAYS, inr, IST, istToday, marketTz, money, pct, price, qty as qtyText, safeHref, signTone, sourceWords, dateOnceIn } from "../lib/format";
 import { fileLine } from "../lib/fileLine";
 import { Modal } from "../components/ui";

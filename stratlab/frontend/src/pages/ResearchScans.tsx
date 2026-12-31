@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useKept } from "../lib/kept";
+import { useOrder } from "../lib/kept";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -90,7 +90,7 @@ function RotationMap({ region, setRegion, top }: { region: Region; setRegion: Re
   const [picked, setPicked] = useState<Set<string> | null>(null);   // null = the default set (main sectors)
   const [focus, setFocus] = useState<string | null>(null);          // the slider settles before it asks the server
   const [quad, setQuad] = useState<Quadrant | "all">("all");          // the table's filter, with each quadrant's count (MOOD-1)
-  const [sort, setSort] = useKept<{ key: string; desc: boolean } | null>("sort quadrant", null);
+  const [sort, setSort] = useOrder<{ key: string; desc: boolean } | null>("quadrant", null, (k) => ["n", "q", "x", "y", "w1", "m1", "m3"].includes(k));
   const [out, setOut] = useState<RotationOut | null>(null);
   const [busy, setBusy] = useState(false);
   const [tries, setTries] = useState(0);

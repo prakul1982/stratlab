@@ -9,6 +9,7 @@ import re
 import threading
 import time
 from datetime import date, timedelta
+from statistics import median
 
 import httpx
 
@@ -1402,12 +1403,68 @@ def _slip(r: float) -> bool:
     return any(abs(r / k - 1) <= 0.002 for k in (1e3, 1e6, 1e9))
 
 
+_SETTLED = 3                      # the reports that must have filed a concept at one scale before a later change of it is read as the mistake
+
+
+def _changed_scale(rows: list[dict]) -> set[int] | None:
+    """The rows of one concept that are at another scale than the company first filed it at, read in the order the reports were filed; None where too
+    few reports say what that scale was, for the count of filings to settle: _SETTLED annual reports, or as many of any kind when no more reports
+    than those are at the other scale.
+
+    ov r31. A count of filings can't tell: Solitron Devices filed long-term debt of $3,765,000 in its 10-K and $3,765,000,000 for the same day in its
+    next two 10-Qs (a ROCE of 0.0%), and Syndax has filed its depreciation of $43,000 as $43,000,000 since its 2022 report, which made an operating
+    profit of $69 million of a loss. A report that gives a period already filed at a thousand (a million...) times its amount changed the scale; one
+    that agrees with it on another period did too. Their rows go, but for those that repeat an amount as first filed or are plainly at its scale. A period
+    first filed at the wrong scale (PEDEVCO's March 2025 quarter: sales of $8,736) is known by the other periods' scale when a later report gives it again."""
+    order: dict = {}
+    for i, f in enumerate(rows):
+        if f.get("val") and f.get("accn"):
+            order.setdefault((f.get("filed") or "", f["accn"]), []).append(i)
+    first: dict = {}                               # {period: the amount} of the scale first filed at, and of the other
+    other: dict = {}
+    bad, annual, before, after = set(), 0, 0, 0
+    scale, seen = [], []
+    for _, at in sorted(order.items()):
+        said = [(i, (rows[i].get("start"), rows[i]["end"]), abs(float(rows[i]["val"]))) for i in at]
+        mid = median(scale) if scale else None
+        for _, k, v in said:
+            if k in first and _slip(max(v / first[k], first[k] / v)) and abs(math.log(v / mid)) < abs(math.log(first[k] / mid)):
+                bad.update(i for i, at_k, was in seen if at_k == k and was != v and _slip(max(v / was, was / v)))
+                other[k], first[k] = first[k], v
+        votes = 0
+        for _, k, v in said:
+            for known, side in ((first, 1), (other, -1)):
+                if k in known:
+                    r = v / known[k]
+                    votes += side if 0.95 <= r <= 1.05 else -side if _slip(max(r, 1 / r)) else 0
+                    break
+        seen += said
+        for i, k, v in said:
+            if k in first:
+                wrong = _slip(max(v / first[k], first[k] / v))
+            else:                                  # a period of its own: with the report, unless it is nearer to the first scale than to a thousandth of it
+                wrong = votes < 0 and mid is not None and abs(math.log10(v / mid)) > 1.5
+            if wrong:
+                bad.add(i)
+                other.setdefault(k, v)
+            else:
+                first.setdefault(k, v)
+                scale.append(v)
+        after += any(i in bad for i in at)
+        if not bad:
+            before += 1
+            annual += any(str(rows[i].get("form") or "").startswith(ANNUAL_FORMS) for i in at)
+    return bad if annual >= _SETTLED or before >= max(_SETTLED, after) else None
+
+
 def drop_scale_slips(facts: dict) -> dict:
     """The facts without a figure a later report filed a thousand times too big or too small (MS1-009: Coherent's 2025
     annual report tags its 2023 depreciation 681,687,000,000 where every other filing says 681,687,000, which made an
     operating margin of 13,000%). For one period and concept, filings that give two values a power of 1000 apart: the
     value most filings agree on stands, else the one nearer the scale of the concept's other periods. Per-share and
-    share counts are left alone (a reverse split restates them by such a ratio for a reason)."""
+    share counts are left alone (a reverse split restates them by such a ratio for a reason).
+
+    ov r31: where the company had filed the concept at one scale for years, the reports that changed it are the wrong ones, however many (_changed_scale)."""
     wrong = wrong_filings(facts)              # ov252: a whole filing first, or its figures would weigh in what a concept's scale is taken to be
     if wrong:
         facts = _without_filings(facts, wrong)
@@ -1442,6 +1499,7 @@ def drop_scale_slips(facts: dict) -> dict:
                     else:
                         bad.update(big if len(small) > len(big) else small)
                 if bad:
+                    bad = _changed_scale(rows) or bad
                     units[unit] = [f for i, f in enumerate(rows) if i not in bad]
             if units:
                 changed[name] = {**body, "units": {**body["units"], **units}}

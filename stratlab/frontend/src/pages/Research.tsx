@@ -68,6 +68,7 @@ import { importWithRetry } from "../lib/lazyRetry";
 // Import a watchlist (owner, 12 Nov): downloaded only when it is opened
 import { resultDay, type ResultRow } from "./ResultsPage";
 import { pairKey } from "../lib/investUi";
+import { perWord } from "../lib/halfYears";
 
 export { ResultsPage, resultDay, type ResultRow } from "./ResultsPage";
 export { RotationPage } from "./ResearchScans";
@@ -452,7 +453,7 @@ function CompanyView() {
   const badges = (
     <div className="viz-title-foot">
           {c.as_of && <Badge>{c.phase === "settling" ? "Provisional prices as of" : "Prices as of"} {asOf(c.as_of, { tz: marketTz(region) })}</Badge>}
-          {c.quarters?.cols.length ? <Badge>Latest results: quarter to {c.quarters.cols[c.quarters.cols.length - 1]}{resultsAge(c.quarters.cols[c.quarters.cols.length - 1])}</Badge> : c.numbers_at ? <Badge>Reported numbers as of {asOf(c.numbers_at, { tz: marketTz(region) })}</Badge> : null}
+          {c.quarters?.cols.length ? <Badge>Latest results: {perWord(c.quarters)} to {c.quarters.cols[c.quarters.cols.length - 1]}{resultsAge(c.quarters.cols[c.quarters.cols.length - 1], c.quarters.months)}</Badge> : c.numbers_at ? <Badge>Reported numbers as of {asOf(c.numbers_at, { tz: marketTz(region) })}</Badge> : null}
           <SurvBadges region={region} symbol={c.symbol} />
           {region === "IN" && <EtfGapBadge symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} />}
           <FoBadges region={region} symbol={c.symbol} />
@@ -477,7 +478,7 @@ function CompanyView() {
   const email = <FollowButton row region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />;
   const dates = nextResults
     ? <BoxRow lead={<DateTile date={nextResults} tint={dateTint("result", nextResults, today ?? nextResults)} />} name={<Link className="link" to={calendar}>{region === "US" ? "Results expected" : "Results on"} {resultDay(nextResults)}</Link>} actions={email}>{inDays(nextResults, today ?? nextResults)}</BoxRow>
-    : filed && <BoxRow lead={<DateTile date={filed.day} tint="blue" />} name={filed.url ? <a className="link" href={safeHref(filed.url)} target="_blank" rel="noopener noreferrer">Results filed {resultDay(filed.day)} ↗</a> : <Link className="link" to={calendar}>Results filed {resultDay(filed.day)}</Link>} actions={email}>{latestQuarter ? `quarter to ${latestQuarter}` : undefined}</BoxRow>;
+    : filed && <BoxRow lead={<DateTile date={filed.day} tint="blue" />} name={filed.url ? <a className="link" href={safeHref(filed.url)} target="_blank" rel="noopener noreferrer">Results filed {resultDay(filed.day)} ↗</a> : <Link className="link" to={calendar}>Results filed {resultDay(filed.day)}</Link>} actions={email}>{latestQuarter ? `${perWord(c?.quarters)} to ${latestQuarter}` : undefined}</BoxRow>;
   return (
     <div className="k-page">
       {/* the owner's approval of 30 Dec: the name with the page's buttons beside it, then the price with its returns and its year, the day on a strip, six figures, its files, and the page's four
@@ -547,7 +548,7 @@ function CompanyView() {
       {c.delisted && (
         <div className="k-view" data-testid="view-overview">
           <PageNav items={[{ id: "co-numbers", label: "Key numbers" }, ...(c.trend ? [{ id: "co-trend", label: "Sales and profit" }] : []), ...(about ? [{ id: "co-about", label: "What they do" }] : []),
-            ...(c.shareholding && c.shareholding.rows.length > 0 ? [{ id: "co-owners", label: "Who owns it" }] : []), ...(c.quarters && c.quarters.cols.length > 0 ? [{ id: "co-quarters", label: "Last quarters" }] : []),
+            ...(c.shareholding && c.shareholding.rows.length > 0 ? [{ id: "co-owners", label: "Who owns it" }] : []), ...(c.quarters && c.quarters.cols.length > 0 ? [{ id: "co-quarters", label: `Last ${perWord(c.quarters)}s` }] : []),
             { id: "co-statements", label: "Statements" }, { id: "co-news", label: "News" }]} />
           {gaps}
           {c.metrics.length > 0 && <Card id="co-numbers"><CardHead title="Key numbers" info={HELP.researchMetrics} />
@@ -558,7 +559,7 @@ function CompanyView() {
           <div className={saleGoes && about ? "k-cols" : "k-stack"}>{about}{saleGoes}</div>
           {expected}
           {c.shareholding && c.shareholding.rows.length > 0 && <Card id="co-owners"><CardHead title="Who owns it" info={HELP.researchHolding} /><Shareholding s={c.shareholding} /></Card>}
-          {c.quarters && c.quarters.cols.length > 0 && <Card id="co-quarters"><CardHead title="Last quarters" /><QuarterTable q={c.quarters} bank={!!c.bank} /></Card>}
+          {c.quarters && c.quarters.cols.length > 0 && <Card id="co-quarters"><CardHead title={`Last ${perWord(c.quarters)}s`} /><QuarterTable q={c.quarters} bank={!!c.bank} /></Card>}
           <CompanyYears region={region} symbol={c.symbol} delisted />
           <AIRead region={region} symbol={c.symbol} onTest={(i) => test(c, i)} />
           {c.peers.length > 0 && similar}
@@ -708,8 +709,8 @@ export function PulsePage() {
 }
 
 /** " · 16 months old" when a newer quarter's results should be out by now (filed within 60 days of a quarter's end). */
-function resultsAge(quarter: string): string {
-  const n = staleQuarter(quarter, 60);
+function resultsAge(quarter: string, months?: number): string {
+  const n = staleQuarter(quarter, 60, new Date(), months);
   return n != null ? ` · ${monthsOld(n)}` : "";
 }
 

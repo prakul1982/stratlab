@@ -52,3 +52,13 @@ def test_the_real_sp500_group_is_the_committed_list():
     assert breadth.members("sp500") == universes.sp500_symbols() and len(breadth.members("sp500")) > 480
     assert breadth.GROUPS["sp500"]["region"] == "US"
     assert breadth.sector_map("US")["AAPL"] == "Technology"
+
+
+def test_a_company_the_screens_lack_stands_in_the_same_sector_as_its_own_kind(monkeypatch):
+    """31 Dec 2026: the heatmap drew FMCG beside "Fast Moving Consumer Goods" and IT beside "Information Technology", each with its own average."""
+    from app import holdings, screens, sector_members
+    fmcg, it = sector_members.IN["NIFTY FMCG"], sector_members.IN["NIFTY IT"]
+    monkeypatch.setattr(screens, "load_index", lambda region: {"rows": [{"symbol": fmcg[0], "sector": "Fast Moving Consumer Goods"}, {"symbol": it[0], "sector": "Information Technology"}]})
+    got = breadth.sector_map("IN")
+    assert {got[s] for s in it} == {"Information Technology"} and got[fmcg[0]] == got[fmcg[1]] == "Fast Moving Consumer Goods"
+    assert not set(got.values()) & {"IT", "FMCG", "Bank", "PSU Bank", "Private Bank"} and set(holdings.SECTOR_OF_INDEX.values()) & set(got.values())

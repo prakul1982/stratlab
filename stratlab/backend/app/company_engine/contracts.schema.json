@@ -5347,6 +5347,18 @@
       "title": "Name",
       "type": "string"
      },
+     "price_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price At"
+     },
      "source": {
       "anyOf": [
        {
@@ -5709,6 +5721,11 @@
       ],
       "title": "Basis",
       "type": "string"
+     },
+     "months": {
+      "default": 3,
+      "title": "Months",
+      "type": "integer"
      },
      "quarters": {
       "default": [],
@@ -8109,6 +8126,7 @@
     "$ref": "#/$defs/Quarterly",
     "default": {
      "basis": "consolidated",
+     "months": 3,
      "quarters": [],
      "seasonality": {
       "shares": {},
@@ -12660,6 +12678,18 @@
     "title": "Name",
     "type": "string"
    },
+   "price_at": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Price At"
+   },
    "source": {
     "anyOf": [
      {
@@ -12924,6 +12954,18 @@
       "default": "",
       "title": "Name",
       "type": "string"
+     },
+     "price_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price At"
      },
      "source": {
       "anyOf": [
@@ -13700,6 +13742,11 @@
     ],
     "title": "Basis",
     "type": "string"
+   },
+   "months": {
+    "default": 3,
+    "title": "Months",
+    "type": "integer"
    },
    "quarters": {
     "default": [],

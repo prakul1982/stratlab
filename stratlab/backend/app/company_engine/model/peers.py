@@ -114,7 +114,8 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
             # ov r1 (MeiraGTx: its own −114.8% beside a median of 0.3%, every peer that lost more than its sales left out as n.m.): the same bound for both
             figs[k] = figs[k].model_copy(update={"state": "ok"})
     return PeerMember(symbol=sym, name=name, family=family, figures=figs,
-                      source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None))
+                      source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None),
+                      price_at=str(facts.get("price_at") or "")[:10] or None)
 
 
 def _one_set_of_accounts(me: PeerMember, members: list[PeerMember]) -> dict[str, str]:

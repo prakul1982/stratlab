@@ -87,7 +87,7 @@ test("a typed number is checked against its named limits, and the server's own c
 });
 
 test("a paper session after the close says the market is closed, not reconnecting (R1-030)", async () => {
-  const { sessionFeed } = await import("../src/lib/marketHours.ts");
+  const { sessionFeed } = await import("../src/lib/marketStamps.ts");
   const IN = { id: "IN", name: "India", tz: "Asia/Kolkata", status: "live", hours: { open: "09:15", close: "15:30", days: "Mon–Fri" }, holidays: [] };
   const evening = new Date("2026-10-07T13:00:00Z");                      // Wed 18:30 in India
   assert.deepEqual(sessionFeed({ feedConnected: false, lastTickAt: null, market: IN, now: evening }),

@@ -406,6 +406,9 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
             new = {**summ, "id": "new", "model_key": b.model_key}
             best.note_good(store, r, tid, b.model_key, new)
             engine_watch.graded("theme", r, tid, (m or {}).get("_library") or theme, new)
+            if not best.p0(new) and new.get("passed") is not False:
+                from . import median_watch                  # ov r32: a median that moved since the last passing build is listed for Admin
+                median_watch.note(store, r, tid, (m or {}).get("_library") or theme, b.model, b.model_key)
         good, good_model = best.good_candidate(store, r, tid, b.model_key if b is not None else "",
                                                lambda model: words_for(r, theme, m, model, readers), again=new is None or best.p0(new) > 0)
         cands = [c for c in (new, good) if c]

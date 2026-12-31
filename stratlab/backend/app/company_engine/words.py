@@ -1,6 +1,6 @@
 """sweep198: another's stored words as the company engine prints them (a filing's name, a call's quote).
 
-uncut: words the store kept cut, with an ellipsis at their end, printed to their last whole clause. Used wherever another's words are
+uncut: words the store kept cut, with an ellipsis at their end, printed to their last whole clause, and never to a word that wants another (whole_end). Used wherever another's words are
 printed (docs/sections/base.quoted, flags/wording's quoted slots).
 rejoined: words a PDF's text broke in two, put together again."""
 from __future__ import annotations
@@ -23,8 +23,37 @@ def uncut(t: str) -> str:
     body = _CUT.sub("", t).rstrip()
     ends = [m.start() for m in _CLAUSE_END.finditer(body + " ") if m.start() >= CLAUSE_MIN]
     if ends:
-        return body[:ends[-1]].rstrip(" ,;:–—-")
-    return body.rstrip(" ,;:–—-")
+        return whole_end(body[:ends[-1]].rstrip(" ,;:–—-"))
+    return whole_end(body.rstrip(" ,;:–—-"))
+
+
+# the words another word must follow, and the short forms that open one ("i.e", "viz", "no")
+_JOINS = re.compile(r"(?:^|[\s,;:–—-]+)(?:and|or|of|the|a|an|for|in|to|with|by|on|at|from|its|their|which|that|is|are|was|were|such as|including|under|between|pursuant|i\.?e|e\.?g|viz|w\.?e\.?f)"
+                    r"[\s,;:.–—-]*$", re.I)
+_PAIRS = (("(", ")"), ("[", "]"), ("\u201c", "\u201d"))
+
+
+def whole_end(t: str) -> str:
+    """ov r32 (Vedanta's filings of its split: "Notice of the meeting of the equity shareholders to be held at", "'Change in the Corporate Office Address of ... of the
+    Company i.e"): another's words that stop with no mark, on a word that wants another after it or inside a bracket or a quotation never closed, are printed to the
+    last word that ends something. For a filing's title (a speaker does say "the plant we turned on"). Words that end on a full stop but "i.e.", and ones with nothing
+    left before the join, are as they are."""
+    was = t = str(t or "")
+    if t.rstrip()[-1:] in (".", "!", "?") and not re.search(r"\b(?:i\.?e|e\.?g|viz|w\.?e\.?f)\.$", t.rstrip(), re.I):
+        return was
+    for _ in range(8):
+        now = t.rstrip()
+        for a, b in _PAIRS:
+            if now.count(a) > now.count(b) and (i := now.rfind(a)) >= CLAUSE_MIN:
+                now = now[:i].rstrip(" ,;:–—-")
+        got = _JOINS.sub("", now)
+        now = got if len(got.split()) >= 3 else now
+        if now == t.rstrip():
+            break
+        t = now
+    if t[:1] in "'\u2018" and not re.search(r"['\u2019](?:\W|$)", t[1:]) and len(t) > CLAUSE_MIN:          # a quotation mark that is never closed
+        t = t[1:]
+    return t if t.strip() else was
 
 
 # the short words of the language, which stand alone; any other piece of one to three small letters beside its other half is a broken word

@@ -64,6 +64,11 @@ test("the full calculator opens on today's price too, follows its own inputs, an
   const card = page.getByTestId("dcf"), share = page.getByTestId("dcf-share"), out = page.getByTestId("dcf-out");
   await card.getByRole("textbox", { name: "Discount rate, %" }).fill("14"); await card.getByRole("textbox", { name: "Discount rate, %" }).press("Enter");
   const basic = await share.textContent();
+  // what was typed is in the address, so a reload or a shared link opens the same sum (31 Dec 2026: it opened at its first figures again)
+  await expect(page).toHaveURL(/dcf=rate%7E14|dcf=rate~14/);
+  await page.reload();
+  await expect(share).toHaveText(basic!);
+  await expect(card.getByRole("textbox", { name: "Discount rate, %" })).toHaveValue("14.0");
   await card.getByRole("combobox", { name: "Sum", exact: true }).selectOption({ label: "Full" });      // (changed on purpose, web246: a pick in the row of filters)
   await expect(share).toHaveText("₹13,450");
   await expect(out).toContainText("the same"); await expect(out).toContainText("Discount rate");

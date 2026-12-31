@@ -13,7 +13,7 @@ import { useViewState } from "../lib/viewState";
 import { CompanyPop } from "../components/CompanyPop";
 import { SaveButton, SavedList } from "../components/SavedSearches";
 import { Behind, BehindPart, CalmHead, filterChips, FilterBar, HowMade, Key, Lead, NameBars, parseCustom, Pick, PickMany, PictureWait, StackCols, ViewControls } from "../components/viz";
-import { apiPath, lockedFilters, MATCHES, planLine, readQuery, snippetParts, totalLine, whereLine, writeQuery,
+import { apiPath, lockedFilters, MATCHES, planLine, readQuery, snippetParts, matchSaid, totalLine, whereLine, writeQuery,
   type DocAnswer, type DocHit, type DocQuery, type DocRegion, type DocStatus } from "../lib/docSearch";
 import { Badge, Card, CsvIcon, DataTable, EmptyState, ErrorState, PlanNote, ScrollList, Skeleton, Suggest, type Column, type SuggestItem } from "../components/kit";
 import { IconSquare, type IconName, type Tint } from "../components/kit/blocks";
@@ -221,7 +221,7 @@ export function DocSearchPage() {
         </Card>
       ) : (
         <>
-          <Lead ready testId="ds-count">{totalLine(ans.total, ans.more)} mention “{query.q.trim()}”{ofKinds}.{ans.floor ? ` Filed since ${fmtDate(ans.floor)}.` : ""}</Lead>
+          <Lead ready testId="ds-count">{totalLine(ans.total, ans.more)} mention “{query.q.trim()}”{matchSaid(query.q, query.match)}{ofKinds}.{ans.floor ? ` Filed since ${fmtDate(ans.floor)}.` : ""}</Lead>
           <Card className="viz-card inv-board" label="Results" id="results" aria-busy={busy || undefined}>
             {p && t && <>
               {who.length > 0 && <Figures label="The search in figures" cols={4} testId="ds-figs" figures={[

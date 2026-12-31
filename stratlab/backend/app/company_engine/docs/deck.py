@@ -99,6 +99,10 @@ def build(model: CompanyModel, ctx: Ctx | None = None, audience: str = "", unrea
     for k in ("prices_as_of", "figures_as_of", "latest_filing_at", "built_at"):
         if R.usable(model, f"header:{k}"):
             header[k] = S.ref_cell(model, f"header:{k}", R)
+    # ov r1 (round 32, one of the four points: a median P/E always says its price day): a company with no close of its own still stands beside its peers'
+    # multiples, so the foot of its pages says the day of theirs
+    if "prices_as_of" not in header and R.usable(model, R.PEERS_DAY):
+        header["prices_as_of"] = S.ref_cell(model, R.PEERS_DAY, R)
     return DocSpec(kind="company", theme_id=f"{h.region}:{h.symbol}", sections=sections, header=header, counts=S.counts(model, R),
                    omitted=[{**o, "title": closing.page_name(ctx, o["id"])} for o in ctx.omitted])          # Release 227: never "working_capital"
 

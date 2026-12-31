@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ... import half_years
 from ..docs import refs as R
 
 
@@ -261,9 +262,10 @@ def balance(model, sym: str, Y: str) -> list[dict] | None:
 
 
 def quarters(model, sym: str, Q: str) -> list[dict] | None:
+    when = ["Sales in ", half_years.the(model.quarterly.months, Q), " were "]
     return first(model,
-                 ["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), ", ", Ref(f"q:sales_yoy@{Q}"), " on a year before"],
-                 ["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), Made(" and net profit ", f"q:profit@{Q}", " and the net loss ")])
+                 [*when, Ref(f"q:sales@{Q}"), ", ", Ref(f"q:sales_yoy@{Q}"), " on a year before"],
+                 [*when, Ref(f"q:sales@{Q}"), Made(" and net profit ", f"q:profit@{Q}", " and the net loss ")])
 
 
 def peers(model, sym: str, basis: str, metric_label: str, measures: list[tuple[str, str]] | None = None) -> list[dict] | None:

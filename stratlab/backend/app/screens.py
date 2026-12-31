@@ -22,7 +22,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, deals, figure_scale, job_status, leader, memguard, old_quarters, sector_members, stock_pages, surveillance, us_industry
+from . import db, deals, figure_scale, half_years, job_status, leader, memguard, old_quarters, sector_members, stock_pages, surveillance, us_industry
 from .intel.screener import ROE_WORDS
 from .newsletter import job as news_job
 
@@ -314,7 +314,7 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
     yrs = [y for y in f.get("years") or [] if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM" and (_num(y.get("sales")) or 0) > 0]
     if yrs and not old and unit in ("₹ crore", "$ million"):
         out["sales"], out["sales_year"], out["sales_unit"] = _num(yrs[-1]["sales"]), str(yrs[-1].get("year") or "")[:20] or None, unit
-    q = f.get("q") if isinstance(f.get("q"), dict) else None       # the latest quarter against its year-ago quarter, for the results calendar
+    q = f.get("q") if isinstance(f.get("q"), dict) and half_years.per(f) == 3 else None       # the latest quarter against its year-ago quarter, for the results calendar and the screens: a half-year stands beside no quarter
     if q:
         out["q_sales"], out["q_profit"], out["q_of"] = _num(q.get("sales")), _num(q.get("profit")), str(q.get("of") or "")[:40] or None
     return out

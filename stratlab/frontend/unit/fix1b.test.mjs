@@ -45,7 +45,7 @@ test("LIVE1B-005: a replace says the US stocks are kept; LIVE1B-065: reading the
 });
 
 test("LIVE1B-007: the rupee rate is said once under Holdings' totals", async () => {
-  const { usTodayNote } = await import("../src/lib/marketHours.ts");
+  const { usTodayNote } = await import("../src/lib/marketStamps.ts");
   const us = { id: "US", name: "US", venues: "", currency: "USD", symbol: "", tz: "America/New_York", hours: { open: "09:30", close: "16:00", days: "Mon-Fri" },
     what: "", costs: "", brokerage: 0, status: "live", max_days: null };
   const closed = new Date("2026-10-09T03:00:00Z");

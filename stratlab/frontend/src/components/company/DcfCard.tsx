@@ -3,7 +3,7 @@ import { api } from "../../lib/api";
 import { unread, type Unread } from "../../lib/http";
 import { cashYears, debtParts, plainYears, shade, steps, type CashYear, type Step } from "../../lib/dcfPicture";
 import { bigMoney, fmtDate, money } from "../../lib/format";
-import { TYPED, useViewState } from "../../lib/viewState";
+import { TYPED, useInputs, useViewState } from "../../lib/viewState";
 import { around, bookAround, bookOpening, bookValue, dcf, full, fullAround, fullOpening, GROWTH, opening, startSales, type BookFacts, type BookInputs, type DcfAnswer, type DcfFacts, type DcfInputs, type FullInputs, type FullRow } from "../../lib/dcf";
 import { Card, CardHead, DataTable, Disclosure, ReadFailed, Seg, Working, type Column } from "../kit";
 import { CompanyWorkbookButton } from "../CompanyWorkbookButton";
@@ -44,14 +44,21 @@ const count = (f: Of) => `${f.shares.toLocaleString(f.region === "US" ? "en-US" 
 
 const VIEW = { dsum: "basic", dyears: "15", dcols: "" }, ALLOWED = { dsum: ["basic", "full"], dyears: ["10", "13", "15", TYPED] };
 
+/** The words a sum takes beside its figures, and its two switches: investments counted as cash, and the filed figures open to change. All of it is in the address. */
+const FULL_WORDS = { after: ["growth", "exit"], timing: ["end", "mid"] } as const, SWITCHES = { held: "no", filed: "no" }, SWITCH_WORDS = { held: ["no", "yes"], filed: ["no", "yes"] };
+const useSwitches = () => {
+  const [s, set] = useInputs("dcfset", SWITCHES, SWITCH_WORDS);
+  return [{ held: s.held === "yes", filed: s.filed === "yes" }, set] as const;
+};
+
 /** Both views keep what was set in them while the other is open. */
 function Dcf({ f, name }: { f: DcfFacts; name: string }) {
   const { view, set: look, reset: unlook } = useViewState("company-dcf", VIEW, ALLOWED);
   const [open] = useState(() => opening(f));
-  const [x, setX] = useState<DcfInputs>(open.inputs);
+  const [x, setX] = useInputs<DcfInputs>("dcf", open.inputs);
   const [wide] = useState(() => fullOpening(f));
-  const [y, setY] = useState<FullInputs>(wide.inputs);
-  const [held, setHeld] = useState(false), [filed, setFiled] = useState(false);
+  const [y, setY] = useInputs<FullInputs>("dcffull", wide.inputs, FULL_WORDS);
+  const [{ held, filed }, flip] = useSwitches(), setHeld = (v: boolean) => flip((o) => ({ ...o, held: v ? "yes" : "no" })), setFiled = (v: boolean) => flip((o) => ({ ...o, filed: v ? "yes" : "no" }));
   const own = f.other_investments ?? 0;
   const count = (yes: boolean) => {
     if (yes === held) return;
@@ -122,7 +129,7 @@ function Dcf({ f, name }: { f: DcfFacts; name: string }) {
 /** Release 226: a bank, a lender or an insurer, on its book value: the Excel model's basic sheet for one (its full one is in the file). */
 function Book({ f, name }: { f: BookFacts; name: string }) {
   const [open] = useState(() => bookOpening(f));
-  const [x, setX] = useState<BookInputs>(open.inputs), [filed, setFiled] = useState(false);
+  const [x, setX] = useInputs<BookInputs>("dcf", open.inputs), [{ filed }, flip] = useSwitches(), setFiled = (v: boolean) => flip((o) => ({ ...o, filed: v ? "yes" : "no" }));
   const set = (k: keyof BookInputs) => (v: number) => setX((o) => ({ ...o, [k]: v }));
   const changed = (Object.keys(x) as (keyof BookInputs)[]).some((k) => x[k] !== open.inputs[k]);
   const out = bookValue(x), amount = amounts(f), show = open.priced || changed, say = big(f);

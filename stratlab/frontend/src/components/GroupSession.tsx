@@ -21,7 +21,7 @@ import { OrderList } from "./OrderList";
 import "../pages/trade/trade.css";
 import "../pages/trade/paper.css";
 import "./paper/session.css";
-import { sessionFeed } from "../lib/marketHours";
+import { sessionFeed } from "../lib/marketStamps";
 
 export interface GroupSnapshot {
   id: string; name: string; kind: "group"; status: "running" | "stopped" | "paused"; stop_reason?: string | null; notice?: string | null;

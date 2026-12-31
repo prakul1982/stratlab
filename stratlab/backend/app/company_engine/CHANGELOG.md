@@ -102,6 +102,20 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 29, under the same versions: a comparison says the companies' latest period once where it is one, and under the picture where it is too long for
   its caption (three fund houses' page of their industry's measures was left out for it); a company with neither figure of the peers' circles is set beside them by
   bars of the figure its title names (Ryerson, a loss maker).
+- 2026-12-31, round 30, under the same versions: a peer kept out of a median for a loss is said to have an unusual "net result", not "profit" (Ladderup Finance's
+  peers Salem Erode and TruCap); an encyclopedia's line shown without its seat is without the comma that closed it ("an American company that supplies").
+- 2026-12-31, round 31, under the same versions: borrowings a company filed at a thousand times their amount are left out, with the ROCE and the debt to equity worked out on
+  them (Solitron Devices' two latest quarterly reports: a ROCE of 0.0%), and so is an amount it has filed at the wrong scale for years (Syndax Pharmaceuticals' depreciation).
+- 2026-12-31, round 32, under the same versions: an Indian company that files its results twice a year is read so (app/half_years.py, 230 of 2,730 companies): its deck and
+  workbook say "the half-year to Sep 2026", a half is set beside no quarter, a half printed twice is counted once, and the seasons and the checks of quarters are left out for it.
+  In a comparison of companies with several year-ends each column holds the years that end nearest each other (Adobe, Salesforce and Intuit met only in 2024), and words in a cell of
+  the glance table wrap (the document was refused for one line running over). A filing's title is never printed to a joining word or an open bracket (words.whole_end). A page
+  left out names its block, its row and the last words of its line, and the version kept in its place keeps what refused the new one.
+- 2026-12-31, round 32 (2), under the same versions: a company with no close of its own says the day of its peers' closes at the foot of its pages (a peer now keeps `price_at`).
+- 2026-12-31, round 33, under the same versions: the sentence on a year's profit from outside the business stands on every page that prints that year's net margin or return on
+  equity (a deck's page of its own, and the web page, whose first block may not be the deck's picture); a comparison names a year that is filed and not held as the company's own
+  ("Not stored for Oct 2025"), and says "to" a day where its closes are of more than one; no step below zero on a scale of figures above it; the workbook's Sources name the
+  peer's figure a note is on.
 - 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
   figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
   itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.

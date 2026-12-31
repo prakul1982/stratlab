@@ -91,6 +91,76 @@ test("sorting by a number, a word and a day: a holder's companies", async ({ pag
   expect(errors).toEqual([]);
 });
 
+test("a table's order is in the address: a reload and a shared link open the list in the same order", async ({ page, context }, info) => {
+  const phone = info.project.name === "phone", errors = await open(page, "/trade/positioning/stocks", "Stock futures", 176);
+  const table = (p: Page) => p.getByRole("table", { name: /^Every stock/ }).or(p.locator("main table")).first(), names = async (p: Page) => (await table(p).locator("tbody > tr").evaluateAll((trs) => trs.map((tr) => (tr as HTMLElement).innerText.trim().split(/\s/)[0])));
+  await expect(table(page).locator("tbody > tr").first()).toBeVisible({ timeout: 30_000 });
+  const first = await names(page);
+  if (phone) { const by = page.getByTestId("k-sort-by"), high = await by.locator("option").evaluateAll((os) => os.map((o) => [(o as HTMLOptionElement).label, (o as HTMLOptionElement).value]).find(([l]) => /^Limit used, high/.test(l))![1]); await by.selectOption(high); }
+  else await table(page).getByRole("button", { name: "Sort Limit used", exact: true }).click();
+  await expect(page).toHaveURL(/order=[^&]+(~|%7E)[^&]+(~|%7E)d/);
+  await expect.poll(() => names(page)).not.toEqual(first);
+  const now = await names(page);
+  expect(now.length).toBe(first.length);
+  await page.reload();
+  await expect.poll(() => names(page), { timeout: 30_000 }).toEqual(now);
+  const other = await context.newPage();                               // the address sent to someone else
+  await other.goto(page.url());
+  await expect.poll(() => names(other), { timeout: 30_000 }).toEqual(now);
+  await other.close();
+  expect(errors).toEqual([]);
+});
+
+test("filters: a bare address shows the last visit's and says so, and a shared one opens as its sender saw it, whatever the reader kept", async ({ page }) => {
+  const errors = await open(page, "/research/filings", "Filings and red flags", 179);
+  const pick = (name: string) => page.locator("main").getByRole("combobox", { name, exact: true }), said = page.getByText(/\d+ filings? from \d+ compan/).first();
+  const bank = await pick("Sector").locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).find((v) => /^Financial/.test(v))!);
+  const all = await said.innerText();
+  await pick("Sector").selectOption(bank);
+  await expect(page).toHaveURL(/sector=Financial/);
+  await expect(said).not.toHaveText(all);
+  const shared = page.url(), rows = await said.innerText();
+  await page.goto("/research/filings");                                // the last visit's filters, in the address too
+  await expect(said).toHaveText(rows);
+  await expect(page).toHaveURL(/sector=Financial/);
+  await pick("Sector").selectOption("");
+  await pick("How serious").selectOption("amber");                     // another reader, with filters of their own
+  await expect(page).toHaveURL(/sev=amber/);
+  await expect(said).not.toHaveText(all);
+  await expect(said).not.toHaveText(rows);
+  const own = await said.innerText();
+  await page.goto(shared);
+  await expect(said).toHaveText(rows);
+  await expect(pick("How serious")).toHaveValue("");
+  await page.goto("/research/filings");                                // the reader's own are still kept
+  await expect(said).toHaveText(own);
+  await expect(page).toHaveURL(/sev=amber/);
+  expect(errors).toEqual([]);
+});
+
+test("Back from a company brings a long list back at the row it was left at, sorted as it was", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a phone's cards move with the page");
+  const errors = await open(page, "/invest/heatmap", "Every company on the map", 176);
+  const wrap = page.locator("main .k-tbl-wrap").first(), rows = wrap.locator("tbody > tr"), top = () => wrap.evaluate((e) => e.scrollTop);
+  await wrap.locator("thead").getByRole("button", { name: "Sector", exact: true }).click();
+  await expect(page).toHaveURL(/order=companies/);
+  const row = rows.nth(14), name = (await row.innerText()).split("\n")[0];
+  await row.scrollIntoViewIfNeeded();
+  await expect.poll(top).toBeGreaterThan(100);
+  await page.waitForTimeout(400);
+  const at = await top(), y = (await row.boundingBox())!.y;
+  await row.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/research\/IN\//);
+  await page.waitForTimeout(500);
+  await page.goBack();
+  await expect.poll(top, { timeout: 20_000 }).toBeGreaterThan(at - 3);
+  await page.waitForTimeout(900);
+  expect(Math.abs((await top()) - at)).toBeLessThan(3);
+  expect((await rows.nth(14).innerText()).split("\n")[0]).toBe(name);
+  expect(Math.abs((await rows.nth(14).boundingBox())!.y - y)).toBeLessThan(60);
+  expect(errors).toEqual([]);
+});
+
 test("sorting by a number, a word and a day on another page: corporate actions", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "desktop headers");
   const errors = await open(page, "/research/corporate-actions?scope=all&open=all", "Corporate actions", 179);

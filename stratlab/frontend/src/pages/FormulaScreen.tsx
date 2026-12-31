@@ -45,7 +45,7 @@ function cellOf(c: ColumnInfo, v: number | string | null, region: Region): React
   return Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-IN") : screenNum(v, v % 1 === 0 ? 0 : 1);
 }
 
-export function FormulaScreen({ region, switches, view = "formula" }: { region: Region; switches: ReactNode; /** the formula itself, or what it would have done (picture 73) */ view?: "formula" | "backtest" }) {
+export function FormulaScreen({ region, onRegion, switches, view = "formula" }: { region: Region; /** a saved screen opened from the other market takes the page there */ onRegion: (r: Region) => void; switches: ReactNode; /** the formula itself, or what it would have done (picture 73) */ view?: "formula" | "backtest" }) {
   const { fail, notify, me } = useApp();
   // Release 241: Backtest on the filters arrives with them written as a formula, and with the ones a formula has no field for; ?f= is a link's own formula
   const came = useLocation().state as { formula?: string; left?: string[] } | null;
@@ -91,10 +91,11 @@ export function FormulaScreen({ region, switches, view = "formula" }: { region: 
   // the market switched: the same formula over the other market's companies
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { run(); }, [region]);
-  // the backtest runs the formula as it stands in the box, and its address holds it, so a link opens the same screen's test
+  // the backtest runs the formula as it stands in the box. The address holds the one that was run, in both views: a reload, a link and Back from a company
+  // open the same companies (31 Dec 2026: the Formula view came back with the starting formula). The starting one leaves the address as it is
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (testing && out && formula !== out.formula && !busy) run(); }, [testing]);
-  useEffect(() => { if (testing && out && params.get("f") !== out.formula) setParams((p) => { const q = new URLSearchParams(p); q.set("f", out.formula); return q; }, { replace: true, preventScrollReset: true }); }, [testing, out, params, setParams]);
+  useEffect(() => { if (out && params.get("f") !== out.formula && (testing || params.has("f") || out.formula !== START)) setParams((p) => { const q = new URLSearchParams(p); q.set("f", out.formula); q.set("region", out.region); return q; }, { replace: true, preventScrollReset: true }); }, [testing, out, params, setParams]);
 
   const describe = async () => {
     if (words.trim().length < 3) { setDescribed({ formula: "", notes: [], used_ai: false, error: "Describe the screen in a few words first." }); return; }
@@ -126,7 +127,7 @@ export function FormulaScreen({ region, switches, view = "formula" }: { region: 
       notify(`Deleted “${s.name}”.`);
     } catch (e) { fail(e); } finally { setDropping(null); }
   };
-  const load = (s: Saved) => { setOpen(s); setName(s.name); setDaily(s.notify); setFormula(s.formula); run(s.formula); };
+  const load = (s: Saved) => { setOpen(s); setName(s.name); setDaily(s.notify); setFormula(s.formula); if (s.region !== region) onRegion(s.region); else run(s.formula); };
 
   const scans = useMemo(() => (meta?.scans ?? []).filter((s) => !s.region || s.region === region), [meta, region]);
   const full = !!saved && saved.limit != null && saved.count >= saved.limit;
@@ -189,7 +190,7 @@ export function FormulaScreen({ region, switches, view = "formula" }: { region: 
                 <button type={open ? "button" : "submit"} className={`btn${open ? " quiet" : ""}`} disabled={saving || full} onClick={open ? () => void save(true) : undefined}>{open ? "Save as a new screen" : "Save formula"}</button>
               </div>
             </form>
-            <p className="k-note">Keeps the formula; the message comes after each close and names the companies that newly match.{saved && !full && <> <span data-testid="formula-left">{saved.count} of {saved.limit ?? "unlimited"} saved.</span></>}</p>
+            <p className="k-note">Keeps the formula; the message comes after each close and names the companies that newly match.{saved && !full && <> <span data-testid="formula-left">{saved.limit == null ? `${saved.count} saved so far.` : `${saved.count} of ${saved.limit} saved.`}</span></>}</p>
             {full && saved && saved.limit != null && (() => {
               // the one lock wording (lockText.limitLine, plans.limit_message): what the plan keeps, then what the next plan gives
               const next = me?.plan === "basic" || me?.plan === "pro" ? (me.plan === "basic" ? "pro" : null) : "basic";

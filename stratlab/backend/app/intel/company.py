@@ -17,7 +17,7 @@ from ..kite_service import KiteService
 from .finnhub import Finnhub
 from .net import NotFound, SourceError, num, rate_wait, with_rate_wait
 from .news import GoogleNews, Wikipedia, company_headline, mentions, plain_headline
-from .. import holding_moves
+from .. import half_years, holding_moves
 from ..profit_words import quarter_note
 from .screener import Screener, clean_profile, minority_part, own_site, summary as scr_summary
 from .yahoo import Yahoo, _levelled
@@ -298,9 +298,10 @@ def _latest_yoy(s: dict, what: str) -> dict:
     """ "Latest YoY": the latest reported quarter against the same quarter a year before when there are quarterly
     results, else the latest year against the one before, with the periods it compares (R38-002)."""
     ly = s.get("latest_yoy") or {"sales": s.get("sales_yoy"), "profit": s.get("profit_yoy")}
-    out = _item("Latest YoY", ly.get(what), "%±", ly.get("of"))
-    if ly.get("of"):
-        out["period"] = ly["of"]
+    of = f"Half-year to {ly['of']}" if ly.get("basis") == "half" and ly.get("of") else ly.get("of")          # a small company that files twice a year (ov r32)
+    out = _item("Latest YoY", ly.get(what), "%±", of)
+    if of:
+        out["period"] = of
     return out
 
 
@@ -410,7 +411,7 @@ def bank_metrics(scr: dict | None, filed: dict | None = None) -> list[dict]:
             item = {**_item(label, vals[at], "%"), "period": f"Quarter to {qt['cols'][at]}", "note": f"Quarter to {qt['cols'][at]}"}
             if stale_quarter(qt["cols"], at):
                 # (acc113, LIVE20-008) older than two reported quarters: kept with a red "stale" mark and its date, never as today's figure
-                item = {**item, "stale": str(qt["cols"][at]), "note": f"Stale: last reported in the quarter to {qt['cols'][at]}"}
+                item = {**item, "stale": str(qt["cols"][at]), "note": f"Stale: last reported in the {half_years.word(half_years.per(qt))} to {qt['cols'][at]}"}
             out.append(item)
     pl, bal = (scr or {}).get("pl") or {}, (scr or {}).get("balance") or {}
     years = [i for i, c in enumerate(pl.get("cols") or []) if str(c).strip().upper() != "TTM"]
@@ -478,7 +479,7 @@ def base_effects(scr: dict | None) -> list[dict]:
     from statistics import median
     from .screener import _row
     qt = (scr or {}).get("quarters") or {}
-    cols = [str(c).strip() for c in qt.get("cols") or []]
+    cols, per = [str(c).strip() for c in qt.get("cols") or []], half_years.word(half_years.per(qt))
     oi, pbt, tax = _row(qt, "Other Income"), _row(qt, "Profit before tax"), _row(qt, "Tax %")
     out = []
     for i, col in enumerate(cols):
@@ -486,13 +487,13 @@ def base_effects(scr: dict | None) -> list[dict]:
         others = [v for j, v in enumerate(oi) if j != i and v is not None]
         o, p = (oi[i] if i < len(oi) else None), (pbt[i] if i < len(pbt) else None)
         if o is not None and len(others) >= 3 and (m := median(others)) > 0 and o >= 2 * m and p and p > 0 and (o - m) >= 0.15 * p:
-            bits.append(f"other income of ₹{inr(o)} crore against a median of ₹{inr(m)} crore in the other quarters shown")
+            bits.append(f"other income of ₹{inr(o)} crore against a median of ₹{inr(m)} crore in the other {per}s shown")
         rates = [v for j, v in enumerate(tax) if j != i and v is not None]
         t = tax[i] if i < len(tax) else None
         if t is not None and len(rates) >= 3 and abs(t - (mt := median(rates))) >= 8:
             bits.append(f"a tax rate of {t:.0f}% against a median of {mt:.0f}%")
         if bits:
-            out.append({"quarter": col, "text": f"{col} had {' and '.join(bits)}: a change measured against {col} is against a quarter moved by them.",
+            out.append({"quarter": col, "text": f"{col} had {' and '.join(bits)}: a change measured against {col} is against a {per} moved by them.",
                         **({"other_income": bits[0]} if bits[0].startswith("other income") else {})})
     return out
 
@@ -504,7 +505,7 @@ def pe_one_off_note(effects: list[dict], scr: dict | None) -> str | None:
     booked in one of them included, so a company that booked a demerger's gain shows a P/E of 1.2 (RC6-012: TMPV). A plain
     fact beside the figure, no judgement. None when none of the four had such a lift."""
     cols = [str(c).strip() for c in ((scr or {}).get("quarters") or {}).get("cols") or []]
-    last4 = set(cols[-4:])
+    last4 = set(cols[-(12 // half_years.per(scr)):])
     hit = next((e for e in effects if e.get("other_income") and e["quarter"] in last4), None)
     return f"{hit['quarter']} had {hit['other_income']}" if hit else None
 
@@ -2135,7 +2136,7 @@ class Research:
                         "profit": row("net profit")[-8:], "opm": row("opm", "financing margin")[-8:],
                         # the one-off lines behind a quarter's profit, for the AI read (DD-016)
                         "other_income": row("other income")[-8:], "tax_pct": row("tax %")[-8:],
-                        "note": quarter_note("IN", scr.get("basis")) or None}
+                        **({"months": 6} if half_years.per(qt) == 6 else {}), "note": quarter_note("IN", scr.get("basis")) or None}
         sh = (scr or {}).get("shareholding")
         holding = None
         if sh and sh["cols"]:
@@ -2163,7 +2164,7 @@ class Research:
         # a P/E on the four latest quarters has a lifted quarter in it: said beside the figure (RC6-012)
         lifted = pe_one_off_note(effects, scr) if s.get("pe_basis") == "ttm" else None
         ly = s.get("latest_yoy") or {}
-        ago = str(ly.get("of") or "").split(" vs ")[-1] if ly.get("basis") == "quarter" else None
+        ago = str(ly.get("of") or "").split(" vs ")[-1] if ly.get("basis") in ("quarter", "half") else None
         base_hit = next((e for e in effects if e["quarter"] == ago), None)
 
         def grown(label, v, key, n):

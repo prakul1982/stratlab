@@ -1,6 +1,6 @@
 import { ReportScope } from "./kit/ReportFigure";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useKept } from "../lib/kept";
+import { useOrder } from "../lib/kept";
 import { deckFileName } from "../lib/deckName";
 import { deckWhenReady } from "../lib/deckReady";
 import { REGION_NAME } from "../lib/research";
@@ -683,7 +683,7 @@ function PriceCards({ dive, prices, busy }: { dive: Dive; prices: Prices | null;
 type Sort = { key: string; desc: boolean };
 function LeadersCard({ dive, prices }: { dive: Dive; prices: Prices | null }) {
   const r = dive.region;
-  const [sort, setSort] = useKept<Sort>("sort companies", { key: "cap", desc: true });
+  const [sort, setSort] = useOrder<Sort>("companies", { key: "cap", desc: true });
   const ret = useMemo(() => Object.fromEntries((prices?.companies ?? []).map((p) => [p.symbol, p.ret["1Y"]])), [prices]);
   type L = DiveRow & { r1y: number | null };
   const rows: L[] = dive.sections.leaders.map((x) => ({ ...x, r1y: ret[x.symbol] ?? null }));

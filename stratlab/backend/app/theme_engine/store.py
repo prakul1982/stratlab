@@ -174,6 +174,13 @@ class Store:
     def good(self, region: str, theme_id: str) -> dict | None:
         return _unpack(self.backend.get(PUBLISH_KIND, self._pub_key(region, theme_id) + ":good"))
 
+    # ov r32: the last passing build's medians with the companies in each (median_watch.py): one record a theme, written over
+    def keep_medians(self, region: str, theme_id: str, value: dict) -> None:
+        self.backend.put(PUBLISH_KIND, self._pub_key(region, theme_id) + ":medians", _pack(value), label=theme_id, region=region)
+
+    def medians(self, region: str, theme_id: str) -> dict | None:
+        return _unpack(self.backend.get(PUBLISH_KIND, self._pub_key(region, theme_id) + ":medians"))
+
     def put_model(self, model_key: str, value: Any, label: str = "", region: str = "") -> None:
         """Keep a built model under its own stage key (serve.py: the key the publish pointer names)."""
         self.backend.put(KIND_PREFIX + "model", model_key, _pack(value), label=label, region=region)

@@ -3,7 +3,7 @@ and its management report card. Each check says where the number sits against it
 words are never shown).
 
 These are screening rules the user can read and disagree with, not a view on the stock; the page says so."""
-from . import industry
+from . import half_years, industry
 from .deepdive import money, part_year
 from .intel.screener import summary
 
@@ -105,7 +105,7 @@ def evaluate(p: dict, nums: dict, filings_summary: dict | None = None, trend: di
         "Pass at 10% a year or more; fail if profit shrank. n/a when either year is a loss: there's no growth rate to or from a loss.", soft=grp in ("cyclical", "holding") or realty)
     last_q = quarters[-1] if quarters else None
     add("Growth", "Latest quarter sales vs a year ago", _state(last_q and last_q["sales_yoy"], 5, 0),
-        f"{_pct(last_q['sales_yoy'])} ({last_q['quarter']})" if last_q else "–", "Pass at +5% or more; fail if lower than a year ago.",
+        f"{_pct(last_q['sales_yoy'])} ({'half-year to ' if half_years.per(nums) == 6 else ''}{last_q['quarter']})" if last_q else "–", "Pass at +5% or more; fail if lower than a year ago.",
         soft=grp in ("cyclical", "holding") or realty)
 
     # quality

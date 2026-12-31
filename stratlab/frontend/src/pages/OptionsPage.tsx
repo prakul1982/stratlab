@@ -6,7 +6,7 @@ import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { useMarketRefresh } from "../lib/marketLive";
 import { axisInrFor, dayIn, money, price, fmtDate, fmtDateTime, IST, tzLabel } from "../lib/format";
-import { chainStamp, exchangeTime, optionsMarket } from "../lib/marketHours";
+import { chainStamp, exchangeTime, optionsMarket } from "../lib/marketStamps";
 import { HELP } from "../lib/help";
 import { optionsOfflineLine } from "../lib/dataBack";
 import { strike as strikeText } from "../lib/positioning";

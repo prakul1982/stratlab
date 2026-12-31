@@ -216,9 +216,10 @@ def scorecard(rows: list[dict], cols: list[dict], *, w: float, h: float, title: 
     head_h = max(len(ms.wrap(c["label"], size, cw - tk.S1, True)) for c in cols) * lab_h + tk.S1
     rh = (box.h - head_h) / len(rows)
     name_lines = max(len(ms.wrap(r["name"], size, name_w - tk.S1, True)) for r in rows)
-    if rh < max(lab_h * min(name_lines, 2), lab_h) + 0.08:
-        sc.overflow.append(f"{vid}: rows {rh:.2f} in high, the names need {lab_h * min(name_lines, 2) + 0.08:.2f}")
-        rh = max(rh, lab_h * 2 + 0.08)
+    lines = max([min(name_lines, 2), 1, *(_cell_lines(r, cols, size, cw) for r in rows)])
+    if rh < lab_h * lines + 0.08:
+        sc.overflow.append(f"{vid}: rows {rh:.2f} in high, the names need {lab_h * lines + 0.08:.2f}")
+        rh = max(rh, lab_h * max(2, lines) + 0.08)
     for j, c in enumerate(cols):
         sc.text(box.x + name_w + j * cw, box.y, cw - tk.S1, c["label"], size, bold=True, color=tk.C["muted"], align="center", role="head")
     y = box.y + head_h
@@ -232,11 +233,26 @@ def scorecard(rows: list[dict], cols: list[dict], *, w: float, h: float, title: 
             x = box.x + name_w + j * cw
             fill = _shade(rows, c, v)
             sc.rect(x + 0.02, y + 0.02, cw - 0.04, rh - 0.04, fill, role="cell")
-            txt = show(v, cell.get("display")) if v is not None else (cell.get("display") or "–")
-            sc.text(x, y + (rh - lab_h) / 2, cw, txt, size, h=lab_h, max_lines=1, align="center", color=text_on(fill), role="number",
-                    group=f"{vid}:{c['id']}")
+            _cell_text(sc, x, y, cw, rh, cell, size, fill, f"{vid}:{c['id']}")
         y += rh
     return sc
+
+
+def _cell_words(cell: dict) -> str:
+    return show(cell["value"], cell.get("display")) if cell.get("value") is not None else (cell.get("display") or "–")
+
+
+def _cell_lines(r: dict, cols: list[dict], size: float, cw: float) -> int:
+    """The lines a row's cells need: a figure stands on one; words in a figure's place take what they need (ov r32: "Not filed for Jan 2026 / Jul 2026",
+    a comparison's cell, was held to one line and the whole deck was refused for running over its cell)."""
+    return max([1, *(len(ms.wrap(_cell_words(c2), size, cw - tk.S1)) for c in cols if (c2 := r["cells"].get(c["id"]) or {}).get("value") is None)])
+
+
+def _cell_text(sc, x: float, y: float, cw: float, ch: float, cell: dict, size: float, fill: str, group: str) -> None:
+    txt, words = _cell_words(cell), cell.get("value") is None
+    n = len(ms.wrap(txt, size, cw - tk.S1)) if words else 1
+    pad, lab_h = (tk.S1 / 2 if n > 1 else 0.0), ms.lh(size)
+    sc.text(x + pad, y + (ch - n * lab_h) / 2, cw - 2 * pad, txt, size, h=n * lab_h, max_lines=n, align="center", color=text_on(fill), role="note" if n > 1 else "number", group=group)
 
 
 def _shade(rows, c, v):
@@ -267,11 +283,12 @@ def _scorecard_over(sc, box, rows, cols, size, lab_h, vid):
     y = box.y + head_h
     sc.line(box.x, y, box.right, y, tk.C["ink"], 1.0, role="rule")
     nh = [len(ms.wrap(r["name"], size, box.w, True)) * lab_h for r in rows]
-    need = head_h + sum(n_ + lab_h + 0.14 for n_ in nh)
+    lines = max(_cell_lines(r, cols, size, cw) for r in rows)
+    need = head_h + sum(n_ + lines * lab_h + 0.14 for n_ in nh)
     if need > box.h + 0.01:
         sc.overflow.append(f"{vid}: needs {need:.2f} in, has {box.h:.2f}")
     # gap211 (a three-bank comparison: ten measures as thin strips over an empty half page): the cells take the height the page leaves
-    ch = lab_h + 0.06 + min(max(box.h - need, 0.0) / len(rows), CELL_MORE)
+    ch = lines * lab_h + 0.06 + min(max(box.h - need, 0.0) / len(rows), CELL_MORE)
     for r, n_ in zip(rows, nh):
         sc.text(box.x, y + 0.03, box.w, r["name"], size, h=n_, max_lines=2, bold=True, color=tk.C["ink"], role="name")
         y += n_ + 0.04
@@ -280,9 +297,7 @@ def _scorecard_over(sc, box, rows, cols, size, lab_h, vid):
             v = cell.get("value")
             fill = _shade(rows, c, v)
             sc.rect(box.x + j * cw + 0.02, y, cw - 0.04, ch, fill, role="cell")
-            txt = show(v, cell.get("display")) if v is not None else (cell.get("display") or "–")
-            sc.text(box.x + j * cw, y + (ch - lab_h) / 2, cw, txt, size, h=lab_h, max_lines=1, align="center", color=text_on(fill), role="number",
-                    group=f"{vid}:{c['id']}")
+            _cell_text(sc, box.x + j * cw, y, cw, ch, cell, size, fill, f"{vid}:{c['id']}")
         y += ch + 0.04
     sc.meta["layout"] = "over"
     return sc
