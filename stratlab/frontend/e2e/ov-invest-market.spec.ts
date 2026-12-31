@@ -93,11 +93,14 @@ test("Movers: the six that rose and the six that fell stand beside the picture, 
 
 test("Mood: each line of the day in a box with its title, and every market of the world in one", async ({ page, request }, info) => {
   test.setTimeout(120_000);
+  let sent: string[] | null = null;
+  page.on("response", async (r) => { if (/\/research\/pulse\/mood\?/.test(r.url()) && r.request().method() === "GET" && r.ok()) sent = ((await r.json().catch(() => null)) as { lines?: string[] } | null)?.lines ?? sent; });
   const errors = await open(page, "/research/pulse?region=IN", "Market mood", who(2));
   const m = await (await request.get(`${API}/research/pulse/mood?region=IN`, { headers: h(2) })).json();
   const words = page.getByTestId("pulse-mood-lines").getByRole("listitem");
   await expect(words).toHaveCount(m.lines.length, { timeout: 60_000 });
-  for (const [i, line] of (m.lines as string[]).entries()) await expect(words.nth(i)).toContainText(line);
+  // (31 Dec 2026: the test world's prices move between the page's read and the test's, −1.02% and −1.03%: the lines are the last ones the page itself was sent)
+  await expect(async () => { for (const [i, line] of (sent ?? m.lines).entries()) await expect(words.nth(i)).toContainText(line, { timeout: 500 }); }).toPass({ timeout: 15_000 });
   expect(await words.locator("> b").count(), "a title on each").toBe(m.lines.length);
   await expect(page.getByTestId("mood-world").locator("li:not(.mood-each)")).toHaveCount(m.global.rows.length + m.risk.rows.length);
   await expect(page.getByTestId("mood-sectors").locator("li")).toHaveCount(m.sectors.rows.length);
