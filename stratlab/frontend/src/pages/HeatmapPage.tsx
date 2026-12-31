@@ -4,6 +4,7 @@ import { api, ApiError } from "../lib/api";
 import { endLabel, bigMoney, fmtDate, pct, price } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { useApp } from "../lib/app";
+import { groupFor } from "../lib/breadthPick";
 import { marketState } from "../lib/marketHours";
 import { researchApi, useRegion, type Region } from "../lib/research";
 import { moved, MOVES } from "../lib/movers";
@@ -63,7 +64,7 @@ export function HeatmapPage() {
   const [params, setParams] = useSearchParams();
   const theme = (params.get("theme") ?? "").trim();
   const { view: v, set, reset } = useViewState(theme ? "heatmap.theme" : `heatmap.${region}`, DEFAULTS, ALLOWED);
-  const universe = theme ? "" : v.u, typed = parseCustom(v.min);
+  const universe = theme ? "" : groupFor(region, v.u), typed = parseCustom(v.min);
   const minCap = MIN_CAPS[region].some((o) => o.value === v.min) || typed?.kind === "range" ? v.min : "";
   const [from, to] = typed?.kind === "range" ? [typed.from, typed.to] : [minCap ? Number(minCap) : null, null];
   // a period only the pages of many companies offer reads as a day; the reader's own two days stand in the seventh place of each row
@@ -210,7 +211,7 @@ export function HeatmapPage() {
   const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: DEFAULTS[k] });
   const usual = region === "IN" ? "nifty500" : "sp500";
   const chips = filterChips([
-    !theme && { label: "Stocks", value: v.u && view?.universe ? view.universe : "", fallback: usual, options: view?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
+    !theme && { label: "Stocks", value: universe && view?.universe ? view.universe : "", fallback: usual, options: view?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
     { label: "Period", value: per, fallback: "1d", options: PERIOD_OPTIONS, onRemove: drop("p") },
     { label: "Market value", value: minCap, options: MIN_CAPS[region], unit: CAP_IN[region], onRemove: drop("min") },
     { label: "Sectors", value: picked, onRemove: drop("sec") }, { label: "Move", value: v.mv, options: MOVES, unit: "%", onRemove: drop("mv") },
