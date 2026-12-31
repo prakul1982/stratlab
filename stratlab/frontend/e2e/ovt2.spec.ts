@@ -105,3 +105,16 @@ test("the watchlist's (i) says what Stage 2 and the Supertrend are", async ({ pa
   await expect(page.locator(".info-pop").filter({ visible: true })).toContainText("the price is above a rising average");
   await expect(page.locator(".info-pop").filter({ visible: true })).toContainText("Supertrend.");
 });
+
+test("a shared company link shows its price as it was set, and the next company opens on its year", async ({ page }) => {
+  await open(page, "/research/IN/TCS", "Tata Consultancy");
+  const pick = (name: string) => page.getByTestId("company-card").locator("label.viz-pick", { hasText: name }).locator("select");
+  await pick("Period").selectOption({ index: 1 }); await pick("Draw as").selectOption("candles");
+  await expect(page).toHaveURL(/draw=candles/); await expect(page).toHaveURL(/over=/);
+  const over = await pick("Period").inputValue(), at = page.url();
+  await page.evaluate(() => localStorage.removeItem("stratlab.view.company-price"));
+  await page.goto(at);
+  await expect(pick("Period")).toHaveValue(over); await expect(pick("Draw as")).toHaveValue("candles");
+  await page.goto("/research/IN/INFY");
+  await expect(pick("Period")).toHaveValue("1Y");
+});
