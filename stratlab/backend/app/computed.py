@@ -89,6 +89,10 @@ HOUR = 3600
 GUARD = {"ai:pulse": 300}           # a Refresh within this long of the last one gives the stored result ("already fresh")
 DEFAULT_GUARD = 6 * HOUR
 FLUSH_EVERY = 300
+# What the index keeps of an entry's meta: everything a reader of `entries` asks for. Release 257 (31 Dec): "checks" and "drawn" were not here, so
+# from Release 255 every sample deck read as one no check of today had passed and /sample-deck had nothing to give (tests/test_sample229.py)
+INDEX_META = ("aliases", "members", "q", "searched", "rules", "gate", "versions", "pub", "dups", "broad", "generated_at", "prices", "flagged", "missing",
+              "checks", "drawn")
 PLAN_WORDS = ("free", "basic", "pro", "admin")
 
 _lock = threading.Lock()
@@ -310,8 +314,7 @@ def put(kind: str, key, value, label: str = "", region: str = "", meta: dict | N
     fresh = {"label": str(label)[:120], "region": region, "size": len(text), "at": at,
                  # e83 (LIVE19A-001): "broad" (theme_library.keep's gate mark) and "generated_at" kept too: the public gate read no "broad"
                  # from the index, so it judged every entry as one kept before the gate
-                 "meta": {k: v for k, v in (meta or {}).items() if k in ("aliases", "members", "q", "searched", "rules", "gate", "versions", "pub", "dups",
-                                                                         "broad", "generated_at", "prices", "flagged", "missing")}}
+                 "meta": {k: v for k, v in (meta or {}).items() if k in INDEX_META}}
     held = getattr(_open, "held", None) or {}
     if kind in held:                    # us211: its line of the index is written with the others when the block ends
         try:
