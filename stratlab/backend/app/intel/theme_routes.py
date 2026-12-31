@@ -2951,11 +2951,19 @@ KEPT_CHECKED = "engine:served:checked"       # the checks every kept page was la
 CHECK_AFTER, CHECK_PAUSE = 240.0, 5.0        # seconds after the start; between two themes
 
 
+def _of_old_figures(r: str, name: str) -> bool:
+    """Whether every dive kept for a US theme was made before today's reading of the filings (its index row's rule), so its pages are not shown; False
+    when none is kept: it is made when it is opened."""
+    rows = [e.get("meta") or {} for e in (computed.index(theme_library.DIVE).get("entries") or {}).values()
+            if e.get("region") == r and (e.get("meta") or {}).get("q") == name]
+    return bool(rows) and all((x.get(refigured.RULE_KEY) or 0) < refigured.rule() for x in rows)
+
+
 def check_kept_pages(pause: float | None = None, turn: float = 1800.0) -> int:
     """Look at every stored theme's kept pages with today's checks; how many were looked at. Nothing is read when it was done already."""
     from .. import leader
     from ..theme_engine import serve, served
-    now, n = engine_door.check_key(), 0
+    now, n = f"{engine_door.check_key()}.{refigured.rule()}", 0
     if db.get_setting(KEPT_CHECKED) == now:
         return 0
     for e in list(computed.index(theme_library.KIND)["entries"].values()):
@@ -2963,6 +2971,7 @@ def check_kept_pages(pause: float | None = None, turn: float = 1800.0) -> int:
         name = meta.get("q")
         if not name or meta.get("rules") != theme_base.RULES:
             continue
+        old_figures = r == "US" and _of_old_figures(r, name)
         if not leader.leading():
             return n                         # another process has the jobs now: it looks at them itself
         with memguard.heavy_idle(f"kept page check {r} {name}", turn) as got:
@@ -2970,7 +2979,15 @@ def check_kept_pages(pause: float | None = None, turn: float = 1800.0) -> int:
                 return n                     # busy all this time: the views look at them, and the next start tries again
             m = {"_library": name}
             tid = serve.theme_id(name, m)
-            for ok in (True, False):
+            if old_figures:                   # Release 260: a theme of companies whose figures are read otherwise now: made again, its page and the public one say it
+                n += 1
+                hit = theme_library.stored(r, name)
+                try:
+                    if hit is not None:
+                        _make_page(r, name, {**hit["payload"], "_library": hit["name"]})
+                except Exception as e:
+                    print("theme pages: not made again yet:", r, name, type(e).__name__, str(e)[:120])
+            for ok in () if old_figures else (True, False):
                 entry = served.get(r, tid, ok)
                 if entry is None or not _unchecked(entry) or _refused(r, tid, entry):
                     continue
