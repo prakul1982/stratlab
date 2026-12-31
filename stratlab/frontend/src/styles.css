@@ -1642,6 +1642,8 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 /* a row of figures: each is label, number, note on a shared subgrid, so a label that wraps to two lines never pushes its
    number below its neighbours' */
 .k-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s4) var(--s5); }
+/* four of them where four don't fit (a tablet, a 1024 window): two rows of two, never three and one alone (ui-lint R9) */
+@media (min-width: 641px) and (max-width: 1100px) { .k-stats:where(:has(> :nth-child(4):last-child)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* VR2-020: the funds' cost and behaviour card holds seven figures: four across (4 + 3), not five (5 + 2, a second row of two) */
 .mf-stats .k-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* never 3 across: seven made 3 + 3 + 1 at 1280 (UI checker R9) */
 @media (min-width: 1000px) { .mf-stats .k-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

@@ -124,6 +124,7 @@
 
 /* steps in order */
 .wc-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; counter-reset: wc; }
+@media (min-width: 641px) and (max-width: 1100px) { .wc-steps:where(:has(> :nth-child(4):last-child)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* as .k-stats: two and two, never three and one */
 .wc-step { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); min-width: 0; }
 .wc-stepn { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--series-1); color: var(--on-blue); font-size: 12px; font-weight: 600; }
 .wc-stepname { font-size: 13px; font-weight: 600; color: var(--ink); }
@@ -134,6 +135,7 @@
 .wc-stepsize { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
 .wc-stepbar { display: block; height: 8px; border-radius: 3px; background: var(--series-1); min-width: 2px; }
 @media (min-width: 900px) { .wc-step:not(:last-child)::after { content: "→"; position: absolute; right: -11px; top: 12px; color: var(--muted); font-size: 13px; } }
+@media (max-width: 1100px) { .wc-steps:has(> :nth-child(4):last-child) > .wc-step:nth-child(2)::after { content: none; } }   /* the end of its row */
 
 /* who pays whom */
 .wc-flows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
