@@ -6,6 +6,7 @@ What shipped, newest first, grouped by month.
 
 One line per release, newest first, from each release's merge.
 
+- **Release 258** (31 Dec): the server needs about half the memory it did, with every answer the same; about fifty company charts a night that failed on companies listed only on the BSE load; every feature walked through once more and what was off put right; this repository's front page and pictures in the new design; more rounds of deck fixes.
 - **Release 257** (31 Dec): a business that was split off no longer looks like a fall in the price, anywhere a price history is used; the sample deck is back; the first page after a restart comes at once; two quick changes can't be saved in the wrong order; the volatility index's day and year range, an option's last price and volume; a true line on what each large company does; thirteen more rounds of reading every kind of deck and fixing what a figure didn't bear out.
 - **Release 256** (31 Dec): the public pages, the blog, sign-in and all of Admin in the new design; Trade and Invest read again by fresh eyes; ten rounds of deck fixes.
 - **Release 255** (31 Dec): the whole site in one design: every page of My space, Trade, Invest and Money, the menu, the drop-downs, the tabs and the pop-ups, with nothing taken away; one final check that every deck, workbook and guide passes before it is offered.
