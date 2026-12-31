@@ -203,9 +203,10 @@ test("options chain: IV and Greeks for every strike, labelled as model estimates
   await expect(t.locator("tbody tr")).toHaveCount(11);
   const atm = t.locator("tr.atm");
   await expect(atm).toContainText("11.0%");
-  const cells = await atm.locator("td").allInnerTexts();
-  expect(Number(cells[1])).toBeCloseTo(CHAIN.rows[5].ce_g.delta, 2);           // the call's delta
-  expect(Number(cells[7].replace("−", "-"))).toBeCloseTo(CHAIN.rows[5].pe_g.delta, 2);
+  // (changed on purpose, 31 Dec: read by the column's own heading; on a phone the strike is the first column now, so it stays in view)
+  const heads = await t.locator("thead th").allInnerTexts(), cells = await atm.locator("th, td").allInnerTexts(), under = (h: string) => Number(cells[heads.findIndex((x) => x.trim() === h)].replace("−", "-"));
+  expect(under("Call delta")).toBeCloseTo(CHAIN.rows[5].ce_g.delta, 2);
+  expect(under("Put delta")).toBeCloseTo(CHAIN.rows[5].pe_g.delta, 2);
   await expect(page.locator("#opt-chain").getByTestId("model-inputs")).toContainText("Model estimates");
   await noSideScroll(page);
   // the wide table scrolls inside its card; the card itself stays on the screen
