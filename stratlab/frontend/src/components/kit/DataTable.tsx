@@ -14,6 +14,7 @@ import { Info } from "../ui";
 import { textOf } from "./Card";
 import { istToday, minusNode } from "../../lib/format";
 import { useOrder } from "../../lib/kept";
+import { useBoxPlace } from "../../lib/scrollMemory";
 import { snapToEnd } from "../../lib/phoneFit";
 import { columnOf, csvName, plainNumber, type CsvValue } from "../../lib/csv";
 import { downloadCsv } from "../../lib/csvDownload";
@@ -347,6 +348,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
   const loaded = more?.loaded ?? allRows.length;
   const loadMore = more && !more.busy && loaded < more.total ? more.load : undefined;
   const cut = useScrollRows(box, { items: bodyRows, shape: phone && stack, onEnd: loadMore, pending: !!more && loaded < more.total });
+  useBoxPlace(box, label);
   // EXPORT in the card's "⋯" menu (csvInMenu): one entry there, kept up to date with the rows
   const frame = useSection();
   const setExtra = frame?.setExtra;

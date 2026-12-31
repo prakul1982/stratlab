@@ -111,6 +111,29 @@ test("a table's order is in the address: a reload and a shared link open the lis
   expect(errors).toEqual([]);
 });
 
+test("Back from a company brings a long list back at the row it was left at, sorted as it was", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a phone's cards move with the page");
+  const errors = await open(page, "/invest/heatmap", "Every company on the map", 176);
+  const wrap = page.locator("main .k-tbl-wrap").first(), rows = wrap.locator("tbody > tr"), top = () => wrap.evaluate((e) => e.scrollTop);
+  await wrap.locator("thead").getByRole("button", { name: "Sector", exact: true }).click();
+  await expect(page).toHaveURL(/order=companies/);
+  const row = rows.nth(14), name = (await row.innerText()).split("\n")[0];
+  await row.scrollIntoViewIfNeeded();
+  await expect.poll(top).toBeGreaterThan(100);
+  await page.waitForTimeout(400);
+  const at = await top(), y = (await row.boundingBox())!.y;
+  await row.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/research\/IN\//);
+  await page.waitForTimeout(500);
+  await page.goBack();
+  await expect.poll(top, { timeout: 20_000 }).toBeGreaterThan(at - 3);
+  await page.waitForTimeout(900);
+  expect(Math.abs((await top()) - at)).toBeLessThan(3);
+  expect((await rows.nth(14).innerText()).split("\n")[0]).toBe(name);
+  expect(Math.abs((await rows.nth(14).boundingBox())!.y - y)).toBeLessThan(60);
+  expect(errors).toEqual([]);
+});
+
 test("sorting by a number, a word and a day on another page: corporate actions", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "desktop headers");
   const errors = await open(page, "/research/corporate-actions?scope=all&open=all", "Corporate actions", 179);
