@@ -20,6 +20,7 @@ price, 5 Oct 2026", never "close" (R6V-002).
 Market values are checked before they are shown or ranked (cap_problem): an American depositary share counted as an
 ordinary share, a share count a thousand times off or a shell's stray trade can make a $46 trillion bank. Such a value
 is n/a on the page and left out of every "largest" list, and so is a P/E above 1,000 (R6V-001)."""
+import contextlib
 import contextvars
 import hashlib
 import json
@@ -167,6 +168,7 @@ class Busy(Exception):
 # goes on behind it); builds run on at most BUILDERS threads at once
 BUILD_WAIT = 2.0
 BUILDERS = 2
+LISTS_WAIT = 1.0        # a page asked for before the market's lists are in memory waits this long for them (_lists_ready)
 _served_behind = threading.local()        # set while a request is served the stored copy of a page whose build goes on behind it
 # seo102 (Search Console: 13,426 company pages "Discovered, currently not indexed", that is crawls put off because the site looked
 # slow): a search engine's crawler is served a stored copy at once, never kept the BUILD_WAIT seconds a person waits for a fresh build
@@ -778,7 +780,7 @@ def cache_control(region: str | None, f: dict | None = None, now: datetime | Non
     (R13-006); a quarter of an hour for an India page at the close whose official close isn't in yet (LIVE3-002); otherwise kept until
     the market's next settle point, at most a day (edge_cache). A page that is up to date says "As of <the close>" and stays true of
     that close until the next one (SEO-1: the day-long copy that ends then still spares a crawler most cold builds)."""
-    if f and region and behind(f, now):
+    if f and region and (f.get("without_lists") or behind(f, now)):
         return BEHIND_CACHE
     if f and region == "IN" and official_due(f, now):
         return OFFICIAL_WAIT_CACHE
@@ -3047,8 +3049,11 @@ class Pages:
             return hit[0].decode("utf-8"), hit[1]
         _served_behind.on = False
         f = self.get(region, symbol, co)
-        page = render(f, region, symbol, co["name"], faq_extras(region, symbol) if has_content(f) else None)
+        with market_lists(region) as whole:
+            page = render(f, region, symbol, co["name"], faq_extras(region, symbol) if has_content(f) else None)
         facts = {k: (f or {}).get(k) for k in self.PRICE_KEYS if (f or {}).get(k) is not None}
+        if not whole:                            # not kept here, and a minute at most in the site's cache (cache_control)
+            _served_behind.on = facts["without_lists"] = True
         if not getattr(_served_behind, "on", False):         # mem100: a stored copy shown while its build goes on is not kept
             # mem100: kept as UTF-8 (a page with one "₹" is two bytes a character as text: 82 KB a page, 41 KB as bytes), so the same memory
             # keeps twice the pages; never served past the next close's settle point (R13-006)
@@ -3056,8 +3061,71 @@ class Pages:
         return page, facts
 
 
+# ---------- a page before the market's lists are in memory ----------
+# 31 Dec 2026: what a company page says of other companies (its peers, its rank, its place in the A to Z, the themes that list it) comes from
+# lists of the whole market: the screens' index, every public theme's stored map. The first page after a restart read them all itself. Now one
+# thread a market reads them; a request waits LISTS_WAIT for it, then goes out with the company's own facts and without those lists, not kept,
+# and the next one has them. In the seconds two containers run side by side nothing is read for it at all (`lists_may_load`, main: mem100).
+_without_lists = contextvars.ContextVar("page_without_lists", default=False)
+lists_may_load = None                      # () -> whether the market's lists may be read into memory yet
+_lists_flight: dict = {}                   # region -> the Event of the read under way
+_lists_lock = threading.Lock()
+
+
+def _lists_ready(region: str) -> bool:
+    from . import public_themes, screens
+    if screens.held(region) and region in public_themes._THEMES_OF and region in _dir:
+        return True                        # the copies there are, read again behind the request when they are old
+    if not db.in_request():
+        return True                        # a job reads them itself, as before
+    if callable(lists_may_load) and not lists_may_load():
+        return False
+    with _lists_lock:
+        done = _lists_flight.get(region)
+        if done is None:
+            done = _lists_flight[region] = threading.Event()
+
+            def run():
+                try:
+                    load_lists(region)
+                finally:
+                    with _lists_lock:
+                        _lists_flight.pop(region, None)
+                    done.set()
+            try:
+                threading.Thread(target=run, daemon=True, name=f"page-lists-{region}").start()
+            except RuntimeError:           # no thread to be had: read here, as before
+                _lists_flight.pop(region, None)
+                return True
+    return done.wait(LISTS_WAIT)
+
+
+@contextlib.contextmanager
+def market_lists(region: str):
+    """Around the making of a public page about one company: gives whether the market's lists may be read for it. When not, _index_rows, the
+    themes and the A to Z answer empty inside, and the page is not to be kept (cache_control's "without_lists")."""
+    without = _without_lists.set(not _lists_ready(region))
+    try:
+        yield not _without_lists.get()
+    finally:
+        _without_lists.reset(without)
+
+
+def load_lists(region: str) -> None:
+    """The market's lists every company page of it reads, into memory: each by itself, one that can't be read is left for the page to try."""
+    from . import public_themes, screens
+    for name, fn in (("index", lambda: (screens.load_index(region), _sized_view(region))), ("themes", lambda: public_themes.themes_of(region)),
+                     ("directory", lambda: directory(region)), ("index lists", lambda: index_lists(region))):
+        try:
+            fn()
+        except Exception as ex:
+            print("stock pages: lists not read:", region, name, str(ex)[:120])
+
+
 # ---------- companies in the same industry ----------
 def _index_rows(region: str) -> list[dict]:
+    if _without_lists.get():
+        return []
     from . import screens               # the screens' index of stored pages: names, industries and market values
     try:
         return screens.load_index(region).get("rows") or []
@@ -4279,7 +4347,7 @@ def faq_extras(region: str, symbol: str) -> dict:
         print("stock pages: results date not read:", symbol, str(ex)[:120])
     try:                                         # seo102: the public theme pages that list the company, for its links to them
         from . import public_themes
-        got["themes"] = public_themes.themes_of(region).get(symbol) or []
+        got["themes"] = [] if _without_lists.get() else public_themes.themes_of(region).get(symbol) or []
     except Exception as ex:
         print("stock pages: themes not read:", symbol, str(ex)[:120])
     if region == "IN":
@@ -4430,8 +4498,8 @@ def company_crumbs(region: str, symbol: str, name: str) -> tuple[str, list[dict]
     where = "India" if region == "IN" else "US"
     trail = [("Companies", "/stocks"), (where, f"/stocks/{region.lower()}")]
     try:
-        d = directory(region)
-        i = d["pos"].get(symbol)
+        d = {} if _without_lists.get() else directory(region)
+        i = d.get("pos", {}).get(symbol)
     except Exception:
         i = None
     if i is not None:
@@ -5798,8 +5866,8 @@ def indexes_of(region: str, symbol: str) -> list[tuple[str, str]]:
 def browse_block(region: str, symbol: str) -> str:
     """A company page's way on to the rest of the directory: the companies before and after it A to Z, its letter's list and the
     index lists it is in. Empty for a company that isn't in the directory (a page kept out of search results)."""
-    d = directory(region)
-    i = d["pos"].get(symbol)
+    d = {} if _without_lists.get() else directory(region)
+    i = d.get("pos", {}).get(symbol)
     if i is None:
         return ""
     order = d["order"]

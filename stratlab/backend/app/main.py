@@ -208,6 +208,7 @@ def warm_caches():
     Each step is independent; one failing (a source down, the broker not logged in yet) skips only itself."""
     steps = [("pulse", lambda: [(research_hub.indices_now(r, wait=0), research_hub.headlines_now(r, wait=0)) for r in ("IN", "US")]),
              ("stored company pages", db.warm_mirror),     # read whole once, here rather than on someone's page view
+             ("company pages' lists", lambda: [stock_pages.load_lists(r) for r in ("IN", "US")]),      # peers, ranks, A to Z, themes
              ("company list", lambda: isin_list()),         # full names and ISINs, for search by name
              ("instruments", lambda: kite.ready() and kite.search("RELIANCE", False, 1)),
              ("option contracts", lambda: options_data.ready() and options_data.underlyings()),
@@ -461,10 +462,13 @@ _jobs_started = False
 # seconds without it (another container keeps it); it serves requests meanwhile, as it did while warming
 WARM_ALONE_WAIT = 120.0
 _alone = threading.Event()
+_warm_now = threading.Event()        # a public company page may start reading its market's lists from here on (stock_pages._lists_ready)
+stock_pages.lists_may_load = lambda: _started_at[0] is None or _warm_now.is_set()
 
 
 def warm_when_alone(wait: float | None = None) -> None:
     _alone.wait(WARM_ALONE_WAIT if wait is None else wait)
+    _warm_now.set()
     warm_caches()
 
 

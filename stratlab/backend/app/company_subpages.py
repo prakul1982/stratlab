@@ -458,7 +458,14 @@ def serve(request: Request, region: str, symbol: str, sub: str):
         if sub == "peers":
             return peers_page(sym, co, f, have)
         return actions_page(sym, co, f, acts, have)
-    page = K.kept(f"sub:{sym}:{sub}:{f.get('built_at')}:{f.get('price_at')}", sp.html_ttl(r), build)
+    key = f"sub:{sym}:{sub}:{f.get('built_at')}:{f.get('price_at')}"
+    with sp.market_lists(r) as whole:           # as the company's own page: made without the market's lists before they are in memory, not kept
+        if whole:
+            page = K.kept(key, sp.html_ttl(r), build)
+        elif sub == "peers":                    # this page is that list: it says it is being prepared and loads itself again
+            return HTMLResponse(sp.busy_page(r, sym, co.get("name")), status_code=503, headers={"Retry-After": "60", "Cache-Control": "no-store"})
+        else:
+            page, f = build(), {**f, "without_lists": True}
     if not page:
         # nothing stored for this page (no peers, no dividends): the company's own page, which has what there is. An hour in a browser's
         # store, so the page is found again once there is something to show

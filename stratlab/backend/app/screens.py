@@ -572,6 +572,12 @@ def load_index(region: str) -> dict:
     return _read_index(region)
 
 
+def held(region: str) -> bool:
+    """Whether the market's index is in memory, however old."""
+    with _mem_lock:
+        return region in _mem
+
+
 _rereading: set = set()
 
 
