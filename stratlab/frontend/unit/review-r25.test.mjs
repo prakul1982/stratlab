@@ -96,3 +96,11 @@ test("31 Dec 2026: publishing says everything others will see, and its link open
   assert.match(page, /label: "View the library", run: \(\) => nav\("\/library\?whose=users&sort=new"\)/);
   assert.match(lib, /value: "users"/); assert.match(lib, /value: "new"/);
 });
+
+test("31 Dec 2026: on a phone the chart page's buttons and an empty watchlist's boxes do not move when the prices or the list arrive", () => {
+  assert.match(read("src/pages/chart.css"), /@media \(max-width: 640px\) \{ \.chart-page \.chart-quote \{ min-width: calc\(100% - 134px\)/);
+  // the list picker stands there from the start: Set alert stood in its place until the lists came, and a finger met the picker instead
+  assert.match(read("src/pages/ChartPage.tsx"), /: <Pick label="Add to"[^\n]*\(lists\.lists \?\? \[\]\)\.map/);
+  assert.match(read("src/components/viz/addbox.css"), /\.viz-filters > \.viz-add \{ flex-basis: 160px; \}/);
+  assert.match(read("src/pages/watchlist.css"), /\.watch-opening \{ min-height: 428px; padding-inline: 18px; \}/);
+});
