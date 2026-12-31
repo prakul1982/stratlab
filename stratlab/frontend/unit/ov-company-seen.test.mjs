@@ -78,5 +78,5 @@ test("a grid with a wordy column head, or more than three columns, is a list of 
 
 test("a company with no line on what it does says so in the line's place, on every visit the same", () => {
   const page = read("pages/Research.tsx");
-  assert.match(page, /: <span className="co-what co-what-wait" data-testid="co-what-none"> No short description of this company is written yet\./);
+  assert.match(page, /: <span className="co-what co-what-wait" data-testid="co-what-none"> No short description is written yet\./);
 });

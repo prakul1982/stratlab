@@ -42,3 +42,5 @@
 }
 .k-in.num.bad { border-color: var(--down); }
 .k-note.k-bad { color: var(--down); }
+/* the chain's nine columns stand whole inside their box on a small laptop */
+@media (min-width: 641px) and (max-width: 1400px) { [data-testid="chain-quotes"] .k-tbl-wrap.k-tbl-wrap.k-tbl-wrap.k-tbl-wrap .k-table :is(th, td):is(th, td) { padding-inline: 9px; } }
