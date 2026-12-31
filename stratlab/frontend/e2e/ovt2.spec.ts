@@ -67,6 +67,10 @@ test("on a phone a box's download stands on its title's line", async ({ page, vi
     await expect(file).toBeVisible();
     const [a, b] = await file.evaluate((e) => [e.getBoundingClientRect(), e.closest(".kb-head")!.querySelector("h2")!.getBoundingClientRect()].map((r) => [r.top, r.bottom]));
     expect(a[0] < b[1] && a[1] > b[0], path).toBe(true);
+    // and nothing in the title's row lies on anything else there
+    const over = await file.evaluate((e) => { const all = [...e.closest(".kb-head")!.querySelectorAll("h2, button, label")].filter((x) => (x as HTMLElement).offsetWidth), box = all.map((x) => x.getBoundingClientRect());
+      return all.flatMap((x, i) => all.slice(i + 1).filter((y, j) => { const p = box[i], q = box[i + 1 + j]; return !x.contains(y) && !y.contains(x) && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 8 && q.top < p.bottom - 8; }).map((y) => `${x.textContent} / ${y.textContent || y.getAttribute("aria-label")}`)); });
+    expect(over, path).toEqual([]);
   }
 });
 

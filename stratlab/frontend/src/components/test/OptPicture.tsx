@@ -3,7 +3,7 @@ import { endLabel, fall, fmtDate, money, pct } from "../../lib/format";
 import { moneyCompact } from "../../lib/chartFormat";
 import { USD_INR_FALLBACK } from "../../lib/currency";
 import { HELP } from "../../lib/help";
-import { averages, COLOUR, deepest, endedBy, ENDED, GROUP, keysOf, MEASURE, moveOf, moveSays, steps, toneOf, valueOf, type OptView, type Step } from "../../lib/optTest";
+import { averages, COLOUR, deepest, endedBy, ENDED, GROUP, keysOf, leftOut, MEASURE, moveOf, moveSays, steps, toneOf, valueOf, type OptView, type Step } from "../../lib/optTest";
 import { verdictLines } from "../../lib/tradeUi";
 import type { OptBtResult, OptBtTrade } from "../../lib/types";
 import { Box, FigureTiles, type FigureTile } from "../kit/blocks";
@@ -27,9 +27,9 @@ export function OptPicture({ r, view: f, set, foot }: { r: OptBtResult; view: Op
   const figures: FigureTile[] = [
     { label: "After costs", value: money(st.net, "INR", 0), tone: st.net > 0 ? "up" : st.net < 0 ? "down" : undefined, note: `${pct(st.ret)} of ${money(r.capital, "INR", 0)}, ${dollars(st.net)}` },
     { label: "Made money", value: st.n ? `${st.win.toFixed(0)}%` : "–", note: `${wins} of ${st.n} trade${st.n === 1 ? "" : "s"}${st.open ? `, ${st.open} still open` : ""}` },
-    { label: "Average win", value: avg.win == null ? "–" : money(avg.win, "INR", 0), note: avg.loss == null ? "no trade lost" : `average loss ${money(Math.abs(avg.loss), "INR", 0)}` },
-    { label: endLabel("Worst", "expiry", worst?.pnl, "at an expiry"), value: worst ? money(worst.pnl, "INR", 0) : "–", tone: worst && worst.pnl < 0 ? "down" : undefined, note: worst ? fmtDate(worst.id) : undefined },
-    { label: "Worst fall", value: fall(st.mdd), note: `${money(deep.rs, "INR", 0)} from its high` },
+    { label: "Average win", value: avg.win == null ? "–" : money(avg.win, "INR", 0), note: avg.loss == null ? (st.n ? "no trade lost" : "no trade") : `average loss ${money(Math.abs(avg.loss), "INR", 0)}` },
+    { label: endLabel("Worst", "expiry", worst?.pnl, "at an expiry"), value: worst ? money(worst.pnl, "INR", 0) : "–", tone: worst && worst.pnl < 0 ? "down" : undefined, note: worst ? fmtDate(worst.id) : "no trade" },
+    { label: "Worst fall", value: st.n || st.open ? fall(st.mdd) : "–", note: st.n || st.open ? `${money(deep.rs, "INR", 0)} from its high` : "no trade" },
     { label: "Stopped out", value: String(stopped), note: `of ${st.n}` }];
   return (
     <div className="rp" data-testid="options-bt-result">
@@ -40,7 +40,7 @@ export function OptPicture({ r, view: f, set, foot }: { r: OptBtResult; view: Op
           shade={from > 0 ? { from, label: "Kept unseen" } : undefined} label={`Running result over ${xs.length} ${f.group || "expirie"}s, a bar for each`}
           tip={(id, sum) => { const x = xs.find((q) => q.id === id)!; return <><b>{stepName(x, f.group)}</b><span>{f.measure === "gross" ? "Before costs" : "After costs"} <strong>{fmt(valueOf(x, f.measure, r.capital))}</strong></span>
             {x.trades.length > 1 ? <span>Trades <strong>{x.trades.length}</strong></span> : <span>Ended by <strong>{x.ended && ENDED[x.ended]}</strong></span>}{x.move != null && <span>{r.underlying} <strong>{pct(x.move, 1)}</strong></span>}<span>Running <strong>{fmt(sum)}</strong></span></>; }} />
-          : <p className="k-note obt-none">No trade was made in this period, so there is nothing to draw. What kept it out is under Every figure.</p>}
+          : <p className="k-note obt-none">No trade was made in this period, so there is nothing to draw. {leftOut(r.skips)}</p>}
         <ul className="viz-keys"><li><i className="s1" />Running result</li>{keysOf(xs, f.colour).map((k) => <li key={k.name}><i className={`${k.tone} rp-round`} />{k.name}</li>)}{from > 0 && <li><i className="obt-t" />Kept unseen</li>}</ul>
         <FigureTiles label="Figures of this test" tiles={figures} />
         {foot && <p className="k-note rp-foot">{foot}</p>}

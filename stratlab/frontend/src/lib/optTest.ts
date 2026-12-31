@@ -106,6 +106,12 @@ export function deepest(equity: number[]): { pct: number; rs: number } {
   return out;
 }
 const mean = (xs: number[]): number | null => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+/** What kept a test out of the market, in its own words, most often first (31 Dec 2026: a test with no trade sent the reader to a shut box for it). */
+export function leftOut(skips: Record<string, number> | undefined): string {
+  const all = Object.entries(skips ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  return all.length ? `Entries left out: ${all.map(([why, n]) => `${n} for ${why}`).join(", ")}.` : "No day fitted the entry you chose.";
+}
+
 export function averages(trades: OptBtTrade[]): { win: number | null; loss: number | null } {
   const done = trades.filter((t) => t.exit_t);
   return { win: mean(done.filter((t) => t.pnl > 0).map((t) => t.pnl)), loss: mean(done.filter((t) => t.pnl <= 0).map((t) => t.pnl)) };
