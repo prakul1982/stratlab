@@ -63,7 +63,8 @@ test("DP1-008: a library card says what a copy needs on the plan, before the cop
   assert.equal(R.copyNeeds(st, 20, free), "Runs on Basic: it uses Supertrend, and its group of 20 is over your plan's 10.");
   assert.equal(R.copyNeeds(R.blankStrategy(), 30, free), "Runs on Pro: its group of 30 is over your plan's 10.");
   assert.equal(R.copyNeeds(st, 20, { ...free, allIndicators: true, groupCap: 25 }), null);
-  assert.match(read("src/pages/LibraryPage.tsx"), /\{needs\(e\) && <span className="k-note" data-testid="lib-needs">\{needs\(e\)\}<\/span>\}/);
+  // (moved on purpose, 31 Dec 2026: from the end of the row's details to under the Copy button, the short words in the list)
+  assert.match(read("src/pages/LibraryPage.tsx"), /"Copy"\}<\/button>\{needs\(e\) && <span className="k-note lib-needs" data-testid="lib-needs">\{long \? needs\(e\) : needs\(e\)!\.split\(":"\)\[0\]\}<\/span>\}/);
 });
 
 test("DP1-009, DP1-012: out of runs says when the count starts again and what the next plan gives; no Run before a market", () => {

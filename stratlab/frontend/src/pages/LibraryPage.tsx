@@ -119,13 +119,14 @@ export function LibraryPage() {
     { label: "Tested over", value: view.years, options: picks(LIB_YEARS), unit: "years", onRemove: () => set({ years: "" }) },
   ]);
   const f = useMemo(() => libFacts(listed), [listed]);
-  const beat = !rows || failed || !listed.length ? undefined : `${!f.compared ? "No results to compare yet." : f.ahead ? `${f.ahead} of ${f.compared} beat simply holding.` : f.compared === 1 ? "This rule didn't beat simply holding." : `None of the ${f.compared} beat simply holding.`} Copy any of them and change it.`;
-  const copyIt = (e: LibEntry, long?: boolean) => <button type="button" className={long ? "btn sm" : "btn quiet sm"} disabled={busy === e.id} onClick={() => copy(e)} aria-label={`Copy and re-test ${strategyName(e)}, ${libMeta(e)}`}>{busy === e.id ? "Copying…" : long ? "Copy and change it" : "Copy"}</button>;
+  const never = f.n > f.compared ? `, and ${f.n - f.compared} never traded` : "";
+  const beat = !rows || failed || !listed.length ? undefined : `${!f.compared ? "No results to compare yet." : f.ahead ? `${f.ahead} of ${f.n} beat simply holding${never}.` : f.compared === 1 ? "This rule didn't beat simply holding." : `None of the ${f.n} beat simply holding${never}.`} Copy any of them and change it.`;
+  // what a copy needs stands under its button, before the press (31 Dec 2026: at the end of the row's details, a Free account copied the rule and only then read it)
+  const copyIt = (e: LibEntry, long?: boolean) => <><button type="button" className={long ? "btn sm" : "btn quiet sm"} disabled={busy === e.id} onClick={() => copy(e)} aria-label={`Copy and re-test ${strategyName(e)}, ${libMeta(e)}`}>{busy === e.id ? "Copying…" : long ? "Copy and change it" : "Copy"}</button>{needs(e) && <span className="k-note lib-needs" data-testid="lib-needs">{long ? needs(e) : needs(e)!.split(":")[0]}</span>}</>;
   /** its plan note, and the report form or Take down: at the end of a row's details, in the picture and in the list */
   const extra = (e: LibEntry) => (
     <>
       {e.mine && e.hidden && <p className="k-small k-down">Hidden from others after reports. The site owner will review it; editing and publishing again won't bring it back sooner.</p>}
-      {needs(e) && <span className="k-note" data-testid="lib-needs">{needs(e)}</span>}
       {reporting?.id === e.id ? (
         <div className="k-row">
           <Select label="Why are you reporting this?" small value={reporting.reason} onChange={(v) => setReporting({ id: e.id, reason: v })} options={Object.entries(reasons).map(([k, n]) => ({ value: k, label: n }))} />
