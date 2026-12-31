@@ -169,3 +169,32 @@ test("the shared boxes: tags that wrap start at the name's edge, and a row that 
   expect(m, "the arrow's turn, in degrees").toBe(-90);
   expect(errors).toEqual([]);
 });
+
+test("a table that grows after it was measured, as its font arrives, still fits its box", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a phone's rows are cards");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "/research/themes?region=IN&q=India%20steel%20and%20mining", "steel", who);
+  const wrap = page.locator(".k-tbl-wrap.stack", { has: page.locator("table") }).first();
+  await expect(wrap).toBeVisible({ timeout: 30_000 });
+  await expect(wrap).not.toHaveClass(/k-fit/);
+  await page.addStyleTag({ content: ".k-tbl-wrap:not(.k-fit) .k-table th { letter-spacing: .09em; }" });        // nothing is drawn again: only the words are wider
+  await expect(wrap).toHaveClass(/k-fit/);
+  expect(await wrap.evaluate((w) => w.scrollWidth - w.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test("in light, a name inside a circle reads at 4.5:1, and circles with and without a name are one colour", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page, "/mine", "My space", who);
+  await page.goto("/invest");
+  const big = page.locator(".home-swarm .viz-dotm.named circle");
+  await expect(big.first()).toBeAttached({ timeout: 30_000 });
+  const see = await big.evaluateAll((cs) => cs.map((c) => getComputedStyle(c).fillOpacity));
+  expect(new Set(see).size).toBe(1);
+  const said = page.locator(".home-swarm .viz-dotm text").first();
+  const ratio = await said.evaluate((t) => {
+    const rgb = (c: string) => c.match(/[\d.]+/g)!.slice(0, 3).map(Number), lum = (c: number[]) => { const [r, g, b] = c.map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const c = getComputedStyle(t.parentElement!.querySelector("circle")!), a = Number(c.fillOpacity), card = rgb(getComputedStyle(t.closest(".k-card, .viz-hero, main")!).backgroundColor), on = rgb(c.fill).map((v, i) => v * a + (card[i] ?? 255) * (1 - a));
+    const x = lum(on), y = lum(rgb(getComputedStyle(t).fill)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});

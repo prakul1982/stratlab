@@ -239,6 +239,12 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
     if (!b) return;
     return watchSize(b, () => setBoxW((w) => (Math.abs(w - b.clientWidth) > 1 ? b.clientWidth : w)));      // a frame later (R7T-014)
   }, []);
+  // the table itself can grow with nothing drawn again: its font arrives after it was measured, and a theme's companies stood 3px over their box (R29, 31 Dec)
+  const [, setGrown] = useState(0);
+  useEffect(() => {
+    const b = box.current, t = b?.querySelector(":scope > table");
+    return b && t && !phone ? watchSize(t, () => { if (t.clientWidth > b.clientWidth + 1) setGrown((n) => n + 1); }) : undefined;
+  }, [phone]);
   useLayoutEffect(() => { setFit(false); }, [boxW, columns.length, allRows.length]);
   useLayoutEffect(() => { if (scrollEnd) { snapToEnd(box.current); markScrolled(box.current); } }, [scrollEnd, columns.length, allRows.length, boxW]);
   useLayoutEffect(() => {

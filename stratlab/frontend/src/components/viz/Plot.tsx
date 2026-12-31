@@ -4,15 +4,15 @@ import { useSize } from "./useSize";
 import "./plot.css";
 
 export type Tone = "up" | "down" | "flat" | "blue" | "orange" | "ink";
-export interface Mark { id: string; x: number; y: number; r: number; tone: Tone; /** how strongly it is drawn, 0 to 1 */ o?: number; /** its page */ href?: string; /** a name inside it, when it fits */ text?: string }
+export interface Mark { id: string; x: number; y: number; r: number; tone: Tone; /** how strongly it is drawn, 0 to 1; "name": as a circle large enough for a name, so that one with its name is no other colour than one without */ o?: number | "name"; /** its page */ href?: string; /** a name inside it, when it fits */ text?: string }
 export interface Drawn { marks: Mark[]; under?: ReactNode; over?: ReactNode }
 
 /** The marks, drawn once: the pointer moving over them redraws only the ring round the one it is on. */
 const Layer = memo(function Layer({ marks }: { marks: Mark[] }) {
   const at = (m: Mark) => Math.min(13, (2 * m.r - 7) / (m.text?.length || 1) / 0.64);          // a name under 12px is left to the circle's card
   return <>{marks.map((m) => (
-    <g key={m.id} className={`viz-dotm ${m.tone}`}>
-      <circle cx={m.x} cy={m.y} r={m.r} fillOpacity={m.o ?? 0.66} />
+    <g key={m.id} className={`viz-dotm ${m.tone}${m.o === "name" ? " named" : ""}`}>
+      <circle cx={m.x} cy={m.y} r={m.r} fillOpacity={m.o === "name" ? undefined : m.o ?? 0.66} />
       {m.text && !m.text.includes("\n") && at(m) >= 12 && <text x={m.x} y={m.y + 4} textAnchor="middle" style={{ fontSize: at(m) }}>{m.text}</text>}
       {m.text?.includes("\n") && <text y={m.y - 4} textAnchor="middle" style={{ fontSize: 12 }}>{m.text.split("\n").map((l, i) => <tspan key={i} x={m.x} dy={i * 13}>{l}</tspan>)}</text>}
     </g>))}</>;

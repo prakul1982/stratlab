@@ -101,7 +101,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
   const draw = useCallback((w: number, h: number): Drawn => {
     const foot = 26, H = h - foot, scale = evenScale(drawn.map((t) => t.r[p]), 0.06), pad = w < 600 ? 14 : 30, X = (v: number) => pad + (Math.max(-scale.end, Math.min(scale.end, v)) + scale.end) / (2 * scale.end) * (w - 2 * pad);
     const spots = swarmSpots(drawn.map((t) => ({ x: X(t.r[p]!), size: view.r === "same" ? 1 : Math.max(1e-6, (view.r === "tv" ? t.tv : t.cap) ?? 0) })), w, H, { big: view.r === "same" ? 7 : w < 600 ? 22 : 30, small: 2.2, pad: 1 });
-    const marks = spots.map((s): Mark => { const t = drawn[s.i], v = t.r[p]!; return { id: t.s, x: s.x, y: s.y, r: s.r, tone: v > 0 ? "up" : v < 0 ? "down" : "flat", o: s.r > 9 ? 0.86 : 0.62, href: `/research/${region}/${encodeURIComponent(t.s)}`, text: circleName(t.s, t.n, s.r) }; });
+    const marks = spots.map((s): Mark => { const t = drawn[s.i], v = t.r[p]!; return { id: t.s, x: s.x, y: s.y, r: s.r, tone: v > 0 ? "up" : v < 0 ? "down" : "flat", o: s.r > 9 ? "name" : 0.62, href: `/research/${region}/${encodeURIComponent(t.s)}`, text: circleName(t.s, t.n, s.r) }; });
     const ticks = scale.ticks.filter((v) => w >= 600 || !v || Math.abs(v) === scale.end);
     return { marks, under: <><line className="viz-grid zero" x1={X(0)} x2={X(0)} y1="0" y2={H + 4} />{ticks.map((v) => <text key={v} x={v === scale.end ? w - 2 : v === -scale.end ? 2 : X(v)} y={h - 5} textAnchor={v === scale.end ? "end" : v === -scale.end ? "start" : "middle"}>{v ? `${pct(v, Number.isInteger(v) ? 0 : 1)}${(v === scale.end && scale.over) || (v === -scale.end && scale.under) ? " or more" : ""}` : "No change"}</text>)}</> };
   }, [drawn, p, view.r, region]);
