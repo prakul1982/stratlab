@@ -6396,7 +6396,7 @@ def stock_page_bars(region: str, co: dict) -> list[dict]:
         # to ₹12,848 against 10,325 to 13,110). Undone from the company's dividends list, with no exchange report needed
         try:
             bars = stock_pages.as_traded(bars, india_page_dividends(co["sym"], co, fetch=False, listed=True) or [],
-                                         reference=lambda: research_hub.yahoo.chart(yahoo_in_symbol(co["sym"], co), "1d", 400)["candles"])
+                                         reference=lambda: research_hub.yahoo.chart(yahoo_in_symbol(co["sym"], co), "1d", 400)["candles"], symbol=co["sym"])
         except Exception as e:                       # the candles as they are rather than none
             print("as-traded candles for the public page:", sym, str(e)[:120])
         # ...and the year's extremes as the exchange's own 52-week report states them (R10V-003): a stray low in the
@@ -6613,7 +6613,7 @@ def stock_page_series(region: str, co: dict) -> dict:
                 # the same candles as the recent year's (stock_page_bars): the broker's scaling for an extraordinary dividend undone, or
                 # the line stepped by that dividend's share where the two meet, a year back (RC4-006)
                 try:
-                    long = stock_pages.held_to_exchange(stock_pages.as_traded(long, india_page_dividends(co["sym"], co, fetch=False, listed=True) or []), co["sym"])
+                    long = stock_pages.held_to_exchange(stock_pages.as_traded(long, india_page_dividends(co["sym"], co, fetch=False, listed=True) or [], symbol=co["sym"]), co["sym"])
                 except Exception as ex:
                     print("stock chart: as-traded closes not worked out:", co.get("sym"), str(ex)[:120])
             first = str(recent[0].get("t") or "")[:10]

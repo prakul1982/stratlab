@@ -981,17 +981,22 @@ def restated_by(actions: list[tuple[str, float]], day: str) -> float:
     return out
 
 
-def as_traded(bars: list[dict], dividends, reference=None) -> list[dict]:
+def as_traded(bars: list[dict], dividends, reference=None, symbol: str | None = None) -> list[dict]:
     """Daily candles as the exchange printed them: the broker's scaling for each extraordinary dividend (see
     EXTRA_DIVIDEND) undone on the candles before its ex-date. A candle the broker scaled has the close (P - D) the day
     before the ex-date, so the dividend's share of the price is D / (close + D), and the scale close / (close + D).
     The broker rounds the scaled prices, so an undone price can be a tick or so off: `reference()`, when given, is called
     only if something was undone and gives another source's daily candles of the same listing as traded; a candle whose
     close agrees with the undone one (TRADED_MATCH) takes that candle's own prices. The candles given are not changed;
-    the ones undone carry "traded": True."""
+    the ones undone carry "traded": True. A dividend from before `symbol` split off a business stays as the broker has it: the candles before
+    that day are set level (demergers.py), and a dividend per share of the whole company is no share of a level price."""
     if not bars:
         return bars
     divs = sorted(dividend_list(dividends), key=lambda d: d["date"], reverse=True)
+    if divs and symbol:
+        from . import demergers
+        parted = max((a["ex_date"] for a in demergers.since("IN", symbol, str(bars[0].get("t") or "")[:10], str(bars[-1].get("t") or "")[:10]) if demergers.named(a)), default="")
+        divs = [d for d in divs if d["date"] > parted]
     if not divs:
         return bars
     days = [str(b.get("t") or "")[:10] for b in bars]
@@ -1040,7 +1045,7 @@ def broker_as_traded(bars: list[dict], symbol: str) -> list[dict]:
     except Exception as e:                       # the candles as they are rather than none
         print("as-traded candles:", symbol, str(e)[:120])
         return bars
-    return held_to_exchange(as_traded(bars, divs) if divs else bars, symbol)
+    return held_to_exchange(as_traded(bars, divs, symbol=symbol) if divs else bars, symbol)
 
 
 def held_to_exchange(bars: list[dict], symbol: str) -> list[dict]:

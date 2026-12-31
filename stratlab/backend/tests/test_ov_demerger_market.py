@@ -226,3 +226,18 @@ def test_a_holding_keeps_its_buy_price_and_the_page_names_the_split_it_went_thro
     assert got["parted"] == [{"symbol": "VEDL", "ex_date": "2026-04-30"}]
     after = [{"symbol": "VEDL", "d": "2026-06-01", "side": "B", "qty": 10, "price": 280.0}]
     assert "parted" not in H.build([row("VEDL", 280.0)], 88.0, after, lines, lambda g, s: None)      # bought after it: nothing was split off from these
+
+
+def test_a_dividend_from_before_the_split_is_not_added_back_to_level_prices():
+    """A dividend of the whole company, per share, is no share of a price set level with the smaller company's (VEDL's 3% dividend would read as 9%)."""
+    out = D.level("IN", "VEDL", candles("VEDL"))
+    before, after = out[300]["t"][:10], out[340]["t"][:10]
+    old, new = {"date": before, "amount": 25.0}, {"date": after, "amount": 11.0}
+    assert stock_pages.as_traded(out, [old], symbol="VEDL") is out
+    assert stock_pages.as_traded(out, [old]) != out                                       # what the pages would have drawn
+    got = stock_pages.as_traded(out, [old, new], symbol="VEDL")
+    assert got[339]["c"] == pytest.approx(out[339]["c"] + 11.0, abs=0.02)                 # one after it is undone as ever
+    assert got[299]["c"] == pytest.approx(out[299]["c"] * got[339]["c"] / out[339]["c"], abs=0.02)
+    plain = [_bar(d, 100.0, 100.0, 100.0, 100.0) for d in _days("2026-10-20", 60)]
+    div = [{"date": plain[30]["t"][:10], "amount": 5.0}]
+    assert stock_pages.as_traded(plain, div, symbol="TCS") == stock_pages.as_traded(plain, div)

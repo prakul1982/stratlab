@@ -2068,7 +2068,7 @@ class Research:
             # scaling for an extraordinary dividend undone (R12-001: INFY ₹1,691.40 against 1,728.00)
             from .. import stock_pages
             traded = bars = stock_pages.as_traded(r["k1y"], _stored_dividends_in(sym),
-                                                  reference=lambda: self.yahoo.chart(_yahoo_in(code or sym), "1d", 400)["candles"])
+                                                  reference=lambda: self.yahoo.chart(_yahoo_in(code or sym), "1d", 400)["candles"], symbol=sym)
             traded = bars = stock_pages.held_to_exchange(bars, sym)
             lo, hi = stock_pages.year_low_high(bars)
             if lo is not None and hi is not None:
