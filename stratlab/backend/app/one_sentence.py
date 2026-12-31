@@ -32,7 +32,7 @@ _BASES = ("make manufacture produce process sell provide supply take offer opera
  "retail wholesale engineer install maintain repair service cultivate breed farm harvest acquire undertake execute host broadcast stream franchise formulate package pack recycle store ship "
  "transport charter discover commercialize commercialise research test create facilitate focus concentrate administer advise sponsor fund deploy integrate bottle distil distill "
  "forge cast smelt crush gin dye knit tan polish cut roll coat convert blend roast bake cook raise collect haul drill operationalize purchase procure buy source prepare conduct "
- "carry protect automate render machine write give buyback organize organise ").split()
+ "serve connect help enable support carry protect automate render machine write give buyback organize organise ").split()
 _ODD = {"process": "processes", "carry": "carries", "crush": "crushes", "publish": "publishes", "polish": "polishes", "finance": "finances", "research": "researches", "supply": "supplies"}
 
 
@@ -73,26 +73,26 @@ _TRADE = re.compile(r"\b(?:\w*(?:manufactur|stent|fuel|software park|IT park|ind
 _OUT = [
     ("a figure", re.compile(r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|(?:hundred|thousand)s?|lakhs?|crores?|millions?|billions?|trillions?|dozens?)\b"
                             r"(?!(?:[- ]*(?:&|and|or|,|three|four)?)*[- ]?(?:wheel|star))", re.I)),
-    ("history", re.compile(r"\b(?:was|were|had|founded|incorporated|established|formed|formerly|previously|earlier|initially|originally|since|began|begun|started|commenced|became|"
-                           r"acquired|merged|merger|amalgamat\w+|demerg\w+|renamed|changed its name|spun|history|legacy|decades?|years?|century|recently|has been|have been|former|recent entrant|repositioning|earliest|progressing towards|transitioning|has (?:also )?(?:constructed|forayed|ventured|built up|set up)|has (?:\w+ )?(?:made|won|set|built|grown|expanded|"
+    ("history", re.compile(r"\b(?:was|were|had|founded|incorporated|(?<!\ban )(?<!well-)established|formed|formerly|previously|earlier|initially|originally|since|began|begun|started|commenced|became|"
+                           r"acquired|merged|merger|amalgamat\w+|demerg\w+|renamed|changed its name|spun|history|legacy|decades?|years?|century|recently|has been|have been|former|recent entrant|repositioning|earliest|progressing towards|transitioning|has (?:also )?(?:constructed|forayed|ventured|built up|set up)|has (?:\w+ly )?(?:made|won|set|built|grown|expanded|"
                            r"completed|received|launched|entered|signed|diversified|developed|transformed|evolved|undertaken|emerged|executed|delivered|established))\b", re.I)),
     ("an award or a rank", re.compile(r"\b(?:award\w*|rank\w*|certifi\w+|accredit\w+|ISO|fortune|forbes|recogni[sz]\w+|recognition|renowned|reputed|reputation|well[- ]known|trusted|best[- ]in|world[- ]class|prestigious|"
                                       r"market capitali[sz]ation|largest compan\w+)\b|\b(?:the|India['’]s|America['’]s|nation['’]s|world['’]s|its|Canada['’]s|country['’]s) (?:[\w-]+ )?(?:only|sole|first|oldest|fastest)\b"
                                       r"|(?<!one of )(?<!some of )(?<!among )(?<!amongst )\b(?:the|India['’]s|America['’]s|the nation['’]s|the world['’]s|the country['’]s) (?:[\w-]+ )?(?:leading|premier|foremost|largest|biggest|top)\b", re.I)),
-    ("whose it is", re.compile(r"\b(?:promot(?:ed|ers?)|shareholders?|shareholding|stake|equity interest|parent|subsidiary of|division of|unit of|arm of|affiliates?|part of (?:the )?[A-Z]\w+|member of|belongs|"
-                               r"joint venture|owned by|controlled by|(?<!bank )(?<!financial )(?<!savings )holding compan\w+|flagship|group compan\w+|listed|stock exchange|nasdaq|nyse|publicly (?:listed|owned|traded on)|common stock|(?:equity|its) securities|headed by|led by|chairman|operating subsidiar(?:y|ies)|public sector (?:enterprise|undertaking)|government of india|(?:under|of) the (?:administrative |ministry|department)|all of the (?:outstanding )?(?:stock|shares)|wholly owns|(?:business|arm|part) of (?:the )?[A-Z]\w+ Group)\b", re.I)),
+    ("whose it is", re.compile(r"\b(?:promot(?:ed|ers?)|shareholders?|shareholding|stake|equity interest|(?:its|ultimate|immediate) parent|parent['’]s|subsidiary of|division of|unit of|arm of|affiliates?|part of (?:the )?[A-Z]\w+|member of|belongs|"
+                               r"joint venture|owned by|controlled by|(?:ultimate|intermediate) holding compan\w+|flagship (?:company|entity|firm|of)|group compan\w+|(?<!publicly )(?<!non-)listed (?:on|in|at|under|as|with)|stock exchange|nasdaq|nyse|publicly (?:listed on|owned|traded on)|common stock|(?:equity|its) securities|headed by|led by|chairman|operating subsidiar(?:y|ies)|public sector (?:enterprise|undertaking)|(?:under|of) the (?:administrative |ministry|department)|all of the (?:outstanding )?(?:stock|shares)|wholly owns|(?:business|arm|part) of (?:the )?[A-Z]\w+ Group)\b", re.I)),
     ("where it sits", re.compile(r"\b(?:subject to (?:\w+ )?(?:and )?(?:\w+ )?(?:regulation|supervision)|income tax purposes|headquarters|(?<!is )(?<!are )headquartered at|registered office|offices? (?:is|are|in|at)|(?:offices|(?:^| )(?:is|are)) located (?:in|at)|(?:is|are) situated|domiciled|principal place|laws? of|corporation (?:organi[sz]ed|incorporated)|"
                                  r"(?:registered|chartered) under|BHC Act|Holding Company Act|exempted)\b", re.I)),
-    ("a plan or a promise", re.compile(r"\b(?:anticipates?|intentions?|will|would|shall|may|might|could|can|intends?|plans?|planning|planned|aims?|expects?|expected|seeks?|seeking|hopes?|goals?|mission|vision|strategy|strategic|strive\w*|"
-                                       r"committed|commitment|dedicated|believes?|believed|potential|proposes?|proposed|aspir\w+|purpose|philosophy|passion\w*|objective|future|tomorrow|upcoming|pursu\w+|adding activities|focus(?:es)? to|intended to push|work(?:s|ing) to|"
-                                       r"poised|positioned|in the process of|actively exploring|expanding its|about to|yet to|soon)\b", re.I)),
-    ("a claim of its own", re.compile(r"\b(?:unique\w*|innovative|cutting[- ]edge|state[- ]of[- ]the[- ]art|unparalleled|superior|excellen\w+|premium quality|highest quality|exceptional|outstanding|revolutioni\w+|"
-                                      r"transform(?:s|ing|ative)|seamless\w*|empower\w*|reimagin\w+|world['’]s (?:most|best)|(?<!one of the )(?<!among the )world['’]s leading|most trusted|unmatched|unrivall?ed|strong(?:er|est)?|robust|vibrant|proud\w*|"
-                                      r"benefits? from|advantage\w*|success\w*|disrupt\w*|breakthrough|visionary|agentic|holistic|better lives|premier|prominent|respected|rapidly|fast(?:est)?[- ]growing|expertise|growth|growing|tough\w*|amazing|beloved|(?:market|world) leader|leader(?!s? in\b|s? that\b)|forward-thinking|thinks? differently|smarter|meaningful\w*|curiosity|dedication|honesty|(?<!signal )(?<!data )(?<!structural )(?<!asset )integrity|breakthroughs|push the limits|redefin\w+|reinvent\w+|vanguard|(?:stock|share)holder value|risk-adjusted|life-changing|trendy|truly|unlock\w*|transform|enhanc\w+|deeply?|the most|leadership|highly competitive|rather than|value proposition|value creation|full value|balanced planet|forefront|cornerstone|compelling|life-(?:saving|improving)|(?:capital|value) to (?:stock|share)holders|more connected world|clinically proven|validated technology platform|virtual company|rewarding|customer-first|customer challenges|industry[- ]leading|broadest|widest|best(?!-in-class)|significant investments|the intellectual property of|makes (?:it|tests)|significant difference|(?:of|among) the few|of larger|star products|ensur\w+|improv(?:e|ing) (?:the )?lives)\b", re.I)),
-    ("the report, not the work", re.compile(r"\b(?:fiscal|segments?|this (?:report|form|annual)|annual report|registrant|financial statements|consolidated|table of contents|item|see note|refer\w*|herein|aforesaid|"
-                                            r"collectively|unless|context|hereinafter|employees|employs|the following|as follows|respectively|among others|e\.g|i\.e|viz|inter alia|per cent|percent|revenue\w*|turnover|"
-                                            r"operating results|cash|net loss|profit\w*|dividends?|risk factors?|business operations? (?:is|are)|going concern|shell compan\w+|blank check|business combination|liquidat\w+|"
-                                            r"no (?:operations?|business|revenue)|not (?:have|own|sell|make|engage|operate|yet|utili[sz]e))\b", re.I)),
+    ("a plan or a promise", re.compile(r"\b(?:anticipates?|intentions?|will|would|shall|may|might|could|intends?|plans? to|planned|expects?|expected|hopes?|strategy|strive\w*|"
+                                       r"believes?|believed|proposes?|proposed|aspir\w+|philosophy|passion\w*|future|tomorrow|upcoming|pursu\w+|adding activities|focus(?:es)? to|intended to push|work(?:s|ing) to|"
+                                       r"poised|positioned|in the process of|actively exploring|exploring opportunit\w+|(?:also )?advancing opportunit\w+|continues? to explore|strategic plan|expanding its|about to|yet to|soon)\b", re.I)),
+    ("a claim of its own", re.compile(r"\b(?:unparalleled|unprecedented|paradigm-shifting|practice-changing|curative|radically|happier|superior|excellen\w+|premium quality|highest quality|exceptional|outstanding|revolutioni\w+|"
+                                      r"reimagin\w+|world['’]s (?:most|best)|(?<!one of the )(?<!among the )world['’]s leading|most trusted|unmatched|unrivall?ed|strong(?:er|est)|vibrant|proud\w*|"
+                                      r"benefits? from|advantage\w*|success\w*|disrupt\w*|breakthrough|visionary|better lives|premier|prominent|respected|rapidly|fast(?:est)?[- ]growing|tough\w*|amazing|beloved|(?:market|world) leader|leader(?!s? in\b|s? that\b)|forward-thinking|thinks? differently|smarter|meaningful\w*|curiosity|dedication|honesty|(?<!signal )(?<!data )(?<!structural )(?<!asset )integrity|breakthroughs|push the limits|redefin\w+|reinvent\w+|vanguard|(?:stock|share)holder value|risk-adjusted|life-changing|trendy|truly|unlock\w*|the most|leadership|highly competitive|rather than|value proposition|value creation|full value|balanced planet|forefront|cornerstone|compelling|(?:capital|value) to (?:stock|share)holders|more connected world|clinically proven|validated technology platform|virtual company|rewarding|customer-first|customer challenges|industry[- ]leading(?! (?:tenants|customers|clients|suppliers|brands))|broadest|widest|best(?!-in-class)|significant investments|the intellectual property of|makes (?:it|tests)|significant difference|(?:of|among) the few|of larger|star products)\b", re.I)),
+    ("the report, not the work", re.compile(r"\b(?:fiscal|(?:reportable|reporting|operating|geographic(?:al)?|our|these|business) segments?|segments? (?:as|of our|reporting)|this (?:report|form|annual)|annual report|registrant|financial statements|consolidated|table of contents|item|see note|refer\w*|herein|aforesaid|"
+                                            r"collectively|unless|context|hereinafter|employees|employs|the following|as follows|respectively|among others|e\.g|i\.e|viz|inter alia|per cent|percent|revenues?(?! cycle| management| operations)|turnover|"
+                                            r"operating results|cash (?:flows?(?!-)|and cash|equivalents|used|dividends?|balances?)|in cash|net loss|profit\w*|dividends?|risk factors?|business operations? (?:is|are)|going concern|shell compan\w+|blank check|business combination|liquidat\w+|"
+                                            r"no (?:(?:significant|substantive|material) )?(?:operations?|business|revenue)|OpCo|not (?:have|own|sell|make|engage|operate|yet|utili[sz]e))\b", re.I)),
 ]
 _RUN = [
     re.compile(r"\bcompany the\b|\ban (?:U\.S|US\b|Uni[tv])|\b(?:its|the|existing|an?) of\b|\b(\w{3,} \w+) (?:the |in |in the )*\1\b|\b(\w{3,}) \2\b"),
@@ -105,10 +105,11 @@ _RUN = [
     re.compile(r"\b(?:[Ii]n the business|[Ee]ngaged in (?:an?|the))\b.*\b(?:Company|[Pp]roviders?)\.$|, (?:it|they|its \w+|the company) (?:is|are|has|have|includes?)\b|\bengaged in engaged\b|\bin (?:he|the in)\b"),
     re.compile(r"^is an? (?:leading )?(?:manufacturer|producer|supplier|provider|trader|exporter)\b[^,]*\b(?:manufacturing|trading) company\b"),
     re.compile(r"\bin (?:the )?business (?!of\b|as\b|to\b|and\b|that\b|where\b|activit)\w|\bsale (?!of\b|and\b|in\b|or\b|to\b|through\b|&)[a-z]|\b(?:is|are) also \w+s in\b|\boffers an? .*\bproviders?\b|\b(?:business|services) finance\b"),
-    re.compile(r"\ba (?:NBFC|[AEIO][A-Z]+\b|[aeio](?!ne\b|nce\b)[a-z])|\ban (?:[bcdfgjklmnpqrstvwxyz][a-z]|[B-DGJKPQTVWYZ][a-z])"),
+    re.compile(r"\ba (?:NBFC|[AEIO][A-Z]+\b|(?:A|E(?!u)|I|O(?!ne\b|nce\b))[a-z]{2}|[aeio](?!ne\b|nce\b)[a-z])|\ban (?:[bcdfgjklmnpqrstvwxyz][a-z]|[B-DGJKPQTVWYZ][a-z])"),
     re.compile(r"\b(?:Ayurvedic|Herbal|Financial|Electrical|Medical|Pharmaceutical|Chemical|Industrial|Commercial|Residential|Enabled|Related|Allied|related|allied|Agricultural|Genomic|based|Based|Other|other|Various)\.$|\bFinancial and [Ii]nsurance\.$"),
     re.compile(r"\ban? (?:(?!of\b|and\b)[\w-]+ ){0,2}(?:services|products|solutions) (?:for|to|in|across|through)\b|\ba [\w-]+ (?:hospitals|hotels|banks)\b|\bboth \w+, |\bl(?:nd|mp|nt)\w+"),
     re.compile(r"\bwhich (?:engaged|engages in the business)\b|\b(?:is|are) engage\b|\bin manufactur(?:e|er|es|ed)\b(?! of\b)|\b(?:the|in) manufacturer (?:and|of)\b(?=.*\bengaged\b)"),
+    re.compile(r"\bundeserved (?:segments?|communit\w+|markets?|people|sections?|customers?|areas?)\b"),
     # what a second reading of the whole list showed: "used for in cooking", "which presently having", "is a registered as", "deals capital markets", "offers offering", "offers range of",
     # "a provider which offer", "supplier clutches for", "design manufacturing", a quote that opens on a space, a sentence cut at an initial ("marketing of S.G.")
     re.compile(r"\b(?:for in|in for|of in|a registered as|the business as|(?<!original )design manufacturing|offers? range|insecurities)\b|\bdeals (?!in\b|with\b|and\b|only\b|\w+ly in\b|\w+ly with\b)|\b(\w{4,})s \1ing\b", re.I),
@@ -139,7 +140,14 @@ _MANY = re.compile(r"^(?:\w+ly )?(?:an?|the|(?:\w+['’]s))\b(?:(?!\b(?:of|for|i
                    r"(?! and \w+er\b)")
 _DEFINED = re.compile(r"\s*\((?=[^()]*(?:[“”\"]|\b(?:the Company|Company|we|us|our|hereinafter|also known as|formerly|NSE|BSE|NASDAQ|NYSE)\b))[^()]*\)")
 _LETTERS = re.compile(r"\s*\(([A-Z][A-Za-z&.]{1,9})\)")
-_FOUNDED = re.compile(r"^(?:Originally |First )?(?:Incorporated|Established|Founded|Formed|Set up|Started|Incorporatd|Headquartered) (?:in|on|by|at)\b[^,.;]{3,60}(?:, (?:19|20)\d\d)?, (?=[A-Z])")
+# a comma's aside after the name on when it was founded, its legal form, its seat or another name of it ("Sobha Limited, incorporated in 1995, is ..."): left out like the
+# founding clause before the name; what the company does stands after it
+_LEGAL_ASIDE = re.compile(r"^,? ?(?:\(?(?:incorporated|established|founded|formed|organi[sz]ed|set up|headquartered|based|registered|formerly|previously|also known as|doing business as|operating (?:as|under)|"
+                          r"an? (?:[A-Z][\w.]+ ){1,3}(?:corporation|company|limited partnership|limited liability company|business trust|statutory trust|REIT|trust)\b)[^;:()]{0,110}?),? (?=(?:is|are|has|"
+                          r"(?:\w+ly )?(?:%s))\b)" % "|".join(sorted(map(re.escape, THIRD), key=len, reverse=True)), re.I)
+_LEGAL_END = re.compile(r"^,? (?:plc|p\.l\.c\.|ltd|limited|inc|co|corp|n\.v\.|s\.a\.|se|ag|spa)\b\.?(?=[ ,])", re.I)
+_SOURCE = re.compile(r"\s*\(\s*(?:Source|Ref)\s*:[^()]*\)\s*(?=\.?$)", re.I)
+_FOUNDED = re.compile(r"^(?:Originally |First )?(?:Incorporated|Established|Founded|Formed|Set up|Started|Incorporatd|Headquartered) (?:in|on|by|at)\b[^,.;]{3,60}(?:, (?:19|20)\d\d)?, (?=[A-Z]|\d\w*[a-z])")
 _RUN_OF_CAPS = re.compile(r"^(?:The )?[A-Z0-9][\w&.'’+!/-]*(?:,? (?:(?:and|&|of|the|de|du|la)(?= [A-Z0-9])|[A-Z0-9(][\w&.'’+!/()-]*))*")
 
 
@@ -201,6 +209,10 @@ def _subject(x: str, name: str, sym: str) -> tuple[str, str] | None:
     rest = x[len(run):]
     if not is_name(re.sub(r"\([^)]*\)", " ", run) if "(" in run and ")" in run else run, name, sym) and not is_name(run, name, sym):
         return None
+    if a := _LEGAL_END.match(rest):
+        rest = rest[a.end():]
+    if a := _LEGAL_ASIDE.match(rest):
+        rest = rest[a.end():]
     a = _ASIDE.match(rest)
     rest = rest[a.end():] if a else rest.lstrip()
     if rest.startswith(","):
@@ -270,8 +282,8 @@ def said(x: str, name: str, sym: str = "", short: str = "") -> str:
 def _read(x: str, name: str, sym: str = "", short: str = "") -> tuple[str, str]:
     raw = " ".join(str(x or "").split())
     t = _DEFINED.sub("", raw)
-    t = _FOUNDED.sub("", t)
-    if not re.match(r"[A-Z0-9]", t):
+    t = _FOUNDED.sub("", _SOURCE.sub("", t))
+    if not re.match(r"[A-Z0-9]|[a-z][A-Z]", t):
         return "it does not start as a sentence", ""
     if not re.search(r"[A-Za-z)][.!]$", t) or re.search(r"\b(?:Inc|Ltd|Corp|Co|No|St|vs|Pvt|approx|viz)\.$", t) or t.endswith("..."):
         return "it does not end as a sentence", ""
@@ -307,7 +319,7 @@ def _read(x: str, name: str, sym: str = "", short: str = "") -> tuple[str, str]:
         return "it does not say what it makes, sells or runs", ""
     bare = " ".join(w for w in body.split() if w.strip("(),.") not in own or w.strip("(),.").islower())
     for why, rx in _OUT:
-        if rx.search(re.sub(r"\b(?:3D|2D|5G|4G|B2B|B2C|D2C|24x7|3PL|4PL|H2O|CO2)\b", "", bare) if why == "a figure" else bare):
+        if rx.search(re.sub(r"\b(?:[Tt]ier[- ]?(?:1|2|3|I|II|one|two|three)|COVID-19|Web3|3D|2D|5G|4G|B2B|B2C|D2C|24x7|3PL|4PL|H2O|CO2)\b", "", bare) if why == "a figure" else bare):
             return why, ""
     if re.search(r"\bBusiness\.$", body) and not re.search(r"\bin (?:the |its )?(?!India\b)(?:[\w&/-]+ ){1,3}Business\.$", body) or _UNEVEN.match(body):
         return "words run together or a slip in it", ""

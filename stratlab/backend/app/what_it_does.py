@@ -126,21 +126,29 @@ def fits(x: str, name: str, sym: str = "") -> bool:
 
 # an industry list's words that name no trade by themselves
 _LOOSE = re.compile(r"^(?:other|others|miscellaneous)\b|^(?:diversified|services|commercial services.*)$", re.I)
+_NAMELESS = ("other", "others", "miscellaneous", "nec", "services", "commercial services")
 _NO_PART = re.compile(r"\d|^(?:[Oo]thers?|[Uu]n-?allocated|[Ee]liminations?|[Ii]nter-?[Ss]egment|[Cc]orporate|[Aa]ll [Oo]ther)\b|\b[Oo]thers?$|^[A-Z&/ .-]{1,8}$")          # (bare letters say nothing to a reader)
 
 
-def from_fields(short: str, industry: list[str] | None = None, parts: list[str] | None = None) -> str:
-    """The plain sentence for a company none of whose words prove themselves, from our own fields: the industry it is classed under, and the
-    largest businesses it reports, `parts` largest first (their shares stand beside them on the page of its segments). "" with neither."""
+# the sentence `from_fields` makes, for a check that reads the companies' own words
+OURS = re.compile(r"^(?:By industry, .+ is classed under .+|Of the businesses .+ reports, the largest is .+)\.$")
+
+
+def from_fields(short: str, industry: list[str] | None = None, parts: list[str] | None = None, region: str = "") -> str:
+    """The plain sentence for a company none of whose words prove themselves, from our own fields: the industry it is classed under (the exchange's own name
+    of it, or the SEC's in plain words), and the largest businesses it reports, `parts` largest first (their shares stand beside them on the page of its
+    segments). With neither "": a deck doesn't say what we lack, and Admin lists the company (engine_watch.line_said)."""
+    from . import stock_pages
     path = [" ".join(str(x).split()) for x in industry or [] if str(x or "").strip()]
-    leaf = next((x for x in reversed(path) if not _LOOSE.match(x) and not re.search(r"\d", x)), "")
+    path = [stock_pages.plain_industry(x) if region == "US" else x for x in path if not re.search(r"\d", x)]
+    leaf = next((x for x in reversed(path) if not _LOOSE.match(x)), next((x for x in reversed(path) if x.lower() not in _NAMELESS), ""))          # ("Diversified", where that is all its exchange says)
     biggest = []
     for p in list(parts or [])[:2]:
         p = " ".join(re.sub(r"\s*\([^)]*\)", "", str(p or "")).split())
         if not p or _NO_PART.search(p):
             break          # the largest has no plain name: nothing is said to be the largest in its place
         biggest.append(p)
-    out = f"By industry, {short} is classed under {leaf}." if leaf else ""
+    out = f"By industry, {short} is classed under {leaf.rstrip('.')}." if leaf else ""
     if biggest:
         out += (" The" if out else f"Of the businesses {short} reports, the") + (" largest business it reports is " if out else " largest is ") + biggest[0] + (f", then {biggest[1]}." if len(biggest) > 1 else ".")
     return out

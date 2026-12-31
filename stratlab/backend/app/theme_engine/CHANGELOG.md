@@ -71,6 +71,11 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 16, under the same versions: a sentence on what a company does is printed only where it proves itself (app/one_sentence, asked by
   app/what_it_does.own): one whole sentence, of this company, saying in the present what it makes, sells or runs. Nothing is cut or repaired: the
   next source is read, and a company with none has no line on its card or row. A line cut for a small card is printed only where what is left still proves itself.
+- 2026-12-31, round 16, under the same versions: every printed total, share, median, count and trend is worked out again from the parts printed beside it
+  (app/adds_up.py) before a document leaves; a line that doesn't add up is left out and told to Admin. A company's share of a part's revenue counts a revenue filed
+  under two names once ("McDonald's leads with 48.5% of the part's $55.5 bn", 41.4% before), and the appendix names the companies that are in the totals once. Five
+  yearly points are four years of growth. Quarters whose middle shares miss a hundred say why.
+  A card with no sentence of the company's own says the largest businesses it reports, as our words.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

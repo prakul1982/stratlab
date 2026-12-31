@@ -1976,6 +1976,11 @@ def shown_industry(parts, plain: bool = False) -> list[str]:
 
 
 _SIC_ACRONYMS = {"tv": "TV", "us": "US", "hmos": "HMOs", "reits": "REITs", "reit": "REIT", "ii": "II", "iii": "III", "ev": "EV"}
+# the shortened words of the SEC's own titles ("Apparel & Other Finishd Prods Of Fabrics & Similar Matl"), whole
+_SIC_WHOLE = {"finishd": "finished", "prods": "products", "misc": "miscellaneous", "matl": "materials", "bldg": "building", "bldgs": "buildings", "meas": "measuring", "elec": "electrical",
+              "furnishgs": "furnishings", "clothg": "clothing", "equip": "equipment", "sys": "systems", "comm": "communications", "navagation": "navigation", 
+              "mfg": "manufacturing", "eqpt": "equipment", "trans": "transport", "svcs": "services", "svc": "service", "whsle": "wholesale", "chems": "chemicals", "instr": "instruments", "comps": "computers",
+              "mach": "machinery", "constr": "construction", "nonmetallc": "nonmetallic", "indl": "industrial", "petro": "petroleum"}
 _SIC_PREFIX = re.compile(r"^(?:services|retail|wholesale)\s*-\s*", re.I)
 _SIC_CATCHALL = re.compile(r"[,\s]*\(?\b(?:nec|not elsewhere classified)\b\)?\s*$", re.I)
 
@@ -1988,8 +1993,9 @@ def plain_industry(text: str) -> str:
     if not t or t != t.title():
         return t
     t = _SIC_CATCHALL.sub("", _SIC_PREFIX.sub("", t)).strip(" ,-") or t
-    words = t.replace(" & ", " and ").split(" ")
-    out = " ".join(_SIC_ACRONYMS.get(w.lower().strip("(),"), w.lower()) for w in words)
+    t = re.sub(r",?\s*\(No [^()]*\)$", "", t) or t          # "Biological Products, (No Diagnostic Substances)": what the class leaves out
+    words = re.sub(r"\bOf Fices\b", "Offices", t).replace(" & ", " and ").lower().split()
+    out = " ".join(re.sub(r"[a-z']+", lambda m: _SIC_ACRONYMS.get(m[0]) or _SIC_WHOLE.get(m[0]) or m[0], w) for w in words)
     return out[:1].upper() + out[1:]
 
 

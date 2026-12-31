@@ -356,9 +356,9 @@ def test_two_amounts_that_print_the_same_are_said_once():
     Y = m.statements.years[-1].label
     s = next(v.value for y, v in zip(m.statements.years, m.statements.lines["sales"]) if y.label == Y)
     for cost, said in ((s + 0.1, "more than all"), (s, "all of"), (s - 0.1, "nearly all")):
-        got = words(H.business(with_lines(m, expenses=cost), m.header.symbol, Y))
+        got = words(H.business(with_lines(m, expenses=cost, other_income=0.0), m.header.symbol, Y))          # (its real one is over half of its profit before tax, and is said instead)
         assert said in got and got.count(R.display(m, f"st:sales@{Y}")) == 1
-    assert "Operating costs were" in words(H.business(with_lines(m, expenses=2 * s), m.header.symbol, Y))
+    assert "Operating costs were" in words(H.business(with_lines(m, expenses=2 * s, other_income=0.0), m.header.symbol, Y))
 
 
 def test_a_profit_far_above_the_profit_before_tax_is_not_the_operations_alone():

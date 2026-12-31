@@ -70,6 +70,12 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 16, under the same versions: a sentence on what a company does is printed only where it proves itself (app/one_sentence, asked by
   app/what_it_does.own): one whole sentence, of this company, saying in the present what it makes, sells or runs. Nothing is cut or repaired: the
   next source is read, and a deck with none says it plainly from our own fields, its industry and the largest businesses it reports. A line of our fields is not called AI's words.
+- 2026-12-31, round 16, under the same versions: the theme engine's check of every printed figure and sentence (app/adds_up.py). A year half or more of whose profit
+  before tax is other income and one-offs is not said as kept from each 100 of sales (TajGVK). Every flow that shows in the year's cash has its band (ITC). A measure's
+  definition loses only its asides, never half a thought.
+  What a company does: a dated or legal aside beside its name is left out ("Sobha Limited, incorporated in 1995, is a real estate developer ..."), and a plain word
+  ("innovative", "dedicated to", "segment", "holding company") no longer refuses a true sentence. A company with no sentence, industry or segments of its own
+  has no line, and Admin lists it (engine_watch.line_said) without a mail. tools/company_lines builds the list of every line and says what changed in it.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

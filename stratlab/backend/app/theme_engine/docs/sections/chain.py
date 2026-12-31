@@ -13,6 +13,7 @@ from .. import refs
 from .. import spec as S
 from .... import what_it_does as W
 from ...narrative import blurbs as BL
+from ...narrative.text import short_name
 from .base import (LEADERS, Ctx, by_revenue, counted_layers, is_lender_layer, label, largest_companies, raw, shown_layers, size_why, sized_layers,
                    theme_margin_key, usable)
 
@@ -35,7 +36,8 @@ DOES_CHARS = 150     # a card's line, at most (polish171: 130 left the largest c
 
 def does_line(ctx: Ctx, sym: str) -> str:
     """The company's line for "What the largest do": its first plain line that fits a card, else the first that fits once cut to a clause
-    (blurbs.trimmed); "" when none does (its industry restated is never printed: blurbs.fallback). rel236: a later line is taken for being shorter
+    (blurbs.trimmed); with none, the largest businesses it reports, said as that
+    (what_it_does.from_fields; its industry is left to its own deck: the part it stands in says more). rel236: a later line is taken for being shorter
     only when it is of the business its first line says (AMD's was its networking, not its processors)."""
     mc = ctx.model.companies.get(sym)
     name = mc.company.name if mc else sym
@@ -47,6 +49,13 @@ def does_line(ctx: Ctx, sym: str) -> str:
             return t
     for c in cands:
         if (t := BL.trimmed(c, DOES_CHARS, name)) and W.fits(t, name, sym):          # a cut is printed only where what is left proves itself
+            return t
+    if mc is None:
+        return ""
+    parts = sorted((g for g in mc.company.segments if g.name and g.share_pct is not None), key=lambda g: -g.share_pct)
+    for n in (len(parts), 1) if len(parts) > 1 else ():          # both of them where they fit the card
+        t = W.from_fields(short_name(name), [], [g.name for g in parts[:n]], ctx.model.header.region)
+        if t and len(t) <= DOES_CHARS:
             return t
     return ""
 

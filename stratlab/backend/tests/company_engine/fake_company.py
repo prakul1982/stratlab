@@ -75,23 +75,27 @@ def statements(n: int = 10, lender: bool = False) -> K.Statements:
 
 
 def ratios(st: K.Statements) -> K.Ratios:
+    """The ratios of the made-up company, from its own statements: they agree with the lines beside them, as a real company's must (app/adds_up)."""
     years = [y.label for y in st.years]
-    series = {"ebitda_margin": line("ebitda_margin", [22.0] * len(years), "%", years),
-              "net_margin": line("net_margin", [11.0 + 0.1 * i for i in range(len(years))], "%", years),
-              "roe": line("roe", [15.0 + (i % 4) for i in range(len(years))], "%", years),
-              "roce": line("roce", [18.0 + (i % 3) for i in range(len(years))], "%", years),
-              "cfo_to_profit": line("cfo_to_profit", [1.1] * len(years), "x", years),
-              "debt_equity": line("debt_equity", [0.33] * len(years), "x", years),
-              "interest_cover": line("interest_cover", [9.5] * len(years), "x", years),
+    at = lambda k: [v.value for v in st.lines[k]]          # noqa: E731
+    over = lambda a, b, by=100.0: [round(by * x / y, 2) for x, y in zip(at(a), at(b))]          # noqa: E731
+    all_years = lambda n: round(100.0 * sum(at("cfo")[-n:]) / sum(at("profit")[-n:]), 2)          # noqa: E731
+    series = {"ebitda_margin": line("ebitda_margin", over("ebitda", "sales"), "%", years),
+              "net_margin": line("net_margin", over("profit", "sales"), "%", years),
+              "roe": line("roe", at("roe"), "%", years), "roce": line("roce", at("roce"), "%", years),
+              "cfo_to_profit": line("cfo_to_profit", over("cfo", "profit"), "%", years),
+              "debt_equity": line("debt_equity", over("borrowings", "net_worth", 1.0), "x", years),
+              "interest_cover": line("interest_cover", [round((p + i) / i, 2) for p, i in zip(at("pbt"), at("interest"))], "x", years),
               "cwip_share": line("cwip_share", [12.5] * len(years), "%", years)}
+    last = lambda k, unit="%": fv(k, series[k][-1].value, unit=unit)          # noqa: E731
     values = {"sales_cagr_3y": fv("sales_cagr_3y", 10.0, unit="%"), "sales_cagr_5y": fv("sales_cagr_5y", 10.0, unit="%"),
-              "profit_cagr_5y": fv("profit_cagr_5y", 10.0, unit="%"), "roe": fv("roe", 18.0, unit="%"), "roce": fv("roce", 20.0, unit="%"),
-              "ebitda_margin": fv("ebitda_margin", 22.0, unit="%"), "net_margin": fv("net_margin", 11.9, unit="%"),
-              "cfo_to_profit_5y": fv("cfo_to_profit_5y", 1.1, unit="x"), "debt_equity": fv("debt_equity", 0.33, unit="x"),
-              "interest_cover": fv("interest_cover", 9.5, unit="x")}
+              "profit_cagr_5y": fv("profit_cagr_5y", 10.0, unit="%"), "roe": last("roe"), "roce": last("roce"),
+              "ebitda_margin": last("ebitda_margin"), "net_margin": last("net_margin"),
+              "cfo_to_profit_5y": fv("cfo_to_profit_5y", all_years(5), unit="%"), "debt_equity": last("debt_equity", "x"),
+              "interest_cover": last("interest_cover", "x")}
     if len(years) >= 10:
         values["sales_cagr_10y"] = fv("sales_cagr_10y", 10.0, unit="%")
-        values["cfo_to_profit_10y"] = fv("cfo_to_profit_10y", 1.1, unit="x")
+        values["cfo_to_profit_10y"] = fv("cfo_to_profit_10y", all_years(10), unit="%")
     return K.Ratios(values=values, series=series)
 
 
@@ -99,7 +103,8 @@ def quarters(n: int = 13) -> K.Quarterly:
     qs = []
     for i, lab in enumerate(QUARTERS[-n:]):
         qs.append(K.CompanyQuarter(period_end=end_of(lab), label=lab, sales=6000.0 + 100 * i, profit=700.0 + 10 * i, opm=21.0 + (i % 2),
-                                   sales_yoy=8.0 + (i % 3), profit_yoy=6.0 + (i % 4)))
+                                   sales_yoy=round(100 * (6000 + 100 * i) / (5600 + 100 * i) - 100, 2),
+                                   profit_yoy=round(100 * (700 + 10 * i) / (660 + 10 * i) - 100, 2)))
     return K.Quarterly(quarters=qs, seasonality=K.Seasonality(shares={"Q1": 24.0, "Q2": 23.0, "Q3": 25.0, "Q4": 28.0}, years=3))
 
 

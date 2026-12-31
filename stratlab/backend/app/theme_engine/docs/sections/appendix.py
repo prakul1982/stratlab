@@ -49,6 +49,9 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
         rows.append(_band("band:marked", "Figures to read with care, and why", "mark"))
         rows += [S.row(f"marked:{sym}:{k}", {"mark": {"text": f"{S.name_cell(ctx.model, sym)['text']}, {plain(S.fmt.label(k))}", "name": sym},
                                              "means": S.ref_cell(ctx.model, f"co:{sym}:{k}:note")}) for sym, k in marked]
+    if (once := counted_once(ctx.model)):          # ov r1: whoever adds up the table finds the totals, and why two rows are in them once
+        rows.append(_band("band:once", "Companies whose figures are in another's here, and in the totals once", "mark"))
+        rows += once
     if (far := by_cap(ctx, abroad_counted(ctx.model))):        # counted, their Form 20-F or 40-F figures turned into dollars
         rows.append(_band("band:abroad", "Companies counted that are based abroad and listed in the US", "mark"))
         rows += names_rows(ctx.model, "abroad", "Figures in dollars, from the annual report they file with the SEC", far, cols=("mark", "means"))
@@ -62,6 +65,21 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
     return S.table("notes", "Terms, measures and the companies listed", [S.col("mark", "Term or measure"), S.col("means", "What it means")], rows,
                    "Every total, median and count is worked out once, from the companies counted, and printed the same way on the page, "
                    "in the deck and in the guide.", priority=3, appendix=True)
+
+
+def counted_once(m) -> list[dict]:
+    """A row for each company whose revenue is inside another's here, or of whose market value another holds a stake: the table prints both whole, the
+    totals hold the shared part once (US Restaurants: the partnership's $9.4 bn beside Restaurant Brands' own, a part's total $9.4 bn under its rows)."""
+    says = {"revenue": "revenue", "cap": "market value"}
+    out = []
+    for k, what in says.items():
+        a = m.aggregates.get(f"theme:{k}:sum")
+        for n in sorted((a.extra.get("netted") if a is not None else None) or [], key=lambda n: (n["parent"], n["symbol"])):
+            why = " holds a stake in it: the stake is in the totals once, not in both market values" if k == "cap" else \
+                " files the same business's revenue: in the totals once" if "same business" in n["how"] else " counts it in its own revenue: in the totals once"
+            out.append(S.row(f"once:{k}:{n['symbol']}:{n['parent']}", {"mark": {"text": f"{S.name_cell(m, n['symbol'])['text']}, {what}", "name": n["symbol"]},
+                                                                      "means": [S.name_cell(m, n["parent"]), S.text_cell(why)]}))
+    return out
 
 
 def listed_why(m, x, s: str) -> str:

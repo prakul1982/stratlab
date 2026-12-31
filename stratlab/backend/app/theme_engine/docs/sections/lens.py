@@ -481,11 +481,11 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
                       {"text": " down"}] if rows_ else H.for_section("sector_lens", m))
         blocks[len(blocks) - len(seg_vis)] = _opens(blocks[len(blocks) - len(seg_vis)], spans)
     if season:
+        from . import pictures as P
         sb = S.visual("seasonality", ids["season"], "The share of a year's revenue that each three months bring",
                       {"quarters": season, "n": S.ref_cell(m, "lens:seasonality:n")},
                       "Each column is three months' share of its company's last four quarters' revenue, the median company; "
-                      "equal columns mean no season.", span=12, priority=1 if not blocks else 2)
-        from . import pictures as P
+                      "equal columns mean no season." + P.apart(season), span=12, priority=1 if not blocks else 2)
         dial = P.dial(ctx, ids["season"], season, priority=sb.priority)
         sb = dial if dial is not None else sb        # deck241: the year as a dial, when all four quarters are kept
         if blocks and (seg_vis or dial is not None or ids is not NUMBERS_IDS):

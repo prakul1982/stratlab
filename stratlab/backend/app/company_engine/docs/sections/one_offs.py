@@ -57,7 +57,8 @@ def note(ctx: Ctx, kind: str) -> str | None:
     """The page's sentence, or None. Periods only, no figure in our own words (C1): the amounts are in the appendix's tables."""
     if kind in OUTSIDE_PAGES and (out := per100.outside(ctx.model, ctx.Y)):
         # ov r1: a year whose whole profit came from outside the business is said on every page that prints its margin or its return, over a peers' median too
-        what = {"other_income": "Other income and one-offs were at least the whole profit before tax", "ebitda": "Net profit was above the operating profit (EBITDA)",
+        what = {"other_income": "Other income and one-offs were at least the whole profit before tax",
+                "other_most": "Other income and one-offs were half or more of the profit before tax", "ebitda": "Net profit was above the operating profit (EBITDA)",
                 "after_tax": f"Net profit was well above the profit before tax, with {per100.credit(ctx.model, ctx.Y)} added after it",
                 "sales": "Net profit was above the year's whole sales"}[out]
         return f"{what} in {ctx.Y}: that year's net profit, net margin and return on equity are not from the business alone."

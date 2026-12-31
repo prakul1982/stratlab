@@ -321,14 +321,25 @@ def _of_two(groups: list[dict], most: str, more: str) -> str:
     return more if len(groups) == 2 else most
 
 
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_YEAR_END = re.compile(rf"(?:({'|'.join(_MONTHS)})[a-z]* )?(\d{{4}})\b")
+
+
+def _span(g: dict) -> float:
+    """How many years a line grows over, by its own labels: "Dec 2022" to "Dec 2025" is three, whose line has four points; to Mar 2026, three and a quarter."""
+    ends = [_YEAR_END.match(str(g["points"][i]["label"])) for i in (0, -1)]
+    if not all(ends):
+        return float(max(len(g["points"]) - 1, 1))
+    at = [int(e[2]) + _MONTHS.index(e[1] or "Dec") / 12 for e in ends]
+    return max(at[1] - at[0], 1.0)
+
+
 def _yearly(g: dict) -> float:
-    """What a line's last figure is of its first, a year: the years its own labels span ("Dec 2022" to "Dec 2025" is three)."""
+    """What a line's last figure is of its first, a year."""
     a, z = g["points"][0], g["points"][-1]
     if not a["value"] or a["value"] < 0 or z["value"] < 0:
         return 0.0
-    ys = [re.search(r"(\d{4})", str(p["label"])) for p in (a, z)]
-    n = int(ys[1][1]) - int(ys[0][1]) if all(ys) else len(g["points"]) - 1
-    return (z["value"] / a["value"]) ** (1 / max(n, 1))
+    return (z["value"] / a["value"]) ** (1 / _span(g))
 
 
 def _fastest(groups: list[dict]) -> dict:
@@ -341,11 +352,12 @@ def _fastest(groups: list[dict]) -> dict:
 
 def _grew(groups: list[dict], best: dict, tail: str) -> str:
     """ov r1 (Nuclear: "Energy Fuels grew fastest of the three companies ... over five years", with four years of enCore Energy, which grew faster a year):
-    lines are ranked by their growth a year, and the years are said only when every line has them; where all of them fell, one fell least."""
-    same = len({len(g["points"]) for g in groups}) == 1
+    lines are ranked by their growth a year, and the years are said only when every line has them; where all of them fell, one fell least. The years are
+    those between the ends (Mar 2022 to Mar 2026 was called "five years": the growth of four)."""
+    same = len({round(_span(g)) for g in groups}) == 1          # (four years and four and a quarter, where a company moved its year end, are both four)
     word = ("grew " + _of_two(groups, "fastest", "faster")) if _yearly(best) >= 1 else "shrank " + _of_two(groups, "least", "less")
     left = [g for g in groups if g is not best and _yearly(g) > _yearly(best)]          # (those left out for their tiny base)
-    return f" {word}" + (tail + f" over {T.number_word(len(best['points']))} years" if same else " a year" + tail) + (
+    return f" {word}" + (tail + f" over {T.number_word(round(_span(best)))} years" if same else " a year" + tail) + (
         f" (leaving out {T.join_and([str(g['name']) for g in left])}, from a tiny base)" if left else "") + ", "
 
 

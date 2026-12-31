@@ -631,6 +631,12 @@ def note(ctx: Ctx, unit: str) -> tuple[list[dict], object] | None:
 
 
 # ---------- 39: the year ----------
+def apart(quarters: list[dict]) -> str:
+    """ov r1 (Real estate: 26.9%, 22.7%, 22.8% and 23.5% of a year are 95.9% of it): each quarter's share is of its own middle company; said where the four
+    printed don't come to a hundred."""
+    return "" if abs(sum(q.get("value") or 0 for q in quarters) - 100) < 0.15 else " Each share is the middle company's for that quarter, so the four don't add up to a full year."
+
+
 def dial(ctx: Ctx, bid: str, quarters: list[dict], priority: int = 1):
     m = ctx.model
     if not on(ctx) or len(quarters) != 4 or any((q.get("value") or 0) <= 0 for q in quarters):
@@ -641,7 +647,8 @@ def dial(ctx: Ctx, bid: str, quarters: list[dict], priority: int = 1):
     foot = [t("Dashed ring: "), S.ref_cell(m, "pic:level"), t(", what every quarter would bring in a perfectly level year.")]
     b = S.visual("year_dial", bid, "The share of a year's revenue that each three months bring", {"quarters": qs, "level": S.ref_cell(m, "pic:level"),
                                                                                               "lead": lead, "foot": foot},
-                 "Each quarter of the dial is three months; the further out it reaches, the more of the year's sales they bring.", priority=priority, min_h=3.6)
+                 "Each quarter of the dial is three months; the further out it reaches, the more of the year's sales they bring." + apart(quarters),
+                 priority=priority, min_h=3.6)
     return b if fits(b) else None
 
 

@@ -126,8 +126,9 @@ def test_a_themes_served_version_is_made_and_checked_again_and_a_wrong_total_rea
     agg["theme:revenue:sum"] = a.model_copy(update={"value": a.value * 1.5})
     bad = N.look(X, _Store(theme.model_copy(update={"aggregates": agg})))
     assert bad["n"] and "F10" in bad["codes"]
-    [row] = engine_watch.rows()
-    assert row["part"] == N.PART and row["how"] == "refused"
+    rows = {x["part"]: x for x in engine_watch.rows()}
+    assert rows[N.PART]["how"] == "refused"
+    assert all(p.endswith(", a line left out") and x["codes"] == ["Z9"] for p, x in rows.items() if p != N.PART)          # the document's own check of its totals (adds_up)
     assert N.look(X, _Store(theme))["n"] == 0 and not engine_watch.rows()          # it closes when the same check passes
 
 

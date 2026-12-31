@@ -472,7 +472,7 @@ def _plain_text(c) -> str:
 
 def doc_checks(model, docs: dict) -> list[Finding]:
     """D5-D10 and D12-D16 and D19 on each document; guide201: D21-D23 on the guide; depth210: D24 on the sector lens page."""
-    from ... import one_sentence
+    from ... import one_sentence, what_it_does
     out: list[Finding] = []
     named: set = set()
     for kind, spec in sorted((docs or {}).items()):
@@ -515,7 +515,7 @@ def doc_checks(model, docs: dict) -> list[Finding]:
                     continue
                 seen.add((sym, text))
                 mc = model.companies.get(sym)
-                why = one_sentence.why_not(text, (mc.company.name if mc else "") or sym, sym)
+                why = "" if what_it_does.OURS.match(text) else one_sentence.why_not(text, (mc.company.name if mc else "") or sym, sym)
                 if why:
                     out.append(_f("D6", f"{subj}:{sym}", f"a weak company line ({why}): '{text[:80]}'"))
     return out

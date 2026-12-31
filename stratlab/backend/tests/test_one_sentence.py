@@ -61,6 +61,44 @@ def test_our_own_fields_say_it_plainly_and_nothing_is_guessed():
     assert W.from_fields("ITC", ["FMCG"], ["FMCG Cigarettes", "FMCG Others"]) == "By industry, ITC is classed under FMCG. The largest business it reports is FMCG Cigarettes."
     assert W.from_fields("Foo", ["Others"], ["Others", "Cement"]) == "" and W.from_fields("Foo") == ""          # the largest has no name: nothing is said to be it
     assert W.from_fields("Foo", ["Miscellaneous"], ["Cement"]) == "Of the businesses Foo reports, the largest is Cement."
+    assert W.from_fields("DCM", ["Diversified", "Diversified"], region="IN") == "By industry, DCM is classed under Diversified."
+    assert W.from_fields("Garmin", ["Manufacturing", "Search, Detection, Navagation, Guidance, Aeronautical Sys"], region="US").startswith("By industry, Garmin is classed under Search, detection, navigation,")
+    assert W.from_fields("BWX", ["Services", "Services-Prepackaged Software"], region="US") == "By industry, BWX is classed under Prepackaged software."
+    assert W.from_fields("Foo", [], [], "US") == ""          # a deck doesn't say what we lack: Admin lists the company
+
+
+# true, whole sentences the first form of the rule refused (31 Dec 2026: read among the refused ones of a hundred companies)
+@pytest.mark.parametrize("x, name, said", [
+    ("Sobha Limited, incorporated in 1995, is a real estate developer engaged in construction of townships.", "Sobha Ltd", "Sobha is a real estate developer engaged in construction of townships."),
+    ("Kaiser Aluminum Corporation, a Delaware corporation, manufactures and sells specialty aluminum mill products.", "Kaiser Aluminum Corp", "Kaiser Aluminum manufactures and sells"),
+    ("Cerebras Systems Inc., headquartered in Sunnyvale, California, develops semiconductors and supercomputers.", "Cerebras Systems Inc.", "Cerebras Systems develops semiconductors"),
+    ("Tenaris S.A., organized in Luxembourg, is a manufacturer and supplier of steel pipes.", "Tenaris SA", "Tenaris is a manufacturer"),
+    ("The Company is engaged in manufacturing of rubber chemicals (Source : Annual Report).", "Foo Ltd", "Foo is engaged in manufacturing of rubber chemicals."),
+    ("We are a biotechnology company dedicated to developing treatments for rare diseases.", "Foo Inc", "Foo is a biotechnology company dedicated"),
+    ("We are a medical device company focused on the development of innovative insulin pumps.", "Foo Inc", "Foo is a medical device company focused"),
+    ("It operates in the pharmaceutical formulations segment, with a focus on generic products.", "Foo Ltd", "Foo operates in the pharmaceutical formulations segment"),
+    ("Foo is a holding company engaged in the business of insurance underwriting and related services.", "Foo Inc", "Foo is a holding company engaged"),
+    ("The company serves vehicle manufacturers and Tier-1 suppliers in India.", "Foo Ltd", "Foo serves vehicle manufacturers"),
+])
+def test_a_companys_true_words_are_not_refused_for_a_date_a_legal_form_or_a_plain_adjective(x, name, said):
+    from app.theme_engine.narrative.text import short_name
+    region = "IN" if name.endswith("Ltd") else "US"
+    got = W.own(x + " It also exports.", region, name, "FOO", short_name(name))
+    assert got and got[0].startswith(said), O.why_not(x, name, "FOO")
+
+
+@pytest.mark.parametrize("x", [
+    "Foo Limited, incorporated in 1995, was a real estate developer in Pune.",                        # history
+    "Foo, a subsidiary of Bar Industries, makes pumps and valves for water.",                         # whose it is
+    "We are a biotechnology company with the potential to provide unprecedented benefits to patients.",
+    "The Company maintains its physical presence via branches consistent with its strategic plan.",
+    "Foo operates in three reportable segments, which are described below.",
+    "Foo is a holding company, the principal asset of which is units in OpCo.",
+    "Foo is a savings and loan holding company and conducts no significant business of its own.",
+    "Foo is a Electronic Manufacturing Services company in Noida making lamps.",
+])
+def test_the_wider_rule_still_refuses_what_is_no_plain_true_line(x):
+    assert O.why_not(x, "Foo Ltd", "FOO")
 
 
 def test_an_encyclopedias_words_are_never_given_as_the_companys_own():
@@ -88,3 +126,52 @@ def test_every_company_line_of_a_golden_theme_proves_itself(slug):
     assert len(lines) >= 10
     for s, x in lines.items():
         assert not O.why_not(x, model.companies[s].company.name, s), (s, x)
+
+
+def test_the_list_of_every_company_is_built_again_and_only_what_changed_is_read(tmp_path, capsys):
+    """tools/company_lines: the list read by hand once; after a change to the rule, only the lines that changed."""
+    import json
+
+    from tools import company_lines as L
+    cos = {"IN:VOLTAS": {"name": "Voltas Ltd", "text": "Voltas makes air conditioners.", "industry": "Consumer Durables > Household Appliances"},
+           "US:GRMN": {"name": "Garmin Ltd", "text": "From its own filings: Annual report (10-K).", "industry": "Search, Detection, Navagation, Guidance, Aeronautical Sys"},
+           "US:X": {"name": "United States Steel Corp", "text": "", "industry": ""}}
+    a, b = tmp_path / "a.json", tmp_path / "b.json"
+    (tmp_path / "c.json").write_text(json.dumps(cos))
+    assert L.main(["build", str(tmp_path / "c.json"), str(a)]) == 0
+    got = json.loads(a.read_text())
+    assert [got[k]["from"] for k in cos] == ["own", "fields", "none"] and [got[k].get("why") for k in cos] == [None, "only the titles of its filings", "no description kept"]
+    assert got["US:GRMN"]["line"] == "By industry, Garmin is classed under Search, detection, navigation, guidance, aeronautical systems."
+    assert got["US:X"]["line"] == "" and "no line: US:X" in capsys.readouterr().out
+    cos["IN:VOLTAS"]["text"] = "Voltas makes air conditioners and refrigerators."
+    (tmp_path / "c.json").write_text(json.dumps(cos))
+    L.main(["build", str(tmp_path / "c.json"), str(b)])
+    capsys.readouterr()
+    L.main(["changed", str(a), str(b)])
+    out = capsys.readouterr().out
+    assert "- Voltas makes air conditioners.\n  + Voltas makes air conditioners and refrigerators." in out and "GRMN" not in out and "1 companies changed" in out
+
+
+def test_a_company_whose_deck_has_no_line_is_listed_for_admin_and_never_mailed(monkeypatch):
+    from app import autofix, db, engine_watch as E
+    kept = {}
+    monkeypatch.setattr(db, "get_setting", lambda k, *a: kept.get(k))
+    monkeypatch.setattr(db, "update_setting", lambda k, fn, *a: kept.__setitem__(k, fn(kept.get(k))))
+    E.line_said("US", "X", "Foo Inc", False)
+    E.line_said("US", "Y", "Bar Inc", True)
+    c = next(x for x in E.checks() if x.id == "engine-no-line")
+    assert list(E.no_lines()) == ["US:X"] and "1 company: Foo Inc (X, US)" == c.problem and c.mail is False and isinstance(c, autofix.Check)
+    E.line_said("US", "X", "Foo Inc", True)
+    assert E.no_lines() == {} and next(x for x in E.checks() if x.id == "engine-no-line").problem is None
+
+
+def test_a_themes_card_says_the_businesses_reported_and_not_the_industry_its_part_already_says():
+    from types import SimpleNamespace as N
+
+    from app.theme_engine.docs.sections import chain
+    co = lambda name, segs=(): N(company=N(name=name, industry_path=["Healthcare", "Hospital"], segments=[N(name=g, share_pct=p) for g, p in segs]))          # noqa: E731
+    cos = {"A": co("Kovai Medical Ltd"), "B": co("Narayana Labs Ltd", (("Clinics", 30.0), ("Pharmacy", 70.0)))}
+    ctx = N(model=N(companies=cos, header=N(region="IN")), lines={}, blurbs={})
+    assert chain.does_line(ctx, "A") == ""
+    assert chain.does_line(ctx, "B") == "Of the businesses Narayana Labs reports, the largest is Pharmacy, then Clinics."
+    assert W.OURS.match(chain.does_line(ctx, "B")) and W.OURS.match(W.from_fields("Kovai", ["Hospital"]))

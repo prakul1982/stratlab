@@ -65,7 +65,7 @@ def _about(ctx: Ctx) -> str:
     latest = next((p for p in ctx.model.segments.periods if p.segments), None)
     size = lambda g: g.revenue if g.revenue is not None else g.share_pct          # noqa: E731
     parts = sorted((g for g in latest.segments if size(g) is not None), key=size, reverse=True) if latest else []
-    line = W.from_fields(name, ctx.model.header.industry_path, [g.name for g in parts] if len(parts) > 1 else [])
+    line = W.from_fields(name, ctx.model.header.industry_path, [g.name for g in parts] if len(parts) > 1 else [], ctx.model.header.region)
     return line if line and not figures_in(line.replace(name, "")) and not banned_in(line) else ""
 
 
