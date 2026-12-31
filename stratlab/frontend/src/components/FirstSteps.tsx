@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { Card, CardHead } from "./kit";
-import { FOCUS_SAVED, useGuideOpen, welcomePending } from "../lib/onboarding";
+import { FOCUS_SAVED } from "../lib/focusSaved";
+import { useGuideOpen, welcomePending } from "../lib/onboarding";
 
 const SEEN_KEY = "stratlab.firstSteps.shown";
 

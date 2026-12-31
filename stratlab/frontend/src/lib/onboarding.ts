@@ -23,10 +23,6 @@ export function welcomePending(me: MeLike): boolean {
   return !answered && !me.onboarding?.welcome;
 }
 
-/** Said on the window once "what brings you here" is kept on the account: what was picked by the old answer is read again (lane T: a
- * newcomer who chose Invest was told to run a backtest first, because the checklist had been read while the answer was still on its way). */
-export const FOCUS_SAVED = "stratlab:focus-saved";
-
 /** Ask now: the account still needs the question, and the person is on a home page. */
 export const askWelcome = (me: MeLike, path: string) => welcomePending(me) && isHomePath(path);
 

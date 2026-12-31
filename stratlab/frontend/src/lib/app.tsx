@@ -26,7 +26,7 @@ import { readMe, keepMe } from "./meCache";
 import { markNudge, nudgeFor, nudgeSeen } from "./upgradeNudge";
 import { foundingOf } from "./founding";
 import { LIMITS } from "./planCore";
-import { FOCUS_SAVED } from "./onboarding";
+import { FOCUS_SAVED } from "./focusSaved";
 
 const ME_RETRY_MS = 1500;
 const SESSION_RETRY_MS = [2000, 5000];
