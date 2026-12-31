@@ -7,17 +7,20 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (31 Dec, 6:15 am IST; read this first after a restart)
-- LIVE since 2:27 am IST: PR 609, main 82900a509: every signed-in page (My space, Money and tax, Trade, Invest, company, Full analysis, theme, menu) in the new design.
-- Next release: PR 613, branch `claude/pages-256` (draft, e7cf3e52d): public pages, Admin, the Trade and Invest review fixes, one line on what a company does
-  (`app/what_it_does.py`), engine rounds 1 to 10. Its full run on 225561372 (run 52865136899): server 13,612 and unit tests clean, 15 browser checks failed, all layout.
-  Fixed: the start-up frames of the landing, sign-in and plans pages, Admin's jobs list. With the agents: public pages (ov-p: library on a phone, A to Z, tile figures,
-  unsubscribe) and Invest (ov-r: breadth's chart labels, results by day, Filings' height, margin funding's plan note, the home strip, the Screener on a phone).
-  Then: join both, run those specs, mark ready, and merge it by hand once green (it changes .github, so the merge job holds). Never 7:30 to 8:30 am IST.
-- After it: engine rounds 11 on (ov-eng), once one exact head is clean through every engine folder and the sweep. No round has been clean yet.
+## Where it stands (31 Dec, 9:10 am IST; read this first after a restart)
+- LIVE since 2:27 am IST: PR 609: every signed-in page in the new design. LIVE since 8:54 am IST: PR 613 (Release 256), main c1309ee38: public pages, Admin, the
+  Trade and Invest review fixes, one line on what a company does, engine rounds 1 to 15. Opened live: 16 public pages and 10 signed-in ones, computer and phone,
+  no errors.
+- Next update: branch `claude/pages-257` (worktree /home/user/ov-main, not pushed yet). It changes .github (a draft's push cancels only its own older run), so it is
+  merged by hand. It takes one exact green head from each lane:
+  - ov-p: demergers adjusted in every price history (`app/demergers.py`), the public company page quick before the warm-up, "Good to know" boxes, contrast.
+  - ov-r: VIX's day and year range, options chain volume and last price, past max pain, nothing under 12px (layout rule R34), one save queue.
+  - ov-eng: every total, share and median worked out again before a deck leaves (`app/adds_up.py`), company lines for the largest companies, two reading rounds.
+  - On the branch already: the sample deck is offered again (since Release 255 the store's index dropped "checks" and "drawn", so no kept deck counted as passed).
+- After it is live: the evening run rewrites closes; the themes holding VEDL, TRIVENI, VERANDA and BHAGYANGR are worked out again by the site's own re-check.
 - Releases go as soon as the full run is clean, any hour but 7:30 to 8:30 am IST (owner, 30 Dec). Three agents at a time.
 - Railway: the limit stays 25 (owner, 31 Dec: "keep it at 25, we'll increase it if needed"): tell the owner at least a day before it looks set to be reached.
-  21.58 of 25 at 5:50 am IST; about 24.5 expected at the reset (4 Jan 4:55 pm IST). Few, grouped releases until then.
+  21.68 of 25 at 8:15 am IST; about 25 to 26 expected at the reset (4 Jan 4:55 pm IST), so the owner is asked by 2 Jan if it is still tight. Grouped releases.
 
 ## Railway usage (owner, 29 Dec: "we need to check what's up with this Railway usage"): do this FIRST, before the lanes
 Read on 29 Dec: get-bill says the period's use is past the plan's included amount and near the hard limit, and at the hard limit the
