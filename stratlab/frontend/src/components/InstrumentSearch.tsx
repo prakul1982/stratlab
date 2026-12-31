@@ -107,14 +107,15 @@ export function InstrumentSearch({ market, onPick, autoFocus, compact, kinds, pl
       if (hit) pick(hit); else setQ(sym);
     } catch (e) { fail(e); }
   };
+  const shown = open && !!results;
   const key = (e: KeyboardEvent<HTMLInputElement>) => {
     const rows = list;
     if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setOn((a) => (rows.length ? (a + 1) % rows.length : -1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setOn((a) => (rows.length ? (a <= 0 ? rows.length - 1 : a - 1) : -1)); }
     else if (e.key === "Enter") { if (open && rows[on]) { e.preventDefault(); pick(rows[on]); } else if (rows.length) e.preventDefault(); }
-    else if (e.key === "Escape") { if (open && rows.length) { e.preventDefault(); e.stopPropagation(); setOpen(false); } else setQ(""); }
+    // and an answer still on its way doesn't open the list again (the same in StockPicker and Suggest)
+    else if (e.key === "Escape") { asked.current++; window.clearTimeout(timer.current); if (shown) { e.preventDefault(); e.stopPropagation(); setOpen(false); } else setQ(""); }
   };
-  const shown = open && !!results;
   const what = kinds ? kinds.map((k) => (k === "EQ" ? "stocks" : k === "ETF" ? "ETFs" : k === "INDEX" ? "indices" : k)).filter((x, i, a) => a.indexOf(x) === i).join(" and ") : null;
 
   return (
