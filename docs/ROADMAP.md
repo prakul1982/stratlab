@@ -7,6 +7,8 @@ every number from a filing, every claim tied to a quote, and a clear note when s
 
 - **Options backtesting, next phase:** intraday entries and exits (today's backtests fill at the end-of-day close).
 - **Currency options on the cross pairs** (EURUSD, GBPUSD, USDJPY).
+- **A second source for Indian companies' filed figures**, so that every one is checked against another.
+- **More fund houses' monthly portfolios** beyond the ones read today.
 - **Local-currency payments** in more countries.
 - **Every feature checked on real data at scale:** AI reads across the Nifty 500 and every industry, and figures
   compared against their sources.
