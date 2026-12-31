@@ -100,16 +100,19 @@ test("printed, a theme is whole: every section of the deck and every box, the cl
   const names = await page.getByTestId("behind").locator("[data-row]").count();
   expect(names).toBeGreaterThanOrEqual(10);
   await expect(page.locator(".kb-printed")).toHaveCount(0);
+  // the box that stands open is printed where it stands, every closed one after it
+  const already = await page.getByTestId("behind").locator('[data-row][aria-expanded="true"]').count(), partOpen = await page.getByTestId("theme-made-of").locator('[aria-expanded="true"]').count();
+  expect(already).toBeLessThanOrEqual(1);
   await page.emulateMedia({ media: "print", reducedMotion: "reduce" });
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   const onPaper = page.getByTestId("behind").locator(".kb-printed");
-  await expect(onPaper).toHaveCount(names);
+  await expect(onPaper).toHaveCount(names - already);
   for (const part of await onPaper.all()) {
     await expect(part).toBeVisible();
     await expect.poll(async () => (await part.innerText()).replace(/\s+/g, " ").length, { timeout: 45_000 }).toBeGreaterThan(40);
   }
   for (const id of ids) await expect(page.locator(`[id="te-${id}"]`), id).not.toHaveCount(0, { timeout: 45_000 });
-  await expect(page.getByTestId("theme-made-of").locator(".kb-printed")).toHaveCount(dive.layers.length);        // the parts, each with its companies
+  await expect(page.getByTestId("theme-made-of").locator(".kb-printed")).toHaveCount(dive.layers.length - partOpen);        // the parts, each with its companies
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await expect(page.locator(".kb-printed")).toHaveCount(0);
   expect(errors).toEqual([]);
