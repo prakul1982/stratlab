@@ -387,7 +387,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
     wide = {"cols": [*cols[:-1], *[{"id": k, "label": label(k)} for k in extra], cols[-1]],
             "rows": [{**r, "cells": {**r["cells"], **{k: S.ref_cell(m, f"co:{r['key']}:{k}") for k in extra}}} for r in rows]}
     b = S.visual("part_share", f"part:{lid}", "Its largest company, and the others",
-                 {**wide, "whole": S.ref_cell(m, f"layer:{lid}:revenue:sum"), "others": ring, "lead": lead, "foot": foot, "noun": noun(lender),
+                 {**wide, "whole": S.ref_cell(m, f"layer:{lid}:revenue:sum"), "others": ring, "lead": lead, "foot": foot, "noun": noun(lender), "short": bool(short),
                   "must": min(SHARE_MUST, len(rows))},
                  "The blue circle is the largest company's sales, the light ring the rest of the part's; a row a company beside it.", min_h=3.8)
     beside: list[dict] = []
@@ -411,7 +411,9 @@ def part(ctx: Ctx, x) -> DocSection | None:
         spans.append(t((" and others" if len(x.adjacent) > LARGEST else "") + " (why is in the lists at the back)."))
     if spans:
         blocks.append(S.words(f"what:{lid}", spans, priority=3))
-    head = [S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)} of "), S.layer_cell(m, lid)]
+    head = [S.name_cell(m, top), t(" is the one company with a revenue figure in "), S.layer_cell(m, lid), t(", "), S.ref_cell(m, f"co:{top}:revenue")] \
+        if short and short[0]["value"] == 1 else [t("Of the "), short[0], t(" companies with a revenue figure, "), S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)}")] if short else \
+        [S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)} of "), S.layer_cell(m, lid)]
     return S.section(f"layer:{lid}", "layer", x.def_.name, head, blocks)
 
 
@@ -459,7 +461,8 @@ def company(ctx: Ctx, sym: str) -> DocSection | None:
         a, z = whole[0].period.label, whole[-1].period.label
         foot += [t("  Revenue went from "), S.ref_cell(m, f"co:{sym}:hist:sales:{a}"), t(f" in {a} to "), S.ref_cell(m, f"co:{sym}:hist:sales:{z}"), t(f" in {z}.")]
     if refs.usable(m, share):
-        foot += [t("  It has "), S.ref_cell(m, share), t(" of the revenue of "), S.layer_cell(m, lid), t(".")]
+        some = _with_revenue(ctx, f"layer:{lid}:revenue:sum")
+        foot += [t("  It has "), S.ref_cell(m, share), t(" of the revenue of "), *([t("the "), some[0], t(" companies with a figure in " if some[0]["value"] != 1 else " company with a figure in ")] if some else []), S.layer_cell(m, lid), t(".")]
     does = ctx.blurbs.get(sym) or ""
     if not priced:                                # the others have theirs drawn; with nobody's closes kept the pages stay as they were
         return _company_years(ctx, sym, whole, years, foot, does)
@@ -582,7 +585,12 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
         n = count_spans(ctx, f"layer:{s['key']}:members:count", "company", "companies")
         top = [S.name_cell(m, c) for c in by_revenue(ctx, [c for c in D.layer_of(m, s["key"]).members if usable(ctx, f"co:{c}:revenue")])[:LARGEST]]
         one = raw(ctx, f"layer:{s['key']}:members:count") == 1
-        text = [t("Its " if one else "Largest of " if top else "With "), *n, *([t(": "), *commas(top)] if top else []), t("." if usable(ctx, ref) or not (why := size_why(ctx, s["key"])) else f". {why[0].upper()}{why[1:]}.")]
+        start = "Its " if one else "Largest of " if top else "With "
+        if some := _with_revenue(ctx, ref) if top else None:
+            # ov r1 (Real estate: "Largest of 7 companies: Property Share Platina, Property Share Titania", the large office trusts with no figure stored)
+            start = "The one of " if some[0]["value"] == 1 else "Largest of the "
+            n = [*([] if some[0]["value"] == 1 else [some[0], t(" of ")]), n[0] if n[0]["value"] == some[1]["value"] else some[1], t(" companies with a figure")]
+        text = [t(start), *n, *([t(": "), *commas(top)] if top else []), t("." if usable(ctx, ref) or not (why := size_why(ctx, s["key"])) else f". {why[0].upper()}{why[1:]}.")]
         parts.append({"key": s["key"], "name": s["name"], "words": text, "cell": S.ref_cell(m, ref) if usable(ctx, ref) else t("No revenue figure")})
     lender = theme_margin_key(ctx) == "roa" or mostly_lenders(ctx, [s["key"] for s in stages])
     short = _with_revenue(ctx, "theme:revenue:sum")

@@ -706,10 +706,11 @@ def _largest_part(d, ln, m):
         return f"{max(v, key=v.get)} has more"
 
 
-@claim(r"\{([^}:]+)\}(?: is the largest (?:company )?(?:of \{layer:([^}]+)\} )?by (market value|revenue)|, the largest company by (market value)( with a P/E)?)|the largest company by (market value), \{([^}:]+)\}")
+@claim(r"\{([^}:]+)\}(?: is the largest (?:company )?(?:of \{layer:([^}]+)\} )?by (market value|revenue)(?! of the )|, the largest company by (market value)( with a P/E)?)|the largest company by (market value), \{([^}:]+)\}|"
+       r"\{([^}:]+)\} is the largest by revenue of the <\d+> companies with a figure in \{layer:([^}]+)\}")
 def _largest_company(d, ln, m):
-    who, part = m[1] or m[7], m[2]
-    k = "revenue" if m[3] == "revenue" else "cap"
+    who, part = m[1] or m[7] or m[8], m[2] or m[9]
+    k = "revenue" if m[3] == "revenue" or m[8] else "cap"
     p = _parts(d)
     syms = p.of.get(part, []) if part else p.all()
     v = {s: x for s in syms if (x := d.v(f"co:{s}:{k}")) is not None and (not m[5] or d.v(f"co:{s}:pe") is not None)}
@@ -724,7 +725,7 @@ def _largest_by_revenue(d, ln, m):
         return f"{max(v, key=v.get)} has more"
 
 
-@claim(r"^Largest of <(\d+)> companies: (.+?)\.")
+@claim(r"^(?:Largest of(?: the <\d+> of)?|The one of) <(\d+)> companies(?: with a figure)?: (.+?)\.")
 def _largest_of(d, ln, m):
     names = re.findall(r"\{([^}]+)\}", m[2])
     part = ln.cells[int(m[1])]["ref"].split(":")[1]
@@ -1044,7 +1045,7 @@ _CLAIMING = re.compile(r"\b(?:every|largest|smallest|highest|lowest|fastest|slow
 
 # sentences whose figures are held above by their ids, and whose words claim nothing more
 _HELD = re.compile(r"^Dashed ring|^The <\d+> companies that file every figure|owes? more than (?:its|their) equity, of|^The three largest companies hold|"
-                   r"^(?:Of|For|Spent for) every <\d+>|its peers are compared below|parts, and the largest companies of each|^Revenue at \{|^\{[^}]+\} has <\d+> of the (?:sales|income|revenue) of|^\{[^}]+\} \(<\d+> compan")
+                   r"^(?:Of|For|Spent for) every <\d+>|its peers are compared below|parts, and the largest companies of each|^Revenue at \{|^\{[^}]+\} has <\d+> of the (?:sales|income|revenue) of|^Of the <\d+> companies with a revenue figure, \{[^}]+\} has <\d+> of the (?:sales|income)|^\{[^}]+\} \(<\d+> compan")
 
 
 def unproven(kind: str, spec: dict) -> list[str]:

@@ -499,7 +499,8 @@ KEPT_MAX = 50.0
 
 
 def part_share(rows: list[dict], *, w: float, h: float, title: str = "", how: str = "", vid: str = "part_share", lead: str = "",
-               cols: list[dict] | None = None, whole: dict | None = None, others: str = "", foot: str = "", must: int = 5, noun: str = "sales") -> Scene:
+               cols: list[dict] | None = None, whole: dict | None = None, others: str = "", foot: str = "", must: int = 5, noun: str = "sales",
+               short: bool = False) -> Scene:
     """rows: [{"name", "sales", "bar", "does", "cells": {column id: cell}}], the largest first; `whole`: the part's sales; `cols`:
     [{"id", "label"}], the first of them ("bar") drawn as a bar; `others`: the words for the light ring. Rows past `must` are drawn where
     there is room."""
@@ -578,9 +579,11 @@ def part_share(rows: list[dict], *, w: float, h: float, title: str = "", how: st
     sc.line(x0, y, x1, y, tk.C["ink2"], 0.75, role="rule")
     y += 0.07
 
+    base = f"the {said(whole)}" if short and said(whole) else "the part's"          # ov r1: a total that lacks some of the part's companies is no whole of the part
+
     def words(r_):
         s = f"{said(r_.get('sales'))} of {noun}" if val(r_.get("sales")) is not None else f"No {noun} figure"
-        s += f", {a_share(r_['share'])} of the part's" if a_share(r_.get("share")) else ""
+        s += f", {a_share(r_['share'])} of {base}" if a_share(r_.get("share")) else ""
         return s + (f". {said(r_.get('does'))}" if said(r_.get("does")) else "")
 
     def high(r_):

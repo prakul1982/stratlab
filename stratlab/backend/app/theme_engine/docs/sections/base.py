@@ -252,6 +252,10 @@ def marked_cells(model: ThemeModel, sec) -> list[tuple[str, str]]:
             if not r or not r.startswith("co:") or r.endswith(":note"):
                 continue
             parts = r.split(":")
+            # ov r1 (DLF's page: its net margin drawn at 53.9% over an EBITDA margin of 17.7%, "not reconciled" on no page): the latest year of a line drawn is
+            # the figure itself
+            if len(parts) == 5 and parts[2] == "hist" and refs.display(model, r) == refs.display(model, f"co:{parts[1]}:{parts[3]}"):
+                parts = [parts[0], parts[1], parts[3]]
             if len(parts) != 3:
                 continue
             _, sym, key = parts

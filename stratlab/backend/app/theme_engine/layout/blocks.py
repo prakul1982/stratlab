@@ -301,7 +301,7 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "value_map": (_bold("value_map"), "visual", 3.2, 0.0, 4.9, 5.4),
     "profit_pool": (_bold("profit_pool", "foot"), "visual", 3.2, 0.0, 4.9, 5.4),
     "year_bubbles": (_bold("year_bubbles", "bench", "bench_name"), "visual", 3.2, 0.0, 4.9, 5.4),
-    "part_share": (_bold("part_share", "cols", "whole", "others", "foot", "must", "noun"), "visual", 3.2, 0.0, 4.9, 5.4),
+    "part_share": (_bold("part_share", "cols", "whole", "others", "foot", "must", "noun", "short"), "visual", 3.2, 0.0, 4.9, 5.4),
     "price_profit": (_bold("price_profit", "last", "high", "foot"), "visual", 3.4, 0.0, 4.9, 5.4),
     "parts_flow": (_bold("parts_flow", "total", "count", "noun"), "visual", 3.2, 0.0, 4.6, 5.4),
     "hundred_note": (_bold("hundred_note", "left", "foot"), "visual", 2.6, 0.0, 3.4, 5.4),

@@ -93,6 +93,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   word starts like is letters (MBIA, VTEX).
 - 2026-12-31, round 21, under the same versions: an encyclopedia entry of the parent or of a namesake (another legal ending, or no India where the name says India) is not the
   company's; a hyphened rank ("the world's second-largest") and "is one of India's leading manufacturer" are refused.
+- 2026-12-31, round 22, under the same versions: a share of a part's revenue whose total lacks some of its companies is said of the companies with a figure
+  (refs.short_of_revenue: the part's title and rows, the flow's names, a company's page and the finding on the largest), and never of the part; the matrix of who sells
+  what names the companies it chooses from; a doubtful latest figure at the end of a drawn line is listed under "Figures to read with care".
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

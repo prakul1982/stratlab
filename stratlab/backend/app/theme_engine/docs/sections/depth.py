@@ -624,6 +624,8 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     head = [{"text": f"{what[:1].upper()}{what[1:]} at "}, S.name_cell(m, sym)]
     if raw(ctx, f"layer:{lid}:members:count") == 1:
         head += [{"text": ", the one company counted in "}, S.layer_cell(m, lid), {"text": ","}]          # ov r1: "with 100.0% of the revenue of" its own part
+    elif some := refs.short_of_revenue(m, lid):          # ov r1 ("Phoenix Mills, with 100.0% of the revenue of Mall owners": the other one has no figure stored)
+        head += [{"text": ", the one company with a revenue figure in "}, S.layer_cell(m, lid), {"text": ","}] if some == 1 else []
     elif refs.usable(m, share) and refs.display(m, share) != "0.0%":          # (Aeluma: "with 0.0% of the revenue of")
         head += [{"text": ", with "}, S.ref_cell(m, share), {"text": " of the revenue of "}, S.layer_cell(m, lid), {"text": ","}]
     # sweep198 (Allcargo Global in the logistics and ports themes: "went from ₹5,642 cr in Mar 2024 8m to ₹12,758 cr in Mar 2026"): a part

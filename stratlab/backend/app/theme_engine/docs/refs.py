@@ -98,6 +98,14 @@ def of_few(model: ThemeModel, ref: str) -> bool:
     return 0 < sum(1 for f in figs if f is not None and f.usable()) < MEDIAN_MIN_N
 
 
+def short_of_revenue(model: ThemeModel, lid: str) -> int:
+    """How many of a part's companies have a revenue figure when not all of them do, else 0. ov r1 (India's Real estate: "Property Share Investment Trust has
+    50.5% of the sales of Rent-yielding commercial property trusts", two small trusts of seven, the three largest with no figure): a share of a part's
+    revenue is then a share of those companies' and says so, wherever it is printed."""
+    a = model.aggregates.get(f"layer:{lid}:revenue:sum")
+    return int(a.n) if a is not None and a.of and a.n < a.of else 0
+
+
 def abroad_counted(model: ThemeModel) -> list[str]:
     """The companies counted that are listed in the US and based abroad (their membership's reason says so: universe/roles.decide)."""
     from ...intel.theme_data import ABROAD_COUNTED

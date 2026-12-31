@@ -88,6 +88,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   ("is an unusual share of its revenue, with no operating profit stored to check it against"); a short name no word starts like is letters (MBIA, VTEX).
 - 2026-12-31, round 21, under the same versions: an encyclopedia entry of the parent or of a namesake (another legal ending, or no India where the name says India) is not the
   company's; a hyphened rank ("the world's second-largest") and "is one of India's leading manufacturer" are refused.
+- 2026-12-31, round 22, under the same versions: a comparison whose highest net margin or return on equity is not from the business alone (docs/per100.outside)
+  does not title its page with it: the EBITDA margin does, over bars of it, or the figures are set side by side, and the note names the company and why. One
+  company's line drawn alone keeps its own colour.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

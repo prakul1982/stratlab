@@ -304,7 +304,7 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
         out.append(S.visual("matrix", f"{prefix}who_sells_what", "Who sells what", {"cols": cols, "rows": rows, "dropped": dropped,
                                                                                     "family": m.lens.family},
                             "A dot marks a segment a company sells in: from its own reported segments where stored, else from the part it "
-                            "is counted in; the largest companies by revenue.", priority=4, span=6))
+                            "is counted in; the largest by revenue of those with either.", priority=4, span=6))
     else:
         out.append(S.words(f"{prefix}who_sells_what", [{"text": "Who sells what: " + NOT_DISCLOSED + ". Neither the companies' segments "
                                                                 "nor their parts map onto the family's segments."}], priority=4, span=6))
@@ -477,7 +477,7 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
             spans = _mix_headline(ctx, first)
         else:                     # who sells what alone: led by the largest company it reads
             rows_ = first.meta.get("rows") or []
-            spans = ([{"text": "Who sells what among the largest companies, from "}, S.name_cell(m, rows_[0]["key"]),
+            spans = ([{"text": "Who sells what, from "}, S.name_cell(m, rows_[0]["key"]),
                       {"text": " down"}] if rows_ else H.for_section("sector_lens", m))
         blocks[len(blocks) - len(seg_vis)] = _opens(blocks[len(blocks) - len(seg_vis)], spans)
     if season:
