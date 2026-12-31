@@ -80,12 +80,17 @@ def num(v):
     return screens._num(v)
 
 
+def _cents(v: float) -> float:
+    """Two decimals, but never a nil it isn't (ov r43: a median debt to equity of 0.0014 kept as 0.0 read "0x" on the theme's page)."""
+    return round(v, 2) or round(v, 6)
+
+
 def stat(values) -> dict | None:
     """{"n", "median", "min", "max"} of the numbers among `values`; None when there is none."""
     xs = [x for x in (num(v) for v in values) if x is not None]
     if not xs:
         return None
-    return {"n": len(xs), "median": round(median(xs), 2), "min": round(min(xs), 2), "max": round(max(xs), 2)}
+    return {"n": len(xs), "median": _cents(median(xs)), "min": _cents(min(xs)), "max": _cents(max(xs))}
 
 
 PCT_MIN = 10                  # y57: a headline multiple's range is its 10th to 90th percentile from this many companies (its extremes apart)
@@ -334,6 +339,7 @@ def company_row(region: str, symbol: str, f: dict | None) -> dict | None:
         return None
     f = old_quarters.facts(f)
     base = screens.row(region, symbol, f)
+    base = screens.without_day(base) if base else base          # ov r43: a last trade is no day's close
     if not base:
         return None
     old = stock_pages.figures_stale(f)

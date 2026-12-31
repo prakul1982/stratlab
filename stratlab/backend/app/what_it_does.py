@@ -21,7 +21,7 @@ ENOUGH = 3                  # what a sentence must be worth to be a line
 _WORK = re.compile(r"\b(?:manufactur(?:es|ing|er|ers)|makes|making|maker|produces|production of|producer|sells|selling|seller|provid(?:es|ing|er|ers)|supplies|supplier|offers|offering|"
                    r"designs|designing|develops|operates (?!in\b|across\b|under\b|through\b)|operates in (?:the )?[\w &-]{2,40}? (?:segment|business|sector|industry)|runs|distribut(?:es|ing|or)|retailer|retailing|engaged in|(?:is|are|been) in the (?:\w+ )?business|"
                    r"business(?:es)? (?:include|encompass|compris)|products include|services include|specializ|specialis|facilitat|generat(?:es|ion of)|mining|explor(?:es|ation)|refin(?:es|ing)|"
-                   r"transmission|is into|involved in|deals in|trades in|principal activit|owns and operates|leader in|platforms? for|active in)", re.I)
+                   r"transmission|(?:purchases|buys|acquires) (?:the )?(?:rights|royalt|interests in royalt)|is into|involved in|deals in|trades in|principal activit|owns and operates|leader in|platforms? for|active in)", re.I)
 # what kind of company it is: "is an Indian multinational paint company", "is the second-largest private sector bank"
 _KIND = re.compile(r"\b(?:is|are|was)\s+(?:primarily |mainly |also )?(?:an?|the|one of|among|amongst|india.s|in the)\b[^.;]{0,130}?\b(?:compan(?:y|ies)|bank|corporation|retailer|manufacturer|producer|provider|"
                    r"operator|conglomerate|platform|chain|utility|insurer|lender|developer|supplier|organi[sz]ation|business|maker|brewer|refiner|carrier|airline|broker|exchange|reit|statutory body|firm|undertaking)s?\b", re.I)
@@ -251,8 +251,14 @@ def of_entry(entry: dict | None, name: str, sym: str = "", short: str = "") -> d
     e = entry if isinstance(entry, dict) and entry.get("url") and not another_company(entry, name) else {}
     full = _entry_text(e, name)
     text = _lead(full, name, sym, short) or _shortest(proved(full, name, sym, short)) or _without(full, name, sym, short) or _lead(full, name, sym, short, tech=True)
+    if _INVESTOR.search(text):          # (what its owners' kind of firm is, not what it does: the sentence that says that, or none)
+        text = next((x for x in proved(full.partition(". ")[2], name, sym, short) if not _INVESTOR.search(x)), "")
     return {"text": text, "url": e["url"]} if text else None
 
+
+# ov r43 (Royalty Pharma's "is a private equity investor firm" as what a listed buyer of drug royalties does; the entry goes on "It purchases the rights to
+# royalties on future drug sales"): an opening that names a kind of investor and nothing it invests in
+_INVESTOR = re.compile(r"\bis an? (?:[\w-]+ ){0,3}(?:private equity|venture capital|investor|investment)(?: investor| investment)? (?:firm|company|group)\.$")
 
 # what an encyclopedia's opening adds to what the company is: its seat, its owner, its founders, its rank. Where the opening doesn't stand whole it stands without them
 _ADDS = [re.compile(x) for x in (

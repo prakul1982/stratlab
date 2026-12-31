@@ -27,10 +27,14 @@ def test_p01_a_bank_s_revenue_is_net_interest_income_plus_non_interest_income(na
     assert rev["2025-12-31"] == pytest.approx((nii + nonint) * 1e6)        # not its lease income or its contract-revenue fees
 
 
-def test_p01_an_ifrs_bank_s_revenue_is_net_interest_and_net_fee_income():
+def test_p01_an_ifrs_bank_s_revenue_is_the_total_income_it_filed():
+    """Release 261, changed on purpose: net interest and net fees are parts of a bank's total income (HSBC's $48 bn of $68 bn). The total its own statement
+    gives stands (here under a tag named otherwise, left out of this cut of the facts); without one there is no revenue, never the sum of two parts."""
     f = facts("bsbr")["facts"]
-    rev = sec.revenue(f, "annual", unit="BRL")
-    assert rev["2025-12-31"] == pytest.approx((57634.0 + 17495.0) * 1e6, rel=1e-3)
+    assert "2025-12-31" not in sec.revenue(f, "annual", unit="BRL")
+    row = {**f["ifrs-full"]["FeeAndCommissionIncome"]["units"]["BRL"][-1], "val": 74996557000}
+    f["ifrs-full"]["OtherIncome"] = {"units": {"BRL": [row]}}
+    assert sec.revenue(f, "annual", unit="BRL")["2025-12-31"] == 74996557000
 
 
 @pytest.mark.parametrize("name", ["fitb", "hban", "mtb"])

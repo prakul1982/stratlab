@@ -29,6 +29,8 @@ from __future__ import annotations
 import importlib
 from types import SimpleNamespace
 
+from .. import refigured
+
 STAGE = "gates"
 GRADES_KEPT = 4
 REFUSED = 4                        # findings of a refused new build the choice keeps in words
@@ -138,9 +140,9 @@ def note_good(store, r: str, tid: str, model_key: str, summ: dict, subject: str 
     try:
         sid = _sid(tid, subject)
         cur = store.good(r, sid)
-        if cur and cur.get("model_key") == model_key:
+        if cur and cur.get("model_key") == model_key and (r != "US" or (cur.get("graded") or {}).get(refigured.RULE_KEY) == refigured.rule()):
             return
-        store.keep_good(r, sid, model_key, _brief(summ))
+        store.keep_good(r, sid, model_key, {**_brief(summ), refigured.RULE_KEY: refigured.rule()})
     except Exception as e:
         print("theme engine: last good build not kept:", type(e).__name__, str(e)[:120])
 
@@ -163,7 +165,8 @@ def _again(store, r: str, tid: str, key: str, model, words, gate, subject: str) 
     summ = switch.summary(switch.whole_gate(SimpleNamespace(model=model, report=rep, model_key=key), words(model) if callable(words) else words, gate))
     remember(store, r, tid, key, summ, subject)
     if not p0(summ) and summ.get("passed") is not False:
-        store.keep_good(r, _sid(tid, subject), key, _brief(summ))
+        was = ((store.good(r, _sid(tid, subject)) or {}).get("graded") or {}).get(refigured.RULE_KEY)          # graded again, made from the same figures
+        store.keep_good(r, _sid(tid, subject), key, {**_brief(summ), refigured.RULE_KEY: was})
     return summ
 
 
@@ -181,6 +184,8 @@ def good_candidate(store, r: str, tid: str, new_key: str, words=None, gate=None,
             got = store.get_model(ptr["model_key"])
             if got is not None:
                 model, summ = from_json(Model, got), ptr.get("graded") or {}
+                if refigured.outdated(r, summ.get(refigured.RULE_KEY), getattr(model, "companies", None) or [tid]):
+                    return None, None              # Release 261: it passed on figures today's rules read otherwise
                 if again and gates_v(summ) < _gates_now(subject):
                     summ = _again(store, r, tid, ptr["model_key"], model, words, gate, subject)
                 return {**summ, "id": "good", "model_key": ptr["model_key"]}, model
@@ -190,6 +195,8 @@ def good_candidate(store, r: str, tid: str, new_key: str, words=None, gate=None,
             rep = store.get(STAGE, [pub["model_key"]])
             if got is not None and rep is not None:
                 model = from_json(Model, got)
+                if refigured.outdated(r, None, getattr(model, "companies", None) or [tid]):
+                    return None, None
                 b = SimpleNamespace(model=model, report=GateReport.model_validate(rep), model_key=pub["model_key"])
                 summ = graded(store, r, tid, pub["model_key"], subject)
                 if summ is None:

@@ -394,7 +394,8 @@ def test_tables_share_their_width_and_small_ratios_print_two_decimals(built):
     assert lay.widths[0] < 4.0 and max(lay.widths[1:]) - min(lay.widths[1:]) < 0.01          # the figures share the rest evenly
     assert lay.head_h < 0.6                                                                    # headers on two lines at most
     de = {r["key"]: r["cells"]["de"]["text"] for r in blocks(both[doc.KIND], "balance")["balance_now"].rows}
-    assert de["MARUTI"] == "0.00x" and de["HINDUNILVR"] == "0.03x" and de["VOLTAS"] == "0.16x"
+    # (changed on purpose, ov r43: Maruti owes a little, 0.002 of its net worth: "<0.01x", never a nil it isn't)
+    assert de["MARUTI"] == "<0.01x" and de["HINDUNILVR"] == "0.03x" and de["VOLTAS"] == "0.16x"
 
 
 def test_one_shared_industry_measure_is_bars_with_the_others_named_and_flags_years_are_a_note(built):

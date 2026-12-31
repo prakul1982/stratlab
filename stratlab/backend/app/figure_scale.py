@@ -222,7 +222,10 @@ def debt_now_out(f: dict | None) -> bool:
 
 
 def facts_checked(f: dict | None) -> dict | None:
-    """A stored page's facts without the years and amounts at the wrong scale, and without what was worked out on them; `f` itself when none is."""
+    """A stored page's facts without the years and amounts at the wrong scale, and without what was worked out on them, nor the lines today's rules read
+    otherwise (refigured.withheld); `f` itself when none is."""
+    from . import refigured
+    f = refigured.withheld(f)
     try:
         gone, cells = facts_out(f)
         now = debt_now_out(f)

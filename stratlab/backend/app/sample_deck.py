@@ -19,7 +19,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter
 
-from . import computed, engine_door, engine_watch
+from . import computed, engine_door, engine_watch, refigured
 from .config import settings
 from .responses import err
 
@@ -56,7 +56,8 @@ def current(row: dict, versions: list | None = None) -> bool:
 def passes_today(row: dict) -> bool:
     """ov252 (one door): whether today's last check passed this very file (kept with it by theme_routes.drawn_file); one an earlier release's checks
     passed is not offered: its theme's deck is made again in the idle turn (theme_routes.refresh_sample)."""
-    return (row.get("meta") or {}).get("checks") == engine_door.check_key()
+    meta = row.get("meta") or {}
+    return meta.get("checks") == engine_door.check_key() and (row.get("region") != "US" or meta.get(refigured.RULE_KEY) == refigured.rule())      # (Release 261)
 
 
 def pick(rows: list[dict], versions: list | None = None) -> dict | None:

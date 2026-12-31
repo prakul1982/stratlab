@@ -619,6 +619,25 @@ def _same_measure(d, ln, m):
         return f"{ra} beside {rb}"
 
 
+_YEAR_BACK = re.compile(r"<(\d+)>[^<]*\bagainst <(\d+)> a year before")
+NO_CHANGE = 1000.0          # (stock_pages.NOT_MEANINGFUL: a change beyond it, or from nil or a loss, is given as its two amounts)
+
+
+@claim(_YEAR_BACK.pattern)
+def _year_back(d, ln, m):
+    """ov r43 ("Sales in the Sep 2026 quarter were $13 m, against $0.9 m a year before"): the second figure is the same measure's, of the same months a
+    year before; and the two are given in place of their change because that change says nothing, worked out here again."""
+    a, b = (ln.cells[int(m[i])] for i in (1, 2))
+    (ka, _, pa), (kb, _, pb) = (_plain(c["ref"]).split("~")[0].partition("@") for c in (a, b))
+    if ka != kb:
+        return f"{a['ref']} against {b['ref']}"
+    if not re.fullmatch(_PERIOD.pattern, pa) or pb != f"{pa[:-4]}{int(pa[-4:]) - 1}":
+        return f"{b['ref']} said to be a year before {pa or a['ref']}"
+    now, was = value(a), value(b)
+    if ka.startswith("q:") and now is not None and was is not None and was > 0 and abs(now / was - 1) * 100 <= NO_CHANGE:
+        return f"a change of {(now / was - 1) * 100:.1f}% given as one that says nothing"
+
+
 @claim(r"^(?!.*\bsince\b)(.*)$")
 def _periods(d, ln, m):
     """A sentence that names its months names those of its figures, beside each other."""
@@ -627,7 +646,10 @@ def _periods(d, ln, m):
     said = set(_PERIOD.findall(ln.text))
     if not said:
         return None
+    back = {int(x[2]) for x in _YEAR_BACK.finditer(ln.text)}          # (held by _year_back: a year before the months named)
     for i, c in enumerate(ln.cells):
+        if i in back:
+            continue
         own = _PERIOD.findall(c["ref"].partition(":")[2])
         if not own or c["ref"].startswith(("header:", "move:", "px:", "event:")):
             continue

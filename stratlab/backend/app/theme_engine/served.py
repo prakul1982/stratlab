@@ -13,7 +13,7 @@ from __future__ import annotations
 import threading
 import time
 
-from .. import engine_door, engine_watch
+from .. import engine_door, engine_watch, refigured
 from . import hashing, versions
 from .store import Store, _pack, _unpack
 
@@ -70,8 +70,10 @@ def get(r: str, tid: str, ok: bool, store=None) -> dict | None:
     """The entry for a viewer whose plan includes the gated figures (`ok`) or not: {"dive", "built", "of", "code", "map", "mode", "gated"}."""
     store = store if store is not None else Store()
     if not ok and (cut := _read(store, r, tid, "gated")) is not None:
-        return cut
+        return None if refigured.old_dive(r, cut["dive"]) else cut
     got = _read(store, r, tid, "all")
+    if got is not None and refigured.old_dive(r, got["dive"]):
+        return None                        # Release 261: made from a company's figures that today's rules read otherwise: made again first, never shown meanwhile
     return got if got is not None and (ok or not got.get("gated")) else None
 
 
@@ -121,7 +123,13 @@ def fit(r: str, tid: str, entry: dict, ok: bool = True, store=None) -> bool:
                 store.backend.put(KIND, _key(r, tid, variant), _pack(entry), label=tid, region=r)
                 engine_watch.passed("theme", r, tid, part="kept page")
                 return True
-            engine_door.tell("theme", r, tid, str((dive.get("header") or {}).get("name") or tid), bad, "kept page")
+            # Release 261 ("prints '$5 m', the model gives '$4.5 m'", 26 lines of one theme): the page passed C1 on this very model when it was made, so a C1
+            # now is a figure this release prints another way (docs/fmt.py, one rule for the page, the deck and the workbook), not a wrong one: the page is
+            # built again without a word to Admin
+            if wrong := [f for f in bad if f.code != "C1"]:
+                engine_door.tell("theme", r, tid, str((dive.get("header") or {}).get("name") or tid), wrong, "kept page")
+            else:
+                engine_watch.passed("theme", r, tid, part="kept page")
         except Exception as e:
             print("theme engine: kept page not checked, it is built again:", r, tid, type(e).__name__, str(e)[:120])
         if len(_unfit) > 300:

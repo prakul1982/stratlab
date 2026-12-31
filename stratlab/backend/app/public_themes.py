@@ -24,7 +24,7 @@ from urllib.parse import quote
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import computed, db, stock_pages
+from . import computed, db, refigured, stock_pages
 from .config import settings
 from .intel import theme_base, theme_library
 from .intel.net import TTLCache
@@ -330,7 +330,7 @@ def _index_days(region: str) -> dict:
     """e84: {symbol: the close its market value in the screens' index is at (its price day)}."""
     try:
         from . import screens
-        return {r["symbol"]: str(r.get("price_at") or "")[:10] for r in screens.load_index(region).get("rows") or []
+        return {r["symbol"]: str(r.get("price_at") or "")[:10] for r in screens.close_rows(region)
                 if r.get("symbol") and re.match(r"^\d{4}-\d\d-\d\d$", str(r.get("price_at") or "")[:10])}
     except Exception:
         return {}
@@ -388,7 +388,7 @@ def _price_day(region: str, symbols) -> str | None:
     try:
         from . import screens
         want = set(symbols)
-        days = [str(r.get("price_at") or "")[:10] for r in screens.load_index(region).get("rows") or [] if r.get("symbol") in want]
+        days = [str(r.get("price_at") or "")[:10] for r in screens.close_rows(region) if r.get("symbol") in want]
         days = [d for d in days if re.match(r"^\d{4}-\d\d-\d\d$", d)]
         return max(days) if days else None
     except Exception:
@@ -421,6 +421,8 @@ def _dive(region: str, name: str, p: dict) -> dict:
     except Exception:
         return {}
     dive = ((got or {}).get("value") or {}).get("dive")
+    if refigured.old_dive(region, dive):
+        return {}                         # Release 261: of figures today's rules read otherwise: the page says its companies without them until it is made again
     if not isinstance(dive, dict):
         # r66e: none kept under today's versions yet (a version bump, the theme still to be checked again): the newest one kept
         try:

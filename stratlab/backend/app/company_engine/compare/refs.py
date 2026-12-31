@@ -98,8 +98,7 @@ def display(cs: CompareSet, r: str) -> str:
         return fmt.show(x.value, x.kind, x.state, x.unit)
     debt = "debt_equity" in inner or "debt_ebitda" in inner      # a debt ratio prints two decimals always: one column, one precision (L7)
     if x.kind == "x" and x.state == "ok" and isinstance(x.value, (int, float)) and (debt or abs(float(x.value)) < SMALL_X):
-        v = float(x.value)
-        return ("−" if v < 0 else "") + f"{abs(v):.2f}x"
+        return fmt.times(float(x.value), 2)
     return CR.display(m, inner)
 
 

@@ -43,7 +43,7 @@ from . import dividends as div_rules
 from . import blog, db, instrument_kinds, kept_texts, memguard, page_blocks, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
-from . import figure_scale, half_years, old_quarters
+from . import figure_scale, half_years, old_quarters, refigured
 from .data_rules import FIGURE_RULE, period_label, stale_quarter
 from .intel.net import SourceError, TTLCache
 from .titles import page_title
@@ -167,6 +167,7 @@ class Busy(Exception):
 # mem100: a person's view of a page due a rebuild waits for it at most this many seconds when a stored copy can be shown meanwhile (the build
 # goes on behind it); builds run on at most BUILDERS threads at once
 BUILD_WAIT = 2.0
+REFIGURE_WAIT = 8.0
 BUILDERS = 2
 LISTS_WAIT = 1.0        # a page asked for before the market's lists are in memory waits this long for them (_lists_ready)
 _served_behind = threading.local()        # set while a request is served the stored copy of a page whose build goes on behind it
@@ -1792,6 +1793,8 @@ def revenue_part_due(f: dict | None) -> bool:
     from .intel.sec import PRINCIPAL_RULE
     if (f.get("rev_rule") or 0) >= PRINCIPAL_RULE:
         return False
+    if refigured.lines(f):                    # Release 261: one of the companies whose figures today's rules read otherwise
+        return True
     years = [y for y in f.get("years") or [] if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM"]
     if not years:
         return False
@@ -2353,7 +2356,8 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "div_yield": snap.get("div_yield"), **{k: snap[k] for k in DIV_KEYS[1:] if snap.get(k) is not None}, "profit_ttm": _ttm_profit(p), **({"owners_ttm": o} if (o := _owners_ttm(p)) is not None else {}),
         "net_margin": snap.get("net_margin"), **({"gain_why": snap["gain_why"]} if snap.get("gain_why") else {}), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
         **({"debt_as_of": snap["debt_as_of"]} if snap.get("debt_as_of") else {}),
-        "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": " ".join(x for x in (p.get("currency_note"), p.get("scale_note")) if x) or None,
+        "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": " ".join(x for x in (p.get("currency_note"), p.get("scale_note"), p.get("sales_note"), p.get("restated_note")) if x) or None,
+        **{k: p[k] for k in ("sales_below_nil", "sales_in_part", "sales_two_ways", "stated_apart", "rev_rule") if p.get(k)},
         "scale_rule": figure_scale.RULE, **({"scale_left_out": p["scale_left_out"]} if p.get("scale_left_out") else {}), "basis": nums.get("basis"),
         # for a theme's deep dive (THEME-1), from the figures the company page shows: book value and P/B (the page's Valuation), interest cover (its Debt
         # and cash), cash on hand (the balance sheet's breakdown, for enterprise value) and the latest quarter against the year-ago quarter
@@ -2920,6 +2924,8 @@ class Pages:
         # copy to show waits for the build at most BUILD_WAIT seconds, then is served that copy (as when the minute's builds are used
         # up) while the build finishes behind it, for the next view; anyone else (a job, a page with nothing stored) waits for it
         wait = BUILD_WAIT if stored and stored.get("facts") and db.in_request() else None
+        if wait is not None and refigured.lines(stored["facts"]):
+            wait = REFIGURE_WAIT                  # Release 261: its figures are known to be read otherwise now: the build itself, when it takes a few seconds
         if wait is not None and _crawler_visit.get():
             wait = 0                 # seo102: a crawler is served the stored copy at once, the build going on behind it
         try:
@@ -3712,6 +3718,17 @@ def behind(f: dict, now: datetime | None = None) -> bool:
 def is_close(f: dict) -> bool:
     """Whether the page's price is a session's close: not a last trade read from a quote (price_basis "last")."""
     return f.get("price_basis") != "last"
+
+
+def close_day(f: dict | None) -> str | None:
+    """The day of the close the page's price is, and None for a last trade (`is_close`): what the screens' index, a theme and every document may
+    call "the close of" (ov r43: a share with no daily candles is priced at the source's last trade and dated today, so while the market was open
+    one such company made a theme say "prices to the 28 Oct close" before that day had closed)."""
+    return (str((f or {}).get("price_at") or "")[:10] or None) if is_close(f or {}) else None
+
+
+# what a document says of a company priced so, beside no closing day (no period in it: each printed number there names its figure)
+LAST_TRADE = "Its share price is the last trade its source gives, not a day's close, so no closing day is named for it."
 
 
 def price_label(f: dict, now: datetime | None = None) -> str:
@@ -5465,7 +5482,13 @@ def _table(f: dict) -> str:
     note = f'<p class="small muted">{e(f.get("unit") or "")}{". Over three years, compounded: " + ", ".join(growth) if growth else ""}.{e(periods)}</p>'
     cue = '<p class="scroll-cue" aria-hidden="true">Newest year on the right. Swipe for earlier years →</p>' if len(ys) > 2 else ""
     return (f'<h2>Revenue and profit</h2><div class="card">{cue}<div class="tbl fin" tabindex="0" role="region" aria-label="Revenue and profit by year">'
-            f'<table><tr><th scope="col">Year</th>{head}</tr>{body}</table></div>{note}</div>')
+            f'<table><tr><th scope="col">Year</th>{head}</tr>{body}</table></div>{note}{_why_blank(f)}</div>')
+
+
+def _why_blank(f: dict) -> str:
+    """Release 261: the reason a figure of the yearly or quarterly table is not shown, in the words the page keeps for it; "" for a page with none left out."""
+    said = f.get("currency_note") if any(f.get(k) for k in ("sales_below_nil", "sales_in_part", "sales_two_ways", "stated_apart", "scale_left_out", "refigured")) else None
+    return f'<p class="small muted" data-why-blank>{e(str(said))}</p>' if said else ""
 
 
 def _quarters(f: dict) -> str:

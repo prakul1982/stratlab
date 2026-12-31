@@ -25,13 +25,15 @@ def share_counts(facts: dict) -> dict[str, float]:
     """{year end: diluted shares}, each on the newest share basis (sec.split_adjusted, a split seen as an earlier year restated)."""
     from ...intel import sec
     out: dict[str, float] = {}
+    per_share = [r for c in sec.EPS for u in ((facts.get("us-gaap") or {}).get(c) or {}).get("units", {}).values() for r in u]
     for concept in DILUTED:
         rows = sec.facts_rows(facts, concept, "shares")
         best: dict[str, tuple[str, float]] = {}
         for f in rows:
             if f["end"] not in best or (f.get("filed") or "") > best[f["end"]][0]:
                 best[f["end"]] = (f.get("filed") or "", float(f["val"]))
-        for end, (_, v) in sec.split_adjusted(rows, best).items():
+        best = sec.split_since_year(facts, rows, per_share, sec.split_adjusted(rows, best), shares=True)
+        for end, (_, v) in best.items():
             if v > 0:
                 out.setdefault(end, v)
     if not out:

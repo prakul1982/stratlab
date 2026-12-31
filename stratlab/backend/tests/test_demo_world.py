@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 import time_machine
 
-from app import main  # noqa: F401,I001  (first: the app wires the modules)
+from app import main, stock_pages  # noqa: F401,I001  (first: the app wires the modules)
 from app import holdings
 from tests import fake_cas, fake_fundamentals, fake_prices as P
 from tests import visual_server as V
@@ -84,12 +84,16 @@ def test_one_price_per_stock_on_every_page(w):
         assert kite[sym]["price"] == price, sym
         assert main.research_hub.yahoo.meta(f"{sym}.NS")["price"] == price, sym              # the quote site
         assert page["quote"]["price"] == price, sym                                           # the company page
-        assert rows[sym]["price"] == price, sym                                               # the screener
+        # the screener: the last settled close, as the server's index is made of the stored pages (changed on purpose, ov r43: it held the moving
+        # price of an open session as that day's close); the same price once the session has settled
+        settled = P.session_clock(None, "IN").date() <= stock_pages.last_close("IN")[0]
+        close = price if settled else page["quote"]["prev_close"]
+        assert rows[sym]["price"] == close, sym
         assert held[sym]["price"] == price, sym                                               # holdings
         # one market value: shares x that price, on the company page and the screener
         # the company page re-prices the fundamentals source's market value, which that source states to the whole crore
         assert page["market_cap"] / 1e7 == pytest.approx(P.market_cap(sym), abs=1.0), sym
-        assert rows[sym]["market_cap"] == pytest.approx(P.market_cap(sym), abs=1.0), sym       # the screener's, likewise
+        assert rows[sym]["market_cap"] == pytest.approx(P.market_cap(sym, close), abs=1.0), sym       # the screener's, likewise
         candles = c.get(f"/research/chart/IN/{sym}?range=1m&tf=1d", headers=H).json()["candles"]
         assert candles[-1]["c"] == price, sym                                                 # the chart's last candle
     cmp = c.get("/research/compare?region=IN&a=TCS&b=INFY", headers=H).json()

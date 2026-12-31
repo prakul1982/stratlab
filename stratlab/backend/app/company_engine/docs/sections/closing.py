@@ -44,9 +44,10 @@ def method(ctx: Ctx):
                        "From the stored filings to this deck: nothing is read live and no figure is written by AI.", min_h=1.6)]
     rows = []
     h = m.header
-    rows.append(S.row("basis", {"what": text("Basis"), "text": text(f"{h.basis.capitalize()} statements" + (f": {h.basis_note}" if h.basis_note
-                                                                                                         and not _digits(h.basis_note) else "")
-                                                                   + ", in " + R.amount_unit(m) + ".")}))
+    note = h.basis_note if h.basis_note and not _digits(h.basis_note) else ""
+    whole = note.endswith(".")          # sentences of its own: after the unit, never "...count in it., in $ million"
+    rows.append(S.row("basis", {"what": text("Basis"), "text": text(f"{h.basis.capitalize()} statements" + (f": {note}" if note and not whole else "")
+                                                                   + ", in " + R.amount_unit(m) + "." + (f" {note}" if whole else ""))}))
     if ctx.holding:
         rows.append(S.row("family", {"what": text("Family"), "text": text("The exchange files it as a holding company: it is read on its book value and the "
                                                                           "return on it, as a financial company is, and on what it owns.")}))
@@ -358,7 +359,7 @@ def appendix(ctx: Ctx):
     if rest:
         blocks.append(S.table("app:restated", "Years the company restated", [S.col("year", "Year"), S.col("line", "Line"),
                               S.col("before", "As first filed", True), S.col("now", "As restated", True)], rest, appendix=True, priority=3))
-    qs = [q for q in ctx.quarters if usable(ctx, f"q:sales@{q}")][-13:]
+    qs = [q for q in ctx.quarters if usable(ctx, f"q:sales@{q}") or usable(ctx, f"q:profit@{q}")][-13:]
     if qs:
         # cdeck2b: a row a line, a column a quarter (seven rows: the table sits beside another on an appendix page, never alone)
         what = "Revenue" if ctx.lender or ctx.insurer else "Sales"

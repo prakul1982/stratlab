@@ -17,7 +17,7 @@ from ...data_rules import fiscal_month_end
 
 # R211: 2 reads the quarterly reports the SEC's facts lack and dates a fiscal quarter by its month; 3 keeps the years' cash returned to
 # shareholders (figures/us_returns); 4 the lines every US family's own measures are worked out from (LINES, STOCKS, COUNTS)
-READER = 5                  # Release 236: 5, depreciation and amortisation by the one definition (sec.da_lines)
+READER = 6                  # Release 236: 5, depreciation and amortisation by the one definition (sec.da_lines); Release 261: 6, a quarter only where the filings settle it
 QUARTERS = 9                     # eight quarters and the one a year before the oldest rate's average needs
 EVERY_DAYS = 7
 MILLION = 1e6
@@ -130,9 +130,9 @@ def docs_from(facts: dict, url: str = "") -> dict[str, dict]:
     def m(v):
         return round(v / MILLION, 2) if v is not None else None
     q = lambda names: sec.quarterly(facts, names)                                  # noqa: E731
-    revenue = sec.revenue(facts, "quarter")
+    revenue, profit = sec.shown_quarters(facts)             # Release 261: the page's own, the same quarters left out
     nii = q(sec.BANK_NII)
-    flows = {"revenue": revenue, "net_income": q(sec.NET_INCOME)}
+    flows = {"revenue": revenue, "net_income": profit}
     costs = {"cost_of_sales": q(sec.COST_OF_SALES), "gross_profit": q(sec.GROSS_PROFIT), "net_interest": nii, "other_income_bank": q(sec.BANK_NONINTEREST),
              "nonint_expense": q(COSTS_NONINT), "provision": q(PROVISION), "premiums": q(PREMIUMS)}
     ends = sorted(set(revenue) | set(nii))[-QUARTERS:]

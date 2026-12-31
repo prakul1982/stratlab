@@ -718,7 +718,10 @@ def candidates(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[
         short = T.short_name(name)
         told = lambda text: [x for x in W.own(text, model.header.region, name, s, short) if len(x) <= limit and not problems(x, model, name)
                              and not _only_kind(_without_name(x, name).strip(" ,."))]          # noqa: E731,B023
-        out[s] = told(_text_of(about.get(s))) or told(str(ai.get(s) or "").strip().strip("\"'“”"))
+        got = told(_text_of(about.get(s))) or told(str(ai.get(s) or "").strip().strip("\"'“”"))
+        # ov r1 round 41 (Arvind: "also manufactures a range of cotton shirting", what it adds to is no line of this page): the first is chosen among those kept
+        one = W.first(got, name)
+        out[s] = [one, *(x for x in got if x != one)] if one else []
     return out
 
 

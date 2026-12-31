@@ -25,14 +25,14 @@ def read_piece(region: str, symbol: str, page_facts: Callable[[str], dict | None
     """One company's piece. `page_facts(symbol)`: the company's stored page facts (theme_routes' public_facts in production); `index_row
     (symbol)`: its screens' index row (the newest close). Pure in what the two readers return."""
     from ...intel import theme_data
-    from ...stock_pages import with_reporting_name
+    from ...stock_pages import close_day, with_reporting_name
     raw = page_facts(symbol)
     f = copy.deepcopy(raw) if isinstance(raw, dict) and raw else None
     if f is not None:
         f = with_reporting_name(region, symbol, f)
         row = index_row(symbol) if index_row else None
         f = theme_data.at_close(f, row if isinstance(row, dict) else None, region, symbol)
-    close = {"price": f.get("price"), "date": str(f.get("price_at") or "")[:10] or None} if f else {}
+    close = {"price": f.get("price"), "date": close_day(f)} if f else {}
     return Piece(symbol=symbol, region=region, facts=f, hash=hashing.content_hash({"region": region, "symbol": symbol, "facts": f}), close=close)
 
 

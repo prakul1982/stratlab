@@ -186,9 +186,9 @@ def nextera(calls, busy=False):
         if path.startswith("/api/xbrl/companyfacts/"):
             return httpx.Response(200, json=f)
         if path.endswith("nee-20260930_htm.xml"):
-            return httpx.Response(503) if busy else httpx.Response(200, text=nextera_report("2026-09-30", 8900, 22900))
+            return httpx.Response(503) if busy else httpx.Response(200, text=nextera_report("2026-09-30", 8900, 23635))
         if path.endswith("nee-20260630_htm.xml"):
-            return httpx.Response(200, text=nextera_report("2026-06-30", 7300, 14000))
+            return httpx.Response(200, text=nextera_report("2026-06-30", 7300, 14735))          # (its first quarter is 7,435 here)
         return httpx.Response(404)
     return httpx.MockTransport(handler)
 

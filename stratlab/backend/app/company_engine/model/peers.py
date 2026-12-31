@@ -105,6 +105,7 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
     except Exception as e:                      # a peer page that can't be read: listed with no figures, never counted
         print("company peers: figures not read:", sym, type(e).__name__, str(e)[:100])
         return PeerMember(symbol=sym, name=name, family=family)
+    from ...stock_pages import close_day
     from ...theme_engine.figures.bounds import from_a_tiny_base
     tiny = {own_key(k) for k in METRICS if k in cf.figures and from_a_tiny_base(k, cf.figures[k].value)}
     figs = {own_key(k): cf.figures[k].model_copy(update={"key": own_key(k)}) for k in METRICS if k in cf.figures}
@@ -119,7 +120,7 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
             figs[k] = figs[k].model_copy(update={"state": "ok"})
     return PeerMember(symbol=sym, name=name, family=family, figures=figs,
                       source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None),
-                      price_at=str(facts.get("price_at") or "")[:10] or None)
+                      price_at=close_day(facts))
 
 
 def _one_set_of_accounts(me: PeerMember, members: list[PeerMember]) -> dict[str, str]:

@@ -247,6 +247,15 @@ BASIS_WORDS = {"industry_wide": "same industry, market value within 200 times of
                        "in the stored list"}
 
 
+def closes_of(rows: list[dict], facts: dict | None) -> list[str]:
+    """[the oldest, the newest] close the rows' prices are at (screens.rows_as_of; the company's own from its stored page); [] with none known."""
+    from . import screens, stock_pages
+    if rows and isinstance(facts, dict) and facts:
+        rows = [{**rows[0], "price_at": stock_pages.close_day(facts), "price_last": False}, *rows[1:]]
+    first, last = screens.rows_as_of([screens.without_day(r) for r in rows], None)
+    return [first, last] if first and last else []
+
+
 def peers_view(region: str, symbol: str, rows: list[dict], facts: dict | None, see: dict, as_of: str | None = None,
                chosen: dict | None = None) -> dict:
     """`chosen` (rel225): the peers the company's full analysis is set against ({"members", "basis"}: company_engine/figures/us_peers), for a US company:
@@ -277,6 +286,8 @@ def peers_view(region: str, symbol: str, rows: list[dict], facts: dict | None, s
            "return_label": "ROE" if lender else "ROCE", "unit": "₹ crore" if region == "IN" else "$ million",
            "own": own_row, "rows": shown, "total": len(all_rows),
            "median": median_row(shown) if shown else None, "can_sort": see["full"], "can_export": see["export"], "as_of": as_of,
+           # ov r43: the close the table's market values and P/Es stand on, said on it: the page's head moves with the price while the market is open
+           "closes": closes_of([own, *peers[:len(shown)]] if own else [], facts),
            "locked": None, "export_locked": None}
     if hidden > 0:
         out["locked"] = lock(f"The other {hidden} peer{'s' if hidden != 1 else ''} and sorting the table are on the {plan_name(FULL)} plan.")

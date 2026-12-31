@@ -22,7 +22,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, deals, figure_scale, half_years, job_status, leader, memguard, old_quarters, sector_members, stock_pages, surveillance, us_industry
+from . import db, deals, figure_scale, half_years, job_status, leader, memguard, old_quarters, refigured, sector_members, stock_pages, surveillance, us_industry
 from .intel.screener import ROE_WORDS
 from .newsletter import job as news_job
 
@@ -273,6 +273,7 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
     """One company's line in the index, from its stored page facts; None when there's nothing to screen on."""
     if not isinstance(f, dict) or not f or f.get("not_company"):
         return None                              # a fund or a note filed under a company's name isn't screened
+    f = refigured.withheld(f)
     price, high = _num(f.get("price")), _num(f.get("high52"))
     g = f.get("growth") if isinstance(f.get("growth"), dict) else {}
     # a US company reporting in another currency, from a page built before depositary shares were read the way the
@@ -417,6 +418,7 @@ def build_index(region: str, store: bool = True) -> dict:
     started = time.time()
     prefix = f"stocks:page:{region}:"
     rows, ages, empty, old = [], {}, set(), {}
+    again: dict[str, float] = {}                 # Release 261: pages whose figures today's rules read otherwise (refigured), by market value
     bought = deals.buys()["buys"] if region == "IN" else {}
     marks = stock_pages.due_marks(region)          # pages behind a results filing a theme saw (stock_pages.mark_due)
     shown, versions = [], []
@@ -445,7 +447,11 @@ def build_index(region: str, store: bool = True) -> dict:
         # r60b: a US financial filer's page built before its revenue's lines were kept is built again (once: the build keeps the key)
         due = due or (stock_pages.basis_missing(facts) and started - (ages[sym] or 0) >= stock_pages.FRESH)
         # e78: a US page whose revenue is below its net profit, built before the principal revenue line was read: built again (once)
-        due = due or (stock_pages.revenue_part_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
+        # (Release 261: a company of refigured's list in its own turn below, a bounded number a run)
+        behind = stock_pages.revenue_part_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
+        if behind and refigured.lines(facts):
+            again[sym] = _num(facts.get("market_cap")) or 0.0
+        due = due or behind and sym not in again
         # a US page whose P/E is on the year though the company files quarters, built before they were read whole: built again (once)
         due = due or (stock_pages.eps_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
         # LIVE15A-016: an Indian page built before today's share-count rules (TCS ₹8.49 lakh cr on the source's count): built again (once)
@@ -481,6 +487,12 @@ def build_index(region: str, store: bool = True) -> dict:
             if region == "IN":
                 r["insider_buy_at"] = bought.get(sym)
             rows.append(r)
+    turn = refigured.first(again)
+    for i, sym in enumerate(turn):
+        empty.add(sym)
+        old[sym] = BEHIND_FIRST * 2 - i          # in this order, ahead of the other old pages
+    if again:
+        print("screens:", len(again), "US pages wait to be built with today's rules for sales and profit;", len(turn), "are next")
     newest = stock_pages.newest_day(closes.values())
     stale = {s for s, d in closes.items() if stock_pages.price_stale({"price_at": d}, newest)}
     if stale:                                    # seo102: untraded a month: noindex, so not in the sitemap or the directory
@@ -682,6 +694,30 @@ def _read_index_now(region: str) -> dict:
         _mem[region] = (time.time(), index)
         _changed(region)
     return index
+
+
+_CLOSES: dict = memguard.goes_with("screens index", {})          # region -> (the index's rows it was made from, their mark, the rows of close_rows)
+
+
+def close_rows(region: str) -> list[dict]:
+    """The index's rows for whoever names the close a figure stands on (a theme, a comparison, a deck, a table of peers): the rows themselves, and one
+    priced at a last trade (`price_last`) with no day, since no close is its (ov r43: one such company made a theme say "prices of 28 Oct" at 11:00
+    that day). Made once for the index as it is; read it, never change it."""
+    rows = load_index(region).get("rows") or []
+    if not any(r.get("price_last") for r in rows):
+        return rows
+    mark, hit = (version(region), len(rows)), _CLOSES.get(region)
+    if hit is not None and hit[0] is rows and hit[1] == mark:
+        return hit[2]
+    got = [without_day(r) for r in rows]
+    if version(region) == mark[0]:
+        _CLOSES[region] = (rows, mark, got)
+    return got
+
+
+def without_day(r: dict) -> dict:
+    """A row priced at a last trade, with no day of a close; any other as it is."""
+    return {**r, "price_at": None} if r.get("price_last") else r
 
 
 def as_of(index: dict) -> str | None:

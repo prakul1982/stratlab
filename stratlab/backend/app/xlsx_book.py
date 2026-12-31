@@ -191,6 +191,10 @@ class Book:
             for (r, c), cell in s.cells.items():
                 if cell.formula is not None:
                     cell.value = ev.cell(s.name, r, c)
+        for s in self.sheets:
+            for cell in s.cells.values():
+                if (f := small_times(cell.style.fmt, cell.value)) != cell.style.fmt:
+                    cell.style = cell.style.but(fmt=f)
 
     def to_bytes(self, cached: bool = True) -> bytes:
         """The workbook's file. `cached` False leaves the formulas' results out (a test's check that another program works them out)."""
@@ -1134,12 +1138,27 @@ def evaluate(book: Book) -> dict[tuple, object]:
     return {(s.name, r, c): ev.cell(s.name, r, c) for s in book.sheets for (r, c), cell in s.cells.items() if cell.formula is not None}
 
 
+_TIMES = re.compile(r'0\.0+"x"(?:;\[Red\]-0\.0+"x")?')
+TIMES_FINE = '0.00"x";[Red]-0.00"x"'
+TIMES_TINY = '[>=0.005]0.00"x";[=0]0.0"x";"<0.01x"'
+
+
+def small_times(fmt: str | None, v) -> str | None:
+    """The number format a multiple's cell needs to say what the deck says (theme_engine/docs/fmt.times): under a tenth two decimals, and one too small
+    for those "<0.01x", never a nil it isn't. ov r43 (a median debt to equity of 0.0014 read "0.0x" in the theme's workbook)."""
+    if not fmt or not isinstance(v, int | float) or isinstance(v, bool) or not 0 < abs(v) < 0.095 or not _TIMES.fullmatch(fmt):
+        return fmt
+    return TIMES_TINY if 0 < v < 0.005 else TIMES_FINE
+
+
 def shown(value, fmt: str | None) -> str:
     """rel217: a number as this app's number formats print it ("#,##0", "0.0%", '0.00"x"', "0.0000"), for a column's width; words as they are."""
     if value is None or isinstance(value, bool):
         return "" if value is None else str(value).upper()
     if not isinstance(value, (int, float)):
         return str(value)
+    if fmt == TIMES_TINY:
+        return f"{value:.2f}x" if value >= 0.005 else "0.0x" if value == 0 else "<0.01x"
     parts = (fmt or "General").split(";")
     code = parts[1] if value < 0 and len(parts) > 1 else parts[0]
     x = abs(value) if value < 0 and len(parts) > 1 else value

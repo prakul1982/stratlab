@@ -514,7 +514,9 @@ def family_kpis(ctx: Ctx) -> list[DocSection] | None:
         word = "highest" if k["direction"] != "lower" else "lowest"
         fam_n = family_name(fam).lower()
         fam_n = fam_n if T.plural(fam_n) else f"{fam_n} companies"        # round 4: never "of the software that disclose it"
-        head = ([{"text": f"Of the {T.number_word(len(items))} largest, "}, S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']}, "}] if n > len(items) else
+        # round 42 (IN Non-bank lenders: "Of the six largest, Bajaj Finance has the highest NII / assets", with Power Finance and REC larger and no figure
+        # stored): the largest of those with the figure, as the chart's own words say
+        head = ([{"text": f"Of the {T.number_word(len(items))} largest by revenue with a figure for it, "}, S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']}, "}] if n > len(items) else
                 [S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']} of the {fam_n} with a figure for it, "}]) + \
             [top["cell"]]
         if usable(ctx, k["ref"]):          # ov r1: "the median of the 7 with a figure for it is few"
@@ -593,7 +595,8 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     for key, name in (LENDER_HIST if is_lender_layer(ctx, mc.decision.layer_id) else HIST):
         pts = [h for h in hist.get(key) or [] if h.value is not None and h.period is not None][-5:]
         # ov r1 (Aeluma: a line of its EBITDA margin at −218.2%, "n.m." in the table of every company): a figure that means nothing is no picture either
-        if len(pts) >= 3 and len(groups) < HIST_SHOWN and not (key in ("ebitda", "net") and refs.resolve(m, f"co:{sym}:{key}").state == "not_meaningful"):
+        if len(pts) >= 3 and len(groups) < HIST_SHOWN and not any(refs.no_margin(key, h.value) for h in pts) and not (
+                key in ("ebitda", "net") and refs.resolve(m, f"co:{sym}:{key}").state == "not_meaningful"):
             groups.append({"key": key, "name": name, "points": [{"label": h.period.label, "value": h.value,
                                                                   "cell": S.ref_cell(m, f"co:{sym}:hist:{key}:{h.period.label}")} for h in pts]})
     if len(groups) < 2:

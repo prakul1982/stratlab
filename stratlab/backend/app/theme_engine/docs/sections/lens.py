@@ -20,7 +20,7 @@ from ...narrative import headlines as H
 from ...narrative import text as T
 from .. import refs
 from .. import spec as S
-from .base import Ctx, count_spans, raw, usable
+from .base import Ctx, count_spans, counted_layers, mostly_lenders, raw, usable
 
 FAMILY_NAMES = {"banks": "Banks", "nbfc": "Non-bank lenders", "insurance": "Insurers", "it_services": "IT services", "pharma": "Pharmaceuticals",
                 "hospitals": "Hospitals", "fmcg": "Consumer staples", "autos": "Automobiles", "chemicals": "Chemicals", "power": "Power",
@@ -331,9 +331,9 @@ def strong_season(items: list[dict]) -> bool:
 
 
 def seasonality_items(ctx: Ctx) -> list[dict]:
-    m = ctx.model
-    return [{"label": H.QUARTER_SHORT[q], "q": int(q[1]), "value": m.lens.seasonality[q], "cell": S.ref_cell(m, f"lens:seasonality:{q}")}
-            for q in ("Q1", "Q2", "Q3", "Q4") if q in m.lens.seasonality]
+    m, got = ctx.model, H.seasons(ctx.model)
+    return [{"label": H.QUARTER_SHORT[q], "q": int(q[1]), "value": got[q], "cell": S.ref_cell(m, f"lens:seasonality:{q}")}
+            for q in ("Q1", "Q2", "Q3", "Q4") if q in got]
 
 
 def tiles_block(ctx: Ctx, bid: str, title: str, span: int = 12, priority: int = 1) -> Block | None:
@@ -508,7 +508,8 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
     # supports that page's finding; the parts' leaders and their shares are each part's own page's finding, so they are not repeated here
     # design round 3: the lines saying what is not shown stay on the lens page, after its pictures (alone at the back, or first on a
     # page, they made a page 4% full or a page with no finding)
-    wc = m.lens.working_capital or {}
+    # round 42 (IN Non-bank lenders: "Working-capital days are not stored yet"): a lender has no stock and no customers' bills to count days of
+    wc = {} if mostly_lenders(ctx, [x.def_.id for x in counted_layers(ctx)]) else m.lens.working_capital or {}
     wc_line = {"key": ids["wc"], "spans": [{"text": "Working-capital days are not stored yet, so they are not shown."}]}
     seg_words = [b.model_copy(update={"priority": 2, "span": 12 // max(len(seg_words), 1)}) for b in seg_words]     # side by side
     if wc.get("state") == "unavailable" and seg_words:      # the lines stay together on the lens page, under its pictures
@@ -561,6 +562,9 @@ def quarter(ctx: Ctx) -> DocSection | None:
     pts = [p for p in (s.points if s else []) if p.value is not None]
     if len(pts) < 2:
         ctx.omit("quarter", "too few quarters reported by the same companies")
+        return None
+    if s.n < refs.MEDIAN_MIN_N:          # ov r1 round 41 (Textiles: a page for the ₹104 cr of two companies of 329)
+        ctx.omit("quarter", "fewer than three companies report every quarter")
         return None
     items = [{"label": p.label, "value": p.value, "cell": S.ref_cell(m, f"{sid}@{p.label}")} for p in pts]
     have = {it["label"]: it for it in items}

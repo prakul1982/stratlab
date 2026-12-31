@@ -44,10 +44,11 @@ def _split(values: dict[str, FigureValue | None]) -> tuple[dict[str, float], lis
 
 def _two(v: float) -> float:
     """Two decimals, unless they would print another figure at one: ov r1 (IRB Infrastructure: a peer's 12.8467 printed "12.8x" and the median that is that peer's
-    "12.9x", rounded once to 12.85 and once more)."""
+    "12.9x", rounded once to 12.85 and once more). Nor nil where it isn't one: ov r43 (US Gold miners: a median debt to equity of 0.0014 kept as 0.00 and
+    printed "0.0x", as if the middle company owed nothing; it prints "<0.01x")."""
     from ..docs.fmt import _half_up
     r = round(v, 2)
-    return r if _half_up(r, 1) == _half_up(v, 1) else round(v, 6)
+    return r if _half_up(r, 1) == _half_up(v, 1) and (r or not v) else round(v, 6)
 
 
 def _pct(xs: list[float], q: float) -> float:

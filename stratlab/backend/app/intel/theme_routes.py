@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from .. import computed, db, engine_door, memguard, plans
+from .. import computed, db, engine_door, memguard, plans, refigured
 from ..admin import admin_profile
 from ..ai_providers import AIError
 from ..auth import current_profile
@@ -1602,6 +1602,7 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
     if not fresh:
         hit = computed.get(theme_library.FACTS, [region, sym])
         if hit is not None and isinstance(hit.get("value"), dict):
+            hit = {**hit, "value": refigured.withheld(hit["value"])}          # Release 261: never a figure today's rules read otherwise, till its page is built again
             # ex49 (R48, the outside review of the live R48 Chemicals deck: 4 net margins above EBITDA left out "pending lines" while the
             # company pages were being rebuilt to keep them, FACTS_VERSION 10): a piece kept from a page built before the current version is
             # taken again once its stored page has been rebuilt, so a theme reads the year's profit before tax, tax and other income as
@@ -1627,7 +1628,6 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
                 if page and not revenue_part_due(page):
                     kept = computed.put(theme_library.FACTS, [region, sym], page, label=sym, region=region)
                     return page, (kept or {}).get("at")
-                return hit["value"], hit.get("at")
             # Release 236: likewise a piece kept from before today's rules for EBITDA and capex, once its page is built under them
             # ov252 (BOX: 9.9% of EBITDA in a theme, its operating profit alone, beside a page that had been built again): a company of any size, as its
             # page is built again at its next opening whatever its size
@@ -2365,7 +2365,7 @@ def latest_dive(r: str, name: str, label: str = "") -> dict | None:
         return None
     got = computed.get_hk(theme_library.DIVE, best[1]) or {}
     dive = (got.get("value") or {}).get("dive")
-    return {"dive": dive, "at": got.get("at")} if isinstance(dive, dict) else None
+    return {"dive": dive, "at": got.get("at")} if isinstance(dive, dict) and not refigured.old_dive(r, dive) else None
 
 
 def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None = None, behind: bool = False, rebuild: bool = False) -> dict:
@@ -2377,6 +2377,8 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
     key = dive_key(r, theme, m)
     if not refresh and not rebuild:
         kept = computed.get(theme_library.DIVE, key) or unkept_dive(key)
+        if kept is not None and refigured.old_dive(r, (kept.get("value") or {}).get("dive")):
+            kept = None                        # Release 261: of figures today's rules read otherwise: worked out again now, never served meanwhile
         if kept is not None and isinstance((kept.get("value") or {}).get("dive"), dict):
             # e80 (LIVE16A-003: dives "being worked out" for hours after the re-check): a company the dive was worked out for again and
             # still has the same mark (its page's revenue apart from the piece's, its rebuilt page's lines, its stored sector figure) is not
@@ -2411,6 +2413,8 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
         prime(r, [c.get("ticker") for v in fm.get("value_chain") or [] for c in v.get("companies") or []])
         hit = theme_data.build(r, theme, fm, src)
     hit["placements"], hit["figures"] = m.get("placements"), figures
+    if r == "US":
+        hit[refigured.RULE_KEY] = refigured.rule()      # (its companies' pieces come without the lines today's rules read otherwise: facts_piece)
     # e80 (LIVE16A-011: IT services "No listed company is shown for the layer IT services ..." above a members table listing 5 in it, e79's
     # wording never shown): a layer's companies counted on the whole map, not on the figures' window the dive is built from (for_figures),
     # where a layer of members none of which is among the largest held none
@@ -2483,6 +2487,7 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
         dups = sorted({str(x.get("symbol")) for x in hit.get("duplicates") or [] if isinstance(x, dict) and x.get("symbol")})
         if computed.put(theme_library.DIVE, key, value, label=m.get("sector") or theme,
                         region=r, by=by, meta={"q": m.get("_library") or theme_library.normalise(theme, r), "rules": theme_base.RULES,
+                                               **({refigured.RULE_KEY: refigured.rule()} if r == "US" else {}),
                                                "dups": dups, **({"pub": pub} if pub else {}),
                                                **({"flagged": [{k: x.get(k) for k in ("symbol", "name", "layer", "why")} for x in (hit.get("off_layer") or [])[:20]]}
                                                   if hit.get("off_layer") else {}),
@@ -2946,11 +2951,19 @@ KEPT_CHECKED = "engine:served:checked"       # the checks every kept page was la
 CHECK_AFTER, CHECK_PAUSE = 240.0, 5.0        # seconds after the start; between two themes
 
 
+def _of_old_figures(r: str, name: str) -> bool:
+    """Whether every dive kept for a US theme was made before today's reading of the filings (its index row's rule), so its pages are not shown; False
+    when none is kept: it is made when it is opened."""
+    rows = [e.get("meta") or {} for e in (computed.index(theme_library.DIVE).get("entries") or {}).values()
+            if e.get("region") == r and (e.get("meta") or {}).get("q") == name]
+    return bool(rows) and all((x.get(refigured.RULE_KEY) or 0) < refigured.rule() for x in rows)
+
+
 def check_kept_pages(pause: float | None = None, turn: float = 1800.0) -> int:
     """Look at every stored theme's kept pages with today's checks; how many were looked at. Nothing is read when it was done already."""
     from .. import leader
     from ..theme_engine import serve, served
-    now, n = engine_door.check_key(), 0
+    now, n = f"{engine_door.check_key()}.{refigured.rule()}", 0
     if db.get_setting(KEPT_CHECKED) == now:
         return 0
     for e in list(computed.index(theme_library.KIND)["entries"].values()):
@@ -2958,6 +2971,7 @@ def check_kept_pages(pause: float | None = None, turn: float = 1800.0) -> int:
         name = meta.get("q")
         if not name or meta.get("rules") != theme_base.RULES:
             continue
+        old_figures = r == "US" and _of_old_figures(r, name)
         if not leader.leading():
             return n                         # another process has the jobs now: it looks at them itself
         with memguard.heavy_idle(f"kept page check {r} {name}", turn) as got:
@@ -2965,7 +2979,15 @@ def check_kept_pages(pause: float | None = None, turn: float = 1800.0) -> int:
                 return n                     # busy all this time: the views look at them, and the next start tries again
             m = {"_library": name}
             tid = serve.theme_id(name, m)
-            for ok in (True, False):
+            if old_figures:                   # Release 261: a theme of companies whose figures are read otherwise now: made again, its page and the public one say it
+                n += 1
+                hit = theme_library.stored(r, name)
+                try:
+                    if hit is not None:
+                        _make_page(r, name, {**hit["payload"], "_library": hit["name"]})
+                except Exception as e:
+                    print("theme pages: not made again yet:", r, name, type(e).__name__, str(e)[:120])
+            for ok in () if old_figures else (True, False):
                 entry = served.get(r, tid, ok)
                 if entry is None or not _unchecked(entry) or _refused(r, tid, entry):
                     continue
@@ -3135,7 +3157,7 @@ def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, d
         if keep:
             computed.put("deck:theme", list(key), base64.b64encode(body).decode(), label=label, region=r,
                          meta={"gate": engine_gate(dive), "prices": str(dive.get("as_of") or "")[:10], "drawn": ".".join(files.drawn_by()),
-                               "door": engine_door.slip_of(body), "checks": engine_door.check_key()})
+                               "door": engine_door.slip_of(body), "checks": engine_door.check_key(), refigured.RULE_KEY: dive.get(refigured.RULE_KEY)})
     DECK_CACHE.set(key, body, DECK_TTL, size=len(body))
     return body
 
@@ -3734,8 +3756,10 @@ def theme_dive_listings(q: str, region: str = "IN", profile=Depends(current_prof
 
 # ---------- prices ----------
 def bars_loader(region: str):
-    """symbol -> daily candles of three years and a bit, from the same source the company pages read; raises when the sources are busy."""
-    from .. import main, universes
+    """symbol -> daily candles of three years and a bit, from the same source the company pages read; raises when the sources are busy. Settled
+    closes only (ov r43: the running candle of a session still open stood as a close, so a theme said "prices of 28 Oct" at eleven that morning
+    beside its figures at the 27 Oct close, and its returns ran to a price that wasn't one)."""
+    from .. import main, stock_pages, universes
     reg = main.markets
 
     def load(sym):
@@ -3745,18 +3769,18 @@ def bars_loader(region: str):
         prov, inst = reg.resolve(ids[0])
         if not prov or not inst:
             return []
-        return prov.history(inst, "1d", 1200)
+        return stock_pages.closed_bars(prov.history(inst, "1d", 1200), region)
     return load
 
 
 def bench_loader(region: str):
-    from .. import main, rotation
+    from .. import main, rotation, stock_pages
     reg = main.markets
 
     def load():
         bid, sym = rotation.benchmark_id(reg, region)
         prov, inst = reg.resolve(bid)
-        return sym, prov.history(inst, "1d", 1200)
+        return sym, stock_pages.closed_bars(prov.history(inst, "1d", 1200), region)
     return load
 
 

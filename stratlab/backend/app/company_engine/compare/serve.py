@@ -37,22 +37,10 @@ def not_comparable(final: CS.Final, name: str) -> CS.Final:
                                               "checks). Pick another company or try again later.")
 
 
-def page_runner(r: str, sym: str) -> dict | None:
-    """The company's own page read when none is stored (reads.page_runners' "page": the statements page, no AI); its peers' pages are not
-    read for a comparison (it shows no peers). None when nothing is missing. Never raises."""
-    try:
-        from .. import reads
-        got = reads.page_runners(r, sym)
-        return {"page": got["page"]} if "page" in got else None
-    except Exception as e:
-        print("compare: page read not started:", type(e).__name__, str(e)[:120])
-        return None
-
-
 def pick_one(r: str, sym: str, name: str, store) -> Any:
     """The company's served model as its own deck's click picks it (serve._pick, waiting no time: the build runs in the background), its
-    own page read first when none is stored."""
-    return CS._pick(r, sym, name, store, None, 0.0, page_runner(r, sym))
+    own page read first when none is stored (serve._pick; its peers' pages are not: a comparison shows no peers)."""
+    return CS._pick(r, sym, name, store, None, 0.0, None)
 
 
 def models_for(r: str, syms: list[str], names: dict[str, str], store=None, picker: Callable | None = None,
