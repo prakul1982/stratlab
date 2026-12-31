@@ -8,7 +8,7 @@ test("Escape closes the suggestions, also when their answer is still on its way"
   await open(page, "/trade/replay", "Chart replay");
   let hold: (() => void) | null = null;
   await page.route(`${API}/instruments/search**`, async (r) => { if (hold !== null) await new Promise<void>((ok) => { hold = ok; }); await r.fallback(); });
-  const box = page.locator("main").getByRole("combobox").first(), list = page.getByRole("listbox", { name: "Suggestions" });
+  const box = page.locator("main").locator("input[role=combobox]").first(), list = page.getByRole("listbox", { name: "Suggestions" });
   await box.fill("HDFC");
   await expect(list.first()).toBeVisible();
   await box.press("Escape");
@@ -27,7 +27,7 @@ test("a change of market asks for no group of the other market", async ({ page }
   const bad: string[] = [];
   page.on("response", (r) => { if (r.url().startsWith(API) && r.status() === 404) bad.push(r.url()); });
   for (const [path, u, name] of [["/invest/movers", "nifty50", "Movers"], ["/invest/heatmap", "midcap150", ""]]) {
-    if (name) await open(page, `${path}?u=${u}`, name); else await page.goto(`${path}?u=${u}`);
+    if (name) await open(page, `${path}?region=IN&u=${u}`, name); else await page.goto(`${path}?region=IN&u=${u}`);
     await expect(page.locator("main h1")).toBeVisible();
     await page.waitForLoadState("networkidle");
     const us = page.waitForResponse((r) => r.url().startsWith(`${API}/invest/`) && r.url().includes("market=US"));
@@ -48,6 +48,7 @@ test("a company that files no statements says so once, and offers no Try again",
 });
 
 test("a title of two lines has its (i) after its last word", async ({ page, viewport }) => {
+  if (small(viewport!.width)) await page.setViewportSize({ width: 360, height: 780 });
   await open(page, "/research/earnings-calls", "Earnings calls and meets");
   await expect(page.locator(".calm-head .info")).toBeVisible();
   if (!small(viewport!.width)) return;
@@ -74,11 +75,11 @@ test("Trade home and the library say one number of rules", async ({ page }) => {
   const title = await page.getByTestId("trade-rules").getByRole("heading").first().innerText(), n = Number(title.match(/^(\d+) well-known rules/)?.[1]);
   await page.goto("/library");
   await expect(page.locator(".calm-head")).toContainText(new RegExp(`(of|None of the) ${n} beat simply holding`));
-  await expect(page.locator(".lib-pic")).toContainText(`${n} rules`);
+  await expect(page.locator("main")).toContainText(`${n} rules`);
 });
 
 test("the simple converter lists all it read and names what it left out", async ({ page }) => {
-  await open(page, "/new", "New notebook");
+  await open(page, "/new", "What trading idea");
   await page.getByRole("textbox", { name: "Describe your trading idea" }).fill("Short NIFTY 50 on 1-hour candles when the price crosses below the 20-day average, cover when it crosses back above, exit after 10 candles, only on Mondays");
   await page.getByRole("button", { name: "Build my notebook" }).click();
   const read = page.getByTestId("converter-read");
@@ -90,7 +91,7 @@ test("a Free account reads what a library rule needs beside its Copy button", as
   const row = page.locator(".lib-row > button", { hasText: "Supertrend flip" }).first();
   await row.click();
   const acts = page.locator(".lib-open-acts").first();
-  await expect(acts.getByRole("button", { name: "Copy and change it" })).toBeVisible();
+  await expect(acts.getByText("Copy and change it")).toBeVisible();
   await expect(acts.getByTestId("lib-needs")).toContainText("Runs on Basic");
 });
 

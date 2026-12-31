@@ -178,6 +178,7 @@ export function readAs(s: Strategy, g: { mentioned: string[]; usedAI: boolean; i
   const tfSaid = said("tf");
   lines.push({ text: `${CANDLES[s.tf] ?? s.tf} candles`, mark: tfSaid ? undefined : "assumed" });
   if (!tfSaid) assumed.push(`${CANDLES[s.tf] ?? s.tf} candles: your words give no candle length.`);
+  if ((s.risk.maxBars ?? 0) > 0) lines.push({ text: `Out after ${s.risk.maxBars} candle${s.risk.maxBars === 1 ? "" : "s"}`, mark: said("maxBars") ? undefined : "assumed" });
   const pct = (k: "stopType" | "tgtType") => ((s.risk[k] ?? "pct") === "pct" ? "%" : "");
   if (s.risk.sl > 0) {
     lines.push({ text: `Stop loss ${s.risk.sl}${pct("stopType")}`, mark: said("sl") ? undefined : "assumed" });
