@@ -34,6 +34,11 @@ test("before a search: the names most companies name, a press away", async ({ pa
   await expect(page.getByTestId("filter-bar")).toHaveCount(0);                    // nothing to filter yet
   // (changed on purpose, the redesign, picture 97, 30 Dec 2026: each name has its own Follow button beside it)
   await expect(bars.getByRole("button", { name: "Follow Ashish Kacholia" })).toBeVisible();
+  // the list has its file, every name and count that is on the screen
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download CSV: Holders named in the most companies" }).click()]);
+  const csv = await (await import("node:fs/promises")).readFile((await file.path())!, "utf8");
+  expect(csv.replace(/^\uFEFF/, "").trim().split(/\r?\n/)).toHaveLength(1 + await bars.locator("li").count());
+  expect(csv).toMatch(/^"?Ashish Kacholia"?,"?3"?$/m);
   await bars.locator("li", { hasText: "Ashish Kacholia" }).getByRole("button").first().click();
   await expect(page.getByTestId("holder-count")).toContainText("Listed in 3 companies");
   // (changed on purpose, picture 97, 30 Dec 2026: the companies stand on one line by the stake, which needs no price, so all three are drawn whatever is priced)

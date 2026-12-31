@@ -16,7 +16,7 @@ import { ACROSS, CHANGES, filersOf, HOLD_VIEW, holderDots, holderKind, holderRow
 import { screenCap } from "../lib/research";
 import { TYPED, useViewState } from "../lib/viewState";
 import { Behind, BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, HowMade, Key, Lead, NameBars, Pick, PictureWait, Scatter, Spread, shownColumns, StackCols, ViewControls } from "../components/viz";
-import { Badge, Card, DataTable, EmptyState, ErrorState, PlanNote, Signed, Suggest, usePhone, type Column, type SuggestItem } from "../components/kit";
+import { Badge, Card, CsvButton, DataTable, EmptyState, ErrorState, PlanNote, Signed, Suggest, usePhone, type Column, type SuggestItem } from "../components/kit";
 import "./holders.css";
 import { Figures } from "../components/invest/Figures";
 import { EvenGrid } from "../components/invest/EvenGrid";
@@ -185,6 +185,9 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
     { key: "n", header: "Companies", numeric: true, cell: (g) => g.companies.toLocaleString("en-IN") },
     { key: "s", header: "Spellings", numeric: true, cell: (g) => g.names.length.toLocaleString("en-IN") },
   ];
+  // every list has its file, the first one too (31 Dec 2026): the holders named in the most companies, whether it stands first on the page or behind its line
+  const mostNamed = { name: "holders named in the most companies", label: "Holders named in the most companies", columns: [
+    { key: "h", header: "Holder", csv: (p) => p.label, cell: (p) => p.label }, { key: "n", header: "Companies", numeric: true, csv: (p) => p.companies, cell: (p) => p.companies }] as Column<{ label: string; companies: number }>[] };
   const popular = ans?.popular ?? [], seek = (label: string) => { setText(label); go(label); };
   /** Follow from the list: the name's own spellings are looked up first, as a search does. */
   const [asking, setAsking] = useState<string | null>(null);
@@ -290,7 +293,7 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
           {!wait && ans && !asks && (popular.length > 0 || follows.length > 0) && (
             <Card className="viz-card inv-board" label="Holders to open">
               {follows.length > 0 && <section className="viz-part" aria-label="Holders you follow"><div className="viz-headline"><h2>Holders you follow</h2><span className="k-note">{follows.length}</span></div>{followed}</section>}
-              {popular.length > 0 && <div className="viz-part"><div className="viz-headline"><h2>Named in the most companies</h2><span className="k-note">shareholding filings{ans.coverage.latest_quarter && `, quarter to ${fmtDate(ans.coverage.latest_quarter)}`}</span></div>
+              {popular.length > 0 && <div className="viz-part"><div className="viz-headline"><h2>Named in the most companies</h2><span className="k-note">shareholding filings{ans.coverage.latest_quarter && `, quarter to ${fmtDate(ans.coverage.latest_quarter)}`}</span><CsvButton {...mostNamed} rows={popular} /></div>
                 <NameBars testId="holder-popular" label="Named in the most companies" onPick={seek} rows={popular.map((p) => ({ id: p.label, name: p.label, n: p.companies, text: companies(p.companies), title: `${p.label}: ${companies(p.companies)}`, icon: [drawing(p.label).icon, drawing(p.label).tint],
                   act: follows.some((x) => x.label === p.label) ? <Badge tone="plain">Following</Badge> : <button className="btn quiet sm" disabled={asking != null} aria-label={`Follow ${p.label}`} onClick={() => followName(p.label)}>Follow</button> }))} /></div>}
             </Card>)}
@@ -319,7 +322,7 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
                     { key: "s", header: "Spelling", rowHeader: true, cell: (x) => <span className="holder-spelling" title={x.name}>{x.name}</span> },
                     { key: "c", header: "Companies", numeric: true, cell: (x) => (x.companies > 0 ? x.companies.toLocaleString("en-IN") : "–") },
                   ]} /></div></BehindPart> },
-            asks && popular.length > 0 && { id: "popular", testId: "holder-popular", icon: "building", tint: "blue", name: "Named in the most companies", tab: "Most named", count: popular.length, what: "a press searches the name",
+            asks && popular.length > 0 && { id: "popular", testId: "holder-popular", icon: "building", tint: "blue", name: "Named in the most companies", tab: "Most named", count: popular.length, what: "a press searches the name", csv: { ...mostNamed, rows: popular },
               body: () => <BehindPart label="Named in the most companies"><div className="hold-popular">{popular.map((p) => <button key={p.label} type="button" className="chip" title={p.label} onClick={() => seek(p.label)}><span className="chip-name">{p.label}</span> <span className="k-muted">{p.companies.toLocaleString("en-IN")}</span></button>)}</div></BehindPart> },
             asks && follows.length > 0 && { id: "follows", testId: "holder-follows", icon: "bell", tint: "orange", name: "Holders you follow", tab: "You follow", count: follows.length, what: "open one, or stop following it", body: () => <BehindPart label="Holders you follow">{followed}</BehindPart> },
             { id: "made", name: "How these figures are made", what: "where the names come from, and what is counted", body: () => <HowMade>
