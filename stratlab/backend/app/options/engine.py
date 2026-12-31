@@ -504,7 +504,7 @@ class OptionsEngine:
                          f"{'the next entry' if t.maxEntries == 1 else 'next entries'} on the next market day.")
             return out
         if contracts and contracts.expiry == today and self._past_expiry_time(now):
-            self.note = f"Today's {contracts.expiry} contracts have expired; next entry on the next market day."
+            self.note = "Today's contracts have expired; next entry on the next market day."
             return out
         if not (_at(now, t.entry) <= now < _at(now, t.lastEntry)) or now >= _at(now, t.squareoff):
             self.note = "" if now < _at(now, t.entry) else f"Entries stop at {t.lastEntry}; next entry at {t.entry} on the next market day."

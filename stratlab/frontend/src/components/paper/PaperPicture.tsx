@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { endLabel, fmtDate, money, num, pct } from "../../lib/format";
+import { endLabel, fmtDate, fmtDateTime, money, num, pct } from "../../lib/format";
 import { moneyCompact } from "../../lib/chartFormat";
 import type { Figure } from "../../lib/viz";
-import { gainText, inWord, KIND, type CurTotals, type Drawing, type PaperRow, type Together } from "../../lib/paperView";
+import { clockOf, gainText, inWord, KIND, type CurTotals, type Drawing, type PaperRow, type Together } from "../../lib/paperView";
 import { Tag } from "../kit/blocks";
 import { PairLines } from "../trade/PickBoxes";
 import { Lines, type LineOf } from "../viz";
@@ -40,9 +40,9 @@ export function paperFigures(c: CurTotals | null, t: Together, cur: string, draw
     { label: "Worst fall", value: `${num(p, p && Math.abs(p) < 0.1 ? 2 : 1)}%`,
       note: f ? (f.intraday && (f.held ?? f.day_close === f.pnl)
         // the low held to the close: one figure, not "-3,94,147 ... the day closed at -3,94,147" (R77-007)
-        ? `${m(f.pnl)} on ${day(f.date)}${f.at ? `, reached at ${f.at} IST` : ""} and held to the close`
+        ? `${m(f.pnl)} on ${day(f.date)}${f.at ? `, reached at ${f.at} ${f.zone ?? "IST"}` : ""} and held to the close`
         : f.intraday
-        ? `${m(f.pnl)} at the lowest point on ${day(f.date)}${f.at ? ` (${f.at} IST)` : ""}, during the day${f.day_close != null ? `; the day closed at ${m(f.day_close)}` : ""}. The chart draws each day's close, so this low is not on it`
+        ? `${m(f.pnl)} at the lowest point on ${day(f.date)}${f.at ? ` (${f.at} ${f.zone ?? "IST"})` : ""}, during the day${f.day_close != null ? `; the day closed at ${m(f.day_close)}` : ""}. The chart draws each day's close, so this low is not on it`
         : `${m(f.pnl)} from the high point to the low on ${day(f.date)}`)
         : drawn.fall && !c ? `${m(drawn.fall.pnl)} from the high point to the close on ${day(drawn.fall.date)}` : "from the high point" },
   ];
@@ -51,14 +51,15 @@ export function paperFigures(c: CurTotals | null, t: Together, cur: string, draw
 const TONES = ["s1", "s2", "s3", "s4"];
 /** The lines: all together against the money started with or the shares held, or each session as its return. */
 export function PaperLines({ d, rows, each, vs, cur, base, name }: { d: Drawing; rows: PaperRow[]; each: boolean; vs: string; cur: string; base: number; name: string }) {
-  const m = (v: number) => money(v, cur), show = (t: string) => (d.intraday ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : fmtDate(t));
+  // a line within one day is on its market's clock, as the session's own page is; sessions of several markets share the reader's, named
+  const clock = clockOf(rows), tz = clock ?? undefined, m = (v: number) => money(v, cur), show = (t: string) => (d.intraday ? fmtDateTime(t, { tz, year: false, zone: true }) : fmtDate(t));
   if (each) {
     const own = rows.filter((r) => d.each.has(r.id) && r.capital), order = [...own].sort((a, b) => Math.abs((b.pnl ?? 0) / b.capital!) - Math.abs((a.pnl ?? 0) / a.capital!));
     const lines: LineOf[] = own.map((r) => { const k = order.indexOf(r); return { id: r.id, name: r.name, text: k < 4 ? r.name.length > 26 ? `${r.name.slice(0, 25)}…` : r.name : undefined, tone: TONES[k] ?? "muted", values: d.each.get(r.id)!.map((v) => (v == null ? null : (v / r.capital! - 1) * 100)) }; });
-    return <Lines days={d.at} dayText={show} lines={lines} base={{ value: 0 }} fmt={(v) => pct(v, 2)} mark={(v) => pct(v, 1)} label={`Each session's return in ${cur}`} testId="paper-lines" />;
+    return <Lines days={d.at} dayText={show} tz={tz} lines={lines} base={{ value: 0 }} fmt={(v) => pct(v, 2)} mark={(v) => pct(v, 1)} label={`Each session's return in ${cur}`} testId="paper-lines" />;
   }
   const held = vs === "hold" ? d.held : null;
-  return <Lines days={d.at} dayText={show} fmt={m} mark={(v) => moneyCompact(v, cur, 2)} label={name} testId="paper-lines" base={vs === "" || (vs === "hold" && !held) ? { value: base, label: "Started with" } : undefined}
+  return <Lines days={d.at} dayText={show} tz={tz} fmt={m} mark={(v) => moneyCompact(v, cur, 2)} label={name} testId="paper-lines" base={vs === "" || (vs === "hold" && !held) ? { value: base, label: "Started with" } : undefined}
     lines={[...(held ? [{ id: "hold", name: "Held in the shares", text: "Held in the shares", values: held, tone: "muted" }] : []), { id: "all", name, text: held ? "Paper trading" : undefined, values: d.total, tone: "s1" }]}
     facts={(i) => <span>Since the start <strong>{gainText(d.total[i] - base, cur)}</strong></span>} />;
 }

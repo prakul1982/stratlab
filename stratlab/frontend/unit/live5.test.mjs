@@ -175,7 +175,9 @@ test("LIVE5-002 globally: a list table wider than its box on a desktop wraps its
   const dt = readFileSync(new URL("../src/components/kit/DataTable.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   // (changed on purpose, site87: 2px over is over, as ui-lint R29 counts it)
-  assert.match(dt, /if \(!fit && !phone && !grid && !scrollEnd && b && b\.scrollWidth > b\.clientWidth \+ 1\) setFit\(true\);/);
+  // (and again, 31 Dec 2026: one still wider after that takes a second, tighter step, k-tight)
+  assert.match(dt, /if \(fit < 2 && !phone && !grid && !scrollEnd && b && b\.scrollWidth > b\.clientWidth \+ 1\) setFit\(fit \? 2 : 1\);/);
+  assert.match(dt, /\$\{fit === 2 \? " k-tight" : ""\}/);
   assert.match(dt, /\$\{fit \? " k-fit" : ""\}/);
   // (updated on purpose, site83: 8px, for room in the centred page column at 1280)
   assert.match(css, /\.k-tbl-wrap\.k-fit \.k-table th, \.k-tbl-wrap\.k-fit \.k-table td \{ white-space: normal; padding-left: 8px; padding-right: 8px; \}/);

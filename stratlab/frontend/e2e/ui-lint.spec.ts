@@ -23,14 +23,18 @@ const OUT = resolve(process.env.UI_LINT_OUT ?? resolve(HERE, "../test-results/ui
 const STRICT = process.env.UI_LINT_STRICT === "1";
 const LANES = Number(process.env.UI_LINT_LANES ?? 6);
 
-// 360 (a small Android) and 430 (a big iPhone) are measured only when asked for (UI_LINT_WIDTHS=360,430): the default run keeps its three.
+// 360 (a small Android), 430 (a big iPhone), 768 (a tablet), 1024 (a small laptop) and 1920 (a big screen) are measured only when asked for
+// (UI_LINT_WIDTHS=360,1920): the default run keeps its three.
 const SIZES = [
   { width: 1440, height: 900, touch: false },
   { width: 1280, height: 800, touch: false },
   { width: 390, height: 844, touch: true },
   { width: 360, height: 780, touch: true },
   { width: 430, height: 932, touch: true },
-].filter((s) => process.env.UI_LINT_WIDTHS ? process.env.UI_LINT_WIDTHS.split(",").includes(String(s.width)) : s.width >= 390 && s.width !== 430);
+  { width: 768, height: 1024, touch: true },
+  { width: 1024, height: 768, touch: false },
+  { width: 1920, height: 1080, touch: false },
+].filter((s) => (process.env.UI_LINT_WIDTHS?.split(",") ?? ["1440", "1280", "390"]).includes(String(s.width)));
 const PASSES: { size: (typeof SIZES)[number]; theme: "dark" | "light" }[] = [
   ...SIZES.map((size) => ({ size, theme: process.env.UI_LINT_LIGHT === "all" ? "light" as const : "dark" as const })),
   ...(process.env.UI_LINT_LIGHT === "1" ? [{ size: SIZES[0] ?? { width: 1440, height: 900, touch: false }, theme: "light" as const }] : []),
