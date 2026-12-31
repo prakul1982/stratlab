@@ -299,8 +299,8 @@ export function PlansPage() {
       </ul>
       </Disclosure>
         <p className="k-small k-muted" data-testid="plans-trust">{TRUST_LINE} {DATA_LINE}</p>
+        <p className="k-small k-muted" data-testid="sebi-line">StratLab is a research and paper trading tool: it places no real orders and gives no investment advice, and past results don't predict future returns.</p>
       </Card>
-      <p className="k-small k-muted" data-testid="sebi-line">StratLab is a research and paper trading tool: it places no real orders and gives no investment advice, and past results don't predict future returns.</p>
       <LegalLinks blog />
       {switching && !paused && (
         <ConfirmDialog title={paid !== "free" && me ? `Switch to ${planName(switching)}?` : `Subscribe to ${planName(switching)}?`}
