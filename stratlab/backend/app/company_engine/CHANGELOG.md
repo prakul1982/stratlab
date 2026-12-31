@@ -102,6 +102,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 29, under the same versions: a comparison says the companies' latest period once where it is one, and under the picture where it is too long for
   its caption (three fund houses' page of their industry's measures was left out for it); a company with neither figure of the peers' circles is set beside them by
   bars of the figure its title names (Ryerson, a loss maker).
+- 2026-12-31, round 30, under the same versions: a peer kept out of a median for a loss is said to have an unusual "net result", not "profit" (Ladderup Finance's
+  peers Salem Erode and TruCap); an encyclopedia's line shown without its seat is without the comma that closed it ("an American company that supplies").
 - 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
   figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
   itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.

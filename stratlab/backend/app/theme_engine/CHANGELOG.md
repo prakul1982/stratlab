@@ -111,6 +111,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   guide's parts name their largest companies by revenue, what the bar beside them measures (Semiconductors: ASML was left out for want of a market value).
 - 2026-12-31, round 29, under the same versions: the credit under a part's picture names only the companies whose lines it has room for (Oil and gas credited Expand
   Energy's, which was not on the page).
+- 2026-12-31, round 30, under the same versions: a company's line under a part's picture, shown without its seat, is without the comma that closed it (Nuclear and
+  SMRs: "BWX Technologies is an American company, that supplies nuclear components").
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 
