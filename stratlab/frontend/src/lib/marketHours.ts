@@ -134,6 +134,11 @@ export function exchangeTime(d: Date, tz: string): string {
   return `${day}, ${fmtTime(d, { tz, zone: true })}`;
 }
 
+/** A broker quote's time with its zone: the feed sends none, and the exchange's own is meant ("2026-10-28T12:00:29" is noon in Mumbai, wherever the reader's browser is). */
+export function exchangeStamp(t: string | null | undefined, tz = "Asia/Kolkata"): string | null {
+  return !t ? null : /T/.test(t) && !/(Z|[+-]\d\d:?\d\d)$/.test(t) && tz === "Asia/Kolkata" ? `${t}+05:30` : t;
+}
+
 /** When an option model's prices were struck, in the exchange's zone with the date ("as of Wed 14 Oct, 15:29 IST"), not the
  * moment it was asked for; and, once they are older than two minutes (the server's `fresh`), why: the last close with the
  * market shut, else just that they are old. Empty when no price came with a time. */
@@ -175,7 +180,7 @@ export function chainStamp(o: { market?: Market | null; times?: (string | null |
   if (!st || !o.market || st.open || st.always || st.offline) return "live";
   const tz = o.market.tz;
   const stamps = (o.times ?? []).filter((t): t is string => !!t)
-    .map((t) => Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(t) || tz !== "Asia/Kolkata" ? t : `${t}+05:30`)).filter((n) => Number.isFinite(n));
+    .map((t) => Date.parse(exchangeStamp(t, tz)!)).filter((n) => Number.isFinite(n));
   return stamps.length ? `as of ${exchangeTime(new Date(Math.max(...stamps)), tz)} (market closed)` : "last prices (market closed)";
 }
 

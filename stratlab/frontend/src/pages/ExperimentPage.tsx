@@ -3,7 +3,7 @@ import { Fragment, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, dataUrl } from "../lib/api";
 import { useApp } from "../lib/app";
-import { candleSpan, charge, fall, fmtDate, money, monthYear, num, pct, periodName, price, priceDp, qty, TF_NAME, tzOf, when } from "../lib/format";
+import { candleSpan, charge, fall, fmtDate, money, monthYear, num, pct, periodName, price, priceDp, qty, TF_NAME, tzOf, when, workedLines } from "../lib/format";
 import { checkTone, heroSummary, qtyNote, readablePoints, SHARPE_MIN_DAYS, runDays, tradeListFacts, unseenAccount, unseenRet, upDown, holdFall, verdictLines } from "../lib/tradeUi";
 import { isCurrentSetup, rulesTested } from "../lib/compare";
 import { runName } from "../lib/rules";
@@ -569,7 +569,7 @@ function ExperimentView({ nb, e, reload }: { nb: Notebook; e: Experiment; reload
             {/* bt114 (025): the estimate's working, a financial year at a time, in plain words */}
             {/* a few lines stand open; a long working (a losing group test gave over 30, nearly all "still carried forward") is folded (trader 21) */}
             {!!e.costs.tax.steps?.length && (() => {
-              const lines = <ScrollList label="How the tax estimate was worked out"><ul className="k-list k-small" data-testid="tax-steps">{e.costs.tax.steps!.map((s, i) => <li key={i}>{s}</li>)}</ul></ScrollList>;
+              const lines = <ScrollList label="How the tax estimate was worked out"><ul className="k-list k-small" data-testid="tax-steps">{workedLines(e.costs.tax.steps).map((s, i) => <li key={i}>{s}</li>)}</ul></ScrollList>;
               return e.costs.tax.steps.length > 6 ? <Disclosure testId="tax-fold" summary={`How the tax estimate was worked out, a year at a time (${e.costs.tax.steps.length} lines)`}>{lines}</Disclosure> : lines;
             })()}</Card>
           </BehindPart>) },

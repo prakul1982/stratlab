@@ -444,10 +444,11 @@ def sector_map(region: str) -> dict[str, str]:
                 out[r["symbol"]] = str(sec)[:60]
     except Exception:
         pass
-    if region == "IN":
+    if region == "IN":              # named as the exchange names its sectors, so a company the screens don't hold stands with its own kind (FMCG
+        from .holdings import SECTOR_OF_INDEX      # beside "Fast Moving Consumer Goods", IT beside "Information Technology", each half with its own average: 31 Dec 2026)
         for idx in rotation.CORE_IN:
             for s in sector_members.IN.get(idx, []):
-                out.setdefault(s, rotation.IN_NAMES.get(idx, idx))
+                out.setdefault(s, SECTOR_OF_INDEX.get(idx) or rotation.IN_NAMES.get(idx, idx))
     return out
 
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useKept } from "../lib/kept";
+import { useOrder } from "../lib/kept";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { bigMoney, fmtDate, pct, price } from "../lib/format";
@@ -132,7 +132,7 @@ export function MoversPage() {
 
   // the table's own order: the list's figure, until a header is pressed
   const listKey = list === "gainers" || list === "losers" || own52 ? `d${p}` : list === "traded" ? "tv" : "vx";
-  const [sort, setSort] = useKept<{ key: string; desc: boolean } | null>("sort companies", null);
+  const [sort, setSort] = useOrder<{ key: string; desc: boolean } | null>("companies", null);
   const sortedOf = useRef(`${list} ${v.p} ${region}`);
   useEffect(() => { const now = `${list} ${v.p} ${region}`; if (sortedOf.current !== now) { sortedOf.current = now; setSort(null); } }, [list, v.p, region]); // eslint-disable-line react-hooks/exhaustive-deps
   const by = sort && cols.some((c) => c.key === sort.key) ? sort : { key: listKey, desc: list !== "losers" && list !== "lows" };

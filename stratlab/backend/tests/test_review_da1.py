@@ -124,6 +124,9 @@ def test_the_unseen_check_speaks_of_the_unseen_part_not_of_tuning():
     assert ok["detail"] == "It kept making money on the unseen part of the period." and "tuned" not in ok["detail"]
     port = V.unseen_check(trades, [], 10000, [False] * 6, [False] * 6, ("2021", "2024", "2024", "2026"), 100, who="The portfolio")
     assert "tuned" not in port["detail"] and "unseen part" in port["detail"]
+    # a rule that lost on the part before it did not "keep" making money (31 Dec 2026)
+    turned = V.unseen_check([{"pnl": -500.0}] * 3 + trades, [], 10000, [True] * 3 + [False] * 6, [False] * 9, ("2021", "2024", "2024", "2026"), 100)
+    assert turned["status"] == "pass" and turned["detail"] == "It made money on the unseen part of the period, though not on the part before it."
     luck = V.decide([{"id": "unseen", "status": "fail"}, {"id": "nearby", "status": "pass"}, {"id": "shuffle", "status": "pass"},
                      {"id": "sample", "status": "pass"}], 60, 10.0, _S(), 1825, 3650, 5.0, years=5.0)
     assert "tuned" not in luck["summary"] and "unseen part of the period" in luck["summary"]

@@ -3,7 +3,7 @@ import { axisInrFor, fmtDate, money } from "../lib/format";
 import { exchangeTime } from "../lib/marketHours";
 import { IST } from "../lib/format";
 import { levelText, optMoney, STRUCTURES } from "../lib/options";
-import { BY_LOSS, legsLine, pictureSums, profitZone, reachedAt, SHAPES, structureTitle, structureWords, viewOf, VIEWS, type Pictured, type ViewId } from "../lib/optionPicture";
+import { BY_LOSS, legsLine, levelList, pictureSums, profitZone, reachedAt, SHAPES, structureTitle, structureWords, viewOf, VIEWS, type Pictured, type ViewId } from "../lib/optionPicture";
 import { niceStep } from "../lib/scatter";
 import { TYPED } from "../lib/viewState";
 import type { OptionStrategy } from "../lib/types";
@@ -130,7 +130,7 @@ export function OptionPicture({ s, p, why, waiting, margin, view, actions }: { s
   const tiles: FigureTile[] = p && f ? [
     { label: names[0], value: f.maxProfit == null ? "No ceiling" : optMoney(f.maxProfit), tone: "up", note: f.maxProfit == null ? "it grows with the move" : at(f.maxProfit) || "held to expiry" },
     { label: names[1], value: f.maxLoss == null ? "No limit" : f.maxLoss >= 0 ? "Nothing" : optMoney(Math.abs(f.maxLoss)), tone: f.maxLoss == null || f.maxLoss < 0 ? "down" : undefined, note: f.maxLoss == null ? "a bought leg further out would cap it" : f.maxLoss < 0 ? at(f.maxLoss) || "held to expiry" : "held to expiry" },
-    { label: names[2], value: f.breakevens.length ? f.breakevens.map((b) => levelText(b, p.tick)).join(" and ") : "No price", note: `${f.breakevens.length === 1 ? `${off(f.breakevens[0])}; ` : ""}in profit ${z ? z.text : "nowhere"}` },
+    { label: names[2], value: f.breakevens.length ? levelList(f.breakevens.map((b) => levelText(b, p.tick))) : "No price", note: `${f.breakevens.length === 1 ? `${off(f.breakevens[0])}; ` : ""}in profit ${z ? z.text : "nowhere"}` },
     { label: f.credit >= 0 ? "You collect at the start" : names[3], value: optMoney(Math.abs(f.credit)), note: `${pts < 10 ? pts.toFixed(2) : pts.toFixed(0)} points, ${p.units === 1 ? "one lot" : `${p.units} lots`} of ${p.lot}` },
     ...(p.move ? [{ label: names[4], value: `±${levelText(p.move, p.tick)} points`, note: "from the option prices, two times in three" }] : []),
     { label: names[5], value: margin != null ? money(margin, "INR", 0) : "Not asked yet", note: margin != null ? "the broker's figure" : "the broker's figure, asked when you price it" },

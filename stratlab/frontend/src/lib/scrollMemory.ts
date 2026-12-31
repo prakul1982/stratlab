@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
 /* Back and Forward land where the page was left. The browser's own restore runs before a page's data has come in, when
@@ -16,6 +16,43 @@ export function seekPart(hash: string): () => void {
   let stop: (() => void) | null = null, over = false;
   if (/^#[A-Za-z][\w-]*$/.test(hash)) import("./seekTo").then((m) => { if (!over) stop = m.seekTo(hash.slice(1)); }).catch(() => undefined);
   return () => { over = true; stop?.(); };
+}
+
+/** Where to put the page that was left at `y`, or null to go on waiting. `room`: how far it can scroll now, `still`: how long its height has stood, `waited`: since Back was
+ * pressed. A page that comes back a little shorter (a list whose box is a line lower) is put at its end, not left at its top (31 Dec 2026: Movers, 44px short, opened at the top). */
+export function placeFor(y: number, room: number, still: number, waited: number, more: boolean): number | null {
+  if (room >= y - 2) return y;
+  if (more) return waited < 30_000 ? null : room;
+  return (still >= 600 && y - room <= 240) || waited >= 4000 ? room : null;
+}
+
+const HANDS = ["wheel", "touchstart", "pointerdown", "keydown"];
+const places = new Map<string, number>();
+const spot = (name: string) => `${(window.history.state as { idx?: number } | null)?.idx ?? ""} ${window.location.pathname} ${name}`;
+
+/** A table that scrolls inside its own box (lib/scrollRows) comes back at the row it was left at on Back or Forward, as its page does: the page came back to the
+ * same place and the list in it stood at its first row again (31 Dec 2026: Heatmap, Movers and the trend scan). A new visit starts at the first row. */
+export function useBoxPlace(ref: RefObject<HTMLElement | null>, name: string) {
+  const nav = useNavigationType(), came = useRef(nav === "POP");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const at = spot(name), y = came.current ? places.get(at) ?? 0 : 0;
+    if (!came.current) places.delete(at);
+    let over = !y;
+    const hands = () => { over = true; }, keep = () => { if (over && spot(name) === at) places.set(at, el.scrollTop); };
+    el.addEventListener("scroll", keep, { passive: true });
+    for (const ev of HANDS) window.addEventListener(ev, hands, { passive: true, capture: true });
+    const started = Date.now();
+    let there = 0;
+    const tick = () => {                        // its rows come after it: put back as soon as they are drawn that far down, and held while they settle, as the page is
+      if (over || !el.isConnected) return;
+      if (el.scrollHeight - el.clientHeight >= y - 2) { if (Math.abs(el.scrollTop - y) > 1) el.scrollTop = y; there ||= Date.now(); }
+      if (there ? Date.now() - there < 600 : Date.now() - started < 6000) window.setTimeout(tick, 60); else over = true;
+    };
+    tick();
+    return () => { over = true; el.removeEventListener("scroll", keep); for (const ev of HANDS) window.removeEventListener(ev, hands, { capture: true }); };
+  }, [ref, name]);
 }
 
 export function useScrollMemory() {
@@ -46,24 +83,23 @@ export function useScrollMemory() {
     if (!y) return seekPart(loc.hash);
     let stopped = false;
     const stop = () => { stopped = true; };
-    for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) window.addEventListener(ev, stop, { passive: true, capture: true });
+    for (const ev of HANDS) window.addEventListener(ev, stop, { passive: true, capture: true });
     const started = Date.now();
-    let at: number | null = null;
+    let at: number | null = null, tall = -1, since = started;
     const tick = () => {
       if (stopped) return;
-      if (document.documentElement.scrollHeight - window.innerHeight >= y - 2) {
-        if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
-        // what stands above it may still grow a little, and the browser then slides the page along with it: the place is held for half
-        // a second, or the reader moves (All features on a phone came back 30px too low, 30 Dec 2026)
-        at ??= Date.now();
-        if (Date.now() - at < 500) requestAnimationFrame(tick);
-        return;
-      }
+      const high = document.documentElement.scrollHeight, now = Date.now();
+      if (high !== tall) { tall = high; since = now; }
       // F5 (Release 225): a long page drawn in pieces says so (components/theme/usePieces): its place is waited for while they come
-      const waited = Date.now() - started;
-      if (waited < 4000 || (waited < 30_000 && document.querySelector("[data-pieces-left]"))) window.setTimeout(tick, 100);
+      const to = placeFor(y, high - window.innerHeight, now - since, now - started, !!document.querySelector("[data-pieces-left]"));
+      if (to == null) { window.setTimeout(tick, 100); return; }
+      if (Math.abs(window.scrollY - to) > 1) window.scrollTo(0, to);
+      // what stands above it may still grow a little, and the browser then slides the page along with it: the place is held for half
+      // a second, or the reader moves (All features on a phone came back 30px too low, 30 Dec 2026)
+      at ??= Date.now();
+      if (Date.now() - at < 500) requestAnimationFrame(tick);
     };
     tick();
-    return () => { stopped = true; for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) window.removeEventListener(ev, stop, { capture: true }); };
+    return () => { stopped = true; for (const ev of HANDS) window.removeEventListener(ev, stop, { capture: true }); };
   }, [loc.key, nav, loc.hash]);
 }

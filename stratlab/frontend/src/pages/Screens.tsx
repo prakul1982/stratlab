@@ -118,7 +118,7 @@ function FormulaView({ viewSwitch, view }: { viewSwitch: ReactNode; view: "formu
   return (
     <div className="k-page">
       <Suspense fallback={<><CalmHead eyebrow="Invest · Screener" title={view === "backtest" ? "What this screen would have done" : "Screen with a formula"} lede={view === "backtest" ? <>&nbsp;</> : undefined}>{switches}</CalmHead><Card><Skeleton label="Opening the formula screener" lines={4} /></Card></>}>
-        <FormulaScreen region={region} switches={switches} view={view} />
+        <FormulaScreen region={region} onRegion={setRegion} switches={switches} view={view} />
       </Suspense>
     </div>
   );

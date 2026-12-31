@@ -7,7 +7,7 @@ import { moneyCompact } from "../../lib/chartFormat";
 import { HELP } from "../../lib/help";
 import { strike as strikeText } from "../../lib/positioning";
 import { atExpiry, costsLine, legName, levelText, optMoney, priceGrid, STT_NOTE, type HeldLeg } from "../../lib/options";
-import { pictureSums, profitZone, reachedAt, type Pictured } from "../../lib/optionPicture";
+import { levelList, pictureSums, profitZone, reachedAt, type Pictured } from "../../lib/optionPicture";
 import { gainText } from "../../lib/paperView";
 import { upDown } from "../../lib/tradeUi";
 import type { HeldGreeks, OptionSnapshot } from "../../lib/types";
@@ -70,7 +70,7 @@ export function openTiles(snap: OptionSnapshot, pic: Pictured | null): FigureTil
     { label: "Made so far", value: gain(p.net), tone: tone(p.net), note: `after charges of ${inr(p.costs)}` },
     { label: "Most it can make", value: !f ? "–" : f.maxProfit == null ? "No ceiling" : optMoney(f.maxProfit), note: !f ? "at expiry" : f.maxProfit == null ? "it grows with the move" : at(f.maxProfit) },
     { label: "Most it can lose", value: !f ? "–" : f.maxLoss == null ? "No limit" : f.maxLoss < 0 ? optMoney(Math.abs(f.maxLoss)) : "Nothing", tone: f && (f.maxLoss == null || f.maxLoss < 0) ? "down" : undefined, note: !f ? "at expiry" : f.maxLoss == null ? "a bought leg further out would cap it" : f.maxLoss < 0 ? at(f.maxLoss) : "held to expiry" },
-    { label: z?.inside ? "Loses past" : "Ends even at", value: f?.breakevens.length ? f.breakevens.map(lv).join(" and ") : f ? "No price" : "–", tone: z?.inside && f?.breakevens.length ? "due" : undefined, note: "at expiry, before charges" },
+    { label: z?.inside ? "Loses past" : "Ends even at", value: f?.breakevens.length ? levelList(f.breakevens.map(lv)) : f ? "No price" : "–", tone: z?.inside && f?.breakevens.length ? "due" : undefined, note: "at expiry, before charges" },
     { label: name, value: snap.spot != null ? price(snap.spot, "INR").replace("₹", "") : "–", note: `${p.spot_in.toLocaleString("en-IN")} when it opened` },
     { label: "Ends in", value: `${left} day${left === 1 ? "" : "s"}`, tone: left < 2 ? "due" : undefined, note: `expiry ${fmtDate(p.expiry, { weekday: true, year: false })}` },
   ];
