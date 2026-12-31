@@ -103,3 +103,13 @@ test("a quote's time has no zone and is the exchange's own: noon in Mumbai is no
   assert.equal(onPreview({ ...pv, spot_ts: "2026-10-28T06:30:29Z" }).asOf, "2026-10-28T06:30:29Z");
   assert.equal(onPreview(pv).asOf, null);
 });
+
+test("31 Dec 2026: once priced, the margin tile says what the broker answered, as the Summary under it does", async () => {
+  const { marginWords } = await import("../src/lib/optionPicture.ts"), { readFileSync } = await import("node:fs");
+  assert.deepEqual(marginWords(null), { value: "Not asked yet", note: "the broker's figure, asked when you price it" });
+  assert.deepEqual(marginWords({ margin: 112500 }), { value: "₹1,12,500", note: "the broker's figure" });
+  assert.deepEqual(marginWords({ margin: null }), { value: "Not available", note: "the broker didn't give one; price it again" });
+  assert.equal(marginWords({ margin: null, recorded: true }).note, "the broker's figure needs the live feed");
+  // a person on Pro is not told the backtest is "(Pro)"
+  assert.match(readFileSync(new URL("../src/pages/OptionsPage.tsx", import.meta.url), "utf8"), /feats && !feats\.options_backtest \? "Backtest it \(Pro\)" : "Backtest it"/);
+});

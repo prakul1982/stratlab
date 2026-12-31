@@ -328,7 +328,11 @@ def spread(raw: list[float], total: float) -> list[float]:
         carry = min(0.0, x + carry)
         run += v
         out.append(v)
-    return out + [max(0.0, total - run)]
+    rest = max(0.0, total - run)
+    if rest < 0.05 and run > 0:          # a paisa of rounding between the sales and the year's total: it belongs to the last period with a gain, not to 16-31 March
+        i = max(k for k, v in enumerate(out) if v > 0)
+        out[i], rest = out[i] + rest, 0.0
+    return out + [rest]
 
 
 def after_bfla(y: dict) -> dict[str, float]:

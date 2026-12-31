@@ -1,6 +1,6 @@
 import { IMPORTED, OPTIONS_DRAFT, OPTIONS_NOTES } from "./options";
 import { forgetPersisted } from "./persist";
-import { PINS_KEY } from "./pins";
+import { PINS_KEY } from "./pinList";
 import { clearUploads } from "./upload";
 import { forgetKeptMovers } from "./mineMovers";
 import { forgetMe } from "./meCache";

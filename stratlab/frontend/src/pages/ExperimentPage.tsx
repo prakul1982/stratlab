@@ -705,7 +705,7 @@ function ShareMenu({ nb, e, pub }: { nb: Notebook; e: Experiment; pub: PublicLin
       try { localStorage.setItem("stratlab.libAuthor", author.trim()); } catch { /* private mode */ }
       const out = await api<{ id: string }>(`/notebooks/${nb.id}/experiments/${e.v}/library`, { method: "POST", body: { description: desc, author } });
       setLib(out.id); setPublishing(false);
-      notify(lib ? "Updated in the library." : "Published to the strategy library.", { label: "View the library", run: () => nav("/library") });
+      notify(lib ? "Updated in the library." : "Published to the strategy library.", { label: "View the library", run: () => nav("/library?whose=users&sort=new") });
     } catch (x) { fail(x); } finally { setPosting(false); }
   };
   const unpublish = async () => {
@@ -730,12 +730,12 @@ function ShareMenu({ nb, e, pub }: { nb: Notebook; e: Experiment; pub: PublicLin
       {publishing && (
         <Modal title={lib ? "Update in the strategy library" : "Publish to the strategy library"} onClose={() => setPublishing(false)}>
           <div className="k-stack">
-            <p className="k-small k-muted">Other traders will see these rules, this verdict ({e.verdict.headline.replace(/\.$/, "")}) and its numbers, and can copy the rules to test themselves. Your email and notes are never shown.</p>
+            <p className="k-small k-muted">Other traders will see the notebook's name and the question it asks, these rules with their settings (the starting capital too), this verdict ({e.verdict.headline.replace(/\.$/, "")}) and its numbers, and can copy the rules to test themselves. Your email and notes are never shown.</p>
             <FormGrid label="Publish">
               <Field label="What's the idea?" optional wide>{(id) => (
                 <textarea id={id} className="k-textarea" rows={3} maxLength={600} value={desc} onChange={(x) => setDesc(x.target.value)} placeholder="A few words on why it might work, or what you learned." />
               )}</Field>
-              <Field label="Show it as by" optional wide maxLength={40} value={author} onChange={(x) => setAuthor(x.target.value)} placeholder="A StratLab user" />
+              <Field label="The name shown as its author" optional wide maxLength={40} value={author} onChange={(x) => setAuthor(x.target.value)} placeholder="A StratLab user" />
               <FormActions>
                 <button type="button" className="btn" disabled={posting} onClick={publish}>{lib ? "Update" : "Publish"}</button>
                 <button type="button" className="btn quiet" onClick={() => setPublishing(false)}>Cancel</button>

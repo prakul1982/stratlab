@@ -102,7 +102,7 @@ export const PAID_WAYS: SortWay<IncomeLine>[] = [{ value: "name", label: "By com
 
 /** The dividends of what is held: announced, and paid in the last 12 months, a bar a month (laid out as kit/blocks' DividendBlock, inside this page's own card). */
 export function HoldingsDividends({ data }: { data: HoldingsActions }) {
-  const row = (d: IncomeLine): DatedRow => ({ id: `${d.symbol}-${d.ex_date}-${d.label}`, date: d.ex_date, kind: "dividend", title: d.symbol, to: `/research/IN/${encodeURIComponent(d.symbol)}`, line: `${d.label}, ${perShare(d.amount)} a share on ${qtyText(Math.round(d.qty * 10000) / 10000)} shares`, amount: inr(d.total) });
+  const row = (d: IncomeLine): DatedRow => ({ id: `${d.symbol}-${d.ex_date}-${d.label}`, date: d.ex_date, kind: "dividend", title: d.symbol, to: `/research/IN/${encodeURIComponent(d.symbol)}`, line: `${d.label}, ${perShare(d.amount)} a share on ${qtyText(Math.round(d.qty * 10000) / 10000)} share${d.qty === 1 ? "" : "s"}`, amount: inr(d.total) });
   const stocks = (l: IncomeLine[]) => { const n = new Set(l.map((d) => d.symbol)).size; return `from ${n} stock${n === 1 ? "" : "s"}`; }, pays = (n: number) => `${n} payment${n === 1 ? "" : "s"}`;
   // a financial year with the same total as the last twelve months is that figure said twice (LIVE1C-058: ₹49,724 twice): one tile, which says it is both
   const years = (data.by_fy ?? []).filter((y) => y.count > 0), same = years.find((y) => Math.round(y.total) === Math.round(data.received_total)), day = data.today || istToday();

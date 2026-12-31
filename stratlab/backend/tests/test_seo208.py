@@ -470,3 +470,14 @@ def test_the_apps_issue_page_names_its_public_page_to_share(w):
     assert c.get(got["public_page"]).status_code == 200
     us = c.get("/invest/ipos/us-1100000-1", headers=headers("free-token")).json()
     assert us["public_page"] is None                 # a US offering has no public page
+
+
+def test_a_mistyped_public_address_is_a_page_not_a_line_of_code(w):
+    """31 Dec 2026: "/market/us", "/market/in/fii" and any other address no page answers showed {"detail":"Not Found"} in a visitor's browser."""
+    browser = {"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"}
+    for a in ("/market/us", "/market/in/nosuch", "/stocks/in/TCS/nosuch", "/themes/in/a/b/c", "/investors/us", "/blog/tag/x"):
+        r = w["client"].get(a, headers=browser)
+        assert r.status_code == 404 and r.headers["content-type"].startswith("text/html"), a
+        assert "No page at this address" in r.text and 'content="noindex,follow"' in r.text and 'href="/market/in"' in r.text, a
+    assert w["client"].get("/market/us", headers={"Accept": "application/json"}).json() == {"detail": "Not Found"}, "a program keeps its answer"
+    assert w["client"].get("/nosuch-api", headers=browser).json() == {"detail": "Not Found"}, "the app's own addresses are as they were"

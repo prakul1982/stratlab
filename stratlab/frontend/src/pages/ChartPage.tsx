@@ -72,7 +72,7 @@ export function ChartPage() {
           <span className="chart-quote" aria-live="off"><b className="chart-px">{p == null ? "–" : `${cur}${priceText(p, quote?.currency ?? null, item.market, item.symbol)}`}</b>
             <span className={signCls(c, t)}>{arrowOf(c, t) ? `${arrowOf(c, t)} ` : ""}{t}{c != null && !quote?.kept ? " today" : ""}</span></span>
           {where ? <span className="k-note">On your list {where.default ? "Watchlist" : where.name}</span>
-            : lists.lists && <Pick label="Add to" value="" fallback="" onChange={(v) => v && void addTo(v)} options={[{ value: "", label: "a list" }, ...lists.lists.map((l) => ({ value: l.id, label: l.name }))]} testId="chart-add" />}
+            : <Pick label="Add to" value="" fallback="" onChange={(v) => v && void addTo(v)} options={[{ value: "", label: "a list" }, ...(lists.lists ?? []).map((l) => ({ value: l.id, label: l.name }))]} testId="chart-add" />}
           {own && <AlertButton region={region} symbol={item.symbol} />}
           <button type="button" className="btn quiet sm" onClick={() => openMarkets({ open: true })}>Market Watch</button>
       </CalmHead>

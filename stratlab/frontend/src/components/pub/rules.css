@@ -9,7 +9,7 @@
 .pr-two > section { align-self: stretch; display: grid; } .pr-two > section > .kb-rows { grid-auto-rows: 1fr; }
 .pr-two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; } .pr-main { display: grid; gap: 14px; min-width: 0; }
 .pr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-@media (max-width: 1000px) { .rc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pr-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .rc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pr-two { grid-template-columns: minmax(0, 1fr); } .pr-two > section > .kb-rows { grid-auto-rows: auto; } }
 @media (max-width: 640px) { .rc-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } .rc { padding: 12px 13px; } }
 /* cut at a row's end, it fades until its last row is reached, as the site's other lists do */
 .rc-grid[data-more]:not(:focus-visible) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); }

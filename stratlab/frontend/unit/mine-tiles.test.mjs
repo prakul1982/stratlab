@@ -6,7 +6,7 @@ import { test } from "node:test";
 // My space's Markets card: what a person can put on it, and what is kept (30 Dec 2026)
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
-const { MOST_TILES, DEFAULT_TILES, TILES, cleanTiles, moveTile, sameTiles, tileRows } = await import("../src/lib/mineTiles.ts");
+const { MOST_TILES, DEFAULT_TILES, TILES, cleanTiles, moveTile, sameTiles, tileRows, tilesFor } = await import("../src/lib/mineTiles.ts");
 const { cleanLayout } = await import("../src/lib/mineLayout.ts");
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -40,4 +40,16 @@ test("the choice is kept with the layout on the account, and the layout's own Re
   assert.deepEqual(cleanLayout({ order: [], hidden: [], tiles: { ids: ["gold"], over: "week", money: "USD" } }).tiles, { ids: ["gold"], over: "week", money: "USD" });
   const mine = read("src/pages/MineHome.tsx");
   assert.equal((mine.match(/\{ \.\.\.DEFAULT_LAYOUT, tiles: layout\.tiles \}/g) ?? []).length, 2);
+});
+
+test("a person whose market is the US starts with American indices and goods in dollars; Reset goes back to the same twelve", () => {
+  const us = tilesFor("US"), rows = tileRows(us);
+  assert.deepEqual(rows[0].tiles.slice(0, 3).map((t) => t.label), ["S&P 500", "NASDAQ", "Dow Jones"]);
+  assert.deepEqual(rows.map((r) => r.tiles.length), [6, 6]);
+  assert.equal(us.money, "USD");
+  assert.ok(sameTiles(tilesFor("IN"), DEFAULT_TILES) && us.ids.every((id) => TILES.some((t) => t.id === id)));
+  const page = read("src/pages/MineHome.tsx"), card = read("src/pages/MineMarkets.tsx");
+  assert.match(page, /tilesFor\(home\)/);
+  assert.match(page, /markets\.find\(\(x\) => x\.id === home\)/);
+  assert.match(card, /onTiles\(tilesFor\(homeRegion\(\)\)\)/);
 });

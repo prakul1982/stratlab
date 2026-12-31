@@ -449,3 +449,13 @@ def test_requests_outside_the_data_are_refused(w):
     assert c.post("/options/backtest", json=long, headers=h("pro-token")).status_code == 422
     mcx = {**BODY, "strategy": {**BODY["strategy"], "exchange": "MCX"}}
     assert c.post("/options/backtest", json=mcx, headers=h("pro-token")).status_code == 422
+
+
+def test_the_notes_say_which_lot_each_trade_was_sized_on():
+    """31 Dec 2026: "how charges and lots are taken" promised the lots, and the notes said only the charges."""
+    t = lambda d, n: {"entry_t": d, "lot": n}      # noqa: E731
+    assert B.lots_note([t("2026-01-20", 75), t("2025-12-02", 75)], "NIFTY") == \
+        "Each trade uses its own contract's lot from the exchange's file: 75 NIFTY in every trade."
+    assert B.lots_note([t("2026-01-02", 65), t("2025-12-02", 75), t("2026-02-02", 65)], "NIFTY") == \
+        "Each trade uses its own contract's lot from the exchange's file: 75 NIFTY, then 65 from the trade of 2 Jan 2026."
+    assert B.lots_note([], "NIFTY") is None and B.lots_note([{"entry_t": "2024-01-02", "lot": 0}], "NIFTY") is None

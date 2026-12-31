@@ -16,7 +16,7 @@ import type { LiveRow, Notebook, OptChain, OptCharges, OptionStrategy, OptLeg, O
 import { BoxRow, Rows, SlimRow } from "../components/kit/blocks";
 import { TradeBoxes } from "../components/trade/TradeBoxes";
 import { OPT_VIEW, OPT_VIEW_ALLOWED, OptionPicture, StructurePicks } from "../components/OptionPicture";
-import { onChain, onPreview } from "../lib/optionPicture";
+import { onChain, onPreview, marginWords } from "../lib/optionPicture";
 import { Behind, BehindPart, CalmHead, FilterBar, filterChips, parseCustom, Pick, PopButton, useOpenRow } from "../components/viz";
 import { useViewState } from "../lib/viewState";
 import { PayoffChart, type PayoffCurve, type PayoffMarker } from "../components/Charts";
@@ -281,8 +281,8 @@ function Payoff({ p, s }: { p: OptPreview; s: OptionStrategy }) {
             ))
             : <Stat testId="opt-be-stat" label={before.length === 1 ? "Breakeven" : "Breakevens"} value={before.length ? points(before, p.tick) : "None"}
               note={c ? (c.breakevens_after.length ? `${points(c.breakevens_after, p.tick)} after charges` : "none after charges") : undefined} />}
-          <Stat testId="opt-margin" label="Margin needed" value={p.margin != null ? inr(p.margin) : "Not available"}
-            note={p.margin != null ? "the broker's figure for these legs, asked when priced" : p.recorded ? "the broker's figure needs the live feed" : "the broker didn't give one; price it again"} />
+          <Stat testId="opt-margin" label="Margin needed" value={marginWords(p).value}
+            note={p.margin != null ? "the broker's figure for these legs, asked when priced" : marginWords(p).note} />
         </StatRow>
       </Card>
       <Card label="Payoff">
@@ -638,7 +638,7 @@ export function OptionsPage() {
             <button type="button" className="btn quiet sm" onClick={() => setConfirmReset(true)}>Start over</button>
           </div>
         </PopButton>
-        <Link className="btn quiet" to="/options/backtest" title={HELP.optBacktest} data-testid="opt-backtest-link" onClick={() => { try { localStorage.setItem(DRAFT, JSON.stringify(s)); } catch { /* storage off */ } }}>Backtest it (Pro)</Link>
+        <Link className="btn quiet" to="/options/backtest" title={HELP.optBacktest} data-testid="opt-backtest-link" onClick={() => { try { localStorage.setItem(DRAFT, JSON.stringify(s)); } catch { /* storage off */ } }}>{feats && !feats.options_backtest ? "Backtest it (Pro)" : "Backtest it"}</Link>
       </CalmHead>
 
       {/* LIVE18B-008: with Indian data offline (known as the page starts) the note is drawn at once, in the server's words, not inserted above
@@ -672,7 +672,7 @@ export function OptionsPage() {
         {sameExpiry && <span className="k-note" data-testid="opt-expiry-same">Nearest = monthly<Info label="Nearest and Monthly">{sameExpiry}</Info></span>}
       </div>
       <StructurePicks name={s.underlying} value={s.structure} onChange={pickStructure} />
-      <OptionPicture s={s} p={typeof drawn === "object" ? drawn : null} why={typeof drawn === "string" ? drawn : null} waiting={drawn === null || (typeof drawn === "string" && unds === null)} margin={preview?.margin ?? null} view={view}
+      <OptionPicture s={s} p={typeof drawn === "object" ? drawn : null} why={typeof drawn === "string" ? drawn : null} waiting={drawn === null || (typeof drawn === "string" && unds === null)} asked={preview} view={view}
           actions={<>
             <p className="k-plain" data-testid="opt-words">{words}</p>
             <div className="opt-go">

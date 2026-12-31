@@ -275,6 +275,12 @@ def test_experience_level_is_saved_with_other_prefs(monkeypatch):
         assert got["companies"] == "mine" and got["level"] == "pro" and got["space"] == "money"
         assert c.put("/me/prefs", json={"companies": "all"}).json()["prefs"]["companies"] == "all"
         assert c.put("/me/prefs", json={"companies": "some"}).status_code == 422
+        # the pages pinned to My space's menu (31 Dec 2026: they were kept in one browser alone), an empty list once the last is taken off
+        assert "pins" not in got
+        assert c.put("/me/prefs", json={"pins": ["/holdings", "/paper"]}).json()["prefs"]["pins"] == ["/holdings", "/paper"]
+        assert c.put("/me/prefs", json={"level": "some"}).json()["prefs"]["pins"] == ["/holdings", "/paper"]
+        assert c.put("/me/prefs", json={"pins": []}).json()["prefs"]["pins"] == []
+        assert c.put("/me/prefs", json={"pins": ["https://x.example"]}).status_code == 422
         assert main.prefs_of("nobody") == {}
     finally:
         main.app.dependency_overrides.clear()

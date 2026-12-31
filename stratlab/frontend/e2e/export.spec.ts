@@ -133,7 +133,7 @@ test("a Free account's theme deck is a PDF, and its PowerPoint button is locked 
   const errors = await open(page, THEME, "Figures from the theme's model", who);
   const box = page.getByTestId("theme-downloads");
   const lock = box.getByTestId("pptx-locked");
-  await expect(lock).toHaveText("🔒 PowerPoint: on Basic", { timeout: 30_000 });
+  await expect(lock).toHaveText("PowerPoint: on Basic", { timeout: 30_000 });
   await expect(lock).toHaveAttribute("href", "/plans");
   await expect(lock).toHaveAttribute("title", /^PowerPoint decks are on Basic: 5 a month\. Free makes 1 theme deck a month as a PDF, each page marked "Made with StratLab · stratlab\.studio"/);
   await expect(box.getByTestId("deck-locked")).toHaveCount(0);

@@ -68,7 +68,9 @@ test("the deck lock reads well for a limit of 0, as the server's words", () => {
   // the locked buttons: on the theme page and in a company's full analysis (rel219), with the sample deck beside them
   const theme = read("src/components/ThemeDive.tsx"), co = read("src/components/company/CompanyWebPage.tsx");
   assert.match(theme, /deck_limit === 0/);
-  assert.match(theme, /data-testid="deck-locked">🔒 Slides: on Basic<\/Link>/);
+  // (updated on purpose, 31 Dec 2026: the site's own lock drawing in these four too, not the emoji: DP2-022)
+  for (const f of ["src/components/ThemeDive.tsx", "src/pages/TaxReportPage.tsx"]) assert.doesNotMatch(read(f), /🔒/, f);
+  assert.match(theme, /data-testid="deck-locked"><Lock \/>Slides: on Basic<\/Link>/);
   assert.match(co, /testId="company-web-locked"/);
   assert.match(co, /comes with the plans that make company decks/);
   for (const src of [theme, co]) assert.match(src, /<SampleDeckLink className="btn quiet sm" label="Sample deck" \/>/);
@@ -102,7 +104,7 @@ test("the tax report's downloads are Basic's: a lock banner on the page and a lo
   assert.equal(gates.PART_WORDS.tax_export, "the downloads");
   assert.match(gates.featureName("tax_export"), /^Tax report downloads/);
   assert.match(read("src/pages/TaxReportPage.tsx"), /me\?\.plan_info\?\.features\?\.tax_export !== false/);
-  assert.match(read("src/pages/TaxReportPage.tsx"), /🔒 Downloads: on Basic/);
+  assert.match(read("src/pages/TaxReportPage.tsx"), /<Lock \/>Downloads: on Basic/);
 });
 
 const NOTICE = {

@@ -546,6 +546,21 @@ COST_LABELS = {"brokerage": "Brokerage", "stt": "STT", "stt_exercise": "STT on e
                "sebi": "SEBI fee", "stamp": "Stamp duty", "gst": "GST"}
 
 
+def lots_note(trades: list[dict], name: str) -> str | None:
+    """Which lot each trade was sized on: its own contract's, so a test across a change of lot (an exchange revises them at a series
+    boundary) says from which entry the new one counts."""
+    runs: list[tuple[str, int]] = []
+    for t in sorted(trades, key=lambda t: t["entry_t"]):
+        if t.get("lot") and (not runs or runs[-1][1] != t["lot"]):
+            runs.append((t["entry_t"], t["lot"]))
+    if not runs:
+        return None
+    say = lambda d: f"{date.fromisoformat(d[:10]):%-d %b %Y}"      # noqa: E731
+    first, rest = runs[0], runs[1:4]
+    more = "".join(f", then {n:,} from the trade of {say(d)}" for d, n in rest)
+    return f"Each trade uses its own contract's lot from the exchange's file: {first[1]:,} {name}{more or ' in every trade'}."
+
+
 def builder_note(s) -> str:
     """What the Options builder holds that this test leaves out, said with the result (Release 226: a 09:30 to 15:15 spread was tested from a
     day's close to expiry, and nothing said so). The builder's paper trades live inside one day; this test holds for days."""
@@ -603,6 +618,8 @@ def summarize(req, days: list[Day], out: dict, vix=None, signal=None, run: Run |
     notes.insert(1, builder_note(s))
     if SR.needs_model(s.legs):
         notes.append(DELTA_NOTE)
+    if lots := lots_note(every, s.underlying):
+        notes.append(lots)
     if any(t.get("lot_from") == "oi" for t in every):
         notes.append("Before 8 Jul 2024 the exchange's file doesn't state lot sizes: they are read off open interest, which is "
                      "always a whole number of lots.")

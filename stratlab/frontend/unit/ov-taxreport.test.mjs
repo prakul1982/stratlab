@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { taxReport } from "./fixtures/taxreport.mjs";
-import { nextPayment, paidSaid, lossLines, rateText, notCounted } from "../src/lib/taxReport.ts";
+import { nextPayment, paidSaid, lossesBrought, lossLines, rateText, notCounted } from "../src/lib/taxReport.ts";
 
 const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8"), src = taxReport();
 
@@ -44,4 +44,10 @@ test("still to pay is one sum: the tax, less what was cut, less what was paid, p
   assert.match(t, /<SumRow label="Estimated tax less taxes paid"/); assert.match(t, /op: "−", label: st\.tcs \? "TDS and TCS" : "TDS", value: inr\(st\.tds \+ st\.tcs\)/);
   assert.match(t, /note: roundedSaid\(st, rounded, inr\)/); assert.match(read("lib/taxTools.ts"), /as the return rounds it/);                                                                       // the ₹10 the return rounds to is why the two figures of a past year can differ
   for (const b of ["Add a payment", "Add TDS or TCS", "Fill from AIS or Form 26AS"]) assert.ok(t.includes(b), b);
+});
+
+test("every loss brought forward says what was used and what is left, an intraday loss as a capital one", () => {
+  const y = { brought_forward: [{ fy: 2022, label: "FY 2022-23", kind: "lt", amt: 100000, used: 100000, left: 0 }], total: { brought_forward: [{ fy: 2024, kind: "speculative", amt: 1000, used: 148, left: 852, filed: 2024 }] } };
+  assert.deepEqual(lossesBrought(y).map((p) => [p.name, p.amt, p.used, p.left]), [["Long-term loss, FY 2022-23", 100000, 100000, 0], ["Intraday loss, FY 2024-25", 1000, 148, 852]]);
+  assert.deepEqual(lossesBrought({ total: null }), []);
 });

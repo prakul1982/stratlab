@@ -128,7 +128,7 @@ def test_schedule_fa_says_where_each_lot_s_dividends_come_from():
     closes = {"AAPL": {"2024-06-10": 100.0, "2024-12-31": 120.0}}
     fa = us.schedule_fa(2024, trades, {}, closes, {"AAPL": [{"d": "2024-08-15", "per_share": 0.25}]}, hist)
     row = fa["rows"][0]
-    assert row["initial"] == round(1000 * 83.0, 2) and row["initial_rate"]["on"] == "2024-05-31"      # Rule 115, as the gains table
+    assert row["initial"] == round(1000 * 83.5, 2) and row["initial_rate"]["on"] == "2024-06-10"      # the purchase day's rate (31 Dec 2026)
     assert row["income_from"] == "declared" and row["income"] == round(10 * 0.25 * 84.0, 2)
     mine = us.schedule_fa(2024, trades, {}, closes, {"AAPL": [{"d": "2024-08-15", "amount": 2.5}]}, hist)
     assert mine["rows"][0]["income_from"] == "file"

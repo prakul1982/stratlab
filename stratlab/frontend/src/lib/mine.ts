@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { useLiveRefresh } from "./liveRefresh";
-import { comingMarketEvents, istHm, loadEvents } from "./marketEvents";
+import { homeRegion } from "./homeMarket";
+import { comingMarketEvents, istHm, loadEvents, usClock } from "./marketEvents";
 import type { Region } from "./research";
 import type { DatedKind } from "../components/kit/blocks/colours";
 import { istToday } from "./format";
@@ -263,7 +264,7 @@ export function useComingUpAll(enabled = true): [Up[] | null | "failed", () => v
       // come every week and would crowd the list
       // one for each index, NIFTY's and SENSEX's (R64-008: Thursday's SENSEX weekly was missing); the same rule as the Invest home's
       // "Coming up" (LIVE3-015, lib/marketEvents comingMarketEvents)
-      if (ev && !money?.market_on) for (const e of comingMarketEvents(ev.events, { today, nowHm: istHm(), end, weekEnd: addDaysIso(today, 7) })) {
+      if (ev && !money?.market_on) for (const e of comingMarketEvents(ev.events, { today, nowHm: istHm(), end, weekEnd: addDaysIso(today, 7) }).map(homeRegion() === "US" ? usClock : (x) => x)) {
         out.push({ key: `${e.date}|market|${e.title.toLowerCase()}`, date: e.date, title: e.title, detail: e.detail, to: "/trade/events", tag: "Market", tone: "plain", kind: kindOfDate(e.title, "Market") });
       }
       for (const v of [inRes, usRes]) for (const w of v?.weeks ?? []) for (const r of w.rows) {

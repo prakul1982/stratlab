@@ -1,6 +1,6 @@
 /* the watchlist page (WatchlistPage.tsx) and its picture */
 .watch-foot { display: flex; flex-wrap: wrap; gap: 4px var(--s4); align-items: baseline; justify-content: space-between; } .watch-foot .k-note { margin: 0; min-height: 1.5em; }
-.watch-none, .watch-opening { display: grid; align-content: center; min-height: 340px; } .watch-opening { min-height: 428px; } .watch-none { justify-items: center; }
+.watch-none, .watch-opening { display: grid; align-content: center; min-height: 340px; } .watch-opening { min-height: 428px; padding-inline: 18px; } .watch-none { justify-items: center; }
 .watch-table .watch-sym { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; } .watch-flags { display: contents; } .watch-sym .surv-badge { font-size: 12px; } .watch-n { color: var(--muted); font-size: 14px; font-weight: 400; }
 .watch-table .k-tbl-wrap { border: 0; border-radius: 0; background: none; } .watch-table { border: 1px solid var(--tile-line); border-radius: 12px; overflow: hidden; background: var(--tile); }
 .watch-acts { display: inline-flex; gap: 6px; } .watch-acts .btn { width: 34px; height: 34px; padding: 0; border-color: var(--tile-line); background: none; }
