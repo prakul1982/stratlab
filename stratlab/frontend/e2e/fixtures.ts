@@ -53,6 +53,22 @@ async function setClock(context: BrowserContext, api: string) {
   });
 }
 
+// a page may still be asking when its test ends or closes it, and a spec that passes the request on (route.fetch) and changes the answer is then
+// cut off half-way: "context has been closed", a failure of a test whose every check passed (31 Dec, heatmap.spec.ts, and web246-company.spec.ts in
+// a context of its own). The routes come off before anything closes, for every spec; what they were still answering no longer counts
+async function routesOff(context: BrowserContext) {
+  for (const page of context.pages()) await page.unrouteAll({ behavior: "ignoreErrors" });
+  await context.unrouteAll({ behavior: "ignoreErrors" });
+}
+function closesCleanly(context: BrowserContext) {
+  const close = context.close.bind(context);
+  context.close = async (options) => { await routesOff(context); await close(options); };
+  context.on("page", (page) => {
+    const shut = page.close.bind(page);
+    page.close = async (options) => { if (!page.isClosed()) await page.unrouteAll({ behavior: "ignoreErrors" }); await shut(options); };
+  });
+}
+
 // the closed world's address, once per worker: the first ask starts it (about a minute's build), later ones find it running
 let closed: Promise<string> | undefined;
 function closedWorld(): Promise<string> {
@@ -92,12 +108,14 @@ export const test = base.extend<{ moment: "open" | "closed"; api: string; testCl
     const newContext = browser.newContext.bind(browser);
     browser.newContext = async (options) => {
       const context = await newContext(options);
+      closesCleanly(context);
       await setClock(context, OPEN_API);
       return context;
     };
     await use(browser);
   }, { scope: "worker" }],
   context: async ({ context, api }, use) => {
+    closesCleanly(context);
     if (api !== OPEN_API) {
       await setClock(context, api);
       // the built app's config (e2e/config.mjs) names the open world's API: at the closed moment the page talks to the closed one
@@ -107,10 +125,6 @@ export const test = base.extend<{ moment: "open" | "closed"; api: string; testCl
       });
     }
     await use(context);
-    // a page may still be asking when its test ends, and a spec that passes the request on (route.fetch) and changes the answer is then cut off
-    // half-way: "context has been closed", a failure of a test whose every check passed (31 Dec, heatmap.spec.ts). The routes come off here, before
-    // the context closes, for every spec; what they were still answering no longer counts
-    for (const page of context.pages()) await page.unrouteAll({ behavior: "ignoreErrors" });
-    await context.unrouteAll({ behavior: "ignoreErrors" });
+    await routesOff(context);
   },
 });
