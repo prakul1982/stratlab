@@ -299,11 +299,17 @@ def own_period(start: str, end: str) -> dict:
             "moves": {s: (m, 0.0 if since is None else since[s]) for s, m in got["stocks"].items() if since is None or s in since}}
 
 
+def _most(have: float, caps: list[dict]) -> bool:
+    """Whether the companies with a change over a period are at least half the group by today's market value. By value, not by their number: four of
+    Vedanta's six companies listed this year, and the group showed no change for the year though the two that were there are most of it (30 Dec 2026)."""
+    return have > 0 and have * 2 >= sum(t["cap"] for t in caps)
+
+
 def _combined_own(caps: list[dict], own: dict) -> float | None:
     """How the members' value together moved over the reader's own days: each one's value on the last day and on the first, worked back from today's."""
-    have = [(t["cap"] / (1 + since / 100), move) for t in caps if t["s"] in own["moves"] for move, since in [own["moves"][t["s"]]] if move > -100 and since > -100]
-    now, before = sum(v for v, _ in have), sum(v / (1 + m / 100) for v, m in have)
-    return round((now / before - 1) * 100, 2) if before > 0 and len(have) * 2 >= len(caps) else None
+    have = [(t["cap"] / (1 + since / 100), move, t["cap"]) for t in caps if t["s"] in own["moves"] for move, since in [own["moves"][t["s"]]] if move > -100 and since > -100]
+    now, before = sum(v for v, _, _ in have), sum(v / (1 + m / 100) for v, m, _ in have)
+    return round((now / before - 1) * 100, 2) if before > 0 and _most(sum(cap for _, _, cap in have), caps) else None
 
 
 def combined(tiles: list[dict], own: dict | None = None) -> dict:
@@ -316,7 +322,7 @@ def combined(tiles: list[dict], own: dict | None = None) -> dict:
         have = [t for t in caps if t["r"][i] is not None and t["r"][i] > -100]
         before = sum(t["cap"] / (1 + t["r"][i] / 100) for t in have)
         now = sum(t["cap"] for t in have)
-        moves[p] = round((now / before - 1) * 100, 2) if before > 0 and len(have) * 2 >= len(caps) else None
+        moves[p] = round((now / before - 1) * 100, 2) if before > 0 and _most(now, caps) else None
     if own:
         moves["own"] = _combined_own(caps, own)
     return {"cap": round(total, 2) if caps else None, "change": moves, "priced": len(caps)}

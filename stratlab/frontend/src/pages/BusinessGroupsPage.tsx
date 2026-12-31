@@ -74,7 +74,7 @@ function Made({ rule, note, days, children }: { rule: string[]; note: string; da
       <div data-testid="groups-rule"><ol className="k-small groups-rule">{rule.map((r) => <li key={r}>{r}</li>)}</ol></div>
       {children}
       <p className="k-note">On the map the smallest are drawn a little larger than their share, so each can be seen and pressed.</p>
-      <p className="k-note">A group's change is worked from what its companies were worth together then and now, each from its own change.{days?.length === 2 ? ` Daily closes are held from ${fmtDate(days[0])} to ${fmtDate(days[1])}, so any two days between them can be typed.` : ""}</p>
+      <p className="k-note">A group's change is worked from what its companies were worth together then and now, each from its own change. A company that listed after a period began is left out of it; the change is shown when the others are at least half the group by market value.{days?.length === 2 ? ` Daily closes are held from ${fmtDate(days[0])} to ${fmtDate(days[1])}, so any two days between them can be typed.` : ""}</p>
       <p className="k-note">{note}</p>
     </HowMade>);
 }

@@ -214,3 +214,16 @@ def test_a_groups_companies_together_against_the_index_day_by_day(client, mem):
     assert client.get("/invest/groups/no-such-group/line").status_code == 404
     client.who["p"] = {"id": "u1", "plan": "free", "_plan": "free"}
     assert client.get(f"/invest/groups/{slug}/line").status_code == 402
+
+
+def test_a_groups_change_is_shown_when_the_companies_that_were_there_are_most_of_it_by_value():
+    """30 Dec 2026: four of Vedanta's six companies listed this year, so the group had no change for the year, though the two that were there
+    are most of its value. The other way round, two small ones that were there don't stand for a group whose largest company is new."""
+    tile = lambda s, cap, year: {"s": s, "cap": cap, "r": [1.0, None, None, None, None, year]}       # noqa: E731
+    new = [tile(f"N{i}", 10.0, None) for i in range(4)]
+    assert G.combined([tile("OLD1", 60.0, 20.0), tile("OLD2", 50.0, 25.0), *new])["change"]["1y"] == round((110 / (60 / 1.2 + 50 / 1.25) - 1) * 100, 2)
+    assert G.combined([tile("OLD1", 10.0, 20.0), tile("OLD2", 10.0, 25.0), tile("BIG", 500.0, None)])["change"]["1y"] is None
+    assert G.combined([{**tile("X", None, 5.0)}])["change"]["1y"] is None
+    own = {"moves": {"OLD1": (20.0, 0.0), "OLD2": (25.0, 0.0)}}
+    assert G.combined([tile("OLD1", 60.0, 1.0), tile("OLD2", 50.0, 1.0), *new], own)["change"]["own"] == round((110 / 90 - 1) * 100, 2)
+    assert G.combined([tile("OLD1", 60.0, 1.0), tile("BIG", 500.0, 1.0)], own)["change"]["own"] is None
