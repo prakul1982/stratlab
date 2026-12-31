@@ -62,7 +62,7 @@ test("VR7-002: on a wide screen the markets are open as before", async ({ page }
 });
 
 test("VR7-003: A to Z on a phone fills its rows (no last row of one or two letters)", async ({ page }) => {
-  for (const w of [390, 360]) {
+  for (const w of [412, 390, 375, 360]) {
     await open(page, "/stocks/in", null, w);
     const rows = await page.locator("nav[data-az] a").evaluateAll((els) => { const m = new Map<number, number>(); for (const e of els) { const t = Math.round(e.getBoundingClientRect().top); m.set(t, (m.get(t) ?? 0) + 1); } return [...m.values()]; });
     expect(rows.length, `${w}px: rows ${rows}`).toBeGreaterThan(1);
@@ -72,17 +72,24 @@ test("VR7-003: A to Z on a phone fills its rows (no last row of one or two lette
 });
 
 // (changed on purpose, site87, owner: no "Show 12 more": a phone draws every row too, in a block sized to its screen)
-test("VR7-004: the signed-out library keeps every card in the page, on a phone too", async ({ page }) => {
-  await open(page, "/library", null, 390);
-  await expect(page.locator(".lib-table tbody tr:not(.k-detail-row)").first()).toBeVisible({ timeout: 30_000 });
-  const total = await page.locator(".lib-table tbody tr:not(.k-detail-row)").count();
-  expect(total).toBeGreaterThan(12);
-  expect(await page.locator(".lib-table tbody tr:not(.k-detail-row):visible").count()).toBe(total);
-  await expect(page.getByTestId("lib-show-more")).toHaveCount(0);
-  await open(page, "/library", null, 1440);
-  await expect(page.locator(".lib-table tbody tr:not(.k-detail-row)").first()).toBeVisible({ timeout: 30_000 });
-  expect(await page.locator(".lib-table tbody tr:not(.k-detail-row):visible").count()).toBe(total);
-  await expect(page.getByTestId("lib-show-more")).toBeHidden();
+// (changed on purpose, 30 Dec 2026, the approved library: the entries are cards on every screen, and the table of every figure is a box under them that opens:
+// every entry the server gives is a visible card, by its own id, and every one is a visible row once the box is open)
+test("VR7-004: the signed-out library keeps every card in the page, on a phone too", async ({ page, request }) => {
+  const all = await (await request.get(`${API}/public/library`)).json() as { entries: { id: string }[]; total: number }, ids = all.entries.map((e) => e.id).sort();
+  expect(ids.length).toBeGreaterThan(12);
+  expect(ids.length, "the server gives them all").toBe(all.total);
+  for (const w of [390, 1440]) {
+    await open(page, "/library", null, w);
+    const cards = page.getByTestId("rule-cards").locator("[data-lib]:visible");
+    await expect(cards.first()).toBeVisible({ timeout: 30_000 });
+    expect((await cards.evaluateAll((all) => all.map((e) => e.getAttribute("data-lib")!))).sort(), `every entry's card at ${w}px`).toEqual(ids);
+    await page.getByTestId("lib-every").locator("summary").first().click();
+    const rows = page.locator(".lib-table tbody tr:not(.k-detail-row)");
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    expect(await rows.count(), `every entry's row at ${w}px`).toBe(ids.length);
+    expect(await page.locator(".lib-table tbody tr:not(.k-detail-row):visible").count()).toBe(ids.length);
+    await expect(page.getByTestId("lib-show-more")).toHaveCount(0);
+  }
 });
 
 test("VR7-006 (UI-CO item 2): Key numbers' groups are tables of one width, in two columns on a wide page", async ({ page }) => {
