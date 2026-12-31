@@ -7,7 +7,20 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (1 Jan, 12:25 am IST; read this first after a restart)
+## Where it stands (1 Jan, 4:20 am IST; read this first after a restart)
+- LIVE since 4:11 am IST: PR 617 (Release 260), main 5d0df3b09: reviews 2 and 3, data gaps, texts, first opens. The switch had no 502 (69 asks through it, none unanswered): the health
+  check, draining 30 and overlap 10 now stand in Railway's dashboard, not in railway.json (which the host stops reading on 1 Jan 2027). US semiconductors' first open: 2.2 s (was 12). The IPO
+  list's first open is still 4 s. PSKY and TAJGVK redirect only after their page is opened or the next daily price pass.
+- NEXT, Release 261 = PR 618, branch claude/us-figures-261 (worktree ov-eng): US sales, net profit, EPS from each filing's own totals; frozen 53e7d7d28, main merged in bc4093b64. 300 hand
+  checked: 213 wrong before, none known after; 2,453 companies change, shown "–" until rebuilt (opened first, else 40 an hour by day, 120 at night). Practice run, then a strict run, then merge.
+  Live check after: ALLY, KMB, SPGI, VZ, KREF, LADR, CINF, WMB, CFFN, BXMT; a US theme; the Screener. Only then may the owner share US pages.
+- Round 44 (Release 262), not started: cash flow, capex, interest, depreciation (12-month margin blank for AMD, COP, RF, AAL, SOLS, AXS, GATX, GGAL), share counts; half-yearly filers, changed
+  year-ends; a wider EPS guard; LION March 2023; India against filed totals (negative sales at Garnet and Lasa); the standing check and its cost; known-issues lines naming the P0; "$2.72 tn"
+  against "$2.72T"; rounding under $10 m; margin titles naming an older year. Then reading rounds until two in a row are clean. Whole-set results and scripts: /tmp/hold/ov/r1.
+- Review 4 (whole site) still to do: the last one was partial. Its open small ones: stock futures list at 768; 3 + 1 tiles on filings and Admin memory at 1024; group pages' title 40px low;
+  "Latest quarter" for a half-yearly company; "Reported numbers as of" with none; Admin payments "Accepted" with no keys; and the list in review 2's report (split line on a sale, INR dividend file,
+  one-row Compare with, /about hole, Settings i on its own line).
+- For the owner's CA: Schedule FA's initial value at the purchase day's rate (two professional guides say so; the form's own words weren't readable from here).
 - LIVE since 12:09 am IST, 1 Jan: PR 616 (Release 259), main 67956f8e1. Checked live: 18 pages on phone and computer, US Semiconductors (87 US-listed companies), the
   founding price gone from Plans at midnight, no errors but 15 seconds of 502 while it restarted (every release has them: worth ending). Memory held 0.88 GB before it.
   Not checked live: the Screener's list (its request is a POST, which the live kit blocks), the tax report's zero, own scan alerts, the DCF Excel. The first open of a theme
