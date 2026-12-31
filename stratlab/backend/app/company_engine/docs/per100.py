@@ -9,6 +9,7 @@ Ids: "per100:<part>@<year label>" (a part), "per100:all@<year label>" (the hundr
 the middle one of them keeps of a hundred)."""
 from __future__ import annotations
 
+from ...theme_engine.docs.fmt import _half_up
 from ...theme_engine.viz.waterfall import TOL
 from ..contracts import CompanyModel
 
@@ -79,7 +80,8 @@ def _two(model: CompanyModel, year: str, lost: bool) -> list[dict]:
     sales, profit = (_line(model, k, year) for k in ("sales", "profit")) if year else (None, None)
     if not sales or sales <= 0 or profit is None or not (profit < 0 if lost else 0 < profit < sales):
         return []
-    rest = {"key": "costs", "name": "All its costs and tax, less any other income", "value": (sales - profit) / sales * 100.0}
+    # (two parts that end in half a hundredth each would print as 100.01)
+    rest = {"key": "costs", "name": "All its costs and tax, less any other income", "value": float(100 - _half_up(profit / sales * 100.0, 2))}
     return [rest] if lost else [rest, {"key": "profit", "name": "Profit kept", "value": profit / sales * 100.0}]
 
 
@@ -100,7 +102,8 @@ def _whole(out: list, sales: float, total: float) -> list[dict]:
     list and by far the largest, are what is left after the others."""
     got = [{"key": k, "name": n, "value": x / sales * 100.0} for k, n, x in out if x / sales * 100.0 >= 0.005]
     if got and got[0]["key"] == "costs":
-        got[0]["value"] = round(total - sum(round(p["value"], 2) for p in got[1:]), 2)
+        # (Snail: "$120.89, $0.31 and $12.33" under $133.52: Python rounds a half to the even digit, the printed figure rounds it up)
+        got[0]["value"] = float(_half_up(total, 2) - sum(_half_up(p["value"], 2) for p in got[1:]))
     return got
 
 
@@ -192,7 +195,7 @@ def _spent(model: CompanyModel, year: str) -> list[dict]:
         return []
     if any(x < 0 for _k, _n, x in out) or out[0][2] <= 0:
         return []
-    return _whole(out, sales, 100.0 + round(-profit / sales * 100.0, 2))
+    return _whole(out, sales, 100.0 + float(_half_up(-profit / sales * 100.0, 2)))
 
 
 def _tax_name(model: CompanyModel, year: str, pbt: float, profit: float) -> str:
@@ -208,5 +211,5 @@ def value(model: CompanyModel, key: str, year: str) -> float | None:
     lost = spent(model, year)               # a loss year: "spent" its costs together, "short" how far they pass the hundred
     if not lost:
         return None
-    total = sum(p["value"] for p in lost)
+    total = float(sum(_half_up(p["value"], 2) for p in lost))         # what the printed parts add up to
     return {ALL: 100.0, "spent": total, "short": total - 100.0}.get(key, next((p["value"] for p in lost if p["key"] == key), None))

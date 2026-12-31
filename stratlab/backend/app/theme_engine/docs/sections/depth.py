@@ -437,7 +437,8 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
             "dropped": gone, "lead": S.name_cell(m, fast["key"])["text"]}
     blocks = [S.visual("scatter", "growth_margin", f"Revenue growth against {label(yk)}, the largest companies", meta,
                        f"A dot a company, its colour its part: further right grew faster over three years, higher earns more "
-                       f"({label(yk)}); the dashed lines are the medians of the companies drawn; the largest are named.",
+                       f"({label(yk)}); the dashed lines are the medians of the companies drawn; "
+                       f"a name where there is room.",
                        min_h=3.6)]
     return S.section("growth_margin", "growth_margin", "Who grows and who earns", head, blocks)
 

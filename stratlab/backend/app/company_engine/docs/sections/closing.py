@@ -40,7 +40,7 @@ def method(ctx: Ctx):
              {"name": text("This deck"), "what": text("Each page leads with one picture of one measure, with its source line."),
               "products": []}]
     blocks = [S.visual("nodes", "how_made", "How this deck is made", {"parts": parts},
-                       "From the stored filings to this deck: nothing is read live and no figure is written by AI.", min_h=1.8)]
+                       "From the stored filings to this deck: nothing is read live and no figure is written by AI.", min_h=1.6)]
     rows = []
     h = m.header
     rows.append(S.row("basis", {"what": text("Basis"), "text": text(f"{h.basis.capitalize()} statements" + (f": {h.basis_note}" if h.basis_note

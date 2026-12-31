@@ -281,13 +281,14 @@ def _only_kind(bare: str) -> bool:
 
 # ov252 (the Gold miners deck: "AngloGold Ashanti's legal and commercial name is AngloGold Ashanti plc.", "Franco Nevada is traded on the Toronto Stock Exchange"): a
 # line on a company's name, listing, offices, dividends or its shares' exposure to a price is true, and says nothing of its business
-_NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|\bagent for service\b|\b(?:primary|secondary) listings?\b|"
+_NOT_BUSINESS = re.compile(r"\b(?:Supervisory Board|Board of (?:Management|Directors|Trustees))\b|\b(?:board|governance) structure\b|"          # ov r1 (ASML: "has a two-tier board structure ...")
+                           r"\b(?:legal|commercial|registered|corporate) name\b|\bagent for service\b|\b(?:primary|secondary) listings?\b|"
                            r"^(?:is|are|was|were)\s+(?:also\s+)?(?:publicly\s+)?(?:traded|listed|quoted)\b|"
                            r"^(?:shares?|stock|ADSs?|securities)\b.{0,60}\b(?:traded?|listed|quoted?)\b|"
                            r"\b(?:common|ordinary|capital) (?:stock|shares)\b.{0,60}\b(?:trades?|traded|trading|listed|quoted)\b|"          # ov r1 (NBT Bancorp's "What it does")
                            r"^(?:is|are|was)\s+(?:headquartered|located|domiciled|incorporated|registered|organi[sz]ed)\b[^,;]*$|"
                            r"\b(?:headquarters|head office|registered office)\b.{0,30}\b(?:is|are|located)\b|\b(?:executive|corporate|principal) offices?\b|"
-                           r"\b(?:vision|mission|strategy|goal|purpose)(?: of\b[^.]{0,80}?)?\s+is\b|\breferred to (?:together|collectively|herein)\b|^Going forward\b|^During\b|\b(?:is|are) (?:also )?subject to\b|\borgani[sz]ed under the laws\b|"
+                           r"\b(?:vision|mission|strategy|goal|purpose)(?: of\b[^.]{0,80}?)?\s+is\b|\breferred to (?:together|collectively|herein)\b|^Going forward\b|^During\b|\b(?:is|are) (?:also )?subject to\b|\borgani[sz]ed under (?:the laws|\w+ law)\b|"
                            r"^(?:is|are) (?:head-?quartered|based) in\b(?!.*\band [a-z]+s\b)|^(?:Our|The|Its|These)\s+(?:\w+\s+)?(?:banks?|brands?|subsidiar(?:y|ies))\b|"
                            r"^(?:is|are) an? (?:\w+ )?corporation\b|^(?:is|are) (?:largest|leading|first|only)\b|^(?:operates|sells|offers|provides) throughout\b|\bbrands? (?:is|are) (?:widely|well)[ -]known\b|\b(?:offers|provides|sells) (?:these|those|such)\b|"
                            r"^(?:is|are|was) (?:the |a )?(?:publicly[- ](?:traded|listed|held) )?(?:direct |indirect |ultimate )?(?:parent|holding company) of\b|"
@@ -573,6 +574,13 @@ def _before_the_list(t: str) -> str:
     return head if not head or head[-1] in ".!?" else head + "."
 
 
+# ov r1 (Cipla: "branded and generic formulations and APIs Cipla Limited is an Indian multinational"): a whole name with its legal ending and its own verb, right
+# after a word that leads to no name, begins the next sentence
+_NAME_AGAIN = re.compile(r"(\b(?!(?:and|of|the|by|as|with|for|from|in|at|to|that|than|its|our|which|on|via|under|name|named|called|known|company|when|where|while|then|formerly|because|believes?|says?|"
+                         r"subsidiary|parent|or|but|since|whether|if|entity|between|like|including|today|former|among|through|firm|said|promoted|owned|group|so|brand) )[a-z][a-z-]{2,}|\b[A-Z]{2,}s) "
+                         r"(?=(?:[A-Z](?:[\w&'’-]*|\.) ){1,5}?(?:Limited|Ltd\.?|Inc\.?|Corporation|Corp\.?) (?:is|was) )")
+
+
 def unheaded(text: str) -> str:
     """ov252 ("... operates as an investment company Business Overview: Dhunseri Investments is ..."): a heading run into a company's text ends the
     sentence before it and is not printed, nor is one the text was cut at ("... in India. Business"), nor the list after it."""
@@ -581,6 +589,7 @@ def unheaded(text: str) -> str:
     t = _HEADING_IN.sub(lambda m: (m.group(1) or ".") + " " if m.start() else "", t)
     t = _HEAD_NEXT.sub(" ", _HEAD_MID.sub(r"\1. ", _HEAD_KNOWN.sub(". ", t)))
     t = re.sub(r"(?<=[a-z]{2}) Parent (?:Organi[sz]ation|Company) (?=[A-Z][\w ]{1,40} is )(?<!the Parent Company )(?<!its Parent Company )", ". ", t)          # ov r1 (Nila Spaces)
+    t = _NAME_AGAIN.sub(r"\1. ", t)
     t = re.sub(r"(?<=\w) -(?=(?:to|of|the)-)", "-", t)          # (Kaynes: "end -to-end")
     t = re.sub(r"^Incorporated in\s*,\s*", "", t)          # (Astron Multigrain: the year is missing in the text itself)
     t = re.sub(r"^Business\.\s+(?=[A-Z])", "", t)          # ov r1: "Business. Shriram Transport Finance Company Ltd is a part of ..."
@@ -955,6 +964,10 @@ _OF_A_PLACE = re.compile(r"(?:Indi|Asi|Russi|Itali|Canadi|Braz\w*i|Austr\w*i|Per
                          r"French|Swedish|Danish|Dutch|Korean|Gulf|Delhi|Mumbai|Chennai|Bengaluru|Gujarat|Punjab|Kerala|Kolkata|Pune)$")
 
 
+# ov r1 (Costco: "France, Sweden, Iceland, and new zealand"): the common words a place's name opens with
+_BEFORE_A_PLACE = frozenset({"New", "North", "South", "East", "West", "Great", "United"})
+
+
 def _lower_common(t: str) -> str:
     """An object filed in title case ("Cement and Ready Mix Concrete") in ordinary case; names and acronyms stay ("Chetak", "TP", "India"),
     but a capitalised word that follows an ordinary one in the same phrase goes with it ("cement Clinker" -> "cement clinker")."""
@@ -963,7 +976,8 @@ def _lower_common(t: str) -> str:
     t, kept = (t[:m.end()], t[m.end():]) if m else (t, "")
     out, prev, toks = [], False, re.split(r"(\s+)", t)
     names = {i for i in range(0, len(toks) - 2, 2) for a, b in [(toks[i], toks[i + 2])]
-             if all(re.fullmatch(r"[A-Z][a-z]{2,}[,;.]?", x) and re.sub(r"\W", "", x).lower() not in _common() for x in (a, b)) and a[-1:].isalpha()}
+             if all(re.fullmatch(r"[A-Z][a-z]{2,}[,;.]?", x) and (re.sub(r"\W", "", x).lower() not in _common() or k == 0 and x in _BEFORE_A_PLACE) for k, x in enumerate((a, b)))
+             and a[-1:].isalpha()}
     for i, tok in enumerate(toks):
         m = re.fullmatch(r"([A-Z][a-z]{2,})([,;.]?)", tok)
         if m and (i in names or i - 2 in names or _OF_A_PLACE.match(m.group(1))):
@@ -1212,9 +1226,19 @@ def _in_order(letters: str, words: str) -> bool:
     return all(c in at for c in letters)
 
 
+_BANK_ACT = re.compile(r",?(?:(?: and)? (?:is )?(?:registered|organi[sz]ed|regulated))? (?:under|pursuant to|as defined (?:by|in)) the (?:BHCA|BHC Act|GLB Act)\b(?! of)")
+_GIVES_BHC = re.compile(r"\([“\"]?(?:BHC|FHC)[”\"]?\)")
+_BHC = re.compile(r"\b(?:an? )?(BHC|FHC)\b(?! Act)")
+_BANK_WORDS = {"BHC": "bank holding company", "FHC": "financial holding company"}
+
+
 def plain_form(t: str) -> str:
     """ov r1 ("American Healthcare REIT, Inc., a Maryland corporation, is a self-managed real estate investment trust, or REIT, that acquires ..."): a line
-    without its law form and without the letters it gives a thing of its own."""
+    without its law form and without the letters it gives a thing of its own, and a US bank holding company in words ("KeyCorp is a BHC under the BHCA and
+    one of the nation's largest ...")."""
+    t = _BANK_ACT.sub("", str(t or ""))
+    if not _GIVES_BHC.search(t):
+        t = _BHC.sub(lambda m: ("a " if m.group(0)[0] in "aA" else "") + _BANK_WORDS[m.group(1)], t)
     return _GLOSSED.sub("", _FORMED.sub("", _SPELLED.sub(_called_by, str(t or ""))))
 
 

@@ -252,7 +252,7 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
             if whole or seg:
                 ids += keep(_sums(_Pool(scope, whole, seg, figs, attrs, link, all_rev), unit)[:2])
         said = {s: _own_words(comps.get(s), decisions[s]) for s in whole + seg}
-        held = part_words.of_counted(x.definition, said, [short_name(c.name) for s, c in comps.items() if s not in said and not _plain_word(short_name(c.name))])
+        held = part_words.with_subject(part_words.of_counted(x.definition, said, [short_name(c.name) for s, c in comps.items() if s not in said and not _plain_word(short_name(c.name))]))
         incl = part_words.held_items(x.includes, said)
         shown = x if held == x.definition and incl == x.includes else x.model_copy(update={"definition": held, "includes": incl})
         model_layers.append(ModelLayer(**{"def": shown}, members=whole + seg, adjacent=listed, aggregate_ids=ids))

@@ -65,6 +65,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 14, under the same versions: a peer's loss counts up to twice its sales, as the company's own does; "n.m." says what it is by that rule; the peers' bars, where
   the company has no figure, are of what most of them have and none wears its colour; the note on one-off gains stands only beside a figure they lift; a comparison leaves out a
   column with no figure and a table of names alone; "all four of these".
+- 2026-12-31, round 15, under the same versions: the parts of a loss add up to what is spent, rounded as printed; a theme part of unlike businesses gives way to the
+  company's filed industry (Coal India is a miner, Jaiprakash Power a power company); the company's own circle finds its name further off; the method page keeps its terms.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

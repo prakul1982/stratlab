@@ -65,6 +65,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   first period too; names drop "Public Limited Company" and spaced "S A"; a company's line drops headings run into its text; a workbook's years are named by one month.
 - 2026-12-31, round 14, under the same versions: the line of a margin together over the years counts the members the table counts; who owns or trusts a company is no line on
   what it does, nor is a sentence on the group it belongs to; a part too small for a share says "under 0.1%"; the shares of the operating profit say they are of the parts drawn.
+- 2026-12-31, round 15, under the same versions: a whole name with its verb after another sentence begins its own; "New Zealand" keeps its capitals; "BHC" is said in words;
+  a board's structure is no business; a part's words have a subject; parts past the palette share one legend entry; a loss far above revenue is not called a unit gap; the
+  dots' caption says which are named.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

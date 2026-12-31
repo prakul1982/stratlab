@@ -170,6 +170,7 @@ def hundred_coins(parts: list[dict], *, w: float, h: float, sign: str = "₹", s
 R_MAX, R_MIN = 60 * P, 0.07
 INSIDE = 30 * P                      # a circle this large may hold its own name
 FOOT_MOST = 12                       # names said under the scale; past them, counted
+AWAY_OWN = (0.06, 0.2, 0.4, 0.65, 1.0, 1.3, 1.7)          # and, for the company of the page, further places
 NAME_W = 1.9                         # a name beside its circle wider than this takes two lines
 AWAY = (0.0, 0.12, 0.28, 0.5, 0.8)
 
@@ -356,12 +357,14 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
         bw, bh = max([ms.width(x, nz, True) for x in lines] + [ms.width(val, nz)]) + 0.01, (len(lines) + 1) * lab
         # the layout gate (scene.mark_overlaps, L5) measures a label against the square a circle stands in; so does its place here
         squares = [Box(a - q, b_ - q, 2 * q, 2 * q) for a, b_, q in circ.values()]
-        for gap in AWAY:
+        for gap in AWAY + (AWAY_OWN if me else ()):          # ov r1 (Welcure: its own small circle in the corner, under a full scale of peers, had no name)
             g = r + 0.08 + gap
             d = r + 0.01 + gap
             for x, y, al in ((cx + g, cy - bh / 2, "left"), (cx - g - bw, cy - bh / 2, "right"), (cx - bw / 2, cy - g - bh, "center"),
                              (cx - bw / 2, cy + g, "center"), (cx + d, cy - d - bh, "left"), (cx - d - bw, cy - d - bh, "right"),
-                             (cx + d, cy + d, "left"), (cx - d - bw, cy + d, "right")):
+                             (cx + d, cy + d, "left"), (cx - d - bw, cy + d, "right"),
+                             *(((cx + g, cy - g - bh, "left"), (cx + g, cy - bh, "left"), (cx + g, cy, "left"), (cx - r, cy - g - bh, "left"),
+                                (cx - g - bw, cy - bh, "right"), (cx - g - bw, cy, "right"), (cx + r - bw, cy - g - bh, "right")) if me else ())):
                 b = Box(x, y, bw, bh)
                 if any(seg_hits_box(*s, b, 0.0) for s in leads):
                     continue
