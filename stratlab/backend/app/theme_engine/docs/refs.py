@@ -4,7 +4,7 @@ same id prints the same string everywhere).
 Ids (what a cell's or span's "ref" holds):
 - an aggregate id, as model/aggregates.py writes it: "theme:ebitda:median", "layer:<id>:revenue:sum", "theme:cap:top3";
   "<aggregate id>#n" | "#of" | "#min" | "#max" | "#p10" | "#p90" | "#cover" for its counts and extra values;
-- "<series id>@<label>": one point of a series ("theme:ebitda:series@Mar 2026");
+- "<series id>@<label>": one point of a series ("theme:ebitda:series@Mar 2026"); "<series id>#n": the companies whose figures it adds;
 - "co:<SYM>:<key>": one company's figure as the model holds it (its state prints: n.m., n.a., n.c.),
   "co:<SYM>:<key>:note": the note of a marked figure, "co:<SYM>:close", "co:<SYM>:close_date",
   "co:<SYM>:share:<layer id>" (its share of its layer's revenue, model.lens.peer_shares);
@@ -27,6 +27,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from ...intel.theme_data import MARGIN_MAX
 from ..contracts import FigureValue, ThemeModel
 from . import fmt
 
@@ -49,6 +50,11 @@ def _whole(model: ThemeModel, xs) -> bool:
     is 7.0%, never "7%" in a column of one decimal (Semiconductors, December 2026)."""
     xs = [x for x in xs if x is not None]
     return model.header.region != "US" and bool(xs) and all(float(x) == int(float(x)) for x in xs)
+
+
+def no_margin(metric: str, v) -> bool:
+    """Whether a year's margin is beyond ±100% of its revenue: n.m. in a table, and never a point of a line."""
+    return metric in ("ebitda", "net") and isinstance(v, (int, float)) and abs(v) > MARGIN_MAX
 
 
 def company_figure(model: ThemeModel, sym: str, key: str) -> FigureValue | None:
@@ -161,6 +167,10 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
             raise UnknownRef(ref)
         kind = "pct" if s.unit == "%" else "amt"
         return Resolved(p.value, kind, unit=s.unit or _amount_unit(model))
+    if ref.endswith(":series#n"):
+        if (s := model.series.get(ref[:-2])) is None:
+            raise UnknownRef(ref)
+        return Resolved(s.n, "count")
     if ref.startswith("co:"):
         _, sym, key = ref.split(":", 2)
         mc = model.companies.get(sym)
@@ -190,7 +200,8 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
             if h is None:
                 raise UnknownRef(ref)
             pct = metric in ("ebitda", "net", "capex_pct_sales", "roa", "gnpa", "nnpa", "roe")
-            return Resolved(h.value, "pct" if pct else "amt", h.state, None if pct else _amount_unit(model),
+            # ov r1 round 41 (Indian Card Clothing: a line to 220% of revenue beside "n.m.: a margin beyond plus or minus one hundred per cent"): a past year too
+            return Resolved(h.value, "pct" if pct else "amt", "not_meaningful" if no_margin(metric, h.value) else h.state, None if pct else _amount_unit(model),
                             whole=metric == "ebitda" and _whole(model, [h.value]))
         if key.startswith("kpi:"):                   # design round 2: one company's value of a lens measure ("co:<SYM>:kpi:<family>:<kpi id>")
             from ..lens import library as LIB
@@ -261,7 +272,8 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
             raise UnknownRef(ref)
         return Resolved(v, "count" if k == "n" else "pct")
     if ref == "lens:capex_intensity":
-        return Resolved(model.lens.capex_intensity, "pct")
+        # round 41: the same median by its other name, so the same rule of how many companies a median needs
+        return _agg(model, "theme:capex_pct_sales:median") if "theme:capex_pct_sales:median" in model.aggregates else Resolved(model.lens.capex_intensity, "pct")
     return _agg(model, ref)
 
 

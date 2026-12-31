@@ -81,7 +81,7 @@ TEMPLATES: dict[str, list[str]] = {
                               "{agg:theme:cap:sum#n|company|companies} with a market value are worth {agg:theme:cap:sum} together",
                               "Median P/E {agg:theme:pe:median} of the {agg:theme:pe:median#n|company|companies} with one",
                               "The {agg:theme:cap:sum#n|company|companies} with a market value are worth {agg:theme:cap:sum} together", "Size and valuation, part by part"],
-    "quarter": ["Revenue of the same companies was {agg:theme:quarter_sales:series@<LAST>} in the quarter to <LAST>",
+    "quarter": ["Revenue of the same {agg:theme:quarter_sales:series#n|company|companies}, of {agg:theme:members:count} counted, was {agg:theme:quarter_sales:series@<LAST>} in the quarter to <LAST>",
                 "The latest quarters of the same companies"],
     "sector_lens": ["The busiest quarter is <MONTHS>, with {agg:lens:seasonality:<Q>} of a year's revenue for the median of "
                     "{agg:lens:seasonality:n|company|companies}",
@@ -189,8 +189,19 @@ def season_headline(model: ThemeModel) -> list[dict]:
     return headline("sector_lens", model, Q=q, MONTHS=QUARTER_MONTHS.get(q, q))
 
 
+def seasons(model: ThemeModel) -> dict:
+    """The quarters' shares of a year, where the companies with a year of quarters are enough for a median: three or more, and no small part of the theme
+    (refs.thin, the rule of every other median). Every page and title reads them here. ov r1 round 41 (Textiles, 329 companies: "The busiest quarter is
+    January to March ... for the median of 2 companies", on a deck whose method says that fewer than three print no median)."""
+    from ..model.aggregates import speaks_for_few
+    s, line = model.lens.seasonality, model.series.get("theme:quarter_sales:series")
+    every = {x for layer in model.layers for x in layer.members}
+    few = line is not None and speaks_for_few(line.members, every, {x: getattr(refs.company_figure(model, x, "revenue"), "value", None) for x in every})
+    return {} if (s.get("n") or 0) < refs.MEDIAN_MIN_N or few else s
+
+
 def busiest_quarter(model: ThemeModel) -> str | None:
-    q = {k: v for k, v in model.lens.seasonality.items() if k.startswith("Q") and isinstance(v, (int, float))}
+    q = {k: v for k, v in seasons(model).items() if k.startswith("Q") and isinstance(v, (int, float))}
     return max(sorted(q), key=lambda k: q[k]) if q else None
 
 

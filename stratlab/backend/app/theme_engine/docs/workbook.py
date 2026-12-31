@@ -725,6 +725,9 @@ class _Builder:
                 if p is None:
                     sh.set(row, col, fmt.DASH, DASH_STYLE)
                     continue
+                if R.no_margin(k, p[1]):
+                    sh.set(row, col, fmt.STATE_TEXT["not_meaningful"], S_STATE)
+                    continue
                 sh.set(row, col, p[1] if k == "sales" else p[1] / 100, X.Style(fmt=self.fmt_of("amt", p[1]) if k == "sales" else PCT))
         sh.freeze = (5, 1)
         sh.repeat = (4, 5)
