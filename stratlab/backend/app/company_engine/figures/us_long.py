@@ -27,9 +27,10 @@ def _n(v):
 
 
 def split_factor(p: dict, splits: list[dict] | None) -> float:
-    """How many of today's shares one of the latest annual report's shares is: the splits listed after the day it was filed (pure)."""
+    """How many of today's shares one of the latest annual report's shares is: the splits listed after the day it was filed (pure), or after the day of the
+    quarterly report whose count its earnings a share are put on already (sec.counted_to)."""
     from ...intel.sec import _split_like
-    filed = str(p.get("annual_filed") or "")[:10]
+    filed = max(str(p.get("annual_filed") or "")[:10], str(p.get("eps_counts_to") or "")[:10])
     k = 1.0
     for s in splits or []:
         d, n, m = str(s.get("date") or "")[:10], _n(s.get("numerator")), _n(s.get("denominator"))

@@ -16,6 +16,7 @@ SMALL = 0.005            # a change under this share of the quarter worked out d
 LEAST = 1000             # ...nor one of a thousand, for a filer that rounds to them
 ROUNDED = (1e3, 1e5, 1e6)      # one report's figure in full and another's rounded to one of these are the same figure
 LIKE = (0.7, 1.4)        # a year's change this many times its first months' (each for its days) is the same change, made to both
+COUNTS_MOVED = 0.10      # average share counts this far apart: figures a share on them aren't taken one from the other
 AS_MUCH = (0.4, 2.5)     # ...and two years' changes this near each other, each as a share of its figure
 
 
@@ -37,8 +38,9 @@ def _rounding(a: float, b: float) -> bool:
 class Line:
     """One concept as every report gave it: {(start, end): what was said of it, oldest report first}."""
 
-    def __init__(self, rows: list[dict], least: float = LEAST, add_up: bool = False):
+    def __init__(self, rows: list[dict], least: float = LEAST, add_up: bool = False, counts: dict[tuple[str, str], float] | None = None):
         self.least = least
+        self.counts = counts or {}               # of a line a share: the average share counts behind it, all on one basis
         self.runs: dict[tuple[str, str], list[Said]] = {}
         self.reports: dict[str, list[tuple[str, str]]] = {}
         for f in rows:
@@ -71,6 +73,17 @@ class Line:
                     if said:
                         self.runs[start, at] = said
 
+    def rest(self, whole: tuple[str, str], first: tuple[str, str], w: float, f: float) -> float | None:
+        """A run less its first months. A line a share is a profit over an average share count: where the count grew inside the run, the profit of the rest
+        is over the rest's own count, which the two averages give (X4 Pharmaceuticals' loss of 2025: $1.87 a share over 42 m shares, less $2.87 over 19 m
+        for its nine months, is $0.21 for the last quarter, not a profit of $1.00). None when they give none."""
+        a, b = self.counts.get(first), self.counts.get(whole)
+        if not a or not b or abs(a / b - 1) <= COUNTS_MOVED:
+            return w - f
+        n, m = days(*whole) + 1, days(*first) + 1
+        left = (b * n - a * m) / (n - m)
+        return (w * b - f * a) / left if left > 0 else None
+
     def newest(self, k: tuple[str, str]) -> Said:
         last = self.runs[k][-1].filed
         return next(s for s in self.runs[k] if s.filed == last)          # two figures on one day: the first, as everywhere
@@ -83,7 +96,9 @@ class Line:
     def less(self, start: str, e0: str, e1: str) -> float | None:
         """The run to e1 less the run to e0, both as last stated; None when the filings don't show the two to be stated alike."""
         a, b = self.newest((start, e0)), self.newest((start, e1))
-        q = b.value - a.value
+        q = self.rest((start, e1), (start, e0), b.value, a.value)
+        if q is None:
+            return None
         room = max(SMALL * abs(q), self.least)
 
         def same(x: float, y: float) -> bool:
@@ -197,12 +212,12 @@ class Line:
         return any(not same(s.value, said[0].value) for k, said in self.runs.items() if k[1] > since for s in said)
 
     def twelve_months(self) -> dict[str, tuple[float, bool]]:
-        """{the end of the newest year so far: (the twelve months to it, whether the filings show them to be stated alike)}: the year before, less its
+        """(`year`: the year they are worked out from.) {the end of the newest year so far: (the twelve months to it, whether the filings show them to be stated alike)}: the year before, less its
         first months, plus the same months of this one. Empty where the newest figures are a year's, or no year so far is given."""
         years = sorted((k for k in self.runs if 340 <= days(*k) <= 380), key=lambda k: k[1])
         if not years:
             return {}
-        y = years[-1]
+        y = self.year = years[-1]
         now = [k for k in self.runs if k[1] > y[1] and 0 <= days(y[1], k[0]) <= 3 and 80 <= days(*k) <= 285]
         if not now:
             return {}
@@ -212,10 +227,13 @@ class Line:
         if not first:
             return {}
         first = min(first, key=lambda k: abs(days(*k) - n))
-        rest = self.less(y[0], first[1], y[1])
-        if rest is None and (near := self._near(y[0], first[1], y[1])) and near[1] <= SMALL * abs(near[0] + self.newest(now).value):
+        whole = self.rest(y, first, self.newest(y).value, self.newest(first).value)
+        rest = self.less(y[0], first[1], y[1]) if whole is not None else None
+        if rest is None and whole is not None and (near := self._near(y[0], first[1], y[1])) and near[1] <= SMALL * abs(near[0] + self.newest(now).value):
             rest = near[0]                      # one was changed since by too little to matter over a year (eBay's nine months of 2025, by $12 m)
         this, last = self.newest(now), self.newest(first)
+        if whole is None:
+            return {now[1]: (self.newest(y).value - last.value + this.value, False)}
         # the months of this year and of the last are in one report, stated alike; the older may be missing from it
         sure = rest is not None and not (this.accn != last.accn and self._changes(this, now, lambda a, b: abs(a - b) <= max(SMALL * abs(b), self.least)))
-        return {now[1]: ((rest if rest is not None else self.newest(y).value - last.value) + this.value, sure)}
+        return {now[1]: ((rest if rest is not None else whole) + this.value, sure)}
