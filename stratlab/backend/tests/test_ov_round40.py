@@ -52,3 +52,12 @@ def test_the_expired_contracts_note_has_no_computer_date():
     rows = [{"opt": o, "strike": k, "symbol": f"N{k}{o}"} for o in ("CE", "PE") for k in (24950, 25000, 25050)]
     e.step(datetime(2026, 11, 3, 15, 45, tzinfo=ZoneInfo("Asia/Kolkata")), 25000.0, Contracts(rows, 75, "2026-11-03", "NFO"), {}, True)
     assert "expired" in e.note and not re.search(r"\d{4}-\d\d", e.note)
+
+
+# ---------- "Value it yourself" names what is missing, not a price the page shows ----------
+def test_the_value_tab_names_only_what_is_missing():
+    from app.dcf_inputs import inputs
+    view = {"symbol": "X", "currency": "INR", "numbers": {"years": [{"year": "Mar 2026", "sales": 100.0}]}, "snapshot": {"price": 339.65, "market_cap_cr": None}}
+    assert inputs({}, view)["why"].startswith("Its market value isn't stored")
+    assert inputs({}, {**view, "snapshot": {"price": None, "market_cap_cr": 500.0}})["why"].startswith("Its price isn't stored")
+    assert inputs({}, {**view, "snapshot": {}})["why"].startswith("Its price or market value isn't stored")

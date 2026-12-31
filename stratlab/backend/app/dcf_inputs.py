@@ -13,11 +13,17 @@ NO_BOOK = ("A bank, lender or insurer is set against its book value, not its cas
            "book value isn't stored, so there is nothing to start from.")
 CURRENCY = "It files its accounts in {filed} and its share trades in {price}, so the two can't be set against each other here."
 NO_SALES = "Its yearly sales aren't stored, so there is nothing to start from."
-NO_PRICE = "Its price or market value isn't stored just now, so there is nothing to set a value against."
+NO_PRICE = "Its {what} isn't stored just now, so there is nothing to set a value against."
 
 
 def _num(v) -> float | None:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
+
+
+def no_price(price: float | None, cap: float | None) -> str:
+    """Which of the two is missing: the page shows a stored price a few lines above, and "its price or market value isn't stored" read as if it had none."""
+    gone = [w for w, v in (("price", price), ("market value", cap)) if not v or v <= 0]
+    return NO_PRICE.format(what=" or ".join(gone or ["price"]))
 
 
 def cash_of(p: dict) -> float | None:
@@ -69,7 +75,7 @@ def inputs(p: dict, view: dict) -> dict:
         if not own or not (own[-1]["worth"] or 0) > 0:
             return no(NO_BOOK)
         if not price or not cap or price <= 0 or cap <= 0:
-            return no(snap.get("cap_note") or NO_PRICE)
+            return no(snap.get("cap_note") or no_price(price, cap))
         return {**base, "ok": True, "basis": "book", "growth_note": data_rules.growth_means("cash", book=True), "years": own, "price": price, "price_at": view.get("price_at"), "market_cap": cap, "shares": cap / price}
     days = wc_days(p)
     # rel225 (the page said Microsoft's tax rate "isn't stored" where the Excel model used its 18.4%): a US company's tax rate and interest are kept
@@ -85,7 +91,7 @@ def inputs(p: dict, view: dict) -> dict:
     if not years or not (years[-1]["sales"] or 0) > 0:
         return no(NO_SALES)
     if not price or not cap or price <= 0 or cap <= 0:
-        return no(snap.get("cap_note") or NO_PRICE)
+        return no(snap.get("cap_note") or no_price(price, cap))
     last = (n.get("years") or [])[-1]
     # rel225: from the newest figures filed, each dated: the last four quarters' sales where they are newer than the year's, and one balance sheet's
     # borrowings, cash and short-term investments (the price is today's, so the sum starts from as near today as the filings do)

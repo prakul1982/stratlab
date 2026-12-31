@@ -36,7 +36,7 @@ def test_where_it_cannot_start_it_says_why():
     none = [{**y, "sales": None} for y in v["numbers"]["years"]]
     assert D.inputs(P, _view(numbers={**v["numbers"], "years": none}))["why"] == D.NO_SALES
     assert D.inputs(P, _view(numbers={**v["numbers"], "years": []}))["ok"] is False
-    assert D.inputs(P, _view(snapshot={"price": None, "market_cap_cr": 1.0}))["why"] == D.NO_PRICE
+    assert D.inputs(P, _view(snapshot={"price": None, "market_cap_cr": 1.0}))["why"] == D.NO_PRICE.format(what="price")
     assert D.inputs(P, _view(snapshot={"price": 5.0, "market_cap_cr": None, "cap_note": "Under check"}))["why"] == "Under check"
 
 
@@ -67,4 +67,4 @@ def test_a_bank_starts_from_its_book_value_and_return_on_equity():
     assert got["years"][-1] == {"year": "Mar 2026", "worth": 8000.0, "roe": 21.0}
     assert "sales" not in got["years"][-1] and "value" not in got
     assert "EUR" in D.inputs(P, _view(numbers=n, reporting_currency="EUR"))["why"]
-    assert D.inputs(P, _view(numbers=n, snapshot={"price": None, "market_cap_cr": None}))["why"] == D.NO_PRICE
+    assert D.inputs(P, _view(numbers=n, snapshot={"price": None, "market_cap_cr": None}))["why"] == D.NO_PRICE.format(what="price or market value")
