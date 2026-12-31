@@ -47,3 +47,12 @@ test("every square of a variable strength goes by the one rule", () => {
   assert.ok(seen >= 10, String(seen));
   assert.match(read("components/kit/blocks/blocks.css"), /prefers-color-scheme: dark\) \{ :root:not\(\[data-theme\]\) \{ --deep: ([\d.]+); \} \}/);
 });
+
+test("on Filings, gold is a filing worth a closer look and red a red flag, wherever either stands: the figure, the squares, the key and the tags", () => {
+  const f = read("pages/FilingsPage.tsx");
+  assert.match(f, /label: "Red flags"[^}]*tint: "red", tone: totals!\.red \? "down"/);
+  assert.match(f, /label: "Worth a closer look"[^}]*tint: "gold", tone: totals!\.amber \? "gold"/);
+  assert.match(f, /<Tag tint=\{r\.severity === "red" \? "red" : "gold"\}>/);
+  for (const theme of [LIGHT, DARK]) for (const t of ["t-gold-ink", "down", "t-red-ink"]) assert.ok(ratio(rgb(token(theme, t)), rgb(token(theme, "box"))) >= 4.5, t);
+  for (const theme of [LIGHT, DARK]) for (const t of ["gold", "red", "orange", "blue", "green", "purple"]) if (theme.includes(`--t-${t}-ink:`)) assert.ok(ratio(rgb(token(theme, `t-${t}-ink`)), rgb(token(theme, `t-${t}`))) >= 4.5, `a tag's words on its own colour: ${t}`);
+});

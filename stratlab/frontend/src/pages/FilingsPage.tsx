@@ -261,7 +261,7 @@ export function FilingsPage() {
         : (
           <Card className="viz-card inv-board" label={`Each ${byName}, ${step} by ${step}`} testId="filings-picture">
             <Figures label="The filings in figures" cols={4} figures={[{ label: "Filings", value: data.total.toLocaleString("en-IN"), note: `from ${data.companies.toLocaleString("en-IN")} ${data.companies === 1 ? "company" : "companies"}`, icon: "list", tint: "blue" },
-              { label: "Red flags", value: totals!.red.toLocaleString("en-IN"), note: "the more serious", icon: "flag", tint: "red", tone: totals!.red ? "down" : undefined }, { label: "Worth a closer look", value: totals!.amber.toLocaleString("en-IN"), note: IN ? "resignations, ratings and more" : "officers, directors and more", icon: "warn", tint: "gold", tone: totals!.amber ? "due" : undefined },
+              { label: "Red flags", value: totals!.red.toLocaleString("en-IN"), note: "the more serious", icon: "flag", tint: "red", tone: totals!.red ? "down" : undefined }, { label: "Worth a closer look", value: totals!.amber.toLocaleString("en-IN"), note: IN ? "resignations, ratings and more" : "officers, directors and more", icon: "warn", tint: "gold", tone: totals!.amber ? "gold" : undefined },
               { label: `Busiest ${step}`, value: (totals!.busiest?.count ?? 0).toLocaleString("en-IN"), note: totals!.busiest ? spanName(totals!.busiest) : "none", icon: "calendar", tint: "orange" }]} />
             <div className="viz-part">
               <div className="viz-headline"><h2>{`Each ${byName}, ${step} by ${step}`}</h2>
