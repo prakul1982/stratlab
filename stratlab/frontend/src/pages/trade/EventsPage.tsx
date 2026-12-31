@@ -5,7 +5,7 @@ import { useApp } from "../../lib/app";
 import { asOf, istToday, safeHref } from "../../lib/format";
 import { evDay, evWhen, failedLine, happened, istHm, loadEvents, type EvKind, type EvPrefs, type EventsView, type IndexChange, type MarketEvent } from "../../lib/marketEvents";
 import { Info } from "../../components/ui";
-import { Calendar, type CalEvent, Card, CardHead, CheckField, ChipBar, ChipSet, type Column, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormGrid, PageHeader, Select, Skeleton, ScrollList } from "../../components/kit";
+import { Calendar, type CalEvent, Card, CardHead, CheckField, ChipBar, ChipSet, type Column, CsvButton, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormGrid, PageHeader, Select, Skeleton, ScrollList } from "../../components/kit";
 import { BoxRow, Rows } from "../../components/kit/blocks";
 import "./trade.css";
 import "./events.css";
@@ -96,12 +96,13 @@ function IndexChanges({ rows, failed }: { rows: IndexChange[]; failed: string | 
     { key: "in", header: "Going in", wrap: true, cell: (s) => names(s.in) },
     { key: "out", header: "Coming out", wrap: true, cell: (s) => names(s.out) },
   ];
+  // each table names its own announcement: two changes on one date gave two landmarks with one name (R5O-030)
+  const saysOf = (c: IndexChange, n: number) => `Index changes ${c.effective ? `from ${evDay(c.effective, true)}` : c.title}, announcement ${n + 1} of ${Math.min(4, shown.length)}`;
   const card = (c: IndexChange, n: number) => (
     <div key={c.id} className="ev-idx-item" data-testid="ev-index-change">
       <CardHead level={3} title={c.effective ? `From ${evDay(c.effective, true)}` : c.title}
-        actions={<span className="k-note">Announced {asOf(c.announced)} · <a className="link" href={safeHref(c.url)} target="_blank" rel="noopener noreferrer">Press release ↗</a></span>} />
-      {/* each table names its own announcement: two changes on one date gave two landmarks with one name (R5O-030) */}
-      <DataTable csv="index changes" label={`Index changes ${c.effective ? `from ${evDay(c.effective, true)}` : c.title}, announcement ${n + 1} of ${Math.min(4, shown.length)}`} columns={cols} rows={c.sections} rowKey={(s) => s.index} stack />
+        actions={<><span className="k-note">Announced {asOf(c.announced)} · <a className="link" href={safeHref(c.url)} target="_blank" rel="noopener noreferrer">Press release ↗</a></span>{c.sections.length > 0 && <CsvButton name="index changes" label={saysOf(c, n)} columns={cols} rows={c.sections} />}</>} />
+      <DataTable label={saysOf(c, n)} columns={cols} rows={c.sections} rowKey={(s) => s.index} stack />
     </div>
   );
   // one card with its heading, not a heading floating between cards (LIVE9B-032)

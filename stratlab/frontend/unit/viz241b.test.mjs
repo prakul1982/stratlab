@@ -253,7 +253,7 @@ test("business groups: a block says its name whole, then shorter, then its figur
   assert.deepEqual(nameCuts("JSW Steel, Jindal and others")[1], "JSW Steel…");
   assert.deepEqual(blockWords("Tata", undefined, ["₹25 lakh cr", "−11% in a year"], "18 companies", 300, 200, width), { name: "Tata", px: 17, lines: ["₹25 lakh cr", "−11% in a year"], foot: true });
   assert.deepEqual(blockWords("Tata", undefined, ["₹25 lakh cr", "−11% in a year"], "18 companies", 120, 62, width), { name: "Tata", px: 14, lines: ["₹25 lakh cr"], foot: false });
-  assert.equal(blockWords("Cholamandalam", undefined, [], undefined, 80, 60, width).name, "Cholamanda…");
+  assert.equal(blockWords("Cholamandalam", undefined, [], undefined, 80, 60, width).name, "Cholamand…");      // (changed on purpose, 31 Dec: at 12px, never 11)
   assert.equal(blockWords("Tata", undefined, [], undefined, 20, 20, width), null);
 });
 

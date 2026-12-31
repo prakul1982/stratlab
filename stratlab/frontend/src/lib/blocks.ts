@@ -16,7 +16,7 @@ export interface BlockWords { name: string; /** its size in px */ px: number; /*
 /** What a block of `w` × `h` px says: its name at the largest size it fits at, then its lines, then its foot. null when not even the name fits. */
 export function blockWords(name: string, short: string | undefined, lines: string[], foot: string | undefined, w: number, h: number, width: Width): BlockWords | null {
   const room = w - 18, fits = (t: string, px: number, weight: number) => (width(t, weight) * px) / 10 <= room;
-  const sizes = w >= 210 && h >= 130 ? [17, 14, 12] : w >= 90 && h >= 56 ? [14, 12] : h >= 24 ? [12, 11] : [];
+  const sizes = w >= 210 && h >= 130 ? [17, 14, 12] : w >= 90 && h >= 56 ? [14, 12] : h >= 24 ? [12] : [];
   for (const cut of nameCuts(name, short)) {
     const px = sizes.find((p) => fits(cut, p, 600));
     if (px === undefined) continue;

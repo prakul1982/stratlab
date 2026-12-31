@@ -931,9 +931,13 @@ export function lintPage(opts: LintOpts): LintResult {
   // ---- R35 faint words -------------------------------------------------------------------------------------------------------------
   {
     type C = [number, number, number, number];
+    // a mix of two colours is computed as oklab(…) or color(…): the browser itself says which red, green and blue that is
+    const dot = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true }), seen = new Map<string, C | null>();
+    const mix = (c: string): C | null => { if (!dot) return null; dot.clearRect(0, 0, 1, 1); dot.fillStyle = c; dot.fillRect(0, 0, 1, 1); const d = dot.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
     const read = (c: string): C | null => {
-      const n = (c.match(/\(([^)]+)\)/)?.[1] ?? "").replace(/^\s*(srgb|display-p3)\s/, "").split(/[ ,/]+/).filter(Boolean).map((x) => (x.endsWith("%") ? parseFloat(x) / 100 : parseFloat(x)));
-      return n.length < 3 || /^(ok)?l(ab|ch)/.test(c) ? null : [...(/^color/.test(c) ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 3)), n[3] ?? 1] as C;
+      if (seen.has(c)) return seen.get(c)!;
+      const n = /^rgba?\(/.test(c) ? (c.match(/\(([^)]+)\)/)?.[1] ?? "").split(/[ ,/]+/).filter(Boolean).map(parseFloat) : [], v = n.length >= 3 ? [n[0], n[1], n[2], n[3] ?? 1] as C : /^(ok(lab|lch)|lab|lch|color|hsla?)\(/.test(c) ? mix(c) : null;
+      seen.set(c, v); return v;
     };
     const lum = (c: number[]) => { const f = (v: number) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
     const over = (top: number[], a: number, below: number[]) => [0, 1, 2].map((i) => top[i] * a + below[i] * (1 - a));
@@ -960,7 +964,7 @@ export function lintPage(opts: LintOpts): LintResult {
       let back: number[] = [255, 255, 255];
       for (const l of layers.reverse()) back = over(l.c, l.a, back);
       const a = lum(over(ink, ink[3] * see, back)), b = lum(back), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), size = px(s.fontSize), need = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
-      if (ratio < need - 0.05) { faint.set(e, true); add("R35", e, `"${said.slice(0, 24)}" is ${ratio.toFixed(1)}:1 against what is behind it (${need}:1 needed)`); }
+      if (ratio < need - 0.05) { faint.set(e, true); add("R35", e, `"${said.slice(0, 24)}" is ${ratio.toFixed(1)}:1 against what is behind it, rgb(${back.map(Math.round).join(", ")}) (${need}:1 needed)`); }
     }
   }
 

@@ -42,7 +42,7 @@ export function Swarm({ items, label, mark, worth, scale, say = (v) => pct(v), t
             <text className="viz-strong" x={mx + (mx > w * 0.3 ? -8 : 8)} y="13" textAnchor={mx > w * 0.3 ? "end" : "start"}>{mark.name} {say(mark.value)}</text></>}
           {put.map((p) => {
             const fits = p.r > 17 && p.r * 2 - 8 > p.id.length * 7.2, two = fits && p.r > 28;
-            const size = Math.min(p.r > 45 ? 17 : 13, (p.r * 2 - 8) / p.id.length / 0.66);
+            const size = Math.max(12, Math.min(p.r > 45 ? 17 : 13, (p.r * 2 - 8) / p.id.length / 0.66));      // `fits` is a name's room at 12px
             return (
               <g key={p.id} data-tint={p.tint} className={`viz-bub ${p.tone ?? (p.value > base ? "up" : "down")}${on === p.id ? " on" : ""}`} onPointerEnter={(e) => { if (e.pointerType === "mouse") setOn(p.id); }} onPointerDown={(e) => { ready.current = e.pointerType === "mouse" || on === p.id; setOn(p.id); }}
                 onClick={() => { if (p.href && ready.current) nav(p.href); }}>
