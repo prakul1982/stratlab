@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { TrendWords } from "../components/TrendWords";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -169,7 +170,7 @@ export function ScanPage() {
     <div className="k-page ts-page">
       <CalmHead eyebrow={eyebrowOf("/research/scan")} title="Trend scan" asOf={dateOnceIn(!pro || setsFailed || !!err || (!!sets && !group) || !!out, out?.as_of)} asOfTz={marketTz(region)}
         lede={out?.live ? "Companies that meet one of eight chart rules as they stand now." : "Companies that meet one of eight chart rules at the last close."}
-        infoLabel="Which rules" info="The rules: Stage 2 with the Supertrend up, a 52-week high breakout, a golden cross, an RSI bounce, a volume surge, a Bollinger squeeze breakout, a stock near its 52-week low, or a pullback in an uptrend. Or build your own from up to five rules. Each match is a fact about the chart on a date, not advice.">
+        infoLabel="Which rules" info={<><p>The rules: Stage 2 with the Supertrend up, a 52-week high breakout, a golden cross, an RSI bounce, a volume surge, a Bollinger squeeze breakout, a stock near its 52-week low, or a pullback in an uptrend. Or build your own from up to five rules. Each match is a fact about the chart on a date, not advice.</p><TrendWords /></>}>
         <RegionSwitch region={region} setRegion={(r) => { set({ set: "", sec: "" }); setRegion(r); }} short />
         {pro && !setsFailed && <>
           <button type="button" className="btn quiet" disabled={!small || busy} title={small ? undefined : "This group is read once a day, after the close"} onClick={() => read(true)}>Scan now</button>

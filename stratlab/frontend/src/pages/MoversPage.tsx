@@ -10,6 +10,7 @@ import { TYPED, useViewState } from "../lib/viewState";
 import "./movers.css";
 import { useApp } from "../lib/app";
 import { marketState } from "../lib/marketHours";
+import { groupFor } from "../lib/breadthPick";
 import { dayLine } from "../lib/heatmap";
 import { Card, ChipBar, DataTable, EmptyState, ErrorState, PlanNote, Seg, Signed, Working, usePhone, type Column } from "../components/kit";
 import { Behind, BehindPart, CalmHead, filterChips, FilterBar, FindBox, holdsOf, HowMade, Lead, parseCustom, Pick, PickMany } from "../components/viz";
@@ -54,7 +55,7 @@ export function MoversPage() {
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(0);
   const seq = useRef(0);
-  const universe = v.u;
+  const universe = groupFor(region, v.u);
   useEffect(() => {
     const mine = ++seq.current;
     setBusy(true); setError(null);
@@ -165,7 +166,7 @@ export function MoversPage() {
   }, [every]);
   const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: DEFAULTS[k] });
   const chips = locked ? [] : filterChips([
-    { label: "Stocks", value: v.u && view ? view.universe : "", fallback: region === "IN" ? "nifty500" : "sp500", options: view?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
+    { label: "Stocks", value: universe && view ? view.universe : "", fallback: region === "IN" ? "nifty500" : "sp500", options: view?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
     { label: "Period", value: v.p, fallback: "1d", options: PERIOD_OPTIONS, onRemove: drop("p") },
     { label: "Sectors", value: picked, onRemove: drop("sec") }, { label: "Move", value: v.mv, options: MOVES, unit: "%", onRemove: drop("mv") }, { label: "Volume", value: v.vol, options: VOLUMES, unit: "×", onRemove: drop("vol") },
     { label: "Market value", value: minCap, options: MIN_CAPS[region], unit: CAP_IN[region], onRemove: drop("min") }, { label: "52 weeks", value: wk, options: WEEKS, onRemove: drop("wk") },

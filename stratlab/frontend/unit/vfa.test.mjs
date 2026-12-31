@@ -170,7 +170,7 @@ test("VR1-080, VR1-081, VR1-082: the F&O desk", () => {
 test("VR1-090, VR1-091, VR1-092, VR1-093, VR1-094, VR1-095: Paper, Options, Journal, Signals", () => {
   // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
   const risk = read("src/components/paper/PaperPicture.tsx");
-  assert.match(risk, /label: "Worst day", value: worst \? m\(worst\.pnl\) : "–"/);
+  assert.match(risk, /label: endLabel\("Worst", "day", worst\?\.pnl, "in a day"\), value: worst \? m\(worst\.pnl\) : "–"/);
   assert.match(risk, /: "None yet" \}/);
   assert.match(read("src/components/paper/PaperList.tsx"), /HELP\.paper/);
   assert.match(read("src/components/paper/SessionPicture.tsx"), /"The line starts after the first closed candle\."/);

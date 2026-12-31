@@ -20,8 +20,8 @@ export function describePath(path: string): Described | null {
     return { what: deep ? `the full analysis of ${symbol}` : symbol, company: { region: co[1].toUpperCase() as "IN" | "US", symbol, deep } };
   }
   if (/^\/chart\/[^/]+\/[^/]+$/.test(p)) return { what: "this chart" };
-  if (/^\/n\/[^/]+\/e\//.test(p)) return { what: "this experiment" };
-  if (/^\/n\/[^/]+\/compare$/.test(p)) return { what: "this comparison of experiments" };
+  if (/^\/n\/[^/]+\/e\//.test(p)) return { what: "this test" };
+  if (/^\/n\/[^/]+\/compare$/.test(p)) return { what: "this comparison of tests" };
   if (/^\/n\/[^/]+/.test(p)) return { what: "this notebook" };
   if (/^\/paper\/[^/]+$/.test(p)) return { what: "this paper trading session" };
   if (/^\/options\/s\/[^/]+$/.test(p)) return { what: "this options session" };

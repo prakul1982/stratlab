@@ -11,6 +11,8 @@ test("each rule is counted once, so the counts add up to the rules", () => {
   assert.deepEqual(rows.map((x) => x.n), [2, 4, 1, 1]);
   assert.match(rows[0].sub, /beside 1 of them/);          // it lost money, holding lost more: one of the lost, and said so
   assert.equal(passed, 1);
+  // the ones that never traded are counted too: the title's number is the library's own (31 Dec 2026: 36 here and 43 there)
+  assert.equal(rulesFate(rules, 7).rows.reduce((a, x) => a + x.n, 0), rules.length + 7);
   assert.equal(rulesFate([]).rows.reduce((a, x) => a + x.n, 0), 0);
 });
 test("the title says how many beat holding and how many of those passed every check", () => {

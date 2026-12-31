@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { bigMoney, dayIn, fmtDate, marketTz, pct, price } from "../lib/format";
+import { groupFor } from "../lib/breadthPick";
 import { dayLine, type HeatView } from "../lib/heatmap";
 import { overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf } from "../lib/periods";
 import { useTilesOver } from "../lib/ownPeriod";
@@ -124,7 +125,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
   const pts = mv ? [...[...mv.taking].sort((x, y) => (x.points ?? 0) - (y.points ?? 0)), ...[...mv.adding].sort((x, y) => (x.points ?? 0) - (y.points ?? 0))] : [];
   const line = heat ? dayLine(heat, false, "map", (d) => fmtDate(d), region === "IN" ? "IST" : "ET") : null;
   const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: VIEW[k] });
-  const chips = filterChips([{ label: "Period", value: view.p, fallback: "1d", options: PERIOD_OPTIONS, onRemove: drop("p") }, { label: "Companies", value: view.u && heat ? heat.universe ?? "" : "", fallback: region === "IN" ? "nifty500" : "sp500", options: heat?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
+  const chips = filterChips([{ label: "Period", value: view.p, fallback: "1d", options: PERIOD_OPTIONS, onRemove: drop("p") }, { label: "Companies", value: groupFor(region, view.u) && heat ? heat.universe ?? "" : "", fallback: region === "IN" ? "nifty500" : "sp500", options: heat?.universes.map((u) => ({ value: u.id, label: u.name })), onRemove: drop("u") },
     { label: "Sectors", value: picked, onRemove: drop("sec") }, { label: "Market value", value: min, options: MINS[region], unit: CAP_IN[region], onRemove: drop("min") }, { label: "Company", value: view.q, onRemove: drop("q") }]);
   const caps = useMemo(() => holdsOf((heat?.tiles ?? []).map((t) => t.cap)), [heat]);
   return (

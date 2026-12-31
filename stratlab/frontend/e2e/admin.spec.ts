@@ -161,7 +161,7 @@ test("admin home: what needs you, four key numbers, every job and source at a gl
   await expect(page.getByRole("region", { name: "Where the data comes from" }).getByRole("listitem")).toHaveCount(10);
   // the rest of the numbers: the figures are always open, the lights are tabs
   const table = page.getByLabel("Today and this month");
-  for (const row of ["Money today", "Joined today", "Joined this week", "Active in 7 days", "On Free, Basic and Pro", "Experiments this month", "AI builds this month", "AI reads this month", "Emails sent today", "Paper trading sessions now",
+  for (const row of ["Money today", "Joined today", "Joined this week", "Active in 7 days", "On Free, Basic and Pro", "Tests this month", "AI builds this month", "AI reads this month", "Emails sent today", "Paper trading sessions now",
     "Server errors since the restart", "Jobs and sources that are fine", "Jobs failing", "AI spend"]) await expect(table.getByRole("rowheader").filter({ hasText: new RegExp(`^${row}`) }).first()).toBeVisible();      // on a phone its note is in the same cell
   const services = page.getByRole("list", { name: "Services" }), feeds = page.getByRole("list", { name: "Every job" });
   for (const [id, list] of [["services", services], ["feeds", feeds]] as const) {

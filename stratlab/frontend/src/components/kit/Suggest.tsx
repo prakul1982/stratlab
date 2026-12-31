@@ -51,7 +51,8 @@ export function Suggest({ id, value = "", load, onPick, onText, onSubmit, minCha
       if (open && on >= 0 && rows[on]) { e.preventDefault(); pick(rows[on]); }
       else if (onSubmit) { e.preventDefault(); asked.current++; setOpen(false); onSubmit(text.trim()); }
     }
-    else if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); }
+    // Esc closes the list, and an answer still on its way doesn't open it again
+    else if (e.key === "Escape") { asked.current++; if (open) { e.preventDefault(); e.stopPropagation(); setOpen(false); } }
   };
   const shown = open && text.trim().length >= minChars;
   return (

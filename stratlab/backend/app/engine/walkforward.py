@@ -53,7 +53,7 @@ def run(bars: list[dict], strategy, start: int, lot: float = 1, kind: str = "fla
     size = span // blocks
     if blocks < TRAIN_BLOCKS + 2 or size < MIN_BLOCK:
         return {"status": "skip", "headline": "Not enough history.",
-                "detail": "Walk-forward needs at least about 100 candles in the test period. Pick a longer period and run the experiment again.",
+                "detail": "Walk-forward needs at least about 100 candles in the test period. Pick a longer period and run the test again.",
                 "windows": []}
 
     ctx = Ctx(bars, intraday=strategy.tf != "1d", base_min=TF_MIN[strategy.tf])

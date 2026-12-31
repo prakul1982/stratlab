@@ -19,7 +19,7 @@ export const VERDICT_FACT: Record<VerdictKind, string> = {
 /** `tone`: the colour class when it isn't the verdict's own (a pass beside a big shortfall to buy and hold is plain grey,
  *  R43A-007). */
 export const VerdictBadge = ({ v, facts, label, tone }: { v: VerdictKind | null | undefined; facts?: boolean; label?: string | null; tone?: string }) =>
-  v ? <span className={`badge ${tone ?? v}`}>{label || (facts ? VERDICT_FACT : VERDICT_NAME)[v]}</span> : <span className="badge skip">No experiments yet</span>;
+  v ? <span className={`badge ${tone ?? v}`}>{label || (facts ? VERDICT_FACT : VERDICT_NAME)[v]}</span> : <span className="badge skip">No tests yet</span>;
 
 /** The kit's modal dialog (components/kit/Dialog), under its old name. */
 export { Dialog as Modal } from "./kit/Dialog";

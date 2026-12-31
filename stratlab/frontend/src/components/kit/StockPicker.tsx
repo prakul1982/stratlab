@@ -80,7 +80,8 @@ export function StockPicker({ value = "", onPick, onText, market = "IN", id, pla
       suggestions(q.slice(0, 40), market).then((r) => { if (n !== asked.current) return; listed.current = q; setRows(r); setOn(-1); setOpen(true); take(r); })
         .catch(() => { if (n === asked.current && !listedOnly) exact(); });
     }
-    else if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); }
+    // Esc closes the list, and an answer still on its way doesn't open it again
+    else if (e.key === "Escape") { asked.current++; if (open) { e.preventDefault(); e.stopPropagation(); setOpen(false); } }
   };
   const shown = open && text.trim().length > 0;
   return (

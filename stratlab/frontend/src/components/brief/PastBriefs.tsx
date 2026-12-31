@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { fmtDate, pct } from "../../lib/format";
+import { endLabel, fmtDate, pct } from "../../lib/format";
 import { briefDays, briefWeeks } from "../../lib/briefCal";
 import { briefDay, type IssueRow, type NewsTab } from "../../lib/news";
 import { FigureTiles } from "../kit/blocks";
@@ -29,8 +29,8 @@ export function PastBriefs({ rows, past, tab, shown, today, holidays, onPick }: 
     <>
       {lead && days && <FigureTiles label={`${lead} on the days kept here`} cols={3} testId="news-past-sum" tiles={[
         { label: `${lead} rose on`, icon: "calendar", tint: "blue", value: `${days.rose} of ${days.of} days`, note: all ? "of the daily briefs kept here" : "of the daily briefs left by the filters" },
-        { label: "Best day", icon: "bars", tint: "green", value: pct(days.best.move, 2), tone: days.best.move! > 0 ? "up" : undefined, note: briefDay(days.best) },
-        { label: "Worst day", icon: "line", tint: "red", value: pct(days.worst.move, 2), tone: days.worst.move! < 0 ? "down" : undefined, note: briefDay(days.worst) }]} />}
+        { label: endLabel("Best", "day", days.best.move, "in a day", "move"), icon: "bars", tint: "green", value: pct(days.best.move, 2), tone: days.best.move! > 0 ? "up" : undefined, note: briefDay(days.best) },
+        { label: endLabel("Worst", "day", days.worst.move, "in a day", "move"), icon: "line", tint: "red", value: pct(days.worst.move, 2), tone: days.worst.move! < 0 ? "down" : undefined, note: briefDay(days.worst) }]} />}
       <div className="brief-cal" ref={scroll} tabIndex={0} role="group" aria-label="Past briefs by week, newest first" data-testid="news-past" data-week={weekly ? "" : undefined}>
         <div className="brief-cal-head" aria-hidden="true"><span />{["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((d) => <span key={d}><i>{d.slice(0, 3)}</i><s>{d.slice(3)}</s></span>)}{weekly && <span className="brief-cal-w">The whole week</span>}</div>
         {weeks.map((w) => (

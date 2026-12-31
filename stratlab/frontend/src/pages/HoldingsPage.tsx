@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TrendWords } from "../components/TrendWords";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, dataUrl, type ApiError } from "../lib/api";
 import { numberProblem, problems, qtyProblem, type Limits } from "../lib/validate";
@@ -503,7 +504,7 @@ function HoldingsPageInner() {
         asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
         actions={view?.us_prices_at ? <Badge>US prices as of {asOfText(view.us_prices_at, { tz: marketTz("US") })}</Badge> : undefined}
         lede="Each stock at its latest price: the last close when the market is shut."
-        info="Your broker's holdings file, valued at the latest prices: each stock's value, gain or loss, and your sector mix. Facts, not advice. Only you can see your holdings." infoLabel="About your holdings">
+        info={<><p>Your broker's holdings file, valued at the latest prices: each stock's value, gain or loss, and your sector mix. Facts, not advice. Only you can see your holdings.</p><TrendWords /></>} infoLabel="About your holdings">
         {seg}
         <InboxButton box={box} open={mail} onOpen={setMail} />
         {empty ? <button type="button" className="viz-pick pop-btn" onClick={() => goTo('main input[aria-label="Holdings file"]')}><Upload size={16} />{importName}</button>

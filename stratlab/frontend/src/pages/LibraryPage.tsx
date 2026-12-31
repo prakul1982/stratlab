@@ -75,7 +75,7 @@ export function LibraryPage() {
     try {
       const nb = await api<{ id: string }>(`/library/${e.id}/copy`, { method: "POST" });
       await refreshNotebooks();
-      notify("Copied into a new notebook. Run an experiment to test it yourself.");
+      notify("Copied into a new notebook. Run a test to see it for yourself.");
       nav(`/n/${nb.id}`);
     } catch (x) { fail(x); } finally { setBusy(null); }
   };
@@ -119,13 +119,14 @@ export function LibraryPage() {
     { label: "Tested over", value: view.years, options: picks(LIB_YEARS), unit: "years", onRemove: () => set({ years: "" }) },
   ]);
   const f = useMemo(() => libFacts(listed), [listed]);
-  const beat = !rows || failed || !listed.length ? undefined : `${!f.compared ? "No results to compare yet." : f.ahead ? `${f.ahead} of ${f.compared} beat simply holding.` : f.compared === 1 ? "This rule didn't beat simply holding." : `None of the ${f.compared} beat simply holding.`} Copy any of them and change it.`;
-  const copyIt = (e: LibEntry, long?: boolean) => <button type="button" className={long ? "btn sm" : "btn quiet sm"} disabled={busy === e.id} onClick={() => copy(e)} aria-label={`Copy and re-test ${strategyName(e)}, ${libMeta(e)}`}>{busy === e.id ? "Copying…" : long ? "Copy and change it" : "Copy"}</button>;
+  const never = f.n > f.compared ? `, and ${f.n - f.compared} never traded` : "";
+  const beat = !rows || failed || !listed.length ? undefined : `${!f.compared ? "No results to compare yet." : f.ahead ? `${f.ahead} of ${f.n} beat simply holding${never}.` : f.compared === 1 ? "This rule didn't beat simply holding." : `None of the ${f.n} beat simply holding${never}.`} Copy any of them and change it.`;
+  // what a copy needs stands under its button, before the press (31 Dec 2026: at the end of the row's details, a Free account copied the rule and only then read it)
+  const copyIt = (e: LibEntry, long?: boolean) => <><button type="button" className={long ? "btn sm" : "btn quiet sm"} disabled={busy === e.id} onClick={() => copy(e)} aria-label={`Copy and re-test ${strategyName(e)}, ${libMeta(e)}`}>{busy === e.id ? "Copying…" : long ? "Copy and change it" : "Copy"}</button>{needs(e) && <span className="k-note lib-needs" data-testid="lib-needs">{long ? needs(e) : needs(e)!.split(":")[0]}</span>}</>;
   /** its plan note, and the report form or Take down: at the end of a row's details, in the picture and in the list */
   const extra = (e: LibEntry) => (
     <>
       {e.mine && e.hidden && <p className="k-small k-down">Hidden from others after reports. The site owner will review it; editing and publishing again won't bring it back sooner.</p>}
-      {needs(e) && <span className="k-note" data-testid="lib-needs">{needs(e)}</span>}
       {reporting?.id === e.id ? (
         <div className="k-row">
           <Select label="Why are you reporting this?" small value={reporting.reason} onChange={(v) => setReporting({ id: e.id, reason: v })} options={Object.entries(reasons).map(([k, n]) => ({ value: k, label: n }))} />
@@ -141,7 +142,7 @@ export function LibraryPage() {
         </div>
       )}
     </>);
-  const intro = ours ? "Rules StratLab tested itself, each with the result of its checks and its return beside buying and holding. Publish your own from a verdict, and copy any rule to test it yourself: a result here describes the past, not what comes next." : "Rules people using StratLab published from their own experiments, each with the result of its checks and its return beside buying and holding. Copy one and test it yourself: a result here describes the past, not what comes next.";
+  const intro = ours ? "Rules StratLab tested itself, each with the result of its checks and its return beside buying and holding. Publish your own from a verdict, and copy any rule to test it yourself: a result here describes the past, not what comes next." : "Rules people using StratLab published from their own tests, each with the result of its checks and its return beside buying and holding. Copy one and test it yourself: a result here describes the past, not what comes next.";
   return (
     <div className="k-page">
       <CalmHead eyebrow="Trade · Strategies" title={ours ? "Well-known rules, honestly tested" : "Rules people have published"} label="Strategy library" lede={beat} infoLabel="About the library"
@@ -172,7 +173,7 @@ export function LibraryPage() {
         : failed ? <ErrorState title="The library couldn't be opened" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>Your connection or ours dropped for a moment. Nothing was lost.</ErrorState>
         : listed.length === 0 ? (
           <EmptyState title={filtered ? "Nothing matches that yet." : ours ? "The library is empty so far." : "Nobody has published a strategy yet."}>
-            Be the first: run an experiment, then on its verdict choose Share verdict → Publish to the library.
+            Be the first: run a test, then on its verdict choose Share verdict → Publish to the library.
           </EmptyState>
         ) : (
           <>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
-import { fmtDate, money, pct, when } from "../../lib/format";
+import { endLabel, fmtDate, money, pct, when } from "../../lib/format";
 import { moneyCompact } from "../../lib/chartFormat";
 import { sessionPath } from "../../lib/tradeUi";
 import { daysOf, drawing, gainText, holdRet, isOn, joinRows, PERIOD, type Overview, type PaperRow } from "../../lib/paperView";
@@ -63,7 +63,7 @@ export function SessionPicture({ sid, facts, capital, curve, cur, tz, intraday, 
   const d = whole && !whole.intraday ? daysOf(whole.at, whole.total, capital) : null, on = (x: string) => fmtDate(x, { year: false });
   const strip: Figure[] = [...figures,
     ...(h != null ? [{ label: "Holding instead", value: pct(h, 2), tone: h > 0 ? "up" as const : h < 0 ? "down" as const : undefined, note: gainText(capital * h / 100, cur) }] : []),
-    { label: "Best day", value: d?.best ? gainText(d.best.pnl, cur) : "–", tone: d?.best ? "up" : undefined, note: d?.best ? on(d.best.date) : "None yet" }, { label: "Worst day", value: d?.worst ? money(d.worst.pnl, cur) : "–", tone: d?.worst ? "down" : undefined, note: d?.worst ? on(d.worst.date) : "None yet" },
+    { label: endLabel("Best", "day", d?.best?.pnl, "in a day"), value: d?.best ? gainText(d.best.pnl, cur) : "–", tone: d?.best ? "up" : undefined, note: d?.best ? on(d.best.date) : "None yet" }, { label: endLabel("Worst", "day", d?.worst?.pnl, "in a day"), value: d?.worst ? money(d.worst.pnl, cur) : "–", tone: d?.worst ? "down" : undefined, note: d?.worst ? on(d.worst.date) : "None yet" },
     ...(!fall ? [] : [{ label: "Worst fall", value: d?.fall ? pct(d.fall.pct, 1) : "–", note: d?.fall ? `${money(d.fall.pnl, cur)}, to the close on ${on(d.fall.date)}` : "None yet" }])];
   const controls = (
     <ViewControls>

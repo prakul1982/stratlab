@@ -231,9 +231,9 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
         const inst = n.instrument && "symbol" in n.instrument ? n.instrument.symbol : null;
         const count = n.summary?.experiments ?? 0;
         // the dot's colour in the verdict's own words ("Too few trades"), not its code ("not enough", DA-032)
-        const verdict = n.summary?.last_verdict ? `last run: ${VERDICT_FACT[n.summary.last_verdict] ?? n.summary.last_verdict}` : "no experiments yet";
+        const verdict = n.summary?.last_verdict ? `last run: ${VERDICT_FACT[n.summary.last_verdict] ?? n.summary.last_verdict}` : "no tests yet";
         return (
-          <NavLink key={n.id} to={`/n/${n.id}`} title={[n.name, inst, `${count} experiment${count === 1 ? "" : "s"}`, verdict].filter(Boolean).join(" · ")}
+          <NavLink key={n.id} to={`/n/${n.id}`} title={[n.name, inst, `${count} test${count === 1 ? "" : "s"}`, verdict].filter(Boolean).join(" · ")}
             className={({ isActive }) => `nb-link${isActive || path.startsWith(`/n/${n.id}/`) ? " active" : ""}`}>
             <span className="nb-dot" title={`The dot is the ${verdict}`}><span className={`vdot ${n.summary?.last_verdict ?? "none"}`} /></span>
             {/* the dot says what it is on hover (its title) and to a screen reader here; the caption under the list that said it

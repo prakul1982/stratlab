@@ -84,7 +84,7 @@ test("what a forward test's session sends is on its page: when each trade opened
   const p = src("pages/trade/SignalsPage.tsx");
   for (const s of ["entry_t ? at(", "t.ret != null", "a.cash", "of charges`", "How it trades", "allow_short", "slippage}% slippage"]) assert.ok(p.includes(s), s);
   assert.match(src("pages/trade/StockFuturesPage.tsx"), /key: "feq"/);
-  assert.match(src("pages/trade/JournalPage.tsx"), /label: "Best trade"[\s\S]*label: "Worst trade"/);
+  assert.match(src("pages/trade/JournalPage.tsx"), /endLabel\("Best", "trade", s\.best, "in a trade"\)[\s\S]*endLabel\("Worst", "trade", s\.worst, "in a trade"\)/);
   assert.match(src("pages/trade/JournalPage.tsx"), /ts\.some\(\(t\) => t\.r != null\) \? MORE : \["r", \.\.\.MORE\]/);
 });
 

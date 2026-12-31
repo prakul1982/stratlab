@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) { try { return await n(s, c); } catch (e) { if (s.startsWith(".")) { for (const x of [".ts", ".tsx"]) { try { return await n(s + x, c); } catch {} } } throw e; } }`));
-const { askOf, bands, deepest, endedBy, entryOf, limits, moveOf, moveSays, OPT_VIEW, shown, spanOf, steps, testedAs, toneOf, valueOf } = await import("../src/lib/optTest.ts");
+const { askOf, bands, deepest, endedBy, entryOf, leftOut, limits, moveOf, moveSays, OPT_VIEW, shown, spanOf, steps, testedAs, toneOf, valueOf } = await import("../src/lib/optTest.ts");
 const { blankOptions } = await import("../src/lib/options.ts");
 
 const f = (over = {}) => ({ ...OPT_VIEW, ...over });
@@ -48,4 +48,9 @@ test("the wide moves are said to hurt or to pay only when they went the other wa
 test("a structure that was bought shows money coming back at exit, not paid (lane T)", () => {
   const bought = { trades: [t("2026-10-27", 9008, { premium: -5903, gross: 9097 })] };
   assert.equal(steps(bought)[0].exit, 15000);
+});
+
+test("a test with no trade says what kept it out", () => {
+  assert.equal(leftOut({ "no expiry to trade": 2, "India VIX outside the band": 50 }), "Entries left out: 50 for India VIX outside the band, 2 for no expiry to trade.");
+  assert.equal(leftOut({}), "No day fitted the entry you chose."); assert.equal(leftOut(undefined), "No day fitted the entry you chose.");
 });

@@ -36,7 +36,7 @@ const DATA: { to: string; title: string; what: string; icon: IconName; tint: Tin
   { to: "/tax-report", title: "Tax report", what: "Your uploaded tradebooks", icon: "doc", tint: "orange" },
   { to: "/money/mutual-funds", title: "Mutual funds", what: "Your statement and its schemes", icon: "percent", tint: "purple" },
   { to: "/money/net-worth", title: "Net worth", what: "What you own and owe", icon: "wallet", tint: "green" },
-  { to: "/notebooks", title: "Notebooks and experiments", what: "Your strategies and their results", icon: "book", tint: "gold" },
+  { to: "/notebooks", title: "Notebooks and tests", what: "Your strategies and their results", icon: "book", tint: "gold" },
   { to: "/alerts", title: "Stock alerts", what: "The alerts you set", icon: "bell", tint: "grey" },
 ];
 
@@ -140,7 +140,7 @@ export function AccountPage() {
       <SlimRow icon="person" tint="purple" name="Invite a friend" actions={<Link to="/invite" className="btn quiet">Your invite link</Link>}>A friend who joins with your link and uses StratLab gets a month of Basic free, and you earn free time too.</SlimRow>
 
       <Card id="data" label="Your data">
-        <CardHead title={<>Your data <TitleNote>it stays with your account and is never shared</TitleNote></>} info={<>Download everything StratLab keeps for you as one file (tokens and passwords are left out): your profile, holdings, tradebooks and funds, net worth, notebooks and experiments, journal, drawings, alerts and preferences.
+        <CardHead title={<>Your data <TitleNote>it stays with your account and is never shared</TitleNote></>} info={<>Download everything StratLab keeps for you as one file (tokens and passwords are left out): your profile, holdings, tradebooks and funds, net worth, notebooks and tests, journal, drawings, alerts and preferences.
           Delete each kind of data on its own page, or delete all of it at once: that removes everything above, plus your chart drawings, connected accounts, alerts and preferences. Your sign-in account, plan, payment records and usage counts for your plan's limits stay.</>} />
         <h3 className="k-sub">Open one to delete only that kind</h3>
         <div className="set-boxes acc-data">{DATA.map((d) => <BoxRow key={d.to} to={d.to} icon={d.icon} tint={d.tint} name={d.title}>{d.what}</BoxRow>)}</div>
@@ -192,7 +192,7 @@ function DeleteMyData({ email, onClose }: { email: string; onClose: () => void }
   return (
     <Modal title="Delete all your data?" onClose={onClose}>
       <div className="k-stack">
-        <p className="k-small k-muted">Your holdings, tradebooks, funds, net worth, notebooks and experiments, chart drawings, connected accounts, alerts and
+        <p className="k-small k-muted">Your holdings, tradebooks, funds, net worth, notebooks and tests, chart drawings, connected accounts, alerts and
           preferences are removed, with no way back. Your sign-in account, plan, payment records and usage counts stay.</p>
         <FormGrid label="Delete all my data" onSubmit={(e) => { e.preventDefault(); void erase(); }}>
           <Field label="Type your email to confirm" wide value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={email} autoComplete="off" spellCheck={false} />
@@ -242,7 +242,7 @@ function DeleteMyAccount({ email, onClose }: { email: string; onClose: () => voi
   return (
     <Modal title="Delete your account?" onClose={onClose}>
       <div className="k-stack">
-        <p className="k-small k-muted">Everything you saved is deleted: holdings, tradebooks, funds, net worth, notebooks and experiments, chart drawings, connected
+        <p className="k-small k-muted">Everything you saved is deleted: holdings, tradebooks, funds, net worth, notebooks and tests, chart drawings, connected
           accounts, alerts and preferences. Then your sign-in account is deleted, with no way back. Invoices and the payment records behind them are kept, as tax law
           asks. A plan that is still billed has to be cancelled first, under Your plan.</p>
         <FormGrid label="Delete my account" onSubmit={(e) => { e.preventDefault(); void close(); }}>

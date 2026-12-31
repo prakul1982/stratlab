@@ -134,6 +134,20 @@ export function headlineSpans(s: DocSection): Span[] {
   return s.headline ? [{ text: s.headline }] : [];
 }
 
+const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, " ").trim();
+/** Whether something in a section's blocks is this very sentence (a card, a line of a list, a cell). */
+function saysIt(x: unknown, want: string): boolean {
+  if (typeof x === "string") return plain(x) === want;
+  if (Array.isArray(x)) return (x.length > 0 && x.every((i) => typeof i?.text === "string") && plain(x.map((i) => i.text).join("")) === want) || x.some((i) => saysIt(i, want));
+  return !!x && typeof x === "object" && Object.values(x).some((v) => saysIt(v, want));
+}
+/** The headline drawn over a section: none where a block under it says the same sentence, as the first card of "What the filings show" does for a company
+ *  with too few peers for a table (31 Dec 2026: the sentence stood twice, one under the other). */
+export function shownHeadline(s: DocSection): Span[] {
+  const head = headlineSpans(s), want = plain(head.map((x) => x.text).join(""));
+  return want && saysIt(s.blocks ?? [], want) ? [] : head;
+}
+
 /** The key a block's scenes are sent under (serve_web.scenes_of): its id, else "<section id>:<kind>". */
 export function blockKey(s: DocSection, b: Block): string {
   return b.id || `${s.id}:${b.kind}`;

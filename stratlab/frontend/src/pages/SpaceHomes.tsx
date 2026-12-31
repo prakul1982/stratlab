@@ -84,7 +84,7 @@ export function TradeHome() {
   useEffect(() => { api<LiveRow[]>("/live/sessions").then(setRows).catch(() => { setRows([]); setUnread((u) => ({ ...u, paper: true })); }); }, []);
   const [journal, setJournal] = useState<Journal | null | "none">(null);
   useEffect(() => { api<Journal>("/trade/journal/brief").then(setJournal).catch(() => { setJournal("none"); setUnread((u) => ({ ...u, journal: true })); }); }, []);
-  const rules = useRuleDots(), dots = rules && rules !== "none" ? [...rules].sort((a, b) => (b.gap ?? -Infinity) - (a.gap ?? -Infinity)) : [];
+  const rules = useRuleDots(), dots = rules && rules !== "none" ? [...rules.rules].sort((a, b) => (b.gap ?? -Infinity) - (a.gap ?? -Infinity)) : [];
   const running = rows?.filter((r) => r.status === "running") ?? [];
   const options = running.filter((r) => r.instrument?.type === "OPTIONS");
   const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
@@ -117,7 +117,7 @@ export function TradeHome() {
       {/* the checklist's first step is a first test: one guide at a time, so "Start here" waits until it's gone. LIVE7B-014: the first steps in one line, as on My space and Invest */}
       <Top onSteps={setSteps} compact />
       {rules !== "none" && <RulesPicture got={rules}>{dots.length > 0 && <TradeBoxes page="trade" label="The rules behind the picture" rows={[
-        { id: "rules", icon: "layers", tint: "orange", name: "Every rule we tested", count: dots.length, what: `After costs, against holding, worst fall, trades and result: ${beat} of ${dots.length} ended ahead of holding`, csv: { name: "rules StratLab tested", label: "The rules we tested", columns: DOT_COLS, rows: dots },
+        { id: "rules", icon: "layers", tint: "orange", name: "Every rule that traded", count: dots.length, what: `After costs, against holding, worst fall, trades and result: ${beat} of ${dots.length} ended ahead of holding`, csv: { name: "rules StratLab tested", label: "The rules we tested", columns: DOT_COLS, rows: dots },
           body: () => <BehindPart label="The rules we tested"><DataTable stack compact tap label="The rules StratLab tested" columns={DOT_COLS} rows={dots} rowKey={(d) => d.id} /></BehindPart> },
       ]} />}</RulesPicture>}
       {/* cal94: the dates a trader needs next (F&O expiries, the RBI and the Fed, data releases), and the Calendar on them */}

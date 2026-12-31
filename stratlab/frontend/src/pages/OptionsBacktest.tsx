@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
-import { fmtDate, money, pct } from "../lib/format";
+import { endLabel, fmtDate, money, pct } from "../lib/format";
 import { moneyCompact } from "../lib/chartFormat";
 import { USD_INR_FALLBACK } from "../lib/currency";
 import { backtestTimesNote, blankOptions, legWords, limitWords, mergeDraft, OPTIONS_DRAFT } from "../lib/options";
@@ -74,7 +74,7 @@ function Parts({ r, f, set, structure }: { r: OptBtResult; f: OptView; set: (p: 
   const cols: Column<Step>[] = [
     { key: "expiry", header: "Expiry", rowHeader: true, csv: (c) => c.id, sortValue: (c) => c.id, cell: (c) => <span className="nowrap">{fmtDate(c.id, { weekday: true, year: years > 1 })}</span> },
     num<Step>("trades", "Trades", (c) => c.trades.length, (c) => c.trades.length),
-    num<Step>("strike", "Strike", (c) => c.strike, (c) => (c.strike == null ? "–" : c.strike.toLocaleString("en-IN"))),
+    num<Step>("strike", "ATM strike", (c) => c.strike, (c) => (c.strike == null ? "–" : c.strike.toLocaleString("en-IN"))),
     // money in is +, money out −, at both ends, so the two add up to the result before costs whoever bought or sold (a spread that was bought read "Paid back −₹15,000" for ₹15,000 received)
     num<Step>("premium", "Net premium", (c) => c.premium, (c) => flow(c.premium)), num<Step>("exit", "Money at exit", (c) => c.exit, (c) => flow(c.exit)),
     { ...num<Step>("move", r.underlying, (c) => c.move, (c) => moved(c.move)), line: true },
@@ -88,7 +88,7 @@ function Parts({ r, f, set, structure }: { r: OptBtResult; f: OptView; set: (p: 
     num<OptBtTrade>("held", "Days held", (t) => t.held, (t) => t.held),
     { key: "why", header: "Ended by", wrap: true, csv: (t) => t.why, sortValue: (t) => t.why, cell: (t) => t.why },
     { key: "part", header: "Period", csv: (t) => t.part, sortValue: (t) => t.part, cell: (t) => (t.part === "unseen" ? "unseen" : "built") },
-    num<OptBtTrade>("strike", "Strike", (t) => t.atm, (t) => (t.atm == null ? "–" : t.atm.toLocaleString("en-IN"))), num<OptBtTrade>("premium", "Net premium", (t) => t.premium, (t) => flow(t.premium)),
+    num<OptBtTrade>("strike", "ATM strike", (t) => t.atm, (t) => (t.atm == null ? "–" : t.atm.toLocaleString("en-IN"))), num<OptBtTrade>("premium", "Net premium", (t) => t.premium, (t) => flow(t.premium)),
     num<OptBtTrade>("move", r.underlying, moveOf, (t) => moved(moveOf(t))), num<OptBtTrade>("gross", "Before costs", (t) => t.gross, (t) => rs(t.gross)), num<OptBtTrade>("costs", "Costs", (t) => t.costs, (t) => money(t.costs, "INR", 0)),
     num<OptBtTrade>("pnl", "After costs", (t) => t.pnl, (t) => <Rs v={t.pnl} signed />),
   ];
@@ -115,7 +115,7 @@ function Parts({ r, f, set, structure }: { r: OptBtResult; f: OptView; set: (p: 
             { id: "net", k: "After costs", v: <><Rs v={st.net} signed />, {pct(st.ret)} of the {money(r.capital, "INR", 0)} set</> }, { id: "gross", k: "Before costs", v: <Rs v={st.gross} signed /> }, { id: "costs", k: "Costs paid", v: <Rs v={st.costs} /> },
             { id: "n", k: "Closed trades", v: `${st.n}${st.open ? `, ${st.open} still open` : ""}` }, { id: "win", k: "Made money", v: st.n ? `${st.win.toFixed(0)}%` : "–" }, { id: "avg", k: "Average trade", v: <Rs v={st.avg} signed /> },
             { id: "awin", k: "Average win", v: avg.win == null ? "–" : <Rs v={avg.win} signed /> }, { id: "aloss", k: "Average loss", v: avg.loss == null ? "–" : <Rs v={avg.loss} signed /> },
-            { id: "best", k: "Best trade", v: st.best == null ? "–" : <Rs v={st.best} signed /> }, { id: "worst", k: "Worst trade", v: st.worst == null ? "–" : <Rs v={st.worst} signed /> },
+            { id: "best", k: endLabel("Best", "trade", st.best, "in a trade"), v: st.best == null ? "–" : <Rs v={st.best} signed /> }, { id: "worst", k: endLabel("Worst", "trade", st.worst, "in a trade"), v: st.worst == null ? "–" : <Rs v={st.worst} signed /> },
             { id: "pf", k: "Won for each rupee lost", v: st.pf == null ? "–" : money(st.pf, "INR", 2) }, { id: "mdd", k: "Worst fall from a peak in the curve", v: pct(-st.mdd) }, { id: "held", k: "Days held, on average", v: st.avg_held == null ? "–" : st.avg_held.toFixed(1) },
             { id: "days", k: "Trading days read", v: `${r.range.days.toLocaleString("en-IN")}${r.missing_days ? `, ${r.missing_days} without a file` : ""}` }, ...skipped.map(([k, n]) => ({ id: `s-${k}`, k: `Entries left out: ${k}`, v: String(n) }))]} />
         </BehindPart>) },
@@ -191,7 +191,7 @@ export function OptionsBacktest() {
   return (
     <div className="k-page" data-testid="options-backtest" data-plan-notes="own">
       <CalmHead eyebrow="Trade · Options backtest" label="Options backtest" title={allowed ? s.name.trim() || `${s.underlying} options` : "Options backtest"} info={EOD_NOTE} infoLabel="About the prices"
-        lede={<span data-testid="obt-line">{r ? `${n} expir${n === 1 ? "y" : "ies"} from ${fmtDate(r.range.from)} to ${fmtDate(r.range.to)}, after slippage and charges.` : "The builder's structure, tested on the exchange's end-of-day prices."}</span>}>
+        lede={<span data-testid="obt-line">{r ? `${n || "No"} expir${n === 1 ? "y" : "ies"}${n ? "" : " traded"} from ${fmtDate(r.range.from)} to ${fmtDate(r.range.to)}${n ? ", after slippage and charges" : ""}.` : "The builder's structure, tested on the exchange's end-of-day prices."}</span>}>
         {allowed && <><Link className="viz-pick pop-btn" to="/options">Change the structure</Link>
           <button type="button" className="viz-pick pop-btn" data-filled="" disabled={busy} onClick={() => { void run(); }} data-testid="options-bt-run">{busy ? "Working…" : r ? "Run again" : "Run the backtest"}</button></>}
       </CalmHead>

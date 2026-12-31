@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { TrendWords } from "../components/TrendWords";
 import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { ago, fmtDate, pct, price } from "../lib/format";
@@ -124,7 +125,7 @@ export function AlertsPage() {
     <div className="k-page">
       {/* no eyebrow: this page is in Invest's map and in My space's menu, and the breadcrumb above says where it was opened from (LIVE1B-044: "INVEST · WATCH" over "My space › Stock alerts") */}
       <CalmHead title="Your stock alerts" lede="How far each price is from the level you set" infoLabel="About stock alerts"
-        info="A message when a stock crosses a price, an average or an RSI level, moves a lot in a day, or makes a 52-week high or low, checked every minute while its market is open. Alerts on a notebook's own rules are checked after each close. Your plan's limit counts the alerts that are on: ones that already fired don't count, and repeating ones count once.">
+        info={<><p>A message when a stock crosses a price, an average or an RSI level, moves a lot in a day, or makes a 52-week high or low, checked every minute while its market is open. Alerts on a notebook's own rules are checked after each close. Your plan's limit counts the alerts that are on: ones that already fired don't count, and repeating ones count once.</p><TrendWords only="stage" /></>}>
         {/* the button stays on at the limit and opens the limit's note, as Net worth's does (DP2-022: one pattern) */}
         <button type="button" className="viz-pick pop-btn" data-filled="" disabled={!page} onClick={() => { setCond(undefined); setAdding(true); }}><Bell size={16} />New alert</button>
       </CalmHead>

@@ -45,9 +45,10 @@ export function IdeaBox() {
 const beside = (x: number, r: number, w: number, y: number): CSSProperties => ({ ...(x > w / 2 ? { right: w - x + r + 8 } : { left: x + r + 8 }), top: Math.max(0, y - 40) });
 
 /** The rules StratLab tested itself, read once for the picture and the table behind it. "none": the library couldn't be read. */
-export function useRuleDots(): Dot[] | null | "none" {
-  const [got, setGot] = useState<Dot[] | null | "none">(null);
-  useEffect(() => { let live = true; api<{ rules: Dot[] }>("/library/dots").then((r) => live && setGot(r.rules), () => live && setGot("none")); return () => { live = false; }; }, []);
+export interface RuleDots { rules: Dot[]; /** how many never traded, by market */ never?: Record<string, number> }
+export function useRuleDots(): RuleDots | null | "none" {
+  const [got, setGot] = useState<RuleDots | null | "none">(null);
+  useEffect(() => { let live = true; api<RuleDots>("/library/dots").then((r) => live && setGot(r), () => live && setGot("none")); return () => { live = false; }; }, []);
   return got;
 }
 const per = (v: number | null) => (v == null ? "–" : pct(v)), byName = (d: Dot, text = d.name) => <Link className="link" to={`/library?show=list&q=${encodeURIComponent(d.name)}`}>{text}</Link>;
@@ -66,15 +67,15 @@ export const DOT_COLS: Column<Dot>[] = [
 ];
 
 /** StratLab's own tested rules, a dot each, by how far each ended from simply holding; beside them what went wrong with the others, and under them (`children`) every rule's figures. */
-export function RulesPicture({ got, children }: { got: Dot[] | null | "none"; children?: ReactNode }) {
-  const all = got && got !== "none" ? got : [], markets = [...new Set(all.map((d) => d.market))];
+export function RulesPicture({ got, children }: { got: RuleDots | null | "none"; children?: ReactNode }) {
+  const all = got && got !== "none" ? got.rules : [], markets = [...new Set(all.map((d) => d.market))];
   const { view, set } = useViewState("trade-home", { rules: "all", place: "gap" }, { place: ["gap", "ret"] });
   const market = markets.includes(view.rules) ? view.rules : "all", byGap = view.place === "gap";
   const [box, { w, h }] = useSize<HTMLDivElement>();
   const [on, setOn] = useState<string | null>(null);
   const nav = useNavigate();
   const rows = useMemo(() => all.filter((d) => (market === "all" || d.market === market) && d.gap != null), [got, market]); // eslint-disable-line react-hooks/exhaustive-deps
-  const beat = rows.filter((d) => d.gap! >= 0.05).length, fate = useMemo(() => rulesFate(rows), [rows]);
+  const beat = rows.filter((d) => d.gap! >= 0.05).length, not = got && got !== "none" ? Object.entries(got.never ?? {}).reduce((n, [m, k]) => n + (market === "all" || m === market ? k : 0), 0) : 0, fate = useMemo(() => rulesFate(rows, not), [rows, not]);
   const words = (t: number) => (byGap ? (t === 0 ? "Same as holding" : `${Math.abs(t)} ${t < 0 ? "behind" : "ahead"}`) : t === 0 ? "0%" : pct(t, 0));
   const pic = useMemo(() => {
     if (w < 80 || h < 60 || !rows.length) return null;
@@ -89,7 +90,7 @@ export function RulesPicture({ got, children }: { got: Dot[] | null | "none"; ch
   const hit = pic?.put.find((p) => p.id === on), dot = rows.find((d) => d.id === on);
   if (got === "none") return null;                       // the library couldn't be read: the rest of the page stands without it
   return (
-    <KeptBox id="rules" name="The rules StratLab tested" title={got === null ? "Rules StratLab tested itself" : rulesTitle(rows.length, beat, fate.passed)} testId="trade-rules" tools={
+    <KeptBox id="rules" name="The rules StratLab tested" title={got === null ? "Rules StratLab tested itself" : rulesTitle(rows.length + not, beat, fate.passed)} testId="trade-rules" tools={
         <ViewControls label="Which rules are drawn">
           <Pick label="Market" value={market} fallback="all" onChange={(v) => set({ rules: v })} options={[{ value: "all", label: "All markets" }, ...markets.map((m) => ({ value: m, label: marketName(m) }))]} />
           <Pick label="Placed by" value={view.place} fallback="gap" onChange={(v) => set({ place: v })} options={[{ value: "gap", label: "Points against holding" }, { value: "ret", label: "Return after costs" }]} />

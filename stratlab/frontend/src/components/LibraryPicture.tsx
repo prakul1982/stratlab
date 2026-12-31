@@ -23,7 +23,7 @@ function said({ e, ret, hold, gap }: RuleMark) {
 export function LibraryFigures({ rows }: { rows: LibEntry[] }) {
   const f = useMemo(() => libFacts(rows), [rows]), drawn = useMemo(() => ruleMarks(rows).length, [rows]);
   const tiles: (FigureTile | false)[] = [
-    { label: "Ahead of holding", value: `${f.ahead} of ${f.compared}`, note: "after costs, same dates", tone: f.ahead ? "up" : undefined },
+    { label: "Ahead of holding", value: `${f.ahead} of ${f.compared}`, note: `after costs, same dates${f.n > f.compared ? ", of those that traded" : ""}`, tone: f.ahead ? "up" : undefined },
     f.middle != null && { label: "The middle rule", value: `${num(Math.abs(f.middle), 1)} points`, note: f.middle < 0 ? "behind holding" : "ahead of holding", tone: f.middle < 0 ? "down" : "up" },
     { label: "Lost money", value: `${f.lost} of ${drawn}`, note: "after costs" },
     { label: "Failed a check", value: `${f.failed} of ${f.n}`, note: "luck, costs or unseen years" },
