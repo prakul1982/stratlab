@@ -43,7 +43,7 @@ from . import dividends as div_rules
 from . import blog, db, instrument_kinds, kept_texts, memguard, page_blocks, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
-from . import figure_scale, old_quarters
+from . import figure_scale, half_years, old_quarters
 from .data_rules import FIGURE_RULE, period_label, stale_quarter
 from .intel.net import SourceError, TTLCache
 from .titles import page_title
@@ -2190,9 +2190,9 @@ def quarter_yoy(snap: dict) -> dict | None:
     shows them: {"sales": %, "profit": %, "of": "Sep 2026 vs Sep 2025"}. None unless the source gave a quarter (a year's figures
     are not a quarter's, so a company with no quarterly table has none)."""
     ly = snap.get("latest_yoy") if isinstance(snap, dict) else None
-    if not isinstance(ly, dict) or ly.get("basis") != "quarter":
+    if not isinstance(ly, dict) or ly.get("basis") not in ("quarter", "half"):
         return None
-    out = {"of": str(ly.get("of") or "")[:40] or None}
+    out = {"of": str(ly.get("of") or "")[:40] or None, **({"basis": "half"} if ly["basis"] == "half" else {})}
     for k in ("sales", "profit"):
         v = _num(ly.get(k))
         out[k] = round(v, 1) if v is not None else None
@@ -4404,7 +4404,7 @@ def faq_items(f: dict, region: str, symbol: str, name: str, extras: dict | None 
         when = as_of_text(f) if close or not _date(f.get("price_at")) else _date(f["price_at"])
         out.append((f"What is {name}'s market value?",
                     f"{name}'s market value is {cap} as of {when}: {basis} times the shares in issue."
-                    + (f" Its P/E is {_fmt(pe)}, {basis} over earnings per share for the last four reported quarters." if pe is not None else "")))
+                    + (f" Its P/E is {_fmt(pe)}, {basis} over earnings per share for the {half_years.last_year(half_years.per(f))}." if pe is not None else "")))
     # seo102: two facts each page holds and no other page says the same way: where the company stands by market value in its own
     # industry, and its latest quarter against the same quarter a year before (neither is shown elsewhere on the page)
     rank = industry_rank(region, symbol, f)
@@ -4415,7 +4415,7 @@ def faq_items(f: dict, region: str, symbol: str, name: str, extras: dict | None 
                     "value passed StratLab's checks against their reported figures."))
     q = quarter_said(f)
     if q:
-        out.append((f"How did {name}'s latest quarter compare with a year before?", f"{q} As the company reported them."))
+        out.append((f"How did {name}'s latest {half_years.word(half_years.per(f))} compare with a year before?", f"{q} As the company reported them."))
     nxt = (extras or {}).get("results")
     if nxt and _date(nxt.get("date")):
         purpose = str(nxt.get("purpose") or "").strip()
@@ -4490,7 +4490,8 @@ def quarter_said(f: dict | None) -> str | None:
         bits.append(f"{what} was flat" if abs(v) < 0.05 else f"{what} {'rose' if v > 0 else 'fell'} {abs(v):,.1f}%")
     if not bits:
         return None
-    return f"In the quarter to {m.group(1)}, {' and '.join(bits)} against the quarter to {m.group(2)}."
+    per = half_years.word(half_years.per(f))
+    return f"In the {per} to {m.group(1)}, {' and '.join(bits)} against the {per} to {m.group(2)}."
 
 
 def themes_html(themes: list | None) -> str:
@@ -4585,7 +4586,7 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     report = (f'<p class="small muted co-report" data-report>A figure looks wrong? <a href="{e(app)}#co-numbers">Sign in to report it</a>, and we reply when it\'s checked.</p>') if figs else ""
     years, quarters = bars_chart_html(f, _years_digits(f)), quarter_bars_html(f)
     pair = (f'<div class="co-pair">{f"<section><h2>Revenue and profit each year</h2>{years}</section>" if years else ""}'
-            f'{f"<section><h2>Revenue each quarter</h2>{quarters}</section>" if quarters else ""}</div>') if years or quarters else ""
+            f'{f"<section><h2>Revenue each {half_years.word(half_years.per(f))}</h2>{quarters}</section>" if quarters else ""}</div>') if years or quarters else ""
     sections, beside = [], ""
     for k, sec in enumerate(peer_sections(region, symbol, f.get("industry") or [], shown_cap(f))):
         table = _peer_table(f, region, symbol, sec) if k == 0 and "by market value" in sec["caption"] else ""
@@ -4608,14 +4609,16 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
         + (f'<a href="{e(x["url"])}" rel="noopener nofollow">{e(x["name"])}</a>' if x.get("url") else e(x["name"]))
         + "</li>" for x in shown) + "</ul></div>") if shown else ""
     ys, qs = f.get("years") or [], f.get("quarters") or []
+    per = half_years.word(half_years.per(f))
+    by = f"{per.capitalize()} by {per}"
     parts.append('<section class="bhs" data-behind><div class="bhs-top"><h2>The figures behind it</h2><button type="button" class="bhs-all" data-open-all hidden>Open every part</button></div>' + page_blocks.row([
                  _behind("trend", "Price trend", "", "its stage and its Supertrend, in words", _trend(f)),
                  _behind("years", "Year by year", len(ys), "revenue, profit" + ("" if f.get("bank") else ", margin, borrowings"), _table(f),
                            _csv_link(f"{symbol}-years.csv", ["Year", "Revenue", "Net profit"] + ([] if f.get("bank") else ["EBITDA margin %", "Borrowings"]) + ["Unit"],
                                      [[y.get("year"), y.get("sales"), y.get("profit")] + ([] if f.get("bank") else [y.get("opm"), y.get("debt")]) + [f.get("unit")] for y in ys], "Year by year")),
-                 _behind("quarters", "Quarter by quarter", len(qs), "revenue, profit, growth on a year before", _quarters(f),
-                           _csv_link(f"{symbol}-quarters.csv", ["Quarter", "Revenue", "Net profit", "Revenue against a year before %", "Unit"],
-                                     [[q.get("quarter"), q.get("sales"), q.get("profit"), q.get("sales_yoy"), f.get("unit")] for q in qs], "Quarter by quarter")),
+                 _behind("quarters", by, len(qs), "revenue, profit, growth on a year before", _quarters(f),
+                           _csv_link(f"{symbol}-quarters.csv", [per.capitalize(), "Revenue", "Net profit", "Revenue against a year before %", "Unit"],
+                                     [[q.get("quarter"), q.get("sales"), q.get("profit"), q.get("sales_yoy"), f.get("unit")] for q in qs], by)),
                  _closes_row(symbol) if chart else "",
                  _behind("filings", "Filings", len(shown), "the newest, each links to its file" if any(x.get("url") for x in shown) else "the newest", filings,
                            _csv_link(f"{symbol}-filings.csv", ["Date", "Filing", "Link"], [[str(x["at"])[:10], x["name"], x.get("url")] for x in shown], "Filings")),
@@ -5035,14 +5038,14 @@ def _notes(f: dict) -> list[str]:
                    'about, as the P/E it is worked out from is given to one decimal). '
                    f'The net profit including the share owned by minority shareholders of subsidiaries is {_amount(f, profit)} crore; '
                    f'market cap divided by that gives {implied:,.1f}. '
-                   "The last 12 months are the four latest reported quarters, so their profit can differ from the newest year's in "
+                   f"The last 12 months are the {half_years.last_year(half_years.per(f))}, so their profit can differ from the newest year's in "
                    'the table below.</p>')
     if f.get("pe_oneoff") and shown_pe(f) is not None:
         # a gain booked in one of the four quarters is in the earnings behind the P/E (RC6-012: TMPV's 1.2): said, as a fact
-        out.append(f'<p class="note" data-pe-oneoff>P/E {shown_pe(f):,.1f} is on the last four reported quarters. {e(str(f["pe_oneoff"]))}, '
+        out.append(f'<p class="note" data-pe-oneoff>P/E {shown_pe(f):,.1f} is on the {half_years.last_year(half_years.per(f))}. {e(str(f["pe_oneoff"]))}, '
                    "so that income is in the earnings behind the figure.</p>")
     if ttm_year_gap(f):
-        out.append('<p class="note" data-ttm-basis>The net profit for the last 12 months is the four latest reported quarters, so it '
+        out.append(f'<p class="note" data-ttm-basis>The net profit for the last 12 months is that of the {half_years.last_year(half_years.per(f))}, so it '
                    "can differ from the newest year's in the table below.</p>")
     if behind(f):
         out.append(f'<p class="note" data-behind>The price shown is from {e(_date(f.get("price_at")))}. The market has '
@@ -5078,7 +5081,7 @@ def _how(f: dict, notes: list[str] | None = None) -> str:
         "lie outside the closing prices.",
         "Market cap: the last close times the shares in issue. It is n/a when it doesn't agree with the company's own "
         "reported figures (for example a depositary share counted as an ordinary share).",
-        PE_NOTE,
+        PE_NOTE.replace("last four reported quarters", half_years.last_year(half_years.per(f))),
         "EBITDA margin: operating profit before depreciation, interest and tax (and before other income), as a share of "
         "revenue in the latest reported year, the table's last column." + (" The results give it in whole percent." if india else ""),
         "Net margin: net profit as a share of revenue in the latest reported period. Return on equity, the margins and debt to "
@@ -5336,7 +5339,7 @@ def quarter_bars_html(f: dict) -> str:
         said = f"{q.get('quarter')}: revenue {_amount(f, v, digits)} ({f.get('unit') or ''})" + (f", {grew} on a year before" if grew else "")
         out += (f'<li title="{e(said)}"{" class=now" if i == len(qs) - 1 else ""}><span class="qb-v">{e(grew) or "–"}</span><span class="qb-t"><i style="--v:{max(v, 0) / top * 100:.4g}%"></i></span>'
                 f'<span class="qb-x">{e(_short_year(str(q.get("quarter") or "")))}</span><span class="sr-only">{e(said)}</span></li>')
-    return f'<p class="small muted qb-say">Each figure is the change on the same quarter a year before.</p><ol class="qb">{out}</ol>'
+    return f'<p class="small muted qb-say">Each figure is the change on the same {half_years.word(half_years.per(f))} a year before.</p><ol class="qb">{out}</ol>'
 
 
 def _table(f: dict) -> str:
@@ -5376,13 +5379,14 @@ def _quarters(f: dict) -> str:
     head = "".join(f"<th>{e(str(q.get('quarter') or ''))}</th>" for q in qs)
     body = "".join(f"<tr><td>{label}</td>" + "".join(f"<td>{fmt(q.get(k))}</td>" for q in qs) + "</tr>"
                    for label, k, fmt in rows if any(_num(q.get(k)) is not None for q in qs))
+    per = half_years.word(half_years.per(f))
     # the row's name is short so a phone shows a quarter beside it; the note says it in full
-    yoy = " Last row: Revenue against the same quarter a year before." if any(_num(q.get("sales_yoy")) is not None for q in qs) else ""
+    yoy = f" Last row: Revenue against the same {per} a year before." if any(_num(q.get("sales_yoy")) is not None for q in qs) else ""
     from .profit_words import quarter_note
     whose = (" " + quarter_note(str(f.get("region") or ""), f.get("basis"))).rstrip()
-    return (f'<h2>Last quarters</h2><div class="card" data-quarters><div class="tbl qtr" tabindex="0" role="region" aria-label="Revenue and profit by quarter">'
-            f'<table><tr><th scope="col">Quarter</th>{head}</tr>{body}</table></div>'
-            f'<p class="small muted">{e(f.get("unit") or "")}, as the company reported each quarter. Newest on the right.{yoy}{e(whose)}</p></div>')
+    return (f'<h2>Last {per}s</h2><div class="card" data-quarters><div class="tbl qtr" tabindex="0" role="region" aria-label="Revenue and profit by {per}">'
+            f'<table><tr><th scope="col">{per.capitalize()}</th>{head}</tr>{body}</table></div>'
+            f'<p class="small muted">{e(f.get("unit") or "")}, as the company reported each {per}. Newest on the right.{yoy}{e(whose)}</p></div>')
 
 
 def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:

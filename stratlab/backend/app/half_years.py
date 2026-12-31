@@ -7,7 +7,10 @@ The rule, India alone (a US company's quarters are read from the filing's own da
 results after listing carry the quarter before: so a company with no two columns a quarter apart, all of them on its half-years' ends, files by halves.
 For the others a column is a quarter, but for those before its first one with a quarter before it: two of them that are all a fiscal year has and add up
 to its sales are its halves, as the ones around them are. A half printed again under the next quarter's month (Systematic Industries' "Jun 2026" is its March half,
-sales and all) is no column of its own. A page, a deck or a theme says a half as six months and never sets one beside a quarter."""
+sales and all) is no column of its own. A page, a deck or a theme says a half as six months and never sets one beside a quarter.
+
+A page's tables and facts come through `tables` and `facts` (called by old_quarters, where every read of them passes): the columns that cover another number of
+months than the newest are left out, and what is left says 6 where it is halves ("months", "quarter_months"), so every line under them asks `per` for its words."""
 from __future__ import annotations
 
 from .old_quarters import _at
@@ -61,3 +64,56 @@ def the(months: int, *labels: str) -> str:
     """"the Sep 2026 quarter", "the half-year to Sep 2026", "the half-years to Mar 2026 and Sep 2026"."""
     of, s = " and ".join(labels), "s" if len(labels) > 1 else ""
     return f"the half-year{s} to {of}" if months == 6 else f"the {of} quarter{s}"
+
+
+def per(x: dict | None) -> int:
+    """The months one column covers in a page's quarters table, its facts, its figures (deepdive.numbers) or a company's whole tables: 3, or 6."""
+    x = x or {}
+    q = x.get("quarters") if isinstance(x.get("quarters"), dict) else {}
+    return 6 if 6 in (x.get("months"), x.get("quarter_months"), q.get("months")) else 3
+
+
+def last_year(months: int) -> str:
+    """What the last twelve months are made of."""
+    return "last two reported half-years" if months == 6 else "last four reported quarters"
+
+
+def _row(table: dict, *starts: str) -> list:
+    return next((v for k, v in (table.get("rows") or {}).items() if str(k).lower().startswith(starts)), None) or []
+
+
+def tables(p: dict | None) -> dict | None:
+    """A company in the deep dive's shape (screener.parse): its quarters' table with the columns as long as its newest alone, and "months" 6 when they are halves.
+    `p` itself when every column is a quarter."""
+    q, pl = (p or {}).get("quarters"), (p or {}).get("pl") or {}
+    if not isinstance(q, dict) or not q.get("cols") or p.get("region") == "US":
+        return p
+    cols, sales = [str(c).strip() for c in q["cols"]], _row(q, "sales", "revenue")
+    spans = months([(c, sales[i] if i < len(sales) else None) for i, c in enumerate(cols)], list(zip(pl.get("cols") or [], _row(pl, "sales", "revenue"))))
+    n = newest(spans)
+    keep = [i for i, c in enumerate(cols) if spans.get(c, n) == n]
+    if n == 3 and len(keep) == len(cols):
+        return p
+    return {**p, "quarters": {**q, "cols": [q["cols"][i] for i in keep], "rows": {k: [v[i] if i < len(v) else None for i in keep] for k, v in (q.get("rows") or {}).items()},
+                              **({"months": 6} if n == 6 else {})}}
+
+
+def facts(f: dict | None) -> dict | None:
+    """A page's stored facts, the same: "quarter_months" 6 for halves, the newest one's change on a year before said to be a half-year's ("basis": "half"), and no
+    change measured on a column of another length. `f` itself when every column is a quarter."""
+    qs = [x for x in (f or {}).get("quarters") or [] if isinstance(x, dict)]
+    if not qs or f.get("region") == "US":
+        return f
+    lab = lambda x: str(x.get("quarter") or "").strip()          # noqa: E731
+    spans = months([(lab(x), x.get("sales")) for x in qs], [(y.get("year"), y.get("sales")) for y in f.get("years") or [] if isinstance(y, dict)])
+    n = newest(spans)
+    out = {a for a, m in spans.items() if m != n}
+    if n == 3 and not out:
+        return f
+    before = lambda a: any(_at(b) == (_at(a) or 0) - 12 for b in out)          # noqa: E731
+    new = {**f, "quarters": [{**x, "sales_yoy": None} if before(lab(x)) and x.get("sales_yoy") is not None else x for x in qs if lab(x) not in out]}
+    for k in ("q", "latest_yoy"):
+        v = f.get(k)
+        if isinstance(v, dict) and (v.get("basis") or "quarter") == "quarter":
+            new[k] = None if any(a in out for a in str(v.get("of") or "").split(" vs ")) else {**v, "basis": "half"} if n == 6 else v
+    return {**new, **({"quarter_months": 6} if n == 6 else {})}

@@ -22,6 +22,7 @@ import { StoredNote, StoredStamp, useStoredRefresh } from "./StoredStamp";
 import { SaveButton } from "./SavedSearches";
 import { readSnap } from "../lib/savedSnap";
 import { plainGroup, plainMeasure } from "../lib/companyView";
+import { perWord } from "../lib/halfYears";
 import { track } from "../lib/analytics";
 
 export { CompanySearch } from "./CompanySearch";
@@ -439,7 +440,7 @@ export function QuarterTable({ q, bank = false }: { q: NonNullable<Company["quar
   return (
     // LIVE7B-010: on a phone each measure is a block with each quarter under its own name (the table was 805px in a 322px card); the unit,
     // the table's corner header, is out of sight there, so a measure in ₹ cr says so beside its name
-    <div className="inv-q"><DataTable scrollEnd stack label="The last quarters, in ₹ cr" rows={rows} rowKey={(r) => r.name}
+    <div className="inv-q"><DataTable scrollEnd stack label={`The last ${perWord(q)}s, in ₹ cr`} rows={rows} rowKey={(r) => r.name}
       columns={[{ key: "m", header: "₹ cr", rowHeader: true, cell: (r) => <>{r.name}{/margin/i.test(r.name) ? null : <span className="inv-q-unit"> (₹ cr)</span>}</> },
         ...q.cols.map((c, i) => ({ key: c, header: c, numeric: true, cell: (r: (typeof rows)[number]) => r.cells[i] }))]} />
       {q.note && <p className="k-note" data-testid="quarters-note">{q.note}</p>}</div>

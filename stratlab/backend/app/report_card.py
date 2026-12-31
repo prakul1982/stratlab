@@ -13,7 +13,7 @@ import re
 import time
 from datetime import date, datetime, timezone
 
-from . import db
+from . import db, half_years
 from .ai_providers import AIError, complete, extract_json, salvage_items
 from .deepdive import RULES, customer_problems, readable, unread
 from .docs import quote_found, ranked_windows
@@ -913,7 +913,7 @@ def _actual(metric: str, per: dict, nums: dict) -> float | None:
         rows = nums.get("years") or []
         idx = next((i for i, r in enumerate(rows) if r["year"] == label), None)
     else:
-        rows = nums.get("quarters") or []
+        rows = (nums.get("quarters") or []) if half_years.per(nums) == 3 else []          # a half-year settles no quarter's promise
         idx = next((i for i, r in enumerate(rows) if r["quarter"] == label), None)
     if idx is None:
         return None

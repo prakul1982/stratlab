@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import type { Peers, Shareholding as HoldingHistory, Statements } from "../../lib/companyTables";
 import { asOfWords, keyRows, MEASURE_NAME, measuresOf, moneyScale, OWNER_TINT, ownersOf, periodTable, placeOn, quartersOf, splitKeys, yearsOf, type KeyRow, type Measure } from "../../lib/companyView";
+import { perWord, perWords } from "../../lib/halfYears";
 import { fmtDate } from "../../lib/format";
 import { HELP } from "../../lib/help";
 import { holderRowName, metricText, type Company, type Region } from "../../lib/research";
@@ -95,6 +96,7 @@ function SalesPart({ c, region, base, deepTo, byYear, expected, sale }: PartOf &
   // a paying reader's twelve quarters come with the stored statements: their place is held rather than eight bars redrawn as twelve
   const waiting = first === "wait" && paid;
   const quarters = useMemo(() => quartersOf(c, st), [c, st]), years = useMemo(() => yearsOf(c, st), [c, st]);
+  const filed = st?.quarters ?? c.quarters;            // the table the quarters come from: it says when its columns are half-years
   const per = view.per === "years" ? (years.length > 1 ? "years" : "quarters") : quarters.length > 1 ? "quarters" : "years";
   const all = per === "years" ? years : quarters, can = measuresOf(all), measure: Measure = can.includes(view.measure as Measure) ? (view.measure as Measure) : can[0] ?? "net";
   const typed = parseCustom(view.n), want = typed?.kind === "number" ? typed.n : view.n === "all" ? all.length : Number(view.n), shown = all.slice(-Math.max(2, Math.min(all.length, want)));
@@ -109,18 +111,18 @@ function SalesPart({ c, region, base, deepTo, byYear, expected, sale }: PartOf &
     return { id: p.id, base: p.sales, over: part, text: p.sales == null ? "" : money.say(p.sales), short: p.sales == null ? "" : money.say(p.sales).replace(/\.\d+$/, ""),
       facts: [[salesWord, whole(p.sales)], [measure === "op" ? opWord : profitWord, whole(part)], ...(p.sales && part != null ? [["Of each 100 of sales", (part / p.sales * 100).toFixed(1).replace("-", "−")] as [string, string]] : []), ...(p.margin != null ? [[marginWord, pctText(p.margin)] as [string, string]] : [])] };
   });
-  const lossy = shown.some((p) => ((measure === "op" ? p.op : p.net) ?? 0) < 0), title = `${name(measure).replace(" and net profit", " and profit")}, ${per === "years" ? "each year" : "each quarter"}`;
+  const lossy = shown.some((p) => ((measure === "op" ? p.op : p.net) ?? 0) < 0), title = `${name(measure).replace(" and net profit", " and profit")}, ${per === "years" ? "each year" : `each ${perWord(filed)}`}`;
   const changed = (["per", "basis", "measure", "n"] as const).some((k) => view[k] !== VIEW[k]), drawn = bars.length > 1;
   const table = useMemo(() => periodTable(st, per, shown, { sales: salesWord, net: profitWord, op: opWord, margin: marginWord }), [st, per, shown.map((p) => p.id).join(), salesWord, profitWord, opWord, marginWord]); // eslint-disable-line react-hooks/exhaustive-deps
-  const columns = periodColumns(table.cols, region, per === "quarters"), unit = st?.unit ?? (india ? "₹ crore" : `${c.currency ?? "USD"} million`);
+  const columns = periodColumns(table.cols, region, per === "quarters", filed?.months), unit = st?.unit ?? (india ? "₹ crore" : `${c.currency ?? "USD"} million`);
   return (
     <>
       <Card className="viz-card" id="co-trend" label="Sales and profit">
         <div className="viz-part">
           <div className="viz-headline"><h2>{drawn ? title : "Sales and profit"}</h2>
             <ViewControls>
-              {quarters.length > 1 && years.length > 1 && <Pick label="Show" value={per} onChange={(v) => set({ per: v, n: "all" })} options={[{ value: "quarters", label: "Quarters" }, { value: "years", label: "Years" }]} />}
-              {all.length > 2 && <Pick label={per === "years" ? "Years" : "Quarters"} value={view.n} onChange={(v) => set({ n: v })} options={steps} custom={{ kind: "number", min: 2, max: all.length, step: 1 }} />}
+              {quarters.length > 1 && years.length > 1 && <Pick label="Show" value={per} onChange={(v) => set({ per: v, n: "all" })} options={[{ value: "quarters", label: perWords(filed) }, { value: "years", label: "Years" }]} />}
+              {all.length > 2 && <Pick label={per === "years" ? "Years" : perWords(filed)} value={view.n} onChange={(v) => set({ n: v })} options={steps} custom={{ kind: "number", min: 2, max: all.length, step: 1 }} />}
               {bases.length > 1 && <Pick label="Basis" value={view.basis || st!.basis} onChange={(v) => set({ basis: v === have(first)?.basis ? "" : v })} options={bases.map((b) => ({ value: b, label: b === "standalone" ? "Standalone" : "Consolidated" }))} />}
               {can.length > 1 && <Pick label="Measure" value={measure} onChange={(v) => set({ measure: v })} options={can.map((m) => ({ value: m, label: name(m) }))} />}
               {drawn && !waiting && <CsvButton name={`${c.symbol}-${per}`} label={title} columns={columns} rows={table.rows} />}

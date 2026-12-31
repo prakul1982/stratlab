@@ -1,6 +1,7 @@
 /* The sums behind the site's pictures (Release 241), kept apart from the drawing so each is checked by its own test: no figure is typed in a
  * picture, and one that isn't there is left out, never guessed. */
 import { bigMoney, fmtDate, pct, price } from "./format";
+import { perYear } from "./halfYears";
 import { metricText } from "./researchFormat";
 import type { Company, MetricItem } from "./research";
 
@@ -12,10 +13,11 @@ const item = (c: Company, label: RegExp, group?: RegExp): MetricItem | null => {
   for (const g of c.metrics) if (!group || group.test(g.title)) for (const m of g.items) if (label.test(m.label) && (m.value != null || m.text)) return m;
   return null;
 };
-/** "Sep 2026 vs Sep 2025" is a quarter's growth: "Quarter to Sep 2026"; any other note is said as it stands. */
+/** "Sep 2026 vs Sep 2025" is a quarter's growth: "Quarter to Sep 2026" ("Half-year to Sep 2026" for a company that files twice a year); any other note is said as it stands. */
 export const growthNote = (note?: string): string | undefined => {
   const m = note?.match(/^([A-Z][a-z]{2} \d{4}) vs [A-Z][a-z]{2} \d{4}$/);
-  return m ? `Quarter to ${m[1]}` : note?.replace(/ vs the 12 before$/, "");
+  const half = note?.match(/^(Half-year to [A-Z][a-z]{2} \d{4}) vs /);
+  return m ? `Quarter to ${m[1]}` : half ? half[1] : note?.replace(/ vs the 12 before$/, "");
 };
 /** What a figure is counted over, short enough for its place in the row: a long note keeps its first part ("Year to Dec 2025") or gives way to its period
  * (the full note is under Key numbers). */
@@ -35,7 +37,7 @@ export function cardFigures(c: Company, most = 6): Figure[] {
   const rate = (label: string, m: MetricItem | null): Figure | null =>
     m && { label, value: metricText(m, ccy), note: growthNote(over(m)), tone: m.value == null || m.value === 0 ? undefined : m.value > 0 ? "up" : "down" };
 
-  const q = c.quarters, four = (xs?: (number | null)[]) => { const l = (xs ?? []).slice(-4); return l.length === 4 && l.every((v) => v != null) ? (l as number[]).reduce((a, b) => a + b, 0) : null; };
+  const q = c.quarters, four = (xs?: (number | null)[]) => { const l = (xs ?? []).slice(-perYear(q)); return l.length === perYear(q) && l.every((v) => v != null) ? (l as number[]).reduce((a, b) => a + b, 0) : null; };
   const sales = c.region === "IN" ? four(q?.sales) : null, made = c.region === "IN" ? four(q?.profit) : null;
   const ps = item(c, /^P\/S$/)?.value ?? (c.market_cap && sales && sales > 0 && !c.bank ? c.market_cap / (sales * CRORE) : null);
   add(c.market_cap != null ? { label: "Market value", value: bigMoney(c.market_cap, ccy), note: ps != null ? `${ps.toFixed(1)}x its yearly sales` : undefined } : null);
