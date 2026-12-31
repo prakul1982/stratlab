@@ -67,7 +67,7 @@ export function holdsOf(xs: (number | null | undefined)[], to = 1): { min?: numb
 export function withUnit(n: number, unit = ""): string {
   const money = unit.match(/^([₹$])\s*(.*)$/), num = Math.abs(n).toLocaleString(money?.[1] === "$" ? "en-US" : "en-IN", { maximumFractionDigits: 4 }), sign = n < 0 ? "−" : "";
   if (money) return `${sign}${money[1]}${num}${money[2] ? ` ${money[2]}` : ""}`;
-  return !unit ? sign + num : /^[%×]/.test(unit) ? `${sign}${num}${unit}` : `${sign}${num} ${Math.abs(n) === 1 ? unit.replace(/s$/, "") : unit}`;
+  return !unit ? sign + num : /^[%×]/.test(unit) ? `${sign}${num}${unit}` : `${sign}${num} ${Math.abs(n) === 1 ? unit.replace(/ies$/, "y").replace(/s$/, "") : unit}`;
 }
 /** A typed value in words, for its chip and its drop-down: "12% to 48%", "12% or more", "up to 48%", "3 Mar to 19 Nov 2026", "45 days". "" for no typed value. */
 export function customLabel(value: string, unit = ""): string {
