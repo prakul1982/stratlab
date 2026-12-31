@@ -36,6 +36,15 @@ def _head(s: str, at: int) -> str:
     return head + "." if len(head.split()) >= 4 and re.match(r"(?:These|They|The|This layer|Companies|Producers|Makers|Banks|Firms)\b", head) else ""
 
 
+_BARE_VERB = re.compile(r"^(Make|Sell|Provide|Operate|Build|Supply|Produce|Manufacture|Offer|Own|Run|Distribute|Develop|Refine|Generate|Extract|Mine|Install|Assemble) (?=[a-z])")
+
+
+def with_subject(definition: str) -> str:
+    """ov r1 ("Make adhesives, sealants, resins, masterbatches and plastic compounds ...", under a part's name): a part's words that begin with what its
+    companies do read as an order to the reader; they are given their subject."""
+    return _BARE_VERB.sub(lambda m: f"These companies {m.group(1).lower()} ", str(definition or ""))
+
+
 def of_counted(definition: str, words: dict[str, str], others: list[str]) -> str:
     """`definition` without what it says of companies the part doesn't count. `words` {counted company: its own words}; `others`: the names of the
     theme's companies that are not counted in the part. Unchanged when the part counts none (nothing to hold it to)."""

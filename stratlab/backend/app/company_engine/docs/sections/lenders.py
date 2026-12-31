@@ -179,7 +179,7 @@ def _latest(ctx: Ctx, pid: str, title: str, ms: list[dict]):
                                     "med": cell(ctx, m["median_ref"]) if m["median"] else text("–")}))
     return S.table(f"{pid}_table", f"{title}: every measure stored", [S.col("m", "Measure"), S.col("latest", "Latest"),
                    S.col("period", "Period"), S.col("what", "What it is"), S.col("med", "Family median")], rows,
-                   "As disclosed in the company's results, presentations or regulatory filings.", L.history_note(ms).strip(), priority=2)
+                   "As disclosed in the company's results, presentations or regulatory filings.", L.history_note(ms, f"its {title[:1].lower()}{title[1:]} measures").strip(), priority=2)          # ov r1 (HDFC Bank: "of these measures" twice in the appendix, away from both tables)
 
 
 _MONTHS = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), 1)}

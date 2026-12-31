@@ -32,9 +32,9 @@ _TRADE = re.compile(r"\b(?:automo|it services|consult|paint|bank|insur|oil|gas|e
 _STANDING = re.compile(r"\b(?:flagship|(?:a )?part of (?:the )?\w+ group|stakes?|shareholding|ownership|equity|promoted by|founded|established in|incorporated|spun out|created through|became (?:a|the)|subsidiary of|largest subsidiary|joint[- ]venture|"
                        r"headquarters|ranked|fortune\s+\d+|forbes|market capitali[sz]ation|tax ?payer|merger|formerly|acquired|associat(?:ed|ion) with)\b", re.I)
 # how its report is laid out, what it aims for, its sites, its people, a count on a date
-_NOT_IT = re.compile(r"\b(?:mission|strategy|vision|aims? to|goals?|we are organi[sz]ed|our segments|reportable segments?|each of our|operating margin|facilities (?:in|are)|employees|as of\b|as on\b|fiscal|"
+_NOT_IT = re.compile(r"\b(?:mission(?!-critical)|strategy|vision|aims? to|goals?|we are organi[sz]ed|our segments|reportable segments?|each of our|operating margin|facilities (?:in|are)|employees|as of\b|as on\b|fiscal|"
                      r"other business(?:es)?\b|forward-looking|this report|annual report|registrant|see (?:note|item)|competit|benefits from|in terms of|shareholders|stockholders|securities act|"
-                     r"depends? on|risk factors?|regulat(?:ed|ion)|our (?:success|culture|people|customers)|believe|patents?|seasonal)", re.I)
+                     r"(?<!world )depends? on|risk factors?|regulat(?:ed|ion)|our (?:success|culture|people|customers)|believe|patents?|seasonal)", re.I)
 # the tail a line does without: where it is based, when it began
 _BASED = re.compile(r",?\s+(?:(?:incorporated|founded)(?: on| in)?[^,;]{0,40}?(?:,| and)\s+)*(?:and\s+)?(?:currently\s+)?(?:headquartered|based)\s+in\b[^;]*?"
                     r"(?=,?\s+(?:that|which|known for|speciali[sz]ing|engaged|providing|and\s+(?:is|operates|provides|makes))\b|$)", re.I)

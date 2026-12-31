@@ -93,7 +93,7 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     if kind == "share_bars":
         # feat207cmp (additive): a bar's company colour ("ci"): every bar its company's colour, none highlighted
         return kind, [{"name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell")),
-                       **({"ci": x["ci"]} if isinstance(x.get("ci"), int) else {}), **({"own": True} if x.get("own") else {})} for x in meta.get("items") or []], m
+                       **({"ci": x["ci"]} if isinstance(x.get("ci"), int) else {}), **({"own": bool(x["own"])} if "own" in x else {})} for x in meta.get("items") or []], m
     if kind == "layer_bars" or (kind == "valuation_dots" and meta.get("layers")):
         return "layer_bars", _range_rows(meta.get("layers") or []), m
     if kind == "valuation_dots":

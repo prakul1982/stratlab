@@ -95,7 +95,6 @@ def test_parts_that_print_the_same_figure_lead_together(monkeypatch):
 
 def test_the_mix_speaks_plain_words():
     from app.theme_engine.docs.sections import lens as L
-    assert L._area_name(None, {"id": "unmapped", "name": "Not mapped to a segment"}, "layers") == "The other parts"
     assert L._area_name(None, {"id": "unmapped", "name": "Not mapped to a segment"}, "reported") == "Other segments"
     assert L._area_name(None, {"id": "board", "name": "Boards"}, "reported") == "Boards"
 

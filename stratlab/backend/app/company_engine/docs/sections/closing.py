@@ -40,7 +40,7 @@ def method(ctx: Ctx):
              {"name": text("This deck"), "what": text("Each page leads with one picture of one measure, with its source line."),
               "products": []}]
     blocks = [S.visual("nodes", "how_made", "How this deck is made", {"parts": parts},
-                       "From the stored filings to this deck: nothing is read live and no figure is written by AI.", min_h=1.8)]
+                       "From the stored filings to this deck: nothing is read live and no figure is written by AI.", min_h=1.6)]
     rows = []
     h = m.header
     rows.append(S.row("basis", {"what": text("Basis"), "text": text(f"{h.basis.capitalize()} statements" + (f": {h.basis_note}" if h.basis_note
@@ -61,7 +61,7 @@ def method(ctx: Ctx):
             if _family_median(ctx) else ""))}))
     rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
         "Growth is compound a year between the years named, worked out, as ratios are, before amounts are rounded. Years and quarters carry "
-        "the month they end in. Marks: n.m. not meaningful (a tiny base, or a loss above the sales), n.a. not applicable, – not stored (never a zero), few: too few for "
+        "the month they end in. Marks: n.m. not meaningful (a tiny base, a profit above the sales, or a loss of more than twice the sales), n.a. not applicable, – not stored (never a zero), few: too few for "
         "a median.")}))
     rows.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model, ctx.audience))}))
     ar_row = annual_row(ctx)
@@ -83,7 +83,7 @@ def method(ctx: Ctx):
             continue
         seen.add((g.section, g.what))
         why = GAP_WORDS.get(g.why, g.why)
-        line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() or why == GAP_WORDS["not_read_yet"] and (what.endswith((" is not stated", " is not stored")) or " period stored" in what) else f": {why}"), GAP_CHARS)
+        line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() or why == GAP_WORDS["not_read_yet"] and (what.endswith((" is not stated", " is not stored")) or " period stored" in what or ": not stored yet" in what) else f": {why}"), GAP_CHARS)
         details.setdefault(g.section, []).append(line)
         small[line] = f"{what[:1]}{line[1:]}"
         if g.why in ("not_read_yet", "source_unavailable"):
@@ -196,7 +196,12 @@ def _plain(t: str) -> str:
     import re
 
     from ...gates.advice import banned_in
-    t = re.sub(r" \([^()]*\bparsed\)", "", " ".join(str(t or "").split()))          # ov r1: "(stored filings read before pledges were parsed)" is the store's own reason
+    # ov r1: how the store keeps a thing is no reader's reason: "(stored filings read before pledges were parsed)", "(kept with the long piece when the
+    # standalone page is read)", "(not in this build's inputs)", ": kept with the long piece; the promoter share is ..."
+    t = re.sub(r" \([^()]*(?:\bparsed|\blong piece\b|\bbuild's inputs\b|\blens file\b|\(?K\d+)[^()]*\)", "", " ".join(str(t or "").split()))
+    t = re.sub(r": kept with the long piece(?:; )?", lambda m: ": " if m[0].endswith("; ") else "", t).replace(" held in the server's price cache", " stored")
+    if t.startswith("segment shares of revenue: named, not stated"):          # (Voltas: said a second time after "states no share of revenue for them")
+        return ""
     for w, x in PLAIN_WORDS.items():
         t = re.sub(rf"\b{w}\b", x, t)
     return "" if not t or _digits(t) or banned_in(t) else t

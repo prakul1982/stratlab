@@ -129,3 +129,12 @@ test("rel206: words that point to the table of every measure go when the page do
   const other = { id: "x", kind: "text", rows: [{ spans: [{ text: "Debt was nil." }] }] };
   assert.equal(D.withoutTablePointer(other, false), other);
 });
+
+test("bars across with a figure below zero share one zero line; with none they start at the left", () => {
+  const up = M.barsAcross([50, 25]);
+  assert.deepEqual(up, [{ left: 0, width: 100 }, { left: 0, width: 50 }]);
+  const [a, b] = M.barsAcross([30, -10]);
+  assert.deepEqual([a.left, a.width, b.left, b.width], [25, 75, 0, 25]);     // the zero line at a quarter of the track: one ends there, one starts there
+  assert.equal(M.barsAcross([10], 40)[0].width, 25);
+  assert.deepEqual(M.barsAcross([0, 0]), [{ left: 0, width: 0 }, { left: 0, width: 0 }]);
+});
