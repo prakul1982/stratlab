@@ -19,7 +19,7 @@ import { MemberScope } from "../components/MemberScope";
 import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns, useOpenRow } from "../components/viz";
 import { taxFigure } from "../lib/moneyHome";
 import { brokersIn, daysHeld, GAIN_SPEC, kindsIn, passes, sorted, TAX_DAYS, TAX_FILTERS, TAX_GAINS, TAX_GROUPS, TAX_SORTS, TAX_TERMS, TAX_TONES, TAX_VIEW, usable, type TaxLook } from "../lib/taxPicture";
-import { fundSalesLine, lossLines, notCounted, paidSaid, rateText, type Inputs, type Lot, type Report, type Sale, type Year } from "../lib/taxReport";
+import { fundSalesLine, lossesBrought, lossLines, notCounted, paidSaid, rateText, type Inputs, type Lot, type Report, type Sale, type Year } from "../lib/taxReport";
 import { TYPED, useViewState } from "../lib/viewState";
 import { GainsTaxed, useAdvanceYear, YourTax } from "./money/TaxYear";
 import { TaxSales } from "./money/TaxSales";
@@ -230,7 +230,7 @@ function TaxReportPageInner() {
     { key: "each", header: "Cost a share", numeric: true, cell: (r) => price(r.cost_each, "INR") },
     { key: "now", header: "Price now", numeric: true, cell: (r) => price(r.price, "INR") },
   ];
-  const rateRows = y ? [...y.buckets, ...lossLines(y)] : [], lotRows = (rep?.below_cost.rows ?? []).map((r, i) => ({ ...r, i })), usedLoss = (y?.brought_forward ?? []).reduce((n, p) => n + p.used, 0);
+  const rateRows = y ? [...y.buckets, ...lossLines(y)] : [], lotRows = (rep?.below_cost.rows ?? []).map((r, i) => ({ ...r, i })), usedLoss = (y ? lossesBrought(y) : []).reduce((n, p) => n + p.used, 0);
   const others = y ? [y.mutual_funds && `${y.mutual_funds.count} of funds`, y.units?.count && `${y.units.count} of ETFs`, y.us?.count && `${y.us.count} of US shares`].filter(Boolean).map(String) : [];
   const problemCols: Column<Problem & { i: number }>[] = [
     { key: "line", header: "Where", rowHeader: true, cell: (u) => fileLine(u.line) },
