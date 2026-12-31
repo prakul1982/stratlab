@@ -480,6 +480,9 @@ def weak(line: str, name: str = "") -> str:
         return "opens on a person's name, not the company's"
     if _only_kind(bare.strip(" .")):
         return "only restates its industry, not what it runs or sells"
+    from ... import one_sentence
+    if name and not one_sentence.why_not(t, name):          # a sentence that proves itself (every line printed now is one)
+        return ""
     if len(re.findall(r"[A-Za-z]+", bare)) < 3 or not _VERBS.search(bare):
         return "a name or a list, not a sentence on what the company does"
     if _BOILER.search(t):
@@ -710,19 +713,17 @@ def fallback(model: ThemeModel, sym: str) -> str:
 
 def candidates(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[str, str] | None = None, limit: int = LIMIT) -> dict[str, list[str]]:
     """polish171: {symbol: every plain line of the company, best first} (`blurbs` takes the first): a page that needs a shorter line takes
-    the company's next one before a smaller company's."""
+    the company's next one before a smaller company's. Each is a sentence that proves itself (what_it_does.proved, the one gate of every page):
+    of the company's own words, else of its AI line; what does not pass is not repaired."""
+    from ... import what_it_does as W
     about, ai = about or {}, ai or {}
     out = {}
     for s, mc in sorted(model.companies.items()):
         name = mc.company.name or s
-        got: list[str] = []
-        # ov r1 (Prologis: 'on an owned and managed ("O&M") basis'): a filing's defined terms stay in the filing
-        own = lines_of(by_todays_name(by_its_letters(_DEFINED.sub("", _text_of(about.get(s))), name, s), name, mc.company.region == "IN"), name, model, limit)
-        for cand in (*own[:1], from_ai(ai.get(s), name, model, limit), *own[1:]):
-            cand = of_itself(named(cand, name), name)
-            if cand and cand not in got and not weak(cand, name) and not problems(cand, model, name):
-                got.append(cand)
-        out[s] = said_first(got, name)
+        short = T.short_name(name)
+        told = lambda text: [x for x in W.own(text, model.header.region, name, s, short) if len(x) <= limit and not problems(x, model, name)
+                             and not _only_kind(_without_name(x, name).strip(" ,."))]          # noqa: E731,B023
+        out[s] = told(_text_of(about.get(s))) or told(str(ai.get(s) or "").strip().strip("\"'“”"))
     return out
 
 

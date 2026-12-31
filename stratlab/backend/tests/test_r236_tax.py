@@ -111,11 +111,13 @@ STAKES = ("Example Industries Limited holds key business stakes, including 66.43
           "ownership each in Example Retail Ventures and Example Consumer Products.")
 
 
-@pytest.mark.parametrize("about, says", [(TCS, "It is an IT services, consulting"), (SBI, "It is an Indian Multinational, Public Sector banking"), (STAKES, ""),
-                                         ("Foo Ltd is a part of the Bar group.", ""),
-                                         ("ITC is the largest cigarette manufacturer and seller in the country. It was founded in 1910.", "ITC is the largest cigarette")])
-def test_the_line_says_what_the_company_does_or_nothing(about, says):
-    got = what_it_does.tidy(about, "IN")
+# (changed on purpose, ov r1's one gate: by the company's name, and a sentence with a count of years or a rank in it is not the line)
+@pytest.mark.parametrize("name, about, says", [("Tata Consultancy Services Ltd", TCS, ""), ("Tata Consultancy Services Ltd", TCS.replace(" that has been partnering with many of the world's largest businesses in their transformation journeys for over 50 years", ""), "Tata Consultancy Services Ltd is an IT services, consulting"),
+                                               ("State Bank of India", SBI, "State Bank of India is an Indian Multinational, Public Sector banking"),
+                                               ("Example Industries Limited", STAKES, ""), ("Foo Ltd", "Foo Ltd is a part of the Bar group.", ""),
+                                               ("ITC Ltd", "ITC is the largest cigarette manufacturer and seller in the country. It was founded in 1910.", "")])
+def test_the_line_says_what_the_company_does_or_nothing(name, about, says):
+    got = what_it_does.tidy(about, "IN", name)
     assert got.startswith(says) if says else got == ""
 
 

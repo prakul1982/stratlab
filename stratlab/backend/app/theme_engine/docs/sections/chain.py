@@ -11,6 +11,7 @@ from ...narrative import headlines as H
 from ...narrative import layer_text as LT
 from .. import refs
 from .. import spec as S
+from .... import what_it_does as W
 from ...narrative import blurbs as BL
 from .base import (LEADERS, Ctx, by_revenue, counted_layers, is_lender_layer, label, largest_companies, raw, shown_layers, size_why, sized_layers,
                    theme_margin_key, usable)
@@ -39,14 +40,14 @@ def does_line(ctx: Ctx, sym: str) -> str:
     mc = ctx.model.companies.get(sym)
     name = mc.company.name if mc else sym
     cands = list(ctx.lines.get(sym) or []) or ([ctx.blurbs[sym]] if ctx.blurbs.get(sym) else [])
-    cands = [c for c in cands if c and c != BL.fallback(ctx.model, sym)]
+    cands = [c for c in cands if c]
     for c in cands:
-        if (t := BL.short(c, DOES_CHARS)) and not BL.weak(t, name) and (c is cands[0] or (BL.same_business(cands[0], t, name) and " also " not in t)
+        if (t := BL.short(c, DOES_CHARS)) and (c is cands[0] or (BL.same_business(cands[0], t, name) and " also " not in t)
                                                                         or not BL.trimmed(cands[0], DOES_CHARS, name)):
-            return BL.opening(t)
+            return t
     for c in cands:
-        if (t := BL.trimmed(c, DOES_CHARS, name)):
-            return BL.opening(t)
+        if (t := BL.trimmed(c, DOES_CHARS, name)) and W.fits(t, name, sym):          # a cut is printed only where what is left proves itself
+            return t
     return ""
 
 

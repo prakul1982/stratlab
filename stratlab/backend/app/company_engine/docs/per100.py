@@ -48,8 +48,8 @@ def outside(model: CompanyModel, year: str) -> str:
     """ov r1 (Vodafone Idea's year to Mar 2026: "Of every ₹100 it bills, it keeps ₹77.00", its ₹34,552 crore of profit made by ₹59,292 crore of other
     income and one-offs): whether a year's profit is what came from outside the business and not kept from its sales: "other_income" when that line is
     at least the whole profit before tax, "after_tax" when a quarter or more of the net profit was added after the profit before tax (Alembic: ₹317
-    crore of ₹149 crore before tax, on ₹240 crore of sales: its associates'), "ebitda" when, with no such line to say so, the net profit is above the
-    operating profit, "sales" when, with no operating profit stored either, it is above the year's sales; "" else. A
+    crore of ₹149 crore before tax, on ₹240 crore of sales: its associates'), "ebitda" when the net profit is above the operating profit (TajGVK: "it
+    keeps ₹80.71", ₹410 crore of net profit on ₹155 crore of operating profit), "sales" when, with no operating profit stored either, it is above the year's sales; "" else. A
     lender's or an insurer's other income is its business. The coins, the cover and the account's page all ask here."""
     if not year or _fin(model):
         return ""
@@ -61,8 +61,6 @@ def outside(model: CompanyModel, year: str) -> str:
             return "other_income"
         if v["profit"] - max(v["pbt"], 0.0) >= AFTER_TAX * v["profit"]:
             return "after_tax"
-        if v["other_income"] is not None:
-            return ""
     if v["ebitda"] is not None:
         return "ebitda" if v["profit"] > v["ebitda"] else ""
     return "sales" if v["sales"] is not None and v["profit"] > v["sales"] else ""

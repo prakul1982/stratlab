@@ -371,14 +371,12 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
                 wide = Box(x - NAMES_APART, y, bw + 2 * NAMES_APART, bh)          # ov r1 ("Chemical & Mining Co of Knife River"): two names never read as one line
                 if not frame_.contains(b) or any(b.overlaps(q, 0.0) for q in squares) or any(wide.overlaps(q) for q in placed):
                     continue
-                if gap:
-                    ex, ey = min(max(cx, b.x), b.right), min(max(cy, b.y), b.bottom)
-                    dist = math.hypot(ex - cx, ey - cy)
-                    sx, sy = cx + (ex - cx) * r / dist, cy + (ey - cy) * r / dist
-                    if not _clear_lead((sx, sy, ex, ey), placed, [c for j, c in circ.items() if j != i and math.hypot(c[0] - cx, c[1] - cy) >= c[2]], leads):
-                        continue
-                    sc.line(sx, sy, ex, ey, C["muted"], 0.5, role="leader")
-                    leads.append((sx, sy, ex, ey))
+                seg = _to_circle(b, (cx, cy, r), over, [c for j, c in circ.items() if j != i], placed, leads)
+                if seg is None:
+                    continue
+                if seg:
+                    sc.line(*seg, C["muted"], 0.5, role="leader")
+                    leads.append(seg)
                 sc.rect(b.x - 0.02, b.y + 0.02, bw + 0.04, bh - 0.04, C["paper"], role="behind")        # no line of the scale runs through a name
                 sc.text(b.x, b.y, bw, p["name"], nz, h=bh - lab, bold=True, align=al, color=C["ink"], role="label")
                 sc.text(b.x, b.bottom - lab, bw, val, nz, h=lab, align=al, color=C["muted"], role="label")
@@ -390,6 +388,34 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
         if not done:
             left.append(f"{p['name']}, {val}")
     return left
+
+
+CLOSE = 0.13                         # a name this near its own circle, in inches, needs no line to it
+
+
+def _to_circle(b: Box, own: tuple, over: list[tuple], others: list[tuple], placed: list[Box], leads: list[tuple]) -> tuple | None:
+    """The line that ties a name's box to its own circle; () where the name stands right beside it, None where no line can be drawn clear. ov r1 (Atlantic Union
+    Bankshares: "Associated Banc-Corp" stood off the corner of its circle and nearer the eye to Ameris Bancorp's; C4 Therapeutics: the line from "Ginkgo Bioworks"
+    ended on C4's own circle, which covers that side of Ginkgo's): the line ends on a part of the circle that is in sight."""
+    cx, cy, r = own
+
+    def seg_at(px, py):
+        return px, py, min(max(px, b.x), b.right), min(max(py, b.y), b.bottom)
+    ex, ey = min(max(cx, b.x), b.right), min(max(cy, b.y), b.bottom)
+    dist = math.hypot(ex - cx, ey - cy) or 1e-9
+    near = (cx + (ex - cx) * r / dist, cy + (ey - cy) * r / dist)
+    seen = lambda p: all(math.hypot(p[0] - x, p[1] - y) > q + 0.03 for x, y, q in over)          # noqa: E731
+    if dist - r <= CLOSE and seen(near):
+        return ()
+    ring = [near] + [(cx + r * math.cos(k * math.pi / 24), cy + r * math.sin(k * math.pi / 24)) for k in range(48)]
+    ends = sorted((s for s in (seg_at(*p) for p in ring if seen(p))), key=lambda s: math.hypot(s[2] - s[0], s[3] - s[1]))
+    for s in ends:
+        mid = ((s[0] + s[2]) / 2, (s[1] + s[3]) / 2)
+        if math.hypot(mid[0] - cx, mid[1] - cy) < r:          # it would run through the circle itself
+            continue
+        if _clear_lead(s, placed, [c for c in others if math.hypot(s[0] - c[0], s[1] - c[1]) >= c[2]], leads):
+            return s
+    return None
 
 
 def _clear_lead(seg: tuple, boxes: list[Box], circles: list[tuple], leads: list[tuple]) -> bool:

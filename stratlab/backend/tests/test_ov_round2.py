@@ -538,9 +538,9 @@ def test_a_deck_opens_on_its_company_s_name():
     from app.company_engine.docs.sections import opening
     c = ctx("maruti")
     m = c.model
-    summary = m.business.summary.model_copy(update={"text": "The Company is the leading owner of open-air shopping centres. The Company has many tenants."})
+    summary = m.business.summary.model_copy(update={"text": "The Company is an owner of open-air shopping centres. The Company has many tenants."})
     c.model = m.model_copy(update={"business": m.business.model_copy(update={"summary": summary})})
-    assert opening._about(c).startswith(f"{opening.H.short_name(m, m.header.symbol)} is the leading owner of open-air shopping centres.")
+    assert opening._about(c).startswith(f"{opening.H.short_name(m, m.header.symbol)} is an owner of open-air shopping centres.")          # (changed on purpose: "the leading" is a rank, which the one gate refuses)
 
 
 def test_a_figure_with_no_meaning_says_so_in_the_peers_table():

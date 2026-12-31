@@ -68,6 +68,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 15, under the same versions: a whole name with its verb after another sentence begins its own; "New Zealand" keeps its capitals; "BHC" is said in words;
   a board's structure is no business; a part's words have a subject; parts past the palette share one legend entry; a loss far above revenue is not called a unit gap; the
   dots' caption says which are named.
+- 2026-12-31, round 16, under the same versions: a sentence on what a company does is printed only where it proves itself (app/one_sentence, asked by
+  app/what_it_does.own): one whole sentence, of this company, saying in the present what it makes, sells or runs. Nothing is cut or repaired: the
+  next source is read, and a company with none has no line on its card or row. A line cut for a small card is printed only where what is left still proves itself.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

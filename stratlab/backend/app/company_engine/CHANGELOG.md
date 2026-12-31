@@ -67,6 +67,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   column with no figure and a table of names alone; "all four of these".
 - 2026-12-31, round 15, under the same versions: the parts of a loss add up to what is spent, rounded as printed; a theme part of unlike businesses gives way to the
   company's filed industry (Coal India is a miner, Jaiprakash Power a power company); the company's own circle finds its name further off; the method page keeps its terms.
+- 2026-12-31, round 16, under the same versions: a sentence on what a company does is printed only where it proves itself (app/one_sentence, asked by
+  app/what_it_does.own): one whole sentence, of this company, saying in the present what it makes, sells or runs. Nothing is cut or repaired: the
+  next source is read, and a deck with none says it plainly from our own fields, its industry and the largest businesses it reports. A line of our fields is not called AI's words.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

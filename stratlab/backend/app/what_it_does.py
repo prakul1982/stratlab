@@ -3,10 +3,12 @@ before anything said what the company sells). It is always a sentence somebody w
 description's, else the encyclopedia entry its page already shows, credited to it. "" when neither says what it does, and never a source read
 for it: only what is already kept.
 
-Release 256 (seen on the live site, 31 Dec: 11 of 48 large companies had no line, and Boeing's was "We are organized based on the products and
-services we offer"): every sentence held is weighed by what it says (`worth`), and the best one is the line. A sentence on its owners, history,
-offices, plans or how its reports are laid out is never one."""
+Release 256 weighed every sentence held and took the best. ov r1 turned the rule round, after fifteen readings that each found another bad wording:
+a sentence is printed only where it proves itself (one_sentence.why_not: one whole sentence, of this company, saying in the present what it makes,
+sells or runs). Decks, guides, workbooks, comparisons and the web pages all read `own`; nothing is repaired, the next source is read, and a deck
+with none says it from our own fields (`from_fields`)."""
 import re
+from functools import lru_cache
 
 from .intel.net import TTLCache
 
@@ -35,15 +37,8 @@ _STANDING = re.compile(r"\b(?:flagship|(?:a )?part of (?:the )?\w+ group|stakes?
 _NOT_IT = re.compile(r"\b(?:mission(?!-critical)|strategy|vision|aims? to|goals?|we are organi[sz]ed|our segments|reportable segments?|each of our|operating margin|facilities (?:in|are)|employees|as of\b|as on\b|fiscal|"
                      r"other business(?:es)?\b|forward-looking|this report|annual report|registrant|see (?:note|item)|competit|benefits from|in terms of|shareholders|stockholders|securities act|"
                      r"(?<!world )depends? on|risk factors?|regulat(?:ed|ion)|our (?:success|culture|people|customers)|believe|patents?|seasonal)", re.I)
-# the tail a line does without: where it is based, when it began
-_BASED = re.compile(r",?\s+(?:(?:incorporated|founded)(?: on| in)?[^,;]{0,40}?(?:,| and)\s+)*(?:and\s+)?(?:currently\s+)?(?:headquartered|based)\s+in\b[^;]*?"
-                    r"(?=,?\s+(?:that|which|known for|speciali[sz]ing|engaged|providing|and\s+(?:is|operates|provides|makes))\b|$)", re.I)
-_BEGAN = re.compile(r",?\s+(?:founded\s+(?:in|on|by)|which is ranked|ranked)\b.*$", re.I)
-# how the filing will call it: 'Walmart Inc. ("Walmart," the "Company" or "we")', and a heading the profile runs into its sentence
-_CALLED = re.compile(r"\s*\((?=[^)]*[\"“”])(?:[^)]*\b(?:company|we|us|our|registrant|firm)\b[^)]*)\)", re.I)
-_LABEL = re.compile(r"^(?:business |key |operating |product )?(?:segments?|overview|profile|products?|presence)\b[^.]{0,60}:\s+(?=[A-Z])", re.I)
 CAP = 4                     # a sentence that says its work and one that also names its trade: the first of them is the line
-_SPLIT = re.compile(r"(?:(?<=[a-z)\]][.!?])|(?<=[A-Z]{2}\.))\s+(?=[A-Z“\"(])|(?<=[a-z]{3}\.)(?=[A-Z][a-z]+\s)")
+_SPLIT = re.compile(r"(?<=U\.S\.)\s+(?=(?:We|Our|The Company|It) )|(?<=\d{2}\.)\s+(?=[A-Z][a-z]+\s)|(?<=[a-z]{2}\.)\s+(?=i[A-Z][a-z])|(?:(?<=[a-z)\]][.!?])|(?<=[A-Z]{2}\.))\s+(?=[A-Z“\"(])|(?<=[a-z]{3}\.)(?=[A-Z][a-z]+\s)")
 _ABBREV = re.compile(r"\b(?:Inc|Ltd|Corp|Co|Cos|No|St|Mr|Dr|Bros|vs|Pvt|Cr|approx|etc)\.$")
 
 
@@ -58,6 +53,99 @@ def sentences(text: str) -> list[str]:
     return [x.strip() for x in out if x.strip()]
 
 
+# a heading the profile runs into its text ("... in real estate business Business Overview: LAHL focuses on ..."): the paragraph before it ends there, the one after it starts
+_HEAD = re.compile(r"\s*(?:\b(?:Current and [Ll]egacy|Business|Company|Product|Products|Services?|Key|Core|Main|Market|Industry|Revenue|Segment|Segments|Operating|Operational|Brand|Corporate)\s+(?:and\s+)?)"
+                   r"(?:Overview|Profile|Segments?|Portfolio|Offerings?|Mix|Position|Leadership|Verticals?|Divisions?|Model|Details|Activit(?:y|ies)|Areas?|Business(?:es)?|Break-?up|Split|Offered|Services|Products)"
+                   r"(?:\s+(?:Overview|Details|Offered|Mix))?(?:\s*[-–][^:.]{0,40})?\s*(?::-?\s*|(?=\s+(?:[a-e1-5]\)|[A-Z])))")
+
+
+def pieces(text: str | None) -> list[str]:
+    """The text's sentences as they stand in it; a heading ends the paragraph before it, and what it ends is a sentence with its stop lost."""
+    from .intel import theme_base
+    out: list[str] = []
+    t = " ".join(re.sub(r"[\u200b-\u200d\u2060\ufeff]", "", str(text or "")).split())
+    if t.startswith("From its own filings"):
+        return []
+    parts = _HEAD.split(t)
+    for i, p in enumerate(parts):
+        xs = sentences(p)
+        if xs and i + 1 < len(parts) and not re.search(r"[.!?;:,]$", xs[-1]):
+            xs[-1] += "."
+        out += xs
+    if out and len(t) < theme_base.CUT_NEAR and re.search(r"[a-z)]$", out[-1]):          # a short text kept whole that simply ends without its stop
+        out[-1] += "."
+    return [x for x in out if not theme_base._PRESS.search(x)]
+
+
+# a sentence on one of its markets ("For data centers, we offer AI accelerators"): what follows it speaks of the next one, never of the whole company
+_ONE_MARKET = re.compile(r"(?:For|In|Within|Across) (?!addition\b|terms\b|collaboration\b|partnership\b|association\b|line\b|order\b|more\b|over\b|many\b|general\b|total\b|particular\b|fiscal\b|all\b|the (?:year|quarter|past|last)\b|(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)"
+                         r"(?:the )?[A-Za-z][A-Za-z &-]{2,40}, (?:we|our|it|the [Cc]ompany)\b")
+
+
+def read(text: str | None, name: str, sym: str = "", short: str = "") -> tuple[list[str], list[tuple[str, str]]]:
+    """(the sentences of a text that prove themselves, by the company's name, in their order; the rest, each with why not)."""
+    from . import one_sentence as O
+    got, no = [], []
+    for x in pieces(text):
+        if _ONE_MARKET.match(x):
+            break
+        why = O.why_not(x, name, sym)
+        if why:
+            no.append((why, x))
+        elif (y := O.said(x, name, sym, short)) not in got:
+            got.append(y)
+    return got, no
+
+
+def first(lines: list[str], name: str = "") -> str:
+    """The one line of those that prove themselves: the first; one that only adds to another ("also makes ...") is never it."""
+    return next((x for x in lines if not re.match(r"(?:\S+ ){1,9}?(?:(?:is|are) )?also\b", x) and not x.rstrip(".").endswith(" as well")), "")
+
+
+@lru_cache(maxsize=4096)
+def proved(text: str | None, name: str, sym: str = "", short: str = "") -> tuple[str, ...]:
+    """Every sentence of a text that may be printed as what the company does, its line (`first`) at the head; () where no line stands by itself.
+    The one gate of every deck, guide, workbook, comparison and company page: what does not pass is not repaired, the next source is read."""
+    got = read(text, name, sym, short)[0]
+    one = first(got, name)
+    return (one, *(x for x in got if x != one)) if one else ()
+
+
+def own(text: str | None, region: str, name: str, sym: str = "", short: str = "") -> tuple[str, ...]:
+    """`proved` of a company's stored description, without the sentences an encyclopedia wrote (theme_base.quotable): a page prints those only
+    under that entry's address."""
+    from .intel import theme_base
+    return proved(theme_base.quotable(text, region), name, sym, short) if text and name else ()
+
+
+def fits(x: str, name: str, sym: str = "") -> bool:
+    """Whether a sentence cut to its whole clauses for a small place still proves itself."""
+    from . import one_sentence as O
+    return bool(x) and not O.why_not(x if x.endswith((".", "!")) else x + ".", name, sym)
+
+
+# an industry list's words that name no trade by themselves
+_LOOSE = re.compile(r"^(?:other|others|miscellaneous)\b|^(?:diversified|services|commercial services.*)$", re.I)
+_NO_PART = re.compile(r"\d|^(?:[Oo]thers?|[Uu]n-?allocated|[Ee]liminations?|[Ii]nter-?[Ss]egment|[Cc]orporate|[Aa]ll [Oo]ther)\b|\b[Oo]thers?$|^[A-Z&/ .-]{1,8}$")          # (bare letters say nothing to a reader)
+
+
+def from_fields(short: str, industry: list[str] | None = None, parts: list[str] | None = None) -> str:
+    """The plain sentence for a company none of whose words prove themselves, from our own fields: the industry it is classed under, and the
+    largest businesses it reports, `parts` largest first (their shares stand beside them on the page of its segments). "" with neither."""
+    path = [" ".join(str(x).split()) for x in industry or [] if str(x or "").strip()]
+    leaf = next((x for x in reversed(path) if not _LOOSE.match(x) and not re.search(r"\d", x)), "")
+    biggest = []
+    for p in list(parts or [])[:2]:
+        p = " ".join(re.sub(r"\s*\([^)]*\)", "", str(p or "")).split())
+        if not p or _NO_PART.search(p):
+            break          # the largest has no plain name: nothing is said to be the largest in its place
+        biggest.append(p)
+    out = f"By industry, {short} is classed under {leaf}." if leaf else ""
+    if biggest:
+        out += (" The" if out else f"Of the businesses {short} reports, the") + (" largest business it reports is " if out else " largest is ") + biggest[0] + (f", then {biggest[1]}." if len(biggest) > 1 else ".")
+    return out
+
+
 def worth(x: str) -> int:
     """How well a sentence says what the company does: ENOUGH or more is a line, less is not."""
     if _NOT_IT.search(x):
@@ -69,36 +157,11 @@ def worth(x: str) -> int:
     return min(n, CAP)
 
 
-def _short(x: str) -> str:
-    x = _BEGAN.sub("", _BASED.sub("", _CALLED.sub("", _LABEL.sub("", x)))).strip(" ,;:-–—.")
-    if len(x) > MOST:
-        cut = x[:MOST]
-        x = cut[:cut.rfind(" ")].rstrip(" ,;:-–—(") + "…"
-    return x[:1].upper() + x[1:]
-
-
-def best(text: str | None) -> tuple[int, str]:
-    """(what it is worth, the line) of the best sentence in a text about the company; (0, "") for none. The first of equals."""
-    from .intel import theme_base
-    if not text or str(text).startswith("From its own filings"):
-        return 0, ""
-    t = theme_base.without_history(theme_base._HEADING.sub(". ", theme_base._MARKUP.sub(" ", theme_base._GLUED.sub(r"\1 \2 \3", str(text)))))
-    top, line = 0, ""
-    for x in sentences(t):
-        x = theme_base._HISTORY.sub("", x).strip(" ,;:-–—.")
-        if len(x) < 20 or theme_base._PRESS.search(x):
-            continue
-        said = _short(x)                     # weighed as it is shown: a tail left off neither helps nor hurts it
-        n = worth(said)
-        if n > top:
-            top, line = n, said
-    return (top, line) if top >= ENOUGH else (0, "")
-
-
-def tidy(about: str | None, region: str) -> str:
-    """The line of the company's own description. "" for one that is only a history, a list of figures or cut short."""
-    from .intel import theme_base
-    return best(theme_base.quotable(about, region))[1] if about else ""
+def tidy(about: str | None, region: str, name: str = "", sym: str = "", short: str = "") -> str:
+    """The line of the company's own description, without its last stop; "" where no sentence of it proves itself. The first that fits two lines
+    on a phone, else the first."""
+    got = own(about, region, name, sym, short)
+    return next((x for x in got if len(x) <= MOST), got[0] if got else "").rstrip(".")
 
 
 def said(region: str, symbol: str, about: str | None = None, entry: dict | None = None, name: str = "") -> dict | None:
@@ -110,15 +173,17 @@ def said(region: str, symbol: str, about: str | None = None, entry: dict | None 
         return hit or None
     got: dict = {}
     try:
-        text = tidy(about, region) if about else ""
-        if not text:
-            from .intel import theme_routes
-            text = tidy(theme_routes.kept_about(region)(symbol), region)
+        from . import follow_mail
+        from .intel import theme_routes
+        name = name or follow_mail.name_of(region, symbol)
+        from .theme_engine.narrative.text import short_name
+        short = short_name(name)
+        text = tidy(about, region, name, symbol, short) or tidy(theme_routes.kept_about(region)(symbol), region, name, symbol, short)
         if text:
             got = {"text": text, "url": None}
         else:
             entry = entry or _kept_entry(name)
-            text = best((entry or {}).get("extract"))[1]
+            text = next((x for x in proved((entry or {}).get("extract"), name, symbol, short)), "").rstrip(".")
             if text:
                 got = {"text": text, "url": entry.get("url")}
     except Exception as e:
