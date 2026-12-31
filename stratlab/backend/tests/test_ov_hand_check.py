@@ -196,6 +196,9 @@ def test_a_total_given_again_without_the_shareholders_part_leaves_the_period_in_
     f = facts(NetIncomeLoss=y(14.354) + said(*q, ("2026-05-06", -8.873)), ProfitLoss=y(15.62) + said(*q, ("2026-05-06", -8.873), ("2026-11-12", -8.493)))
     f["us-gaap"]["Revenues"] = facts(Revenues=y(194.0) + said(*q, ("2026-05-06", 50.0)))["us-gaap"]["Revenues"]
     assert page(f)["quarters"]["rows"]["Net Profit"] == [None] and "Mar 2026" in page(f)["stated_apart"]["net profit"]
+    # the same figure in rounder numbers is none either (Brown & Brown's $293 m of Mar 2024, once $294 m)
+    f = facts(NetIncomeLoss=y(993.0) + said(*q, ("2026-05-06", 293.0)), ProfitLoss=y(1002.0) + said(*q, ("2026-05-06", 293.0), ("2026-11-12", 294.0)))
+    assert sec._results(f, {}, "USD", False, "quarter").rows[1]["2026-03-31"] == 293e6
     # the same total as stood beside the newest of the shareholders' is no correction (Versus Systems)
     f = facts(NetIncomeLoss=y(-4.0) + said(*q, ("2026-05-06", -1.5), ("2026-11-12", -1.328)), ProfitLoss=y(-4.5) + said(*q, ("2026-05-06", -1.5), ("2026-11-12", -1.5), ("2026-11-14", -1.5)))
     assert sec._results(f, {}, "USD", False, "quarter").rows[1]["2026-03-31"] == -1.328e6

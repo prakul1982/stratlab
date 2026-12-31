@@ -313,8 +313,8 @@ def _owners_rows(facts: dict, rows: list[dict], unit: str) -> list[dict]:
     for f in total:
         k = f.get("start"), f["end"]
         if k in same and f.get("val") is not None and (f.get("filed") or "") > last[k][0] and f["val"] != last[k][1] and (*k, f.get("accn")) not in others:
-            if apart and beside_last.get((*k, last[k][0])) == f["val"]:
-                continue                    # the same total as beside the shareholders' newest figure: nothing was corrected
+            if apart and (beside_last.get((*k, last[k][0])) == f["val"] or _alike(f["val"], last[k][1])):
+                continue                    # the same total as beside the shareholders' newest figure, or the same figure in rounder numbers: nothing was corrected
             rows.append(f)
             if apart:
                 unsure[f["end"]] = f["val"]
