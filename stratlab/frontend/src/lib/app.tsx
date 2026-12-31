@@ -154,7 +154,10 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   }, [notify]);
 
   const uidRef = useRef<string | undefined>(undefined);
+  // an answer that comes after a later ask's is dropped: it is how the account stood before (31 Dec: a slow /me from before the payments opened, or a plan was paid for, put the old state back)
+  const meAsked = useRef(0), meKept = useRef(0);
   const refreshMe = useCallback(async () => {
+    const n = ++meAsked.current;
     try {
       // one quiet second try when the server or the network had a moment (a 503 or no answer): the person sees the
       // error and its Retry button only if that fails too (R5O-002)
@@ -163,6 +166,8 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
         await new Promise((ok) => window.setTimeout(ok, ME_RETRY_MS));
         return api<Me>("/me");
       });
+      if (n < meKept.current) return;
+      meKept.current = n;
       setMe(m);
       rememberMarket(m.prefs?.market);
       keepMe(uidRef.current, m);
@@ -172,7 +177,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
       setDataNote(m.data_note ?? null);
       setDataKnown(true);
     } catch (e) {
-      setMeError((e as Error).message);
+      if (n > meKept.current) setMeError((e as Error).message);
     }
   }, []);
 
