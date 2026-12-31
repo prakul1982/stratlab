@@ -268,7 +268,7 @@ def sentence(t: str) -> str:
 def _span_texts(x, where: str) -> Iterator[tuple[str, str]]:
     """(where, words) of a block's rows or meta, a list of spans joined into one text (checked whole, never as fragments); names left out."""
     if isinstance(x, list) and x and all(isinstance(v, dict) and isinstance(v.get("text"), str) and not set(v) - {"text", "ref", "value", "kind",
-                                                                                                             "state", "name", "layer", "ai", "outlet"}
+                                                                                                             "state", "name", "layer", "ai", "outlet", "url"}
                                          for v in x):
         yield where, "".join("" if (v.get("ref") or any(k in v for k in PROPER)) else v["text"] for v in x)
         return

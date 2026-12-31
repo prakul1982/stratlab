@@ -3,6 +3,12 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## Release 262 (round 44, from 1 Jan 2027), under the same versions
+
+- Done, piece 1: a company's own measure prints in the money of its market (docs/refs.py; a US order book read "₹3.40 lakh cr": the figure was in dollars). A credit whose
+  name carries its web address is checked as one sentence (docs/spec.py: 7 of 39 captured theme pages left a part's section out for "The line on").
+- Next, piece 2: US cash flow, capital spending, interest, depreciation and share counts against the filings of the 300 companies.
+
 ## ov r1 (30 Dec 2026: the decks read page by page by a fresh reader)
 
 - 2026-12-30: figures 10. The latest year of an EBITDA margin's line is the figure its card prints (17.5%, not the source's whole 18%). A year's cash conversion

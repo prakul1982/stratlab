@@ -210,6 +210,7 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
             k = next((x for x in (sp.kpis if sp else ()) if x.id == kid), None)
             if k is None:
                 raise UnknownRef(ref)
+            k = LIB.local_kpi(k, model.header.region)          # Release 262: in the theme's money, as the median beside it (a US order book read "₹3.40 lakh cr")
             fv = LIB.figure_of(f, k)
             kind = fmt.kind_of(kid, "", k.unit)
             if fv is None:
