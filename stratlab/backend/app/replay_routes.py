@@ -125,14 +125,14 @@ def start(req: StartReq, profile=Depends(current_profile)):
             M.err(400, "too_early", f"Candles of this size go back about {max_days} days here. Pick a later date or a bigger candle.")
     days = min(R.days_back(req.tf, begin, t), max_days)
     try:
-        bars = prov.history(inst, req.tf, days)
+        bars = demergers.traded(prov.history, inst, req.tf, days)
     except Exception as e:
         if isinstance(e, M.KiteNotReady):
             raise
         M.report(e, where="replay candles")
         M.err(503, "prices_unavailable", "Couldn't load the candles for that replay. Try again in a minute.")
     # a demerger inside the candles, by the rule every test uses: a practice trade held over it isn't a false loss
-    bars, parted = demergers.apply(inst, bars, daily=(lambda: prov.history(inst, "1d", days + 10)) if req.tf != "1d" else None)
+    bars, parted = demergers.apply(inst, bars, daily=(lambda: demergers.traded(prov.history, inst, "1d", days + 10)) if req.tf != "1d" else None)
     try:
         window, first = R.window(bars, req.tf, begin)
     except R.ReplayError as e:

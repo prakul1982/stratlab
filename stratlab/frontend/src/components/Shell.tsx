@@ -357,7 +357,7 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
         <div className="side-list side-nav side-rows" id="side-pinned">
           {/* a tab renamed by IA-1 is pinned with its entry's name ("Find stocks: Figures"): "Figures" alone says nothing in this menu */}
           {pins.pins.map((l) => pageLink(l.page, l.page.was ? `${l.group.label}: ${l.page.label}` : l.page.label, l.space))}
-          {!pins.pins.length && <span className="small muted side-note-wrap" title="Open the menu in a page's breadcrumb to pin it here">Nothing pinned yet. Pin a page from its breadcrumb menu.</span>}
+          {!pins.pins.length && <span className="small muted side-note-wrap" title="Open the menu in a page's breadcrumb to pin it here">Nothing pinned yet.<span className="side-note-how"> Pin a page from its breadcrumb menu.</span></span>}
         </div>
       </section>
       <section className="side-group" data-group="mine-more">

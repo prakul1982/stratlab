@@ -2,6 +2,7 @@
 import base64
 import binascii
 import re
+import unicodedata
 from email.utils import parsedate_to_datetime
 from html import unescape
 from urllib.parse import quote
@@ -185,17 +186,17 @@ def names_itself(name: str, article: dict | None) -> bool:
     speaks of a company is its own."""
     if not article or not article.get("extract"):
         return False
-    first = re.split(r"(?<=[.!?])\s+", " ".join(unescape(str(article["extract"])).split()), maxsplit=1)[0]
-    full = legal_stripped(name)
+    first = re.split(r"(?<=[.!?])\s+(?=[A-Z])", " ".join(unescape(str(article["extract"])).split()), maxsplit=1)[0]
+    full = _whole(legal_stripped(name))
     if len(_words(full)) < 2:          # one word ("Fortis") names many things: a title check decides those
         return False
     # the name opens the sentence (an article of a subsidiary names its parent later: "Tata Steel Europe ... is a subsidiary of Tata Steel")
     legal = r"(?:\W+(?:inc|incorporated|corp|corporation|co|company|ltd|limited|plc|sa|ag|nv|se|asa|ab|llc|lp|group|holdings?))*"
     pat = (r"^\W*(?:the\W+)?" + r"\W+".join(re.escape(w) for w in _words(full)) + legal
-           + r"\s*(?:[,(]|\b(?:is|was|operating|also|trading|commonly|formerly)\b)")
-    return bool(re.match(pat, first.lower().replace("&", " and "))) and company_text(f"{article.get('description') or ''} {article['extract']}")
+           + r"[.\s]*(?:[,(]|\b(?:is|was|operating|also|trading|commonly|formerly)\b)")
+    return bool(re.match(pat, _flat(_whole(first)))) and company_text(f"{article.get('description') or ''} {article['extract']}")
 # words a company's name carries that its article's title often leaves out ("Honeywell International" is the article "Honeywell")
-_DESCRIPTORS = {"international", "global", "worldwide", "industries", "industrial", "technologies", "enterprises", "brands", "incorporated",
+_DESCRIPTORS = {"international", "global", "worldwide", "industries", "industrial", "technologies", "technology", "enterprises", "brands", "incorporated",
                 "partners"}          # sec151: "Enterprise Products Partners" is the article "Enterprise Products"
 
 
@@ -252,7 +253,7 @@ class Wikipedia(Source):
         except SourceError:
             pass
         r = self._summary(clean, cached)
-        return r if own(r, clean) else None
+        return r if own(r, clean) or names_itself(name, r) else None          # ("International Business Machines" leads to the article "IBM")
 
 
 # words that name no company on their own: a match on these alone could be any company of a group or a country
@@ -264,7 +265,18 @@ _GROUPS = {"tata", "adani", "bajaj", "birla", "mahindra", "hindustan", "bharat",
 
 
 def _words(text: str) -> list[str]:
-    return [w for w in re.findall(r"[a-z0-9]+", unescape(text).lower().replace("&", " and "))]
+    """Its words, small letters, an accent taken off (ov r1: "Nestle India" of the lists is the article "Nestlé India", and was not found)."""
+    return re.findall(r"[a-z0-9]+", _flat(text))
+
+
+def _whole(text: str) -> str:
+    """A name as one that has no apostrophe is written: "McDonald's" is the lists' "McDonalds"."""
+    return re.sub(r"[\'\u2019]", "", unescape(text))
+
+
+def _flat(text: str) -> str:
+    t = unicodedata.normalize("NFKD", unescape(text))
+    return "".join(c for c in t if not unicodedata.combining(c)).lower().replace("&", " and ")
 
 
 def is_about(name: str, title: str) -> bool:
@@ -273,8 +285,8 @@ def is_about(name: str, title: str) -> bool:
     want = [w for w in _words(_SUFFIX.sub("", name.strip()) or name) if w not in _GENERIC]
     if not want:
         return False
-    have = set(_words(title))
-    if all(w in have for w in want):
+    have = {*_words(title), *_words(_whole(title))}
+    if all(w in have for w in want) or len(want) > 1 and "".join(want) == "".join(w for w in _words(title) if w not in _GENERIC):          # ("Exxon Mobil", "ExxonMobil")
         return True
     # mkt147: a title that leaves out only descriptor words ("Honeywell" for "Honeywell International"), keeping every other distinctive
     # word and never only a group's name ("Tata" for "Tata Steel" stays no)
@@ -301,12 +313,16 @@ def fits_company(name: str, article: dict | None) -> bool:
     the company's name lacks, and its text speaks of a company."""
     if not article or not article.get("extract"):
         return False
+    # ov r1: "A shell corporation is ..." is the page of a kind of thing, not of a company (Shell plc)
+    if re.match(rf"\s*An?\s+{re.escape(re.sub(r'[(].*', '', str(article.get('title') or '')).strip() or '-')}\b", str(article["extract"]), re.I):
+        return False
     # r571e (R57: "McDonalds" as the index writes it, the article "McDonald's": its "s" was a word the name lacked, so McDonald's was left
     # with "no description found in any source"): an apostrophe joins the words on both sides
     flat = lambda t: re.sub(r"[\'\u2019]", "", unescape(str(t or "")))      # noqa: E731
     have = set(_words(flat(name)))
     title = re.sub(r"\([^)]*\)", " ", flat(article.get("title")))
-    if any(w not in _GENERIC and w not in have for w in _words(title)):
+    joined = "".join(w for w in _words(flat(name)) if w not in _GENERIC)
+    if any(w not in _GENERIC and w not in have and w != joined for w in _words(title)):
         return False
     return company_text(f"{article.get('description') or ''} {article['extract']}")
 

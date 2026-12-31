@@ -135,7 +135,7 @@ def load(registry, strategy, req, hint: dict | None = None) -> dict:
     extra = prov.warmup_days(tf, need + 10)
     if need_days:
         extra = max(extra, prov.warmup_days("1d", need_days + 10))
-    bars = trading_bars(inst.get("market"), prov.history(inst, tf, days + extra), tf)
+    bars = trading_bars(inst.get("market"), demergers.traded(prov.history, inst, tf, days + extra), tf)
     bars = closed_only(bars, tf, inst.get("market"))
     if dates:
         # between two dates: nothing after the last day is read at all, so no rule and no check sees it
@@ -155,7 +155,7 @@ def load(registry, strategy, req, hint: dict | None = None) -> dict:
     # a demerger inside the candles: the one rule (demergers.py) for every test, whatever asked for it and wherever its prices came from.
     # An intraday test takes the daily candles' factor, so both timeframes agree
     span = (datetime.now(timezone.utc) - parse_t(bars[0]["t"])).days + 10
-    bars, parted = demergers.apply(inst, bars, daily=(lambda: prov.history(inst, "1d", span)) if tf != "1d" else None)
+    bars, parted = demergers.apply(inst, bars, daily=(lambda: demergers.traded(prov.history, inst, "1d", span)) if tf != "1d" else None)
     return {"inst": inst, "bars": bars, "start": start, "demergers": parted, "days": days, "max_days": max_days,
             "lot": lot, "kind": C.kind_of(inst), "warmup": need, "warmup_days": need_days,
             # a test on stored daily closes says the last one it read (LIVE11B-013)

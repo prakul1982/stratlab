@@ -38,3 +38,8 @@ test("the bars of a ranking share one grid", () => {
   assert.match(css, /\.wc-hbars \{ display: grid; grid-template-columns: minmax\(96px, 30%\) minmax\(0, 1fr\) auto;/);
   assert.match(css, /\.wc-hrow \{ grid-column: 1 \/ -1; display: grid; grid-template-columns: subgrid;/);
 });
+
+test("the narrow menu shows only the words that fit its 66 px; the rest stays for a screen reader (30 Dec 2026)", () => {
+  assert.match(read("src/components/Shell.tsx"), /Nothing pinned yet\.<span className="side-note-how"> Pin a page from its breadcrumb menu\.<\/span>/);
+  assert.match(read("src/components/side.css"), /\.slim \.side-note-how \{ position: absolute; width: 1px; height: 1px; overflow: hidden;/);
+});

@@ -33,7 +33,8 @@ class SignalFeed:
         self.engine = Engine(r, 1, state=st.get("engine") or None)
         self.engine.next_open = False        # live: a signal acts on the candle that just closed
         self.token = st.get("token") or self._token()
-        bars = self._drop(kite.history(self.token, self.tf, KiteService.warmup_days(self.tf, 300)), self.tf)
+        from .. import demergers
+        bars = self._drop(demergers.traded(kite.history, self.token, self.tf, KiteService.warmup_days(self.tf, 300)), self.tf)
         if len(bars) < 30:
             raise ValueError("Not enough price history of the underlying to run the rules.")
         # a share's bonuses, splits and demergers, as every other paper session has them: the candles in one set of prices, and the

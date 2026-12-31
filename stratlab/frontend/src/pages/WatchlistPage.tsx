@@ -29,6 +29,7 @@ import { WatchPicture } from "../components/WatchPicture";
 import { Card, CardHead, CsvButton, DataTable, EmptyState, ErrorState, PlanNote, Signed, Skeleton, Spark, TitleNote, usePhone, type Column } from "../components/kit";
 import { BoxRow, FigureTiles, Rows, type Tint } from "../components/kit/blocks";
 import { AddBox, Behind, CalmHead, ColumnPick, FilterBar, filterChips, HowMade, Pick, RangeMark, shownColumns } from "../components/viz";
+import { DEMERGER_LINE } from "../components/DemergerNote";
 import "./watchlist.css";
 
 const ImportWatchlist = lazy(() => importWithRetry(() => import("../components/watch/ImportWatchlist")));
@@ -279,6 +280,7 @@ export function WatchlistPage() {
         { id: "made", name: "How these figures are made", what: "where each figure comes from, in plain words", body: () => <HowMade>
           <p className="k-note">The price is the latest one, read again each minute while the market is open, or the last close. The changes over a month, three months and a year run from the last close on or before that day to the newest close, as on the Screener{known?.as_of ? ` (${dateOnly(known.as_of)})` : ""}; your own dates work the same way.</p>
           <p className="k-note">The 52-week range runs from the lowest to the highest daily close of the past year, with a tick at the average of the last 200 closes. “Below its high” is measured from the highest price of the past 52 weeks, not the highest close.</p>
+          <p className="k-note">{DEMERGER_LINE}</p>
           <p className="k-note">Coming up lists the results days and ex-dates companies have announced. {us ? "Red-flag filings are counted for Indian companies only." : "Red flags are counted from the exchange filings of the last three months."} Facts to read, not advice.</p></HowMade> },
       ]} />
     </div>

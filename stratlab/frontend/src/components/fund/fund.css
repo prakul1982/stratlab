@@ -3,9 +3,9 @@
 .hold-tile { position: absolute; display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: 4px; overflow: hidden; font-size: 13px; line-height: 1.35; color: var(--ink); background: var(--tile); text-decoration: none; white-space: nowrap; }
 a.hold-tile:hover { color: var(--ink); } .hold-tile:hover { box-shadow: inset 0 0 0 2px var(--ink); }
 .hold-tile b { font-weight: 600; } .hold-tile[data-bare] { padding: 0; border-radius: 3px; }
-.hold-tile[data-tone="up"], .hold-key [data-k="up"] { --tile: color-mix(in oklab, var(--up) 52%, var(--card)); } .hold-tile[data-tone="down"], .hold-key [data-k="down"] { --tile: color-mix(in oklab, var(--down) 52%, var(--card)); }
+.hold-tile[data-tone="up"], .hold-key [data-k="up"] { --tile: color-mix(in oklab, var(--up) calc(52% * var(--deep, 1)), var(--card)); } .hold-tile[data-tone="down"], .hold-key [data-k="down"] { --tile: color-mix(in oklab, var(--down) calc(52% * var(--deep, 1)), var(--card)); }
 .hold-tile[data-tone="flat"], .hold-key [data-k="flat"] { --tile: var(--line-2); } .hold-tile[data-tone="none"], .hold-key [data-k="none"] { --tile: var(--chip); }
-.hold-tile[data-tone^="k"], .hold-key [data-k^="k"] { --tile: color-mix(in oklab, var(--blue) var(--k), var(--card)); }
+.hold-tile[data-tone^="k"], .hold-key [data-k^="k"] { --tile: color-mix(in oklab, var(--blue) calc(var(--k) * var(--deep, 1)), var(--card)); }
 [data-tone="k0"], [data-k="k0"] { --k: 62%; } [data-tone="k1"], [data-k="k1"] { --k: 50%; } [data-tone="k2"], [data-k="k2"] { --k: 42%; } [data-tone="k3"], [data-k="k3"] { --k: 34%; }
 [data-tone="k4"], [data-k="k4"] { --k: 28%; } [data-tone="k5"], [data-k="k5"] { --k: 22%; } [data-tone="k6"], [data-k="k6"] { --k: 17%; } [data-tone="k7"], [data-k="k7"] { --k: 12%; }
 .hold-head { position: absolute; height: 20px; font-size: 13px; line-height: 19px; font-weight: 600; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

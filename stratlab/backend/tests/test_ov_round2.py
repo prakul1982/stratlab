@@ -356,9 +356,9 @@ def test_two_amounts_that_print_the_same_are_said_once():
     Y = m.statements.years[-1].label
     s = next(v.value for y, v in zip(m.statements.years, m.statements.lines["sales"]) if y.label == Y)
     for cost, said in ((s + 0.1, "more than all"), (s, "all of"), (s - 0.1, "nearly all")):
-        got = words(H.business(with_lines(m, expenses=cost), m.header.symbol, Y))
+        got = words(H.business(with_lines(m, expenses=cost, other_income=0.0), m.header.symbol, Y))          # (its real one is over half of its profit before tax, and is said instead)
         assert said in got and got.count(R.display(m, f"st:sales@{Y}")) == 1
-    assert "Operating costs were" in words(H.business(with_lines(m, expenses=2 * s), m.header.symbol, Y))
+    assert "Operating costs were" in words(H.business(with_lines(m, expenses=2 * s, other_income=0.0), m.header.symbol, Y))
 
 
 def test_a_profit_far_above_the_profit_before_tax_is_not_the_operations_alone():
@@ -538,9 +538,9 @@ def test_a_deck_opens_on_its_company_s_name():
     from app.company_engine.docs.sections import opening
     c = ctx("maruti")
     m = c.model
-    summary = m.business.summary.model_copy(update={"text": "The Company is the leading owner of open-air shopping centres. The Company has many tenants."})
+    summary = m.business.summary.model_copy(update={"text": "The Company is an owner of open-air shopping centres. The Company has many tenants."})
     c.model = m.model_copy(update={"business": m.business.model_copy(update={"summary": summary})})
-    assert opening._about(c).startswith(f"{opening.H.short_name(m, m.header.symbol)} is the leading owner of open-air shopping centres.")
+    assert opening._about(c).startswith(f"{opening.H.short_name(m, m.header.symbol)} is an owner of open-air shopping centres.")          # (changed on purpose: "the leading" is a rank, which the one gate refuses)
 
 
 def test_a_figure_with_no_meaning_says_so_in_the_peers_table():

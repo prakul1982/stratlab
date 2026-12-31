@@ -6,6 +6,7 @@ import { OpenBoxes, type IconName, type Tint } from "../kit/blocks";
 import { iconFor } from "../kit/blocks/iconFor";
 import { useEvenPairs } from "../../lib/evenPairs";
 import { usePersisted } from "../../lib/persist";
+import { usePrinting } from "../../lib/printing";
 import { afterFoot, boxOf, laid, openIds, picked, toggled, type Open } from "../../lib/behind";
 import "./behind.css";
 
@@ -64,7 +65,7 @@ export function Behind({ page, rows, title = "The figures behind it" }: { page: 
   useEvenPairs();   // two important parts side by side only while they are about as tall as each other, on every page
   const [params, setParams] = useSearchParams();
   const [kept, setKept] = usePersisted<string>(`stratlab.open.${page}`, "");
-  const { hash } = useLocation(), list = rows.filter(Boolean) as BehindRow[], known = list.map((r) => r.id).join(",");
+  const printing = usePrinting(), { hash } = useLocation(), list = rows.filter(Boolean) as BehindRow[], known = list.map((r) => r.id).join(",");
   const open = openIds(params.get("open"), kept), { cards, tabs, feet } = laid(list), ids = tabs.map((t) => t.id);
   const every = open.has("all"), at = boxOf(open, ids);
   const write = (next: string) => { setKept(next); setParams((p) => { const q = new URLSearchParams(p); if (next) q.set("open", next); else q.delete("open"); return q; }, { replace: true, preventScrollReset: true }); };
@@ -89,7 +90,8 @@ export function Behind({ page, rows, title = "The figures behind it" }: { page: 
       <footer className="behind-foot">
         <div>{tabs.length > 0 && <button type="button" className="link" aria-pressed={every} onClick={() => write(toggled(open, "all"))}>{every ? "Back to boxes" : "Show every part"}</button>}
           {!every && feet.map((f) => <button key={f.id} type="button" className="link" aria-expanded={open.has(f.id)} aria-controls={f.id} data-row={f.id} onClick={() => write(toggled(open, f.id))}>{f.name}</button>)}</div>
-        {feet.filter((f) => every || open.has(f.id)).map((f) => <section key={f.id} id={f.id} className="k-card behind-card" data-open="" data-testid={f.testId} aria-label={f.name}>{every && <div className="behind-bar"><h2 className="behind-name">{f.name}</h2></div>}<div className="behind-body" id={`${f.id}-table`}>{f.body()}</div></section>)}
+        {/* on paper too, open or not (31 Dec 2026): how the figures are made belongs beside them */}
+        {feet.filter((f) => every || printing || open.has(f.id)).map((f) => <section key={f.id} id={f.id} className="k-card behind-card" data-open="" data-testid={f.testId} aria-label={f.name}>{(every || printing) && <div className="behind-bar"><h2 className="behind-name">{f.name}</h2></div>}<div className="behind-body" id={`${f.id}-table`}>{f.body()}</div></section>)}
       </footer>
     </section>
   );

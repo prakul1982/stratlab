@@ -73,7 +73,11 @@ test("the plan cards, the table and the pages say Free has one theme deck, never
   assert.match(core, /deepdives_per_month: 1, decks_per_month: 1,/);
   for (const f of ["src/pages/PlansPage.tsx", "src/pages/Login.tsx"]) {
     assert.doesNotMatch(read(f), /Slide decks are on Basic and Pro\./, f);
-    assert.match(read(f), /Free makes one theme deck a month as a PDF, marked "Made with StratLab"/, f);
+    // (changed on purpose, 30 Dec 2026: the visitor's Plans takes the line from content/trust.ts, so the start-up frame says the same words)
+    assert.match(f.endsWith("Login.tsx") ? read("src/content/trust.ts") : read(f), /Free makes one theme deck a month as a PDF, marked "Made with StratLab"/, f);
   }
+  assert.match(read("src/pages/Login.tsx"), /data-testid="sample-deck-line">\{DECK_LINE\}/);
+  assert.match(read("scripts/seoPages.mjs"), /text\(DECK_LINE\)/);
+  assert.doesNotMatch(read("scripts/seoPages.mjs"), /Slide decks are on Basic and Pro\./);
   assert.match(read("src/components/PlanCompare.tsx"), /a theme's PDF, marked/);
 });

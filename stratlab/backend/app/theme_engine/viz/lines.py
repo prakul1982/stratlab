@@ -84,8 +84,10 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
     keyed = narrow(w) or end_w > box.w * 0.25
     # feat207cmp (additive): series that carry their company's colour ("ci") keep it, all drawn alike (no first line set apart), and with
     # a legend no line's end is labelled (each line's latest figure is in the legend): every line or none
-    own = len(shown) > 1 and all(isinstance(s.get("ci"), int) for s in shown)
-    cat = (lambda k: tk.category(shown[k]["ci"])) if own else tk.category
+    # ov r1 (JSW Steel's line alone in Tata Steel's blue, under bars where it is green): one line drawn alone keeps its company's colour too
+    theirs = all(isinstance(s.get("ci"), int) for s in shown)
+    own = len(shown) > 1 and theirs
+    cat = (lambda k: tk.category(shown[k]["ci"])) if theirs else tk.category
     if keyed and len(shown) > 1:          # round 4: one line needs no legend (the chart's title names it; its legend only repeated it)
         entries = [(t, cat(k)) for k, t in enumerate(ends_text)]
         lg = legend_height(entries, box.w)
@@ -132,13 +134,13 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
             if prev:
                 sc.line(prev[0], prev[1], x, y, col, 2.0 if si == 0 or own else 1.5, role="series")
             prev = (x, y)
-            sc.circle(x, y, 0.035, col, role=tk.role(s["ci"]) if own else f"cat:{si}", tip=f"{s['name']}, {lb}: {show(p['value'], p.get('display'), unit, dp)}")
+            sc.circle(x, y, 0.035, col, role=tk.role(s["ci"]) if theirs else f"cat:{si}", tip=f"{s['name']}, {lb}: {show(p['value'], p.get('display'), unit, dp)}")
             obstacles.append(Box(x - 0.035, y - 0.035, 0.07, 0.07))
         lp = [p for p in s["points"] if p.get("value") is not None][-1]
         li = labels_x.index(lp["label"])
         x, y = X(li), Y(lp["value"])
         if lead:
-            sc.circle(x, y, 0.07, col, stroke=tk.C["card"], role=f"cat:{si}")
+            sc.circle(x, y, 0.07, col, stroke=tk.C["card"], role=tk.role(s["ci"]) if theirs else f"cat:{si}")
         text = f"{s['name']} {show(lp['value'], lp.get('display'), unit, dp)}"
         if keyed:
             if si or own:

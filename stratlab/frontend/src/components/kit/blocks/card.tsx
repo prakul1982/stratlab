@@ -5,7 +5,7 @@ import { moreBelow, phoneFlows, scrollCut } from "../../../lib/scrollRows";
 import { IconSquare, type IconName, type Tint } from "./icons";
 
 /* The plainest blocks, a card, a tag and rows, on their own: a public page that draws only these downloads only these (vite.config.ts "card"). */
-export type Tone = "up" | "down" | "due";
+export type Tone = "up" | "down" | "due" | "gold";
 export const tone = (t?: Tone) => (t ? ` kb-${t}` : "");
 export function Tag({ children, tint = "grey" }: { children: ReactNode; tint?: Tint }) { return <span className="kb-tag" data-tint={tint}>{children}</span>; }
 

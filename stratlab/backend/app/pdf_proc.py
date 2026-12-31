@@ -51,6 +51,21 @@ sys.stdout.write(json.dumps(res))
 """
 
 
+BLANKS = 60                            # the longest run of blanks (or dots) kept in a page's text
+_BLANK = re.compile(r"[^\S\n]{%d,}" % (BLANKS + 1))
+_GAP = re.compile(r"\s{%d,}" % (2 * BLANKS + 1))
+_DOTS = re.compile(r"\.{%d,}" % (BLANKS + 1))
+
+
+def calm(text: str) -> str:
+    """A page's text with its endless runs of blanks, empty lines and dots cut short. Every reader looks for its headings with patterns that
+    step over blanks, and each blank is a place to begin from: one page of 20,000 blanks (a drawing's text layer, a padded table) held the
+    whole process 5.3 s on 30 Dec 2026, because a search can't be interrupted. A run this long means nothing, so no reader sees one."""
+    text = _BLANK.sub(" " * BLANKS, text)
+    text = _GAP.sub(lambda m: "\n" * min(m.group().count("\n"), 20) or " " * BLANKS, text)
+    return _DOTS.sub("." * BLANKS, text)
+
+
 class PdfUnreadable(Exception):
     """The PDF couldn't be read as a whole; the message names why (the reader's error, or the child's memory cap)."""
 
@@ -85,25 +100,9 @@ def _child(data: bytes, max_pages: int) -> tuple[list[str | None], int]:
     return res["pages"], int(res["count"])
 
 
-BLANK_LINES = 3                          # blank lines kept together
-BLANK_WIDE = 200                         # spaces kept together
-
-
-def no_long_blanks(text: str) -> str:
-    """A page's text without its long empty stretches. ov257 (live, 30 Dec: every page stood still for 5 seconds while an offer document
-    was read): a picture or an empty table comes out as hundreds of blank lines, and a pattern with two or three "any space" in a row
-    tries every way to share them out (1,000 blank lines: 13 seconds in one search, holding the whole server). No reader needs them."""
-    out, blank = [], 0
-    for ln in text.split("\n"):
-        blank = 0 if ln.strip() else blank + 1
-        if blank <= BLANK_LINES:
-            out.append(ln)
-    return re.sub(r"[^\S\n]{%d,}" % BLANK_WIDE, " " * BLANK_WIDE, "\n".join(out))
-
-
 def page_texts(data: bytes, max_pages: int) -> tuple[list[str | None], int]:
-    """(each of the first `max_pages` pages' text without long blank stretches, None for a page that couldn't be read; the page count).
-    Raises the reader's own error for a small file and PdfUnreadable for a large one that couldn't be read."""
+    """(each of the first `max_pages` pages' text, None for a page that couldn't be read; the page count). Raises the
+    reader's own error for a small file and PdfUnreadable for a large one that couldn't be read."""
     if len(data) < SUBPROCESS_BYTES:
         pages, count = _here(data, max_pages)
     else:
@@ -111,4 +110,4 @@ def page_texts(data: bytes, max_pages: int) -> tuple[list[str | None], int]:
             pages, count = _child(data, max_pages)
         except OSError:                      # no process could be started (the host's limit): read it here
             pages, count = _here(data, max_pages)
-    return [p if p is None else no_long_blanks(p) for p in pages], count
+    return [t if t is None else calm(t) for t in pages], count

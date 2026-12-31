@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { watchSize } from "../../lib/resize";
-import { groupWords, HEAD, HEAD_TOUCH, layout, legend, matches, step, stepClass, tileWords, type ColorBy, type GroupBy, type Over, type Placed, type SizeBy, type Tile } from "../../lib/heatmap";
+import { asShown, groupWords, HEAD, HEAD_TOUCH, layout, legend, matches, step, stepClass, tileWords, type ColorBy, type GroupBy, type Over, type Placed, type SizeBy, type Tile } from "../../lib/heatmap";
 import "./treemap.css";
 
 /* The heatmap's drawing: a treemap of tiles, each a link to its company's page, sized and coloured by the figures the page picks
@@ -79,22 +79,29 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
   // a small tile says its symbol alone, so a finger's first press opens the tile's card with every figure, and a second goes to its page, as on every other picture
   const touch = useRef(false), first = useRef(false);
   const down = (p: Placed) => (e: PointerEvent) => { touch.current = e.pointerType === "touch"; first.current = touch.current && hover?.p.tile.s !== p.tile.s; if (touch.current) move(p)(e); };
+  // a finger's card stays when the page moves under it (a late part coming in above sends "the mouse left"); the next press anywhere else puts it away
+  useEffect(() => {
+    if (!hover || !touch.current) return;
+    const away = (e: Event) => { if (!(e.target as Element | null)?.closest?.(".hm-tile") || !box.current?.contains(e.target as Node)) setHover(null); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [hover]);
   const tipLeft = hover ? Math.max(0, Math.min(width - TIP_W, hover.x + 14 + TIP_W > width ? hover.x - TIP_W - 10 : hover.x + 14)) : 0;
   const tipUp = !!hover && hover.y > height * 0.55;
   return (
-    <div className="hm-map" ref={box} role="group" aria-label={label} style={{ height: width > 0 ? height : undefined }} onMouseLeave={() => setHover(null)}>
+    <div className="hm-map" ref={box} role="group" aria-label={label} style={{ height: width > 0 ? height : undefined }} onMouseLeave={() => { if (!touch.current) setHover(null); }}>
       {laid?.groups.map((g) => (
         <div key={g.name || "all"} className="hm-group" role="group" aria-label={g.name ? `${g.name}${g.value != null ? `, ${figure(g.value)}` : ""}` : undefined}>
           {g.head > 0 && (
             <GroupHead name={g.name} alone={alone === g.name} onGroup={onGroup} at={{ left: g.box.x + GAP / 2, top: g.box.y + GAP / 2, width: Math.max(0, g.box.w - GAP), height: g.head - GAP / 2 }}>
               <span className="hm-group-name">{groupWords(g.name, Math.max(0, g.box.w - GAP) - 12 - (g.value != null && g.box.w >= 150 ? (textWidth(figure(g.value), 500) * 12) / 10 + 8 : 0), textWidth)}</span>
-              {g.value != null && g.box.w >= 150 && <span className={`hm-group-fig${color === "volume" ? "" : g.value > 0 ? " k-up" : g.value < 0 ? " k-down" : ""}`}>{figure(g.value)}</span>}
+              {g.value != null && g.box.w >= 150 && <span className={`hm-group-fig${color === "volume" ? "" : asShown(g.value)! > 0 ? " k-up" : asShown(g.value)! < 0 ? " k-down" : ""}`}>{figure(g.value)}</span>}
             </GroupHead>
           )}
           {g.tiles.map((p) => {
             const w = Math.max(0, p.box.w - GAP), h = Math.max(0, p.box.h - GAP);
             if (w < 1 || h < 1) return null;
-            const cls = stepClass(step(p.value, color, period), color);
+            const cls = stepClass(step(asShown(p.value), color, period), color);
             const text = figure(p.value);
             const { px, fig, vert, split, clip } = tileWords(p.tile.s, text, w, h, textWidth);
             const scale = (px === 15 ? " lg" : "") + (vert ? " vert" : "");

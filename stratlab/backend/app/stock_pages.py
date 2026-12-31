@@ -20,6 +20,7 @@ price, 5 Oct 2026", never "close" (R6V-002).
 Market values are checked before they are shown or ranked (cap_problem): an American depositary share counted as an
 ordinary share, a share count a thousand times off or a shell's stray trade can make a $46 trillion bank. Such a value
 is n/a on the page and left out of every "largest" list, and so is a P/E above 1,000 (R6V-001)."""
+import contextlib
 import contextvars
 import hashlib
 import json
@@ -167,6 +168,7 @@ class Busy(Exception):
 # goes on behind it); builds run on at most BUILDERS threads at once
 BUILD_WAIT = 2.0
 BUILDERS = 2
+LISTS_WAIT = 1.0        # a page asked for before the market's lists are in memory waits this long for them (_lists_ready)
 _served_behind = threading.local()        # set while a request is served the stored copy of a page whose build goes on behind it
 # seo102 (Search Console: 13,426 company pages "Discovered, currently not indexed", that is crawls put off because the site looked
 # slow): a search engine's crawler is served a stored copy at once, never kept the BUILD_WAIT seconds a person waits for a fresh build
@@ -778,7 +780,7 @@ def cache_control(region: str | None, f: dict | None = None, now: datetime | Non
     (R13-006); a quarter of an hour for an India page at the close whose official close isn't in yet (LIVE3-002); otherwise kept until
     the market's next settle point, at most a day (edge_cache). A page that is up to date says "As of <the close>" and stays true of
     that close until the next one (SEO-1: the day-long copy that ends then still spares a crawler most cold builds)."""
-    if f and region and behind(f, now):
+    if f and region and (f.get("without_lists") or behind(f, now)):
         return BEHIND_CACHE
     if f and region == "IN" and official_due(f, now):
         return OFFICIAL_WAIT_CACHE
@@ -955,9 +957,25 @@ def dividend_list(rows, restate: bool = False) -> list[dict]:
         day, amt = str(d.get("date") or d.get("ex_date") or "")[:10], _num(d.get("amount"))
         if day and amt and amt > 0:
             from .corp_actions import is_special
-            out.append({"date": day, "amount": amt / restated_by(later, day), **({"special": True} if is_special(d) else {}),
+            parted = _parted_after(rows, d, day)
+            out.append({"date": day, "amount": amt / restated_by(later, day), **({"parted": parted} if parted else {}), **({"special": True} if is_special(d) else {}),
                         **({"named": True} if d.get("region") == "IN" or d.get("sub") in ("interim", "final") else {})})
     return out
+
+
+def _parted_after(rows, d: dict, day: str) -> list[list]:
+    """[[ex-date, the part of the price that stayed with the company, or None when that isn't known]] of each business split off after a dividend,
+    for the one rule (dividends.of_today). India: the exchange's list, and the company's own. A US history is in today's terms already (1.0)."""
+    from . import demergers
+    region, sym = d.get("region"), str(d.get("symbol") or "").upper()
+    if region not in ("IN", "US") or not sym:
+        return []
+    acts = {a["ex_date"]: a for a in demergers.known(region, sym)}
+    acts.update({str(a["ex_date"])[:10]: a for a in rows or [] if isinstance(a, dict) and a.get("kind") == "demerger" and a.get("ex_date")})
+    if region == "US":
+        return [[ex, 1.0] for ex in sorted(acts) if ex > day and (demergers.ratio_of(acts[ex]) or 0) > 1.03]
+    # (a price history's own dividends may be stepped its own way: not known)
+    return [[ex, demergers.kept(sym, ex) if d.get("ex_date") else None] for ex in sorted(acts) if ex > day and demergers.named(acts[ex])]
 
 
 def special_in_year(dividends: list[dict], as_of: str | None) -> float | None:
@@ -981,17 +999,22 @@ def restated_by(actions: list[tuple[str, float]], day: str) -> float:
     return out
 
 
-def as_traded(bars: list[dict], dividends, reference=None) -> list[dict]:
+def as_traded(bars: list[dict], dividends, reference=None, symbol: str | None = None) -> list[dict]:
     """Daily candles as the exchange printed them: the broker's scaling for each extraordinary dividend (see
     EXTRA_DIVIDEND) undone on the candles before its ex-date. A candle the broker scaled has the close (P - D) the day
     before the ex-date, so the dividend's share of the price is D / (close + D), and the scale close / (close + D).
     The broker rounds the scaled prices, so an undone price can be a tick or so off: `reference()`, when given, is called
     only if something was undone and gives another source's daily candles of the same listing as traded; a candle whose
     close agrees with the undone one (TRADED_MATCH) takes that candle's own prices. The candles given are not changed;
-    the ones undone carry "traded": True."""
+    the ones undone carry "traded": True. A dividend from before `symbol` split off a business stays as the broker has it: the candles before
+    that day are set level (demergers.py), and a dividend per share of the whole company is no share of a level price."""
     if not bars:
         return bars
     divs = sorted(dividend_list(dividends), key=lambda d: d["date"], reverse=True)
+    if divs and symbol:
+        from . import demergers
+        parted = max((a["ex_date"] for a in demergers.since("IN", symbol, str(bars[0].get("t") or "")[:10], str(bars[-1].get("t") or "")[:10]) if demergers.named(a)), default="")
+        divs = [d for d in divs if d["date"] > parted]
     if not divs:
         return bars
     days = [str(b.get("t") or "")[:10] for b in bars]
@@ -1040,7 +1063,7 @@ def broker_as_traded(bars: list[dict], symbol: str) -> list[dict]:
     except Exception as e:                       # the candles as they are rather than none
         print("as-traded candles:", symbol, str(e)[:120])
         return bars
-    return held_to_exchange(as_traded(bars, divs) if divs else bars, symbol)
+    return held_to_exchange(as_traded(bars, divs, symbol=symbol) if divs else bars, symbol)
 
 
 def held_to_exchange(bars: list[dict], symbol: str) -> list[dict]:
@@ -1145,9 +1168,10 @@ def is_thin(bars: list[dict]) -> bool:
     return got is not None and got < THIN_TRADED
 
 
-def price_facts(bars: list[dict], region: str | None = None, now: datetime | None = None) -> dict:
+def price_facts(bars: list[dict], region: str | None = None, now: datetime | None = None, who: tuple[str, str | None] | None = None) -> dict:
     """The last close, its date and the range over the last 365 days of daily candles. With `region`, only closed
-    sessions count (see closed_bars), so the price is the close of the day it's dated."""
+    sessions count (see closed_bars), so the price is the close of the day it's dated. With `who` (region, symbol), a history cut at a
+    demerger whose first price couldn't be read has no year's range and is no new listing (demergers.level)."""
     bars = closed_bars(bars, region, now)
     if not bars:
         return {}
@@ -1155,6 +1179,10 @@ def price_facts(bars: list[dict], region: str | None = None, now: datetime | Non
     out = {"price": _num(bars[-1].get("c")), "price_at": str(bars[-1].get("t") or "")[:10], "price_basis": "close",
            "high52": high, "low52": low, "price_official": bool(bars[-1].get("official")),
            "price_flat": flat_sessions(bars), **({"thin_trading": True} if is_thin(bars) else {})}
+    if who:
+        from . import demergers
+        if cut := demergers.cut_from(*who, bars):
+            return {**out, "high52": None, "low52": None, "cut_on": cut}
     # a share listed within the year: its range is since its first day of trading, and the page says so (RC1-007: ZETWERK's
     # "1-year range" two days after listing)
     try:
@@ -1194,7 +1222,7 @@ def with_new_close(f: dict, bars: list[dict], analyse=None) -> dict:
     """A page's facts at a newer close (already only closed sessions): the price, its date and the year's range from
     the candles, the trend when `analyse` is given, and the market value and P/E scaled by the price's move (shares and
     profit as reported), the dividend yield against it. Unchanged when the candles have no newer close."""
-    new = price_facts(bars) if bars else {}
+    new = price_facts(bars, who=(f.get("region") or "IN", f.get("symbol"))) if bars else {}
     old_p, new_p = _num(f.get("price")), _num(new.get("price"))
     newer = str(new.get("price_at") or "") > str(f.get("price_at") or "")
     # a last trade (no candles when the page was built) gives way to that session's close (R7V-004)
@@ -1311,16 +1339,19 @@ def dividend_yield(dividends: list[dict], price, as_of: str | None) -> float | N
     return got["div_yield"] if got else None
 
 
-DIV_KEYS = ("div_yield", "div_special", "div_special_at", "div_special_n", "div_rule")
+DIV_KEYS = ("div_yield", "div_special", "div_special_at", "div_special_n", "div_parted", "div_parted_out", "div_rule")
 
 
 def with_regular_yield(region: str, symbol: str, f: dict | None, rows=None) -> dict | None:
     """A stored page's facts with their dividend yield worked out by today's rule from the company's stored dividends list, when the page was
     built before the rule or shows a special dividend (which leaves the 12 months in time); no source is read, nothing is built. Unchanged
     without a stored list. `rows`: the list, when the caller has it."""
-    if not isinstance(f, dict) or _num(f.get("price")) is None or not f.get("price_at") or _num(f.get("div_yield")) is None:
+    if not isinstance(f, dict) or _num(f.get("price")) is None or not f.get("price_at") or (_num(f.get("div_yield")) is None and not f.get("div_parted_out")):
         return f
-    if (f.get("div_rule") or 0) >= div_rules.RULE and not f.get("div_special"):
+    from . import demergers
+    at = div_rules._day(f["price_at"])
+    if (f.get("div_rule") or 0) >= div_rules.RULE and not f.get("div_special") and not f.get("div_parted") and not (
+            at and demergers.since(region, symbol, (at - timedelta(days=365)).isoformat(), at.isoformat())):
         return f
     try:
         from . import corp_actions
@@ -1329,7 +1360,7 @@ def with_regular_yield(region: str, symbol: str, f: dict | None, rows=None) -> d
         return f
     divs = dividend_list(rows, restate=region == "IN")
     got = div_rules.shown(divs, f["price"], f["price_at"]) if divs else None
-    return {**f, **got} if got else f
+    return {**{k: v for k, v in f.items() if k not in ("div_parted", "div_parted_out")}, **got} if got else f
 
 
 def _latest_sales(f: dict):
@@ -1976,6 +2007,11 @@ def shown_industry(parts, plain: bool = False) -> list[str]:
 
 
 _SIC_ACRONYMS = {"tv": "TV", "us": "US", "hmos": "HMOs", "reits": "REITs", "reit": "REIT", "ii": "II", "iii": "III", "ev": "EV"}
+# the shortened words of the SEC's own titles ("Apparel & Other Finishd Prods Of Fabrics & Similar Matl"), whole
+_SIC_WHOLE = {"finishd": "finished", "prods": "products", "misc": "miscellaneous", "matl": "materials", "bldg": "building", "bldgs": "buildings", "meas": "measuring", "elec": "electrical",
+              "furnishgs": "furnishings", "clothg": "clothing", "equip": "equipment", "sys": "systems", "comm": "communications", "navagation": "navigation", 
+              "mfg": "manufacturing", "eqpt": "equipment", "trans": "transport", "svcs": "services", "svc": "service", "whsle": "wholesale", "chems": "chemicals", "instr": "instruments", "comps": "computers",
+              "mach": "machinery", "constr": "construction", "nonmetallc": "nonmetallic", "indl": "industrial", "petro": "petroleum"}
 _SIC_PREFIX = re.compile(r"^(?:services|retail|wholesale)\s*-\s*", re.I)
 _SIC_CATCHALL = re.compile(r"[,\s]*\(?\b(?:nec|not elsewhere classified)\b\)?\s*$", re.I)
 
@@ -1988,8 +2024,9 @@ def plain_industry(text: str) -> str:
     if not t or t != t.title():
         return t
     t = _SIC_CATCHALL.sub("", _SIC_PREFIX.sub("", t)).strip(" ,-") or t
-    words = t.replace(" & ", " and ").split(" ")
-    out = " ".join(_SIC_ACRONYMS.get(w.lower().strip("(),"), w.lower()) for w in words)
+    t = re.sub(r",?\s*\(No [^()]*\)$", "", t) or t          # "Biological Products, (No Diagnostic Substances)": what the class leaves out
+    words = re.sub(r"\bOf Fices\b", "Offices", t).replace(" & ", " and ").lower().split()
+    out = " ".join(re.sub(r"[a-z']+", lambda m: _SIC_ACRONYMS.get(m[0]) or _SIC_WHOLE.get(m[0]) or m[0], w) for w in words)
     return out[:1].upper() + out[1:]
 
 
@@ -2202,7 +2239,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "v": FACTS_VERSION, "cap_checks": CAP_CHECKS, "fig_rule": FIGURE_RULE, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
                                                       "foreign", "profit_usd", "annual_unread", "quarters_unread", "cover_unread", "ads_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
-                                                      "shares_apart", "shares_agree", "cap_rule", "eps_rule", "demerger_on", "acts")
+                                                      "shares_apart", "shares_agree", "cap_rule", "eps_rule", "demerger_on", "level_on", "cut_on", "acts")
                                if checks.get(k) is not None},
         **({"book_as_of": p["balance_now"]["at"]} if region == "US" and (p.get("balance_now") or {}).get("equity") is not None else {}),
         "region": region, "symbol": symbol, "name": name, "exchange": exchange,
@@ -2383,6 +2420,25 @@ def _financial(p: dict, nums: dict, symbol: str) -> bool:
         return False
 
 
+def parted_in_year(region: str, symbol: str | None, to) -> str | None:
+    """The ex-date of the last Indian demerger inside the year of prices that ends on `to`; None without one, or with the list unread."""
+    try:
+        from . import demergers
+        got = [a for a in demergers.since(region, symbol, (date.fromisoformat(str(to)[:10]) - timedelta(days=RANGE_DAYS)).isoformat(), str(to)[:10]) if demergers.named(a)]
+        return got[-1]["ex_date"] if got and region == "IN" else None
+    except Exception:
+        return None
+
+
+def level_due(f: dict | None) -> bool:
+    """Whether a stored page's range, trend and market value were read before its prices were set level over a demerger inside their year:
+    Vedanta's page gave a 52-week high of 416.10 and no word of the business it split off. Built again when opened."""
+    if not isinstance(f, dict) or f.get("region") != "IN" or not f.get("price_at"):
+        return False
+    cut = parted_in_year("IN", f.get("symbol"), f["price_at"])
+    return bool(cut) and f.get("level_on") != cut
+
+
 def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
     """Whether a stored page can be shown as it is: a page with facts until its market closes again (then its price is a
     session behind), and never past FRESH; a page the sources had nothing on for EMPTY_FOR."""
@@ -2402,6 +2458,8 @@ def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
         return False
     if figure_rule_due(stored["facts"]):
         return False                     # Release 236: built before today's rules for EBITDA and capex
+    if level_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
+        return False                     # its prices still count a demerger as a fall (at most hourly, in case the list was read in between)
     if figure_scale.page_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # ov252: a year or an amount at the wrong scale, built before the rule that leaves it out: built again when opened
     if financial_mismatch(stored["facts"]) and now - ts >= UNREAD_FRESH:
@@ -3010,8 +3068,11 @@ class Pages:
             return hit[0].decode("utf-8"), hit[1]
         _served_behind.on = False
         f = self.get(region, symbol, co)
-        page = render(f, region, symbol, co["name"], faq_extras(region, symbol) if has_content(f) else None)
+        with market_lists(region) as whole:
+            page = render(f, region, symbol, co["name"], faq_extras(region, symbol) if has_content(f) else None)
         facts = {k: (f or {}).get(k) for k in self.PRICE_KEYS if (f or {}).get(k) is not None}
+        if not whole:                            # not kept here, and a minute at most in the site's cache (cache_control)
+            _served_behind.on = facts["without_lists"] = True
         if not getattr(_served_behind, "on", False):         # mem100: a stored copy shown while its build goes on is not kept
             # mem100: kept as UTF-8 (a page with one "₹" is two bytes a character as text: 82 KB a page, 41 KB as bytes), so the same memory
             # keeps twice the pages; never served past the next close's settle point (R13-006)
@@ -3019,8 +3080,71 @@ class Pages:
         return page, facts
 
 
+# ---------- a page before the market's lists are in memory ----------
+# 31 Dec 2026: what a company page says of other companies (its peers, its rank, its place in the A to Z, the themes that list it) comes from
+# lists of the whole market: the screens' index, every public theme's stored map. The first page after a restart read them all itself. Now one
+# thread a market reads them; a request waits LISTS_WAIT for it, then goes out with the company's own facts and without those lists, not kept,
+# and the next one has them. In the seconds two containers run side by side nothing is read for it at all (`lists_may_load`, main: mem100).
+_without_lists = contextvars.ContextVar("page_without_lists", default=False)
+lists_may_load = None                      # () -> whether the market's lists may be read into memory yet
+_lists_flight: dict = {}                   # region -> the Event of the read under way
+_lists_lock = threading.Lock()
+
+
+def _lists_ready(region: str) -> bool:
+    from . import public_themes, screens
+    if screens.held(region) and region in public_themes._THEMES_OF and region in _dir:
+        return True                        # the copies there are, read again behind the request when they are old
+    if not db.in_request():
+        return True                        # a job reads them itself, as before
+    if callable(lists_may_load) and not lists_may_load():
+        return False
+    with _lists_lock:
+        done = _lists_flight.get(region)
+        if done is None:
+            done = _lists_flight[region] = threading.Event()
+
+            def run():
+                try:
+                    load_lists(region)
+                finally:
+                    with _lists_lock:
+                        _lists_flight.pop(region, None)
+                    done.set()
+            try:
+                threading.Thread(target=run, daemon=True, name=f"page-lists-{region}").start()
+            except RuntimeError:           # no thread to be had: read here, as before
+                _lists_flight.pop(region, None)
+                return True
+    return done.wait(LISTS_WAIT)
+
+
+@contextlib.contextmanager
+def market_lists(region: str):
+    """Around the making of a public page about one company: gives whether the market's lists may be read for it. When not, _index_rows, the
+    themes and the A to Z answer empty inside, and the page is not to be kept (cache_control's "without_lists")."""
+    without = _without_lists.set(not _lists_ready(region))
+    try:
+        yield not _without_lists.get()
+    finally:
+        _without_lists.reset(without)
+
+
+def load_lists(region: str) -> None:
+    """The market's lists every company page of it reads, into memory: each by itself, one that can't be read is left for the page to try."""
+    from . import public_themes, screens
+    for name, fn in (("index", lambda: (screens.load_index(region), _sized_view(region))), ("themes", lambda: public_themes.themes_of(region)),
+                     ("directory", lambda: directory(region)), ("index lists", lambda: index_lists(region))):
+        try:
+            fn()
+        except Exception as ex:
+            print("stock pages: lists not read:", region, name, str(ex)[:120])
+
+
 # ---------- companies in the same industry ----------
 def _index_rows(region: str) -> list[dict]:
+    if _without_lists.get():
+        return []
     from . import screens               # the screens' index of stored pages: names, industries and market values
     try:
         return screens.load_index(region).get("rows") or []
@@ -4046,6 +4170,11 @@ def _inner_capitals() -> dict[str, str]:
     return {**{k.upper(): v for k, v in spellings().items()}, **_SPELLED}
 
 
+# two consonants no word or person's name starts with: a short name on them is letters (MBIA)
+_NO_START = re.compile(r"(?!SCH|[A-Z]Y)(?:M[BFGHJKLMNPQRSTVWXZ]|N[BCDFHJLMPQRSTVWXZ]|V[BCDFGHJKMNPQSTWXZ]|W[BCDFGJKLMNPQSTVWXZ]|Q[A-TV-Z]|X[BDFGJKLMNPQRSTVWZ]|Y[BCDFGHJKLMNPQRSTVWXZ]"
+                       r"|[BCDFGHJKLPRT][BDFGMPX]|S[BDFGX])")
+
+
 def letters_up(name: str) -> str:
     """ov r1 (the Theme page's "Asml", "Kla", "Icici Bank", "Dsp"): a stored name in title case with its letters in capitals again: what the tables know as
     letters (`_KEEP_UPPER`, `_IN_ACRONYMS`, the US list's), what has no vowel and is no word, a Roman number after the first word, a closing "Ai"."""
@@ -4054,6 +4183,8 @@ def letters_up(name: str) -> str:
     def one(m: re.Match) -> str:
         w, up = m.group(0), m.group(0).upper()
         if up in known or not re.search(r"[AEIOUY]", up) and len(up) <= 5 and up not in _NO_VOWEL_WORDS:
+            return up
+        if len(up) <= 4 and _NO_START.match(up) and up not in inner and up not in _NO_VOWEL_WORDS:          # ov r1: "Mbia", "Vtex", "Wpil"
             return up
         if re.search(r"[a-z][A-Z]", inner.get(up, "")):          # "Nextera Energy", "Metlife": the capital inside a word, as the US list writes it
             return inner[up]
@@ -4242,7 +4373,7 @@ def faq_extras(region: str, symbol: str) -> dict:
         print("stock pages: results date not read:", symbol, str(ex)[:120])
     try:                                         # seo102: the public theme pages that list the company, for its links to them
         from . import public_themes
-        got["themes"] = public_themes.themes_of(region).get(symbol) or []
+        got["themes"] = [] if _without_lists.get() else public_themes.themes_of(region).get(symbol) or []
     except Exception as ex:
         print("stock pages: themes not read:", symbol, str(ex)[:120])
     if region == "IN":
@@ -4393,8 +4524,8 @@ def company_crumbs(region: str, symbol: str, name: str) -> tuple[str, list[dict]
     where = "India" if region == "IN" else "US"
     trail = [("Companies", "/stocks"), (where, f"/stocks/{region.lower()}")]
     try:
-        d = directory(region)
-        i = d["pos"].get(symbol)
+        d = {} if _without_lists.get() else directory(region)
+        i = d.get("pos", {}).get(symbol)
     except Exception:
         i = None
     if i is not None:
@@ -4625,7 +4756,8 @@ def _stats(f: dict) -> list[tuple[str, str]]:
     if not f.get("bank"):
         out += [(f"EBITDA margin{of_year}", year(_pct(f.get("opm"), whole))), (f"Debt to equity{debt_when(f)}", year(ratio_text(f.get("debt_equity"))))]
     out += [(f"Net margin{of_year}", year(_pct(f.get("net_margin")))),
-            ("Dividend yield", ("n/a" if dy is None else (_fmt(dy, 2, "%") if dy else "none") + (f"; {apart} is apart" if (apart := div_rules.apart_words(f)) else "")))]
+            ("Dividend yield", ("n/a" if dy is None else (_fmt(dy, 2, "%") if dy else "none") + (f"; {apart} is apart" if (apart := div_rules.apart_words(f)) else "")
+                               + (f". {parted}" if (parted := div_rules.parted_words(f)) else "")))]
     return [(k, _true_minus(v)) for k, v in out if v != "–"]
 
 
@@ -5037,8 +5169,8 @@ CHART_ADJ_MAX = 6              # splits, bonus issues and demergers named under 
 def chart_adjustments(rows, first_day: str, last_day: str, region: str = "IN") -> list[dict]:
     """[{"d": ex-date, "k": "split" | "bonus" | "demerger", "t": the action in words}] for the stored corporate actions whose ex-date
     falls inside the chart's dates, oldest first: what the chart's note says about them. The price sources' earlier closes are
-    adjusted for a split or a bonus issue (no jump, but not the prices that traded) and not for an Indian demerger (a step by the
-    value that moved to the new company). Nothing is read from a source: `rows` is what the app already keeps (RC4-006)."""
+    adjusted for a split or a bonus issue (no jump, but not the prices that traded), and set level over an Indian demerger
+    (demergers.py: it was a step by the value that moved to the new company). Nothing is read from a source: `rows` is what the app already keeps (RC4-006)."""
     out = []
     for a in rows or []:
         if not isinstance(a, dict):
@@ -5054,6 +5186,14 @@ def chart_adjustments(rows, first_day: str, last_day: str, region: str = "IN") -
     return sorted(out, key=lambda x: x["d"])[-CHART_ADJ_MAX:]
 
 
+def _demerger_said(region: str, symbol: str, f: dict) -> str:
+    """The sentence after the year's range when a business was split off inside that year; "" otherwise."""
+    cut = parted_in_year(region, symbol, f.get("price_at"))
+    if not cut:
+        return ""
+    return f" A business was split off on {_date(cut)}: prices before it are set level with that day's first price, so it isn't counted as a fall."
+
+
 def price_chart_html(f: dict, region: str, symbol: str) -> str:
     """The share-price card: the change over the chosen range, the 1M / 6M / 1Y / 5Y switch, the chart's place (its height is
     kept, so nothing moves when it is drawn), the same facts as text, and the closes as a table. Only for a page whose price
@@ -5065,6 +5205,10 @@ def price_chart_html(f: dict, region: str, symbol: str) -> str:
     if low is not None and high is not None:
         since = f" since listing on {_date(f['range_since'])}" if f.get("range_since") and _date(f["range_since"]) else " over the last 12 months"
         text += f" The share price traded between {_money(f, low)} and {_money(f, high)} (intraday){since}."
+        text += _demerger_said(region, symbol, f)
+    elif f.get("cut_on") and _date(f["cut_on"]):
+        text += (f" Prices before {_date(f['cut_on'])} aren't shown: a business was split off that day, and that day's first price couldn't be read, "
+                 "so there is no 12-month range.")
     src = f"/stocks/{region.lower()}/{quote(symbol, safe='')}/prices.json"
     buttons = "".join(f'<button type="button" data-r="{k}" aria-pressed="{"true" if k == "1y" else "false"}">{v}</button>'
                       for k, v in (("1m", "1M"), ("6m", "6M"), ("1y", "1Y"), ("5y", "5Y")))
@@ -5748,8 +5892,8 @@ def indexes_of(region: str, symbol: str) -> list[tuple[str, str]]:
 def browse_block(region: str, symbol: str) -> str:
     """A company page's way on to the rest of the directory: the companies before and after it A to Z, its letter's list and the
     index lists it is in. Empty for a company that isn't in the directory (a page kept out of search results)."""
-    d = directory(region)
-    i = d["pos"].get(symbol)
+    d = {} if _without_lists.get() else directory(region)
+    i = d.get("pos", {}).get(symbol)
     if i is None:
         return ""
     order = d["order"]

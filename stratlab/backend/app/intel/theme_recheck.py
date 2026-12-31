@@ -412,6 +412,16 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: decks not looked at:", type(e).__name__, str(e)[:120])
+            # ov r1: the encyclopedia entries of the largest companies whose own words give no line, a few a pass, bounded a night (company_entries)
+            try:
+                from .. import company_entries
+                if company_entries.due():
+                    with _turn("company entries"):
+                        company_entries.tick()
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: company entries not read:", type(e).__name__, str(e)[:120])
             # data lane: one company's sector figures from its latest presentation (intel/kpi_collect), for the themes opened on the engine,
             # within the day's cap of document reads; nothing while the list is empty or the day's reads are spent
             try:

@@ -26,6 +26,7 @@ import "./trendScan.css";
 import { Figures } from "../components/invest/Figures";
 import { TradeBoxes } from "../components/trade/TradeBoxes";
 import { Box, FactBoxes, SlimRow, Tag, type Tint } from "../components/kit/blocks";
+import { DEMERGER_LINE } from "../components/DemergerNote";
 
 const RULE_TINT: Record<ReturnType<typeof kindOf>, Tint> = { up: "green", gold: "gold", down: "red", blue: "blue" };
 
@@ -247,6 +248,7 @@ export function ScanPage() {
             { icon: "check", tint: "green", name: "A rule", text: "Each rule is a short list of conditions on a stock's daily candles, all of which must hold." },
             { icon: "clock", tint: "blue", name: "When they are read", text: "The largest 500 companies of each market are read once a day after the close; a company outside them has its own chart read when its group is scanned. \"Scan now\" reads the charts of a group of up to 100 as they stand." },
             { icon: "percent", tint: "gold", name: "The columns", text: "Under its high is the price against the highest of the past year, volume the last day's against its average of the 20 sessions before, and over 200-day the last close against the average of the last 200. A rising average is one whose 20-day slope is up." },
+            { icon: "split", tint: "green", name: "A business split off", text: DEMERGER_LINE },
             { icon: "warn", tint: "orange", name: "Not advice", text: "Past signals don't predict future returns, and nothing here is investment advice." }]} /></HowMade>) }]} />
     </div>
   );

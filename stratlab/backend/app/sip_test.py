@@ -408,7 +408,7 @@ def _m():
 
 
 def closes_of(prov, inst: dict) -> tuple[dict[str, float], list[str]]:
-    return closes_from(prov.history(inst, "1d", HISTORY_DAYS) or [])
+    return closes_from(demergers.traded(prov.history, inst, "1d", HISTORY_DAYS) or [])
 
 
 def closes_from(bars: list[dict]) -> tuple[dict[str, float], list[str]]:
@@ -467,7 +467,7 @@ def run(req: SipReq, profile: dict) -> dict:
     m = _m()
     legs = []
     for leg in req.legs:
-        inst, bars = m.sip_closes(leg.inst_id)
+        inst, bars = demergers.traded(m.sip_closes, leg.inst_id)
         if inst.get("market") != "IN" or inst.get("type") not in ("EQ", "ETF") or inst.get("exchange") in ("NFO", "BFO", "MCX", "CDS"):
             err(400, "not_a_stock", f"{inst.get('symbol') or 'That instrument'} isn't an Indian stock or ETF. A SIP test takes shares and ETFs only.")
         bars, parted = demergers.apply(inst, bars)           # the rule every test uses (demergers.py)

@@ -208,6 +208,7 @@ def warm_caches():
     Each step is independent; one failing (a source down, the broker not logged in yet) skips only itself."""
     steps = [("pulse", lambda: [(research_hub.indices_now(r, wait=0), research_hub.headlines_now(r, wait=0)) for r in ("IN", "US")]),
              ("stored company pages", db.warm_mirror),     # read whole once, here rather than on someone's page view
+             ("company pages' lists", lambda: [stock_pages.load_lists(r) for r in ("IN", "US")]),      # peers, ranks, A to Z, themes
              ("company list", lambda: isin_list()),         # full names and ISINs, for search by name
              ("instruments", lambda: kite.ready() and kite.search("RELIANCE", False, 1)),
              ("option contracts", lambda: options_data.ready() and options_data.underlyings()),
@@ -461,10 +462,13 @@ _jobs_started = False
 # seconds without it (another container keeps it); it serves requests meanwhile, as it did while warming
 WARM_ALONE_WAIT = 120.0
 _alone = threading.Event()
+_warm_now = threading.Event()        # a public company page may start reading its market's lists from here on (stock_pages._lists_ready)
+stock_pages.lists_may_load = lambda: _started_at[0] is None or _warm_now.is_set()
 
 
 def warm_when_alone(wait: float | None = None) -> None:
     _alone.wait(WARM_ALONE_WAIT if wait is None else wait)
+    _warm_now.set()
     warm_caches()
 
 
@@ -3358,7 +3362,11 @@ def filings_watchlist(profile=Depends(current_profile)):
     """Red flags in the last 3 months for each Indian stock the person holds or watches."""
     need(profile, "filings", "Watchlist red flags")
     syms = filings.followed_symbols(profile["id"])
-    out = filings.overview(filings_feed, syms) if syms else {"rows": [], "problems": [], "days": filings.WINDOW_DAYS, "reading": []}
+    # with the evening's read of every company to show meanwhile, the page answers at once and each company's own list is read behind it: a
+    # first open waited up to 8 seconds for the slowest of 25 (30 Dec 2026)
+    stored = bool(syms) and bool(redflags.state("IN").get("through"))
+    out = filings.overview(filings_feed, syms, filings.OVERVIEW_QUICK if stored else None, finish=stored) if syms else \
+        {"rows": [], "problems": [], "days": filings.WINDOW_DAYS, "reading": []}
     # DE-032: a company whose own filings didn't answer in time (NTPC, TECHM and HEXT on two loads) shows its red flags
     # from the evening's stored read of every company instead of only "couldn't read"; it stays listed as unread
     have = {r["symbol"] for r in out["rows"]}
@@ -4012,11 +4020,11 @@ def deep_view(sym: str, base: dict) -> dict:
               else page_dividends("IN", sym, snap.get("price"), as_of, {"sym": sym, "bse": None}))
     except Exception:
         dy = {}
-    snap = {**snap, "div_yield": dy.get("div_yield"), "div_apart": dividends.apart_words({**dy, "currency": "USD" if us else "INR"}) or None}
+    snap = {**snap, "div_yield": dy.get("div_yield"), "div_apart": dividends.apart_words({**dy, "currency": "USD" if us else "INR"}) or None, "div_parted": dividends.parted_words(dy) or None}
     return {"symbol": sym, "region": "US" if us else "IN", "currency": "USD" if us else "INR", "source_url": p.get("url"),
             "reporting_currency": p.get("currency") or ("USD" if us else "INR"),
             "name": (stock_pages.proper_name(p.get("name"), sym) if us else p.get("name")) or sym, "about": (p.get("about") or "")[:1200], "numbers": nums,
-            "snapshot": {**{k: snap.get(k) for k in ("market_cap_cr", "price", "pe", "pe_why", "pb", "roce", "roe", "debt_equity", "div_yield", "div_apart")},
+            "snapshot": {**{k: snap.get(k) for k in ("market_cap_cr", "price", "pe", "pe_why", "pb", "roce", "roe", "debt_equity", "div_yield", "div_apart", "div_parted")},
                          "cap_note": stock_pages.CAP_UNAVAILABLE if snap.get("cap_problem") else None},
             "industry_measures": industry.measures(p, sym),
             "valuation": industry.valuation(p, snap, industry.classify(p, nums, sym)["group"], industry.measures(p, sym)["key"]),
@@ -6127,7 +6135,9 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
             if region == "IN":
                 from .intel.company import listing_day
                 listed_on = listing_day(bars)             # a share listed within the year: its first day of trading
-            trend, prices = scan.analyse(bars), stock_pages.price_facts(bars)
+            trend, prices = scan.analyse(bars), stock_pages.price_facts(bars, who=(region, sym))
+            if prices.get("cut_on"):
+                listed_on = None                          # its history begins at a demerger, not at a listing
     except Exception:                     # no prices: the page goes without the price facts
         pass
     close = (prices or {}).get("price")
@@ -6197,6 +6207,9 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
     snap = {**screener_summary(p, (prices or {}).get("range_since") if region == "IN" else None), **us_divs}
     if region == "IN":
         from .intel.screener import CAP_RULE
+        if cut := stock_pages.parted_in_year(region, sym, (prices or {}).get("price_at")):
+            checks["cut_on"] = (prices or {}).get("cut_on")
+            checks["level_on"] = cut          # ov30dec: its prices are set level over this demerger (stock_pages.level_due)
         checks["cap_rule"] = CAP_RULE         # LIVE15A-016: built under today's share-count rules (stock_pages.cap_rule_due)
         snap = pre_issue_cap(snap, p, listed_on)
         if not close:
@@ -6281,7 +6294,7 @@ def india_page_dividends(sym: str, co: dict, fetch: bool = True, listed: bool | 
         return None
     try:
         # a price history names no kind; in India a payment is special only by the exchange's word, never by its size
-        return stock_pages.dividend_list([{**d, "region": "IN"} for d in research_hub.yahoo.events(yahoo_in_symbol(sym, co), 800)["dividends"]])
+        return stock_pages.dividend_list([{**d, "region": "IN", "symbol": sym} for d in research_hub.yahoo.events(yahoo_in_symbol(sym, co), 800)["dividends"]])
     except Exception:
         return None
 
@@ -6387,7 +6400,7 @@ def stock_page_bars(region: str, co: dict) -> list[dict]:
         # to ₹12,848 against 10,325 to 13,110). Undone from the company's dividends list, with no exchange report needed
         try:
             bars = stock_pages.as_traded(bars, india_page_dividends(co["sym"], co, fetch=False, listed=True) or [],
-                                         reference=lambda: research_hub.yahoo.chart(yahoo_in_symbol(co["sym"], co), "1d", 400)["candles"])
+                                         reference=lambda: research_hub.yahoo.chart(yahoo_in_symbol(co["sym"], co), "1d", 400)["candles"], symbol=co["sym"])
         except Exception as e:                       # the candles as they are rather than none
             print("as-traded candles for the public page:", sym, str(e)[:120])
         # ...and the year's extremes as the exchange's own 52-week report states them (R10V-003): a stray low in the
@@ -6604,7 +6617,7 @@ def stock_page_series(region: str, co: dict) -> dict:
                 # the same candles as the recent year's (stock_page_bars): the broker's scaling for an extraordinary dividend undone, or
                 # the line stepped by that dividend's share where the two meet, a year back (RC4-006)
                 try:
-                    long = stock_pages.held_to_exchange(stock_pages.as_traded(long, india_page_dividends(co["sym"], co, fetch=False, listed=True) or []), co["sym"])
+                    long = stock_pages.held_to_exchange(stock_pages.as_traded(long, india_page_dividends(co["sym"], co, fetch=False, listed=True) or [], symbol=co["sym"]), co["sym"])
                 except Exception as ex:
                     print("stock chart: as-traded closes not worked out:", co.get("sym"), str(ex)[:120])
             first = str(recent[0].get("t") or "")[:10]

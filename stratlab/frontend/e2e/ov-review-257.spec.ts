@@ -81,6 +81,21 @@ test("the heatmap says nothing under 12px: a small tile is its symbol, and its c
   expect(errors).toEqual([]);
 });
 
+test("a finger's card on the heatmap stays when the page moves under it, and goes at a press elsewhere", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "a finger's card");
+  await open(page, "/invest/heatmap", "Heatmap", who);
+  const tile = page.locator(".hm-map a.hm-tile").first(), card = page.locator(".hm-tip");
+  await expect(tile).toBeVisible({ timeout: 30_000 });
+  await tile.tap();
+  await expect(card).toContainText("Press it again for its page");
+  // a part that comes in late above the map: the browser says the pointer has left it
+  await page.locator(".hm-map").evaluate((e) => { const d = document.createElement("div"); d.style.height = "900px"; e.parentElement!.insertBefore(d, e); e.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: d })); });
+  await page.waitForTimeout(400);
+  await expect(card).toContainText("Press it again for its page");
+  await page.getByRole("heading", { name: "Heatmap", level: 1 }).tap();
+  await expect(card).toHaveCount(0);
+});
+
 test("the trend scan's companies share the picture's whole width, two of them or five", async ({ page }) => {
   // the world's scan matches a handful; its answer is cut to two, as a quiet day's is
   for (const keep of [2, 5]) {

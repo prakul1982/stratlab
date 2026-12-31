@@ -200,7 +200,7 @@ def test_a_companys_deck_with_a_wrong_figure_is_drawn_without_that_page(maruti):
     assert D.has_slip(whole) and left == []
     sec, cell = next((s, c) for s in js["sections"] if s["id"] not in D.NEEDED for b in s["blocks"] if b.get("kind") == "table" for r in b.get("rows") or []
                      for c in (r.get("cells") or r).values() if isinstance(c, dict) and c.get("ref") and any(ch.isdigit() for ch in c.get("text") or ""))
-    cell["text"] = "987,654"
+    cell.update(text="987,654", value=None)          # (a figure without its value: what the model's gate alone reads; with one, its line goes alone: test_adds_up)
     cut = CS.draw(maruti, js, "pdf", "t", None, None, left.extend)
     assert [x["id"] for x in left] == [sec["id"]] and D.has_slip(cut) and cut != whole
 
@@ -299,7 +299,7 @@ def test_a_wrong_figure_in_any_of_a_themes_documents_costs_its_page_and_not_the_
     docs = {k: serve_web._json(fn(theme)) for k, fn in serve_web.doc_builders({}, None).items()}
     sec, cell = next((s, c) for s in docs[kind]["sections"] if s["id"] not in D.NEEDED for b in s["blocks"] if b.get("kind") == "table" for r in b.get("rows") or []
                      for c in (r.get("cells") or r).values() if isinstance(c, dict) and c.get("ref") and any(ch.isdigit() for ch in c.get("text") or ""))
-    cell["text"] = "987,654"
+    cell.update(text="987,654", value=None)          # (what the model's gate alone reads; with a value its line goes alone: test_adds_up)
     got, left, rep = serve_web.cleared(theme, docs, paged=("analysis", "guide"))
     assert [x["id"] for x in left[kind]] == [sec["id"]] and rep.counts["P0"] == 0 and set(left) == {kind}
 

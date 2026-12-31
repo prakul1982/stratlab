@@ -2,6 +2,7 @@
 
 Used for index levels, charts, Indian quotes when Kite is offline, and as the
 data source for US, UK, European, Japanese and forex backtests."""
+import re
 import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
@@ -110,6 +111,46 @@ def _session_close(meta: dict, candles: list[dict]) -> dict | None:
         return None
     before = [c["c"] for c in candles if c.get("c") is not None and c["t"][:10] < cday]
     return {"price": last["c"], "prev": before[-1] if before else None, "high": last.get("h"), "low": last.get("l"), "at": cday}
+
+
+def share_of(symbol: str) -> tuple[str, str] | None:
+    """(region, symbol) of the company a price symbol is of: SYM.NS and SYM.BO are India's, a bare ticker is the US's; None for an index, a
+    currency, a fund by its number or another country's stock."""
+    s = str(symbol or "").upper()
+    if s.endswith((".NS", ".BO")):
+        return ("IN", s[:-3]) if not s[:-3].isdigit() else None
+    return ("US", s) if s and not re.search(r"[\^=.]", s) else None
+
+
+def _spin_offs(symbol: str, splits: dict | None, tz) -> list[dict]:
+    """The spin-offs a US history records as "splits" of a ratio no company splits by (corp_actions.price_adjustment), as demergers' rows."""
+    who = share_of(symbol) if splits else None
+    if who is None or who[0] != "US":
+        return []
+    from .. import corp_actions
+    out = []
+    for s in splits.values():
+        try:
+            num, den = float(s["numerator"]), float(s["denominator"])
+            if num > 0 and den > 0 and not corp_actions.split_ratio(num, den):
+                out.append(corp_actions.price_adjustment(who[1], datetime.fromtimestamp(int(s["date"]), timezone.utc).astimezone(tz).date(), num, den))
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            continue
+    return out
+
+
+def _levelled(symbol: str, got: dict) -> dict:
+    """A chart's answer with its candles set level over a demerger or spin-off; the very answer given when there is nothing to do."""
+    who = share_of(symbol)
+    if who is None or not got.get("candles"):
+        return got
+    from .. import demergers
+    try:
+        bars = demergers.level(*who, got["candles"], got.get("spins"))
+    except Exception as e:                       # the candles as they are rather than none
+        print("demergers in candles:", symbol, type(e).__name__, str(e)[:120])
+        return got
+    return got if bars is got["candles"] else {**got, "candles": bars}
 
 
 def _previous_close(meta: dict, candles: list[dict]) -> float | None:
@@ -251,6 +292,11 @@ class Yahoo(Source):
     WINDOW = 760                 # days of daily candles fetched when looking an instrument up (scan and rotation need ~700)
 
     def chart(self, symbol: str, tf: str = "1d", days: int = 365, ttl: float | None = None, exact: bool = False) -> dict:
+        """chart_as_sent's answer with a demerger or a spin-off set level (demergers.level): the other of the two doors every price history
+        comes in by."""
+        return _levelled(symbol, self.chart_as_sent(symbol, tf, days, ttl=ttl, exact=exact))
+
+    def chart_as_sent(self, symbol: str, tf: str = "1d", days: int = 365, ttl: float | None = None, exact: bool = False) -> dict:
         """{"meta": {...}, "candles": [{t, o, h, l, c, v}]} with times in the exchange's zone. A shorter window of
         daily candles is cut from a longer one fetched recently, so a lookup followed by a backtest costs one call."""
         interval, max_days = INTERVAL[tf]
@@ -264,7 +310,7 @@ class Yahoo(Source):
             recent = None             # a daily candle of a session still trading is reused for a minute at most
         if recent and recent[1] >= days and time.time() - recent[0] < keep:
             cut = (datetime.now(timezone.utc) - timedelta(days=days)).date().isoformat()
-            return {"meta": recent[2]["meta"], "candles": [b for b in recent[2]["candles"] if b["t"][:10] >= cut]}
+            return {**recent[2], "candles": [b for b in recent[2]["candles"] if b["t"][:10] >= cut]}
         out, at = self._chart(symbol, tf, days, interval, ttl, with_time=True)
         if tf == "1d" and ttl is None and time.time() - at >= 60 and _partial(out):
             out, at = self._chart(symbol, tf, days, interval, 60, with_time=True)
@@ -329,6 +375,8 @@ class Yahoo(Source):
             for b in self._from_hours(symbol, blank, tz).values():
                 dedup.setdefault(b["t"], b)
         out = {"meta": meta, "candles": whole_all(sorted(dedup.values(), key=lambda b: b["t"]))}
+        if spins := _spin_offs(symbol, (r.get("events") or {}).get("splits"), tz):
+            out["spins"] = spins
         return (out, at) if with_time else out
 
     BLANK_DAYS = 30          # how far back a blank daily candle is rebuilt from hourly ones
@@ -396,7 +444,7 @@ class Yahoo(Source):
         if now - misses.get(symbol, 0.0) < self.EDGE_MISS_FOR:
             return got
         try:
-            alt = self._chart(symbol, "1d", 7, INTERVAL["1d"][0], 60, fresh=True)
+            alt = _levelled(symbol, self._chart(symbol, "1d", 7, INTERVAL["1d"][0], 60, fresh=True))
         except SourceError:
             return got
         if (alt["meta"].get("regularMarketTime") or 0) > (got["meta"].get("regularMarketTime") or 0) and not stale_edge(alt["meta"], now):
@@ -417,7 +465,7 @@ class Yahoo(Source):
         if not stale_edge(got.get("meta") or {}, now, after=None):
             return got
         try:
-            alt = self._chart(symbol, "1d", days, INTERVAL["1d"][0], 60, fresh=True)
+            alt = _levelled(symbol, self._chart(symbol, "1d", days, INTERVAL["1d"][0], 60, fresh=True))
         except SourceError:
             return None
         return None if stale_edge(alt.get("meta") or {}, now, after=None) else alt

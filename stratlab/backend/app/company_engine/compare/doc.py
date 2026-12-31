@@ -740,6 +740,39 @@ def size(cmp: Cmp):
     return section("size", "size", "Size and growth", head, [a, b, t])
 
 
+OUTSIDE_SAID = {"other_income": "all of the profit before tax came from other income and one-offs", "other_most": "half or more of the profit before tax came from other "
+                "income and one-offs", "after_tax": "net profit was well above the profit before tax", "ebitda": "net profit was above the operating profit (EBITDA)",
+                "sales": "net profit was above the whole sales"}
+
+
+def _lifted(cmp: Cmp, prefix: str = "rs:net_margin", what: str = "net margin") -> tuple[str, bool]:
+    """The companies whose net margin (or return on equity) of the year compared is not from the business alone, and why, in a sentence ("" for none); and whether the highest
+    figure is one of theirs."""
+    from ...theme_engine.narrative.text import join_and
+    from ..docs import per100
+    col = common_col(cmp, prefix)
+    got: dict[str, list[str]] = {}
+    for s in cmp.syms:
+        y = (col or {}).get("of", {}).get(s)
+        if y and (out := per100.outside(cmp.m(s), y)):
+            got.setdefault(out, []).append(s)
+    if not got:
+        return "", False
+    v = {s: cmp.raw(s, f"{prefix}@{y}") for s, y in col["of"].items()}
+    v = {s: x for s, x in v.items() if x is not None}
+    leads = bool(v) and any(v.get(s) == max(v.values()) for ss in got.values() for s in ss)
+    whose = [f"{join_and([cmp.name(s)['text'] for s in ss])} ({OUTSIDE_SAID[k]})" for k, ss in got.items()]
+    return safe_words(f"Not from the business alone, the {what} of {join_and(whose)}.", f"Not every {what} here is from the business alone: other income, one-offs or a "
+                      "gain after tax lift some of them."), leads
+
+
+def _say(blocks: list, bid: str, words: str) -> None:
+    """The words under the last picture of `bid` ("net_margin" by year, before the bars of the latest one)."""
+    at = next((i for i in reversed(range(len(blocks))) if blocks[i] is not None and blocks[i].visual and blocks[i].id.startswith(bid)), None)
+    if words and at is not None:
+        blocks[at] = blocks[at].model_copy(update={"excluded_note": " ".join(x for x in (blocks[at].excluded_note, words) if x)})
+
+
 def margins(cmp: Cmp):
     ops = [s for s in cmp.syms if not cmp.fin(s)]
     # D3: the page leads with bars of the latest year (the pages before and after lead with lines)
@@ -755,9 +788,16 @@ def margins(cmp: Cmp):
         ("oi", OTHER_INCOME + ", share of profit before tax", at_year("rs:other_income_share_of_pbt", cmp, lambda s: not cmp.lender(s)))],
         "Every company in the same year. n.a.: EBITDA margin is not a measure of a lender's or an insurer's business (its interest is its "
         "cost of sales), and other income is part of a lender's business."))
-    head = first_finding(cmp, ("net_margin", at_year("rs:net_margin", cmp), None, year_of(cmp, "rs:net_margin")),
+    # ov r1 ("JSW Steel kept the largest share of its sales as profit": 63% of its profit before tax was other income and one-offs): the highest margin, when it is not from
+    # the business alone, is no finding of the page; the companies are named under it with why (docs/per100.outside, as on their own decks)
+    lifted, leads = _lifted(cmp)
+    if leads and len(ops) == len(cmp.syms) and (its := bars(cmp, "ebitda_margin_now", f"EBITDA margin{when(cmp, 'rs:ebitda_margin')}", at_year("rs:ebitda_margin", cmp),
+                                                             "A bar a company, every company in the same year: operating profit before depreciation as a share of sales.")):
+        blocks[0] = its          # (the bars are of the title's margin)
+    head = first_finding(cmp, ("net_margin", at_year("rs:net_margin", cmp), None, year_of(cmp, "rs:net_margin")) if not leads else ("", None),
                          ("ebitda_margin", at_year("rs:ebitda_margin", cmp), ops, year_of(cmp, "rs:ebitda_margin")) if len(ops) == len(cmp.syms) else ("", None)) \
         or figures_line(cmp, f"Net margin{when(cmp, 'rs:net_margin')}", at_year("rs:net_margin", cmp))
+    _say(blocks, "net_margin", lifted)
     sec = section("margins", "margins", "Margins", head, _lead_first(blocks))
     if sec is None:
         cmp.omit("margins", "no margin is stored for two years or more")
@@ -801,7 +841,9 @@ def returns(cmp: Cmp):
         ("roa", "Return on assets", at_year("rs:roa", cmp))],
         "Every company in the same year. n.a.: return on capital employed is not a measure of a lender's or an insurer's business (its "
         "borrowing is its business); return on assets is the one read for them."))
-    head = first_finding(cmp, ("roe", at_year("rs:roe", cmp), None, year_of(cmp, "rs:roe")), ("roa", at_year("rs:roa", cmp), None, year_of(cmp, "rs:roa"))) \
+    lifted, leads = _lifted(cmp, "rs:roe", "return on equity")
+    _say(blocks, "roe", lifted)
+    head = (first_finding(cmp, ("roe", at_year("rs:roe", cmp), None, year_of(cmp, "rs:roe")), ("roa", at_year("rs:roa", cmp), None, year_of(cmp, "rs:roa"))) if not leads else None) \
         or figures_line(cmp, f"Return on equity{when(cmp, 'rs:roe')}", at_year("rs:roe", cmp))
     sec = section("returns", "returns", "Returns", head, _lead_first(blocks))
     if sec is None:

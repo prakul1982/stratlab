@@ -14,7 +14,11 @@ Which dividend is special:
 A one-off is rare and apart: OFTEN of them in one stretch of WINDOW days are a second line of regular payments (Itau's and Bradesco's quarterly ones beside
 their small monthly ones), and one that an ordinary payment comes near in size is one of a payment that varies (Petrobras).
 The history must show a regular payment to compare with: at least MIN_OTHERS others within WINDOW days, STEADY of them about one size. Without one
-(a yearly payer, an interim and a final of different sizes, a payment that varies with profit) nothing is called special and every payment counts."""
+(a yearly payer, an interim and a final of different sizes, a payment that varies with profit) nothing is called special and every payment counts.
+
+A business split off (31 Dec 2026): a dividend from before it was paid by the whole company, and today's price is of what is left. It counts at the part
+of the price that stayed with the company on that day, by the exchange's own two prices (demergers.kept); where those aren't at hand it is left out, and
+the page says which (`parted_words`). A US price history gives such amounts in today's terms already."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -94,22 +98,46 @@ def marked(payments) -> list[dict]:
     return [{"date": r["date"].isoformat(), "amount": r["amount"], "special": round(p, 6)} for r, p in zip(rows, part)]
 
 
+def of_today(payments, end: date, start: date) -> tuple[list[dict], dict]:
+    """The payments as today's company would have paid them, from each one's "parted" ([[ex-date, the part of the price that stayed, or None]],
+    stock_pages.dividend_list) up to `end`; and {"at": the latest such ex-date, "out": how many are left out, "level": how many are counted in
+    part}, of the payments after `start`."""
+    out, said = [], {"at": None, "out": 0, "level": 0}
+    for p in payments or []:
+        cuts = [c for c in (p.get("parted") or [] if isinstance(p, dict) else []) if (_day(c[0]) or date.max) <= end]
+        if not cuts:
+            out.append(p)
+            continue
+        read = all(c[1] for c in cuts)
+        if (d := _day(p.get("date"))) and start < d <= end:
+            said["at"] = max([said["at"] or "", *(c[0] for c in cuts)])
+            said["level" if read else "out"] += 1
+        if read and (a := _amount(p)):
+            for _, part in cuts:
+                a *= part
+            out.append({**p, "amount": round(a, 6)})
+    return out, said
+
+
 def year(payments, as_of) -> dict | None:
     """The dividends with an ex-date in the 365 days to `as_of`: {"total", "regular", "special", "specials": [{"date", "amount"}], "count"};
-    None without a day."""
+    with "parted" (of_today) when a business was split off after one of them. None without a day."""
     end = _day(as_of)
     if end is None:
         return None
     start = end - timedelta(days=365)
+    payments, parted = of_today(payments, end, start)
     got = [m for m in marked(payments) if start < _day(m["date"]) <= end]
     total, special = sum(m["amount"] for m in got), sum(m["special"] for m in got)
     return {"total": round(total, 6), "regular": round(total - special, 6), "special": round(special, 6), "count": len(got),
-            "specials": [{"date": m["date"], "amount": round(m["special"], 4)} for m in got if m["special"] > 0]}
+            "specials": [{"date": m["date"], "amount": round(m["special"], 4)} for m in got if m["special"] > 0],
+            **({"parted": parted} if parted["at"] else {})}
 
 
 def shown(payments, price, as_of) -> dict | None:
     """What a page keeps of a company's dividends at a close: {"div_yield": the regular dividends' (%), "div_special": the specials a share or None,
-    "div_special_at": the latest one's ex-date, "div_special_n", "div_rule"}; None without a price or a day."""
+    "div_special_at": the latest one's ex-date, "div_special_n", "div_rule"}, and "div_parted" (its day), "div_parted_out" (how many dividends are
+    left out) when a business was split off within the year: no yield when nothing is left to count. None without a price or a day."""
     y = year(payments, as_of)
     try:
         price = float(price)
@@ -117,8 +145,10 @@ def shown(payments, price, as_of) -> dict | None:
         return None
     if y is None or not price > 0:
         return None
-    return {"div_yield": round(y["regular"] / price * 100, 2), "div_special": round(y["special"], 4) or None,
-            "div_special_at": y["specials"][-1]["date"] if y["specials"] else None, "div_special_n": len(y["specials"]) or None, "div_rule": RULE}
+    parted = y.get("parted") or {}
+    return {"div_yield": round(y["regular"] / price * 100, 2) if y["count"] or not parted.get("out") else None, "div_special": round(y["special"], 4) or None,
+            "div_special_at": y["specials"][-1]["date"] if y["specials"] else None, "div_special_n": len(y["specials"]) or None, "div_rule": RULE,
+            **({"div_parted": parted["at"], "div_parted_out": parted["out"] or None} if parted else {})}
 
 
 def money(v: float, cur: str) -> str:
@@ -149,3 +179,15 @@ def apart_words(f: dict | None, cur: str | None = None) -> str:
     """The special dividends a page's yield leaves out, from its kept facts; "" when there are none."""
     f = f or {}
     return special_words(f.get("div_special"), f.get("div_special_at"), f.get("div_special_n"), cur or ("$" if f.get("currency") == "USD" else "₹"))
+
+
+def parted_words(f: dict | None, year_: dict | None = None) -> str:
+    """How the dividends from before a business was split off are counted, from a page's kept facts (or `year_`, a `year`'s own answer); "" when
+    there are none."""
+    p = (year_ or {}).get("parted") or {}
+    at, out = (p.get("at"), p.get("out")) if year_ is not None else ((f or {}).get("div_parted"), (f or {}).get("div_parted_out"))
+    if not at:
+        return ""
+    if out:
+        return f"Dividends from before {day_words(at)}, when a business was split off, are left out: they were the whole company's"
+    return f"Dividends from before {day_words(at)}, when a business was split off, are counted at the part that stayed with this company"

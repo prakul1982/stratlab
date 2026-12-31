@@ -12,7 +12,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
-from . import risk
+from . import demergers, risk
 from .corp_actions import PaperActions
 from .engine import costs as C
 from .engine.core import TF_MIN, Ctx, Engine, saved_totals, write_off
@@ -235,9 +235,9 @@ class GroupLiveSession:
                 return None, None, None
             forming = None
             if self.polled:
-                bars = [b for b in prov.history(inst, self.tf, prov.warmup_days(self.tf, 300)) if _closed(b, self.tf)]
+                bars = [b for b in demergers.traded(prov.history, inst, self.tf, prov.warmup_days(self.tf, 300)) if _closed(b, self.tf)]
             else:
-                raw = self.mgr.kite.history(inst["token"], self.tf, KiteService.warmup_days(self.tf, 300))
+                raw = demergers.traded(self.mgr.kite.history, inst["token"], self.tf, KiteService.warmup_days(self.tf, 300))
                 bars = drop_forming(raw, self.tf, session_kind(self.mgr.kite, inst))
                 forming = raw[-1] if len(bars) < len(raw or []) else None
             return (inst, bars, forming) if len(bars) >= 30 else (inst, None, None)
@@ -375,7 +375,7 @@ class GroupLiveSession:
         for m in due[:POLLS_PER_PASS]:
             m.next_poll = time.time() + POLL_SECONDS
             try:
-                new = self.prov.closed_candles(m.inst, self.tf, m.bars[-1]["t"])
+                new = demergers.traded(self.prov.closed_candles, m.inst, self.tf, m.bars[-1]["t"])
                 px = self.prov.ltp(m.inst)
                 self.poll_ok = True
             except Exception as e:

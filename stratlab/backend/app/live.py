@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import db
+from . import db, demergers
 from . import job_status, leader
 from . import alerts
 from . import email_kit as kit
@@ -297,11 +297,11 @@ class LiveSession:
         if self.polled:
             if self.prov is None:
                 raise ValueError("That market isn't connected.")
-            bars = self.prov.history(self.inst, self.tf, self.prov.warmup_days(self.tf, 300))
+            bars = demergers.traded(self.prov.history, self.inst, self.tf, self.prov.warmup_days(self.tf, 300))
             bars = [b for b in bars if _closed(b, self.tf)]
             forming = None
         else:
-            raw = mgr.kite.history(self.inst["token"], self.tf, KiteService.warmup_days(self.tf, 300))
+            raw = demergers.traded(mgr.kite.history, self.inst["token"], self.tf, KiteService.warmup_days(self.tf, 300))
             bars = drop_forming(raw, self.tf, self.session_kind)
             forming = raw[-1] if len(bars) < len(raw or []) else None
         if len(bars) < 30:
@@ -388,7 +388,7 @@ class LiveSession:
             return
         self.next_poll = time.time() + POLL_SECONDS
         try:
-            new = self.prov.closed_candles(self.inst, self.tf, self.bars[-1]["t"])
+            new = demergers.traded(self.prov.closed_candles, self.inst, self.tf, self.bars[-1]["t"])
             px = self.prov.ltp(self.inst)
             self.poll_ok = True
         except Exception as e:

@@ -123,7 +123,8 @@ test("landing: the plans match the server's plans exactly", async ({ page, reque
   const offer = (await (await request.get(`${API}/pricing`)).json()).offer;
   expect(offer.mode).toBe("early");
   const pricing = page.locator("#pricing");
-  await expect(pricing.getByRole("heading", { level: 2 })).toHaveText("Free to start. Paid plans open soon.");
+  // 31 Dec 2026: the notes under the cards are in a box with its own heading, "About the plans"; the section's own heading is the first
+  await expect(pricing.getByRole("heading", { level: 2 }).first()).toHaveText("Free to start. Paid plans open soon.");
   await expect(pricing).toContainText("Basic and Pro aren't on sale yet");
   await expect(pricing).toContainText(/ask us at support@stratlab\.studio for early access/i);
   await expect(pricing).not.toContainText(/every feature is open|open to everyone until/);

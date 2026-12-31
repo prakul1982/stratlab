@@ -285,6 +285,9 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
     peer = {}
     for x in layers:
         rev = {s: all_rev.get(s) for s in next(m.members for m in model_layers if m.def_.id == x.id)}    # vet: counted revenue only
+        # ov r1 (US Restaurants: "McDonald's leads with 41.4% of the part's $55.5 bn", which it has 48.5% of: Restaurant Brands' revenue stood in the base twice,
+        # its partnership's beside its own): a share is of the part's total as printed, of what the company brings to it
+        rev, _once = consolidation.netted({s: v for s, v in rev.items() if v is not None}, "revenue", link, all_rev)
         tot = sum(v for v in rev.values() if v)
         if tot:
             peer[x.id] = [{"symbol": s, "share": round(v / tot * 100, 1)} for s, v in sorted(rev.items(), key=lambda t: -(t[1] or 0))[:PEER_SHARES] if v]

@@ -169,6 +169,19 @@ async function goTo(page: Page, path: "/plans" | "/account") {
   await page.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));      // its effects have run
 }
 
+/** The page's clock moved on by `ms`, for good. Moved while it runs, it can go back: a round of the page's own timers under way when it is moved
+ * sets it to the time that round began with (Playwright 1.56, clock _runTo), and the 13 seconds' look at Plans had lasted 85 ms (31 Dec). So it is
+ * stopped at the later time, seen to stay there, and let run on. */
+async function ahead(page: Page, ms: number) {
+  const now = () => page.evaluate(() => Date.now()), to = (await now()) + ms;
+  await expect(async () => {
+    if ((await now()) < to) await page.clock.pauseAt(to);
+    await page.waitForTimeout(250);
+    expect(await now()).toBeGreaterThanOrEqual(to);
+  }).toPass({ timeout: 15_000 });
+  await page.clock.resume();
+}
+
 test("exit survey: a Free account that looks at Plans for a while and leaves is asked once; not again on this device for 30 days", async ({ page, request }, info) => {
   const phone = info.project.name === "phone";
   const u = who(3, phone, info.repeatEachIndex);
@@ -178,13 +191,13 @@ test("exit survey: a Free account that looks at Plans for a while and leaves is 
   await page.waitForTimeout(1500);       // the page has drawn with the account (a busy machine is slow to)
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   // a quick look and away: not asked
-  await page.clock.fastForward(4_000);
+  await ahead(page, 4_000);
   await goTo(page, "/account");
-  await page.clock.fastForward(1_000);
+  await ahead(page, 1_000);
   await expect(page.getByTestId("exit-survey-card")).toHaveCount(0);
   // back on Plans for 13 seconds, then away: asked, in a card that doesn't move the page
   await goTo(page, "/plans");
-  await page.clock.fastForward(13_000);
+  await ahead(page, 13_000);
   await goTo(page, "/account");
   const card = page.getByTestId("exit-survey-card");
   await expect(card).toBeVisible({ timeout: 15_000 });
@@ -200,9 +213,9 @@ test("exit survey: a Free account that looks at Plans for a while and leaves is 
   const mark = await page.evaluate(() => localStorage.getItem("stratlab.exitAsk.plans"));
   expect(Number(mark)).toBeGreaterThan(0);
   await goTo(page, "/plans");
-  await page.clock.fastForward(20_000);
+  await ahead(page, 20_000);
   await goTo(page, "/account");
-  await page.clock.fastForward(1_000);
+  await ahead(page, 1_000);
   await expect(page.getByTestId("exit-survey-card")).toHaveCount(0);
   await noSideScroll(page);
   expect(errors).toEqual([]);

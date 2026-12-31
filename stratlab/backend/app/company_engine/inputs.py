@@ -227,6 +227,12 @@ def themes(region: str, sym: str) -> list[dict]:
     return [{"url": h, "theme": t, "layer": layer} for h, t, layer in (public_themes.themes_of(region).get(sym) or [])]
 
 
+def entry(region: str, sym: str) -> dict | None:
+    """Its kept encyclopedia entry (company_entries), for the line on what it does where no words of its own give one."""
+    from .. import company_entries
+    return company_entries.kept(region, sym)
+
+
 # ---------- the whole capture ----------
 def collect(region: str, sym: str, today: date | None = None, wants: bool = True) -> dict:
     """Every stored input of one company (see the module's note); nothing read from a source. `wants` False (the nightly check): nothing asked for
@@ -258,6 +264,7 @@ def collect(region: str, sym: str, today: date | None = None, wants: bool = True
         "kept": _quiet(kept_pieces, region, sym),
         "filed": _quiet(filed_piece, region, sym),
         "rating_reads": _quiet(rating_reads, region, sym),
+        "entry": _quiet(entry, region, sym),
     }
     if region == "IN":
         data["stakes"] = _quiet(listed_stakes, region, sym, (facts or {}).get("name"), today)

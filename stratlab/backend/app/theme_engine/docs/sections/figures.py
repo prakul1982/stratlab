@@ -8,7 +8,7 @@ from ...narrative import headlines as H
 from ...narrative import text as T
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, counted_layers, counted_members, is_lender_layer, label, layer_name, raw, sized_layers, theme_margin_key, usable
+from .base import Ctx, by_cap, counted_layers, counted_members, in_words, is_lender_layer, label, layer_name, raw, sized_layers, theme_margin_key, usable
 
 
 def no_median(ctx: Ctx, ref: str, what: str) -> str:
@@ -129,7 +129,7 @@ def economics(ctx: Ctx) -> DocSection | None:
     if not items:
         ctx.omit("economics", f"no part has a median {label(mk)}")
         return None
-    blocks = [S.visual("layer_bars", "margins", f"Median {label(mk)}, part by part",
+    blocks = [S.visual("layer_bars", "margins", f"Median {in_words(label(mk))}, part by part",
                        {"layers": items, "members": members, "dropped": dropped, "table": "economics_table"},
                        "Each bar is a part's median company; the line spans its lowest to its highest, and n is how many companies have the "
                        "figure.",
@@ -227,6 +227,23 @@ def size_valuation(ctx: Ctx) -> DocSection | None:
                      H.for_section("size_valuation_mapped" if ctx.mapped else "size_valuation", m), blocks)
 
 
+def _more_in_debt(ctx: Ctx) -> str:
+    """ov r1 (Cement: "5 companies owe more than their equity" over a table whose parts add up to four): the companies the title counts that stand in no part
+    of the table (its part has too few for a median, or lends), so that the two agree on the page."""
+    agg = ctx.model.aggregates.get("theme:debt_equity_above_1:count")
+    rows = {x.def_.id for x in counted_layers(ctx) if not is_lender_layer(ctx, x.def_.id)}
+    inside = {s for x in ctx.model.layers if x.def_.id in rows for s in x.members}
+    out = [s for s in by_cap(ctx, list(agg.members)) if s not in inside] if agg is not None else []
+    if not out:
+        return ""
+    names = T.join_and([S.name_cell(ctx.model, s)["text"] for s in out])
+    if len(out) > 1 and (len(out) > 3 or S.numbers_in(names)):          # (a name with a digit in it, "3M India", would read as a figure with no id: C1)
+        return f"{T.number_word(len(out)).capitalize()} more companies owe more than their equity, in parts with no count here."
+    if len(out) == 1:
+        return f"One more company owes more than its equity{'' if S.numbers_in(names) else f': {names}'}, in a part with no count here."
+    return f"{T.number_word(len(out)).capitalize()} more companies owe more than their equity: {names}, in parts with no count here."
+
+
 def balance(ctx: Ctx) -> DocSection | None:
     m = ctx.model
     makers = lambda lid: not is_lender_layer(ctx, lid)          # noqa: E731
@@ -248,7 +265,7 @@ def balance(ctx: Ctx) -> DocSection | None:
         # ov r1 (Building materials: "0" companies above, in four parts with no company's debt stored): counted only where one has the figure
         ("above_1", f"layer:{lid}:debt_equity_above_1:count" if any(usable(ctx, f"co:{s}:debt_equity") for s in next((x.members for x in m.layers if x.def_.id == lid), [])) else "")] if makers(lid) else [])
     blocks.append(S.table("balance_table", "Balance sheets, part by part", _cols(ks), rows,
-                          "Medians of each part's companies; Debt above equity counts those whose debt is larger than their equity.",
+                          "Medians of each part's companies; Debt above equity counts those whose debt is larger than their equity.", excluded_note=_more_in_debt(ctx),
                           span=_span(ctx), priority=_tprio(ctx)))
     head = H.for_section("balance", m)
     if not any(s.get("ref") for s in head):
