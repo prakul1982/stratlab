@@ -1598,13 +1598,13 @@ def next_auto_login() -> str | None:
     return (auto_login.next_login(now) or auto_login_time(now + timedelta(days=1))).isoformat(timespec="minutes")
 
 
-PREF_KEYS = ("level", "focus", "space", "mine", "broker", "companies", "market")
-SAVED_ONLY = ("mine", "broker", "companies", "market")       # in the answer only once one was saved
+PREF_KEYS = ("level", "focus", "space", "mine", "broker", "companies", "market", "pins")
+SAVED_ONLY = ("mine", "broker", "companies", "market", "pins")       # in the answer only once one was saved
 
 
 def prefs_out(prefs: dict) -> dict:
     """The preferences the app reads; My space's layout, the broker picked and the companies choice only once one was saved."""
-    return {k: prefs.get(k) for k in PREF_KEYS if k not in SAVED_ONLY or prefs.get(k)}
+    return {k: prefs.get(k) for k in PREF_KEYS if k not in SAVED_ONLY or prefs.get(k) or (k == "pins" and prefs.get(k) is not None)}
 
 
 def prefs_of(uid: str) -> dict:
@@ -1676,11 +1676,11 @@ def set_prefs(req: PrefsReq, profile=Depends(current_profile)):
     in the menu: they only change defaults (what's expanded, what's suggested first, which menu shows), never what's
     allowed. `mine`: My space's cards in the person's order, kept on the account rather than one browser (DI-006). `companies`:
     which companies the calendars and Invest home open on, every company ("all", the default) or only the person's stocks ("mine"). `market`:
-    the market pages with both open on (Release 225)."""
+    the market pages with both open on (Release 225). `pins`: the pages pinned to My space's menu; the last one taken off leaves an empty list."""
     given = {k: getattr(req, k) for k in PREF_KEYS}
     if req.mine is not None:
         given["mine"] = req.mine.model_dump(exclude_none=True)
-    prefs = change_prefs(profile["id"], lambda cur: {**cur, **{k: v for k, v in given.items() if v}})
+    prefs = change_prefs(profile["id"], lambda cur: {**cur, **{k: v for k, v in given.items() if v or (k == "pins" and v is not None)}})
     return {"prefs": prefs_out(prefs)}
 
 
