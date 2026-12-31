@@ -1860,6 +1860,9 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .k-sort-by select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 16px; cursor: pointer; }
 .k-tbl-tools > label.k-sort-by { flex: 0 1 auto; white-space: nowrap; }   /* one small drop-down like the filters' (Release 249), not a wide box beside two lines of words */
 .k-select-all + .k-sort-by { margin-right: 0; } :is(.behind-slot, .kb-tools) > .k-sort-by { order: 1; min-height: 44px; margin-right: 0; white-space: nowrap; }
+/* a box's own title line on a phone, as a part's: its (i) and download on the name's line, Columns and Sort on the next */
+@media (max-width: 640px) { .kb-head:has(> .kb-tools > .k-sort-by) { justify-content: flex-start; } .kb-head > .kb-tools:has(> .k-sort-by) { display: contents; } .kb-head:has(> .kb-tools > .k-sort-by)::after { content: ""; order: 1; flex: 1 0 100%; margin-bottom: -8px; }
+  .kb-head > .kb-tools:has(> .k-sort-by) > :is(.k-sort-by, [data-testid="column-pick"]) { order: 2; } .kb-head > .kb-tools:has(> .k-sort-by) > .csv-ic { margin: -6px -12px -6px auto; } }
 .k-tbl-tools > :not(.k-select-all) { flex: none; white-space: nowrap; }   /* the CSV button keeps its one line beside a long "select all" */   /* its own row above the table: at -4px it sat on the table's top edge (owner, 5 Nov) */
 .k-tbl-wrap { position: relative; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: 12px;   /* overflow-y: with overflow-x auto it computed to auto too, and a 1px spill drew a vertical scrollbar beside the screener's filters (owner, 5 Nov) */
   /* no painted edge (owner, 7 Nov: a light stripe at the right of a table that did not scroll, where the card's colour under the

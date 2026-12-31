@@ -110,7 +110,7 @@ test("Business updates: two bars of a year stand together, each with its month a
 test("every table's download is the same arrow, and on a phone Columns and Sort share a line", async ({ page }, info) => {
   const looks: { said: string; w: number; h: number }[] = [];
   let errors: string[] = [];
-  for (const [path, title] of [["/research/results", "Results"], ["/invest/heatmap", "Heatmap"], ["/trade/positioning/stocks", "Positioning by stock"]]) {
+  for (const [path, title] of [["/research/results", "Results"], ["/invest/heatmap", "Heatmap"], ["/trade/positioning/stocks", "Stock futures"]]) {
     errors = await open(page, path, title, who);
     const csv = page.getByRole("button", { name: /^(Download )?CSV: / });
     await expect(csv.first()).toBeVisible({ timeout: 30_000 });
@@ -120,14 +120,17 @@ test("every table's download is the same arrow, and on a phone Columns and Sort 
   for (const l of looks) { expect(l.said).toBe(""); expect(l).toEqual(looks[0]); }
   await sane(page, errors);
   if (info.project.name !== "phone") return;
-  await open(page, "/invest/stock-lending?open=all", "lend", who);
-  const sort = page.locator(".behind-bar .k-sort-by").first();
+  await open(page, "/trade/positioning/stocks?open=all", "Stock futures", who);
+  const sort = page.locator(":is(.behind-bar, .kb-head) .k-sort-by").first();
   await expect(sort).toBeVisible({ timeout: 30_000 });
-  const line = await sort.evaluate((s) => { const c = s.closest(".behind-bar")!.querySelector('[data-testid="column-pick"]')!.getBoundingClientRect(), r = s.getBoundingClientRect(); return { mid: (r.top + r.bottom) / 2 - (c.top + c.bottom) / 2, gap: r.left - c.right, end: innerWidth - r.right }; });
+  const line = await sort.evaluate((s) => { const c = s.closest(".behind-bar, .kb-head")!.querySelector('[data-testid="column-pick"]')!.getBoundingClientRect(), r = s.getBoundingClientRect(); return { mid: (r.top + r.bottom) / 2 - (c.top + c.bottom) / 2, gap: r.left - c.right, end: innerWidth - r.right }; });
   expect(Math.abs(line.mid)).toBeLessThan(2); expect(line.gap).toBeGreaterThan(0); expect(line.end).toBeGreaterThan(0);
   // and it still sorts that part's table
+  const said = await sort.locator("b").getAttribute("data-says"), first = page.locator(".kb-card:has(.kb-head .k-sort-by) .k-table tbody tr").first(), was = await first.innerText();
   await sort.locator("select").selectOption({ index: 1 });
-  await expect(sort.locator("b")).not.toHaveAttribute("data-says", "As listed");
+  await expect(sort.locator("b")).not.toHaveAttribute("data-says", said!);
+  await sort.locator("select").selectOption({ index: 2 });
+  await expect(first).not.toHaveText(was);
 });
 
 test("Admin's jobs: the hours over the clock keep clear of each other at every width, and Home names what waits", async ({ page }, info) => {
@@ -149,7 +152,8 @@ test("Admin's jobs: the hours over the clock keep clear of each other at every w
 });
 
 test("the shared boxes: tags that wrap start at the name's edge, and a row that leads to a page points on", async ({ page }, info) => {
-  const errors = await open(page, "/invest/margin-funding", "borrowed", who);
+  const errors = await open(page, "/mine", "Markets", who);          // the welcome question, answered here, ends on My space
+  await page.goto("/invest?open=all");
   const tags = page.locator(".kb-words > b:has(> .kb-tags)");
   await expect(tags.first()).toBeVisible({ timeout: 30_000 });
   for (const w of info.project.name === "phone" ? [320, 360, 412] : [1024, 1440]) {
