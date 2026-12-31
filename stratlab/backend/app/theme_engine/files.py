@@ -275,7 +275,7 @@ def cover_facts(spec: dict) -> dict:
     foot = f"Prepared {built} with StratLab. " if built else "Prepared with StratLab. "
     # ov r32 (every theme's cover: "Median P/E 22.3x", the page with no source line, and no day said): a market value or a multiple says its closes' day
     priced = _plain(h.get("prices_as_of")).strip()
-    foot += f"Prices at the close of {priced}. " if priced and priced not in ("–", "-") else ""
+    foot += f"Prices {'to' if h.get('prices_to') else 'at'} the close of {priced}. " if priced and priced not in ("–", "-") else ""
     foot += f"Reported figures and {whose}. Not investment advice."
     name = str(h.get("name") or sec.get("title") or "")
     if name.isupper() and len(name) > 6:            # a name filed in capitals ("MICROSOFT CORP") in ordinary case, as the pages print it
@@ -415,7 +415,7 @@ def footer_of(spec: dict, mark: str | None) -> str:
         c = h.get(k)
         return str(c.get("text") or "") if isinstance(c, dict) else ""
     fy, px = txt("figures_as_of"), txt("prices_as_of")
-    short = "; ".join(x for x in (f"filings to {fy}" if fy else "", f"closes of {px}" if px else "") if x)
+    short = "; ".join(x for x in (f"filings to {fy}" if fy else "", f"closes {'to' if h.get('prices_to') else 'of'} {px}" if px else "") if x)
     room = tk.CONTENT_W - 1.0
     for cand in (f"{mark} · {src}", f"{mark} · {short[:1].upper() + short[1:]}. Not investment advice." if short else "",
                  f"{mark} · Not investment advice."):

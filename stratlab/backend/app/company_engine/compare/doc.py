@@ -358,8 +358,8 @@ def holders(cmp: Cmp, prefix: str) -> set[str]:
 
 def at_year(prefix: str, cmp: Cmp, applies=None):
     """inner_of: the company's figure in the one year every company is compared in (common_col), so no figure is set beside another of
-    another year; a company with none there says why: "Not filed for <year>" (it files the line, not for that year), "Not stored" (it has
-    none of it), n.a. (`applies` says it is not a measure of its business). A ratio with no year-by-year series stored for any company is its
+    another year; a company with none there says why: "Not stored for <its year>" (its year is filed, the line not held), "Not
+    filed for <year>" (no year of its own there yet), "Not stored" (it has none of it), n.a. (`applies` says it is not a measure of its business). A ratio with no year-by-year series stored for any company is its
     own latest figure ("co:<SYM>:<ratio>")."""
     def fn(s):
         if applies is not None and not applies(s):
@@ -371,8 +371,23 @@ def at_year(prefix: str, cmp: Cmp, applies=None):
             return ("text", "Not stored")
         if s in c["of"]:
             return f"{prefix}@{c['of'][s]}"
-        return ("text", f"Not filed for {c['label']}" if s in holders(cmp, prefix) else "Not stored")
+        if s not in holders(cmp, prefix):
+            return ("text", "Not stored")
+        # ov r1 (round 33, Broadcom beside NVIDIA and AMD: "Not filed for Dec 2025 / Jan 2026", its own year of Oct 2025 filed and its balance sheet not held)
+        mine = own_year(cmp, s, c)
+        return ("text", f"Not stored for {mine}" if mine else f"Not filed for {c['label']}")
     return fn
+
+
+def own_year(cmp: Cmp, s: str, c: dict) -> str:
+    """The company's own year that belongs in a column of years, by its statements ("Oct 2025"); "" when it has none there."""
+    ends = [e for y in cmp.m(s).statements.years if (e := _end(y.label, y.end)) is not None]
+    if c.get("turn") is not None:
+        cut = year_cut([(e, x, y.label) for x in cmp.syms for y in cmp.m(x).statements.years if (e := _end(y.label, y.end)) is not None])
+        ends = [e for e in ends if cut is not None and int((e.toordinal() - cut) // YEAR) == c["turn"]]
+    else:
+        ends = [e for e in ends if abs((e - c["end"]).days) <= YEAR_SPAN_DAYS]
+    return fmt.month(min(ends, key=lambda e: abs((e - c["end"]).days)).isoformat()) if ends else ""
 
 
 def year_of(cmp: Cmp, prefix: str) -> str:
@@ -1463,6 +1478,9 @@ def header_of(cmp: Cmp) -> dict:
         c = latest(f"header:{k}")
         if c is not None:
             h[k] = c
+    # ov r1 (round 33, NVIDIA beside AMD and Broadcom: "Prices at the close of 24 Dec 2026" over a price of the 23rd): closes of more than one day run "to" the last
+    if len({R.value(cmp.cs, R.ref(s, "header:prices_as_of")) for s in cmp.syms if cmp.ok(s, "header:prices_as_of")}) > 1:
+        h["prices_to"] = True
     return h
 
 

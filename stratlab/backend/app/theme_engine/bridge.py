@@ -280,6 +280,13 @@ def _picture(kind: str, meta: dict, m: dict) -> tuple[list[dict], dict]:
             for q in meta.get("quarters") or []], {**m, "level": _cell(meta.get("level"))}
 
 
+def note_of(block: dict) -> str:
+    """The deck's note line under a block. ov r1 (round 33; Tata Motors Passenger Vehicles: "The net margin was 24.6% in Mar 2026" on a page without the
+    sentence that the year's profit came from outside the business, which stood on the page before): `meta["again"]` is the section's own sentence said
+    once more, for a block that opens a page of its own in the deck; the web page has the section whole and says it once (docs/spec.web_sections)."""
+    return " ".join(x for x in (block.get("excluded_note"), (block.get("meta") or {}).get("again")) if x)
+
+
 def a_block(block: dict):
     """A web block as builder A's layout/blocks.py reads one (attributes, its row shapes); a block that already has rows is passed as is."""
     meta = dict(block.get("meta") or {})
@@ -290,7 +297,7 @@ def a_block(block: dict):
         m = dict(m)
         columns = m.pop("columns", None) or columns
     return SimpleNamespace(kind=kind, id=block.get("id") or kind, rows=rows, meta=m, title=block.get("title") or "",
-                           how_to_read=block.get("how_to_read") or "", excluded_note=block.get("excluded_note") or "",
+                           how_to_read=block.get("how_to_read") or "", excluded_note=note_of(block),
                            min_h=block.get("min_h") or 0.0, priority=block.get("priority") or 0, span=block.get("span") or 12,
                            splittable=False, columns=columns, visual=True)
 
@@ -321,7 +328,7 @@ def any_block(block: dict):
     rows = list(block.get("rows") or [])
     rows = _table_rows(rows) if kind == "table" or block.get("columns") else _text_rows(rows) if kind == "text" else rows
     return SimpleNamespace(kind=kind, id=block.get("id") or kind, rows=rows, meta=dict(block.get("meta") or {}), title=block.get("title") or "",
-                           how_to_read=block.get("how_to_read") or "", excluded_note=block.get("excluded_note") or "",
+                           how_to_read=block.get("how_to_read") or "", excluded_note=note_of(block),
                            min_h=block.get("min_h") or 0.0, priority=block.get("priority") or 0, span=block.get("span") or 12,
                            splittable=bool(block.get("splittable")), columns=list(block.get("columns") or []), visual=False)
 

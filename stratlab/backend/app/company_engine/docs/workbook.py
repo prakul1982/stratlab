@@ -293,14 +293,19 @@ class _Builder:
         lines = -(-len(text) // max(8, int(width * (1.12 if size >= 11 else 1.25))))
         sh.heights[row] = max(sh.heights.get(row, 0), min(400, (15 if size >= 11 else 13.5) * lines + 1))
 
-    def source(self, sheet: str, line: str, period: str, fv, kind: str) -> None:
+    def source(self, sheet: str, line: str, period: str, fv, kind: str, what: str = "") -> None:
+        """`what`: the figure's own name, where the row is a peer's and holds many (ov r1, round 33; Marathon Bancorp under "As filed": "moved +19.2 pts on
+        the year", with no word of what moved)."""
         s = getattr(fv, "source", None)
+        note = public_text(fv.note or "") if fv is not None else ""
+        if note and what and not note.lower().startswith(what.lower()):
+            note = f"{what} {note}"
         period = _day(period) if re.fullmatch(r"\d{4}-\d\d-\d\d", str(period or "")) else period
         words = source_words(s.kind if s else "")
         if words.endswith("statements as filed") and A_DAY.fullmatch(str(period or "")):
             words = AT_A_CLOSE
         self.sources.append([sheet, line, period, fv.value if fv is not None else None, kind, words,
-                             _public_ref(s.ref if s else ""), _day(s.as_of if s else None), public_text(fv.note or "") if fv is not None else ""])
+                             _public_ref(s.ref if s else ""), _day(s.as_of if s else None), note])
 
     def put_figure(self, sh: X.Sheet, row: int, col: int, fv, kind: str, label: str, period: str, scale: float = 1.0,
                    look: X.Style = X.PLAIN) -> str | None:
@@ -1107,7 +1112,9 @@ class _Builder:
                   "A row for each line this workbook prints as stored. Every other cell is a formula over these.", last)
         for c, w in zip(range(1, last + 1), (18, 40, 27, 9, 44, 48 if any(s[6] or s[8] for s in self.sources) else 9, 13)):
             sh.width(c, w)
-        for i, t in enumerate(["Sheet", "Line", "Periods", "Figures", "Source", "As filed" if sh.widths[6] > 9 else None, "Read on"]):
+        noted, filed = any(s[8] and not s[6] for s in self.sources), any(s[6] for s in self.sources)
+        sixth = ("As filed, or a note" if filed else "Note") if noted else "As filed" if filed else None
+        for i, t in enumerate(["Sheet", "Line", "Periods", "Figures", "Source", sixth, "Read on"]):
             sh.set(4, 1 + i, t, S_HEAD if i in (3, 6) else S_HEAD_L)
         sh.heights[4] = 20
         sh.freeze, sh.repeat = (4, 0), (1, 4)

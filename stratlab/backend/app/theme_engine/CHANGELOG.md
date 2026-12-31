@@ -119,6 +119,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   prices, and one that moves more than 5% between two makings is listed for Admin with what changed (median_watch); an Indian company's half-year is not added to, or counted among,
   the others' quarters (app/half_years.py); words in a cell of a scorecard wrap; a choice of an older version keeps what refused the new build, with codes and places.
 - 2026-12-31, round 32 (2), under the same versions: the workbook's Figures with care also lists a figure that only the industry's median leaves out, with why.
+- 2026-12-31, round 33, under the same versions: the profit pool's key calls its blocks "with no name on them", not narrow (one may be wide and low); a deck's block may say its section's sentence
+  once more on a page of its own (meta "again"), or give it to the web page (meta "web_note").
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

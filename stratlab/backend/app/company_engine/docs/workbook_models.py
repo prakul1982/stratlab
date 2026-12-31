@@ -29,6 +29,7 @@ from ...branding import public_text
 from ...xlsx_styles import (FACTOR, INK, MONEY, MUTED, NUM2, PCT, PRICE, S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_LINK, S_NOTE, S_OUT, S_SECTION, S_SHARE,
                             S_SUBTOTAL, S_TEXT, S_TOTAL, S_YOURS, TIMES)
 from . import workbook_dcf as D
+from .sections.market import PEER_COLS
 from .workbook_dcf import AMBER, FOREVER_STEPS, GREEN, N, RATE_STEPS, next_years, num, signed, when
 
 FIELD, INPUTS, PEERS, OWN, FCFE, DDM, RI, ASSETS, PARTS, LBO, CASES3, HEALTH = (
@@ -443,9 +444,9 @@ class Models:
                 put("ev_sales", None, when(num(here("ev_ebitda"), here("ebitda_margin")), f"{here('ev_ebitda')}*{here('ebitda_margin')}", '"–"'))
                 if "rev" in money:
                     put("ev", None, when(num(here("ev_sales"), here("rev")), f"{here('ev_sales')}*{here('rev')}", '"–"'))
-            got = [x for x in p.figures.values() if x.usable()]
-            for x in got:
-                self.b.source(PEERS, public_text(p.name or p.symbol), x.period.label, x, x.unit)
+            for k, x in p.figures.items():
+                if x.usable():
+                    self.b.source(PEERS, public_text(p.name or p.symbol), x.period.label, x, x.unit, dict(PEER_COLS).get(k, ""))
             row += 1
         z = row - 1
         if members:

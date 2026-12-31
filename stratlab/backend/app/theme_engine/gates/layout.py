@@ -73,7 +73,7 @@ def source_line(spec: Any) -> str:
         c = h.get(k)
         return str(c.get("text") or "") if isinstance(c, dict) else ""
     fy, px = txt("figures_as_of"), txt("prices_as_of")
-    parts = [f"company filings (years to {fy})" if fy else "company filings", f"exchange closes of {px}" if px else "exchange closes"]
+    parts = [f"company filings (years to {fy})" if fy else "company filings", f"exchange closes {'to' if h.get('prices_to') else 'of'} {px}" if px else "exchange closes"]
     return f"Source: {' and '.join(parts)}; StratLab analysis. Not investment advice." if (fy or px) else SOURCE
 
 

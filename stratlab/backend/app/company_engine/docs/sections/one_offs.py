@@ -80,6 +80,9 @@ def _and(labs: list[str]) -> str:
     return " and ".join(labs)
 
 
+_ABOUT = re.compile(r'"ref":\s*"(?:rs:(?:net_margin|roe)@|st:profit@|co:[^:"]+:(?:net_margin|roe)")')          # a year's net profit, net margin or return on equity
+
+
 def with_note(ctx: Ctx, sec: DocSection) -> DocSection:
     """The section with its sentence as the note line under its first picture or table, which the web page and the slide both print; under the cover's
     tiles it joins their own caption (the web page's only: the slide's cover has no line to spare, and the pages on the P/E say it there). Unchanged
@@ -92,7 +95,18 @@ def with_note(ctx: Ctx, sec: DocSection) -> DocSection:
     at = next((i for i, b in enumerate(sec.blocks) if b.kind != "text"), None)
     if not t or at is None:
         return sec
-    b = sec.blocks[at]
+    blocks = list(sec.blocks)
+    b = blocks[at]
     field = "how_to_read" if b.kind == "kpi_tiles" else "excluded_note"
-    b = b.model_copy(update={field: f"{getattr(b, field) or ''} {t}".strip()})
-    return sec.model_copy(update={"blocks": [*sec.blocks[:at], b, *sec.blocks[at + 1:]]})
+    blocks[at] = b.model_copy(update={field: f"{getattr(b, field) or ''} {t}".strip()})
+    # ov r1 (round 33; Tata Motors Passenger Vehicles: a net margin of 24.6% and a return on equity of 75.7% from the sale of a business, with no word of
+    # it on the web page's sales and margins): where that first picture is the deck's alone, the web page's own first block says it there; and a block that
+    # opens a page of its own in the deck, and prints the year's figures, says it again on that page
+    page = next((i for i, x in enumerate(blocks) if x.kind != "text" and not x.meta.get("deck_only")), None) if b.meta.get("deck_only") else None
+    for i in range(at + 1, len(blocks)):
+        x = blocks[i]
+        marks = {**({"web_note": t} if i == page else {}),
+                 **({"again": t} if x.meta.get("own_page") and "P/E" not in t and _ABOUT.search(x.model_dump_json()) else {})}
+        if marks:
+            blocks[i] = x.model_copy(update={"meta": {**x.meta, **marks}})
+    return sec.model_copy(update={"blocks": blocks})

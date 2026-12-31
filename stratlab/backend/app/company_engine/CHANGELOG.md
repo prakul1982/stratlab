@@ -112,6 +112,10 @@ and what its artifacts now hold differently. A test checks that every current ve
   the glance table wrap (the document was refused for one line running over). A filing's title is never printed to a joining word or an open bracket (words.whole_end). A page
   left out names its block, its row and the last words of its line, and the version kept in its place keeps what refused the new one.
 - 2026-12-31, round 32 (2), under the same versions: a company with no close of its own says the day of its peers' closes at the foot of its pages (a peer now keeps `price_at`).
+- 2026-12-31, round 33, under the same versions: the sentence on a year's profit from outside the business stands on every page that prints that year's net margin or return on
+  equity (a deck's page of its own, and the web page, whose first block may not be the deck's picture); a comparison names a year that is filed and not held as the company's own
+  ("Not stored for Oct 2025"), and says "to" a day where its closes are of more than one; no step below zero on a scale of figures above it; the workbook's Sources name the
+  peer's figure a note is on.
 - 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
   figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
   itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.
