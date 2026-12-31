@@ -77,11 +77,15 @@ def what(model: ThemeModel, layer_id: str) -> str:
     got = _sentences(d.definition, model)
     if got:
         return got
-    inc = _list(d.includes)
+    inc = _list([x for x in d.includes or [] if f" {_plain(str(x))} " not in f" {_plain(d.name)} "])          # (its name again says nothing more)
     if inc:
         line = f"Companies whose business is {inc}."
         return line if _ok(line, model) else ""
     return ""
+
+
+def _plain(t: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", str(t or "").lower()))
 
 
 def scope(model: ThemeModel, layer_id: str) -> str:
@@ -89,7 +93,10 @@ def scope(model: ThemeModel, layer_id: str) -> str:
     if d is None:
         return ""
     parts = []
-    inc, exc = _list(d.includes), _list(d.excludes)
+    # ov r1 (Hotels and casinos: "Companies whose business is healthcare REITs. Includes healthcare REITs.", of the part "Residential and healthcare REITs"): what its
+    # name has said isn't said again
+    said = f" {_plain(d.name)} "
+    inc, exc = _list([x for x in d.includes or [] if f" {_plain(str(x))} " not in said]), _list(d.excludes)
     if inc:
         parts.append(f"Includes {inc}.")
     if exc:

@@ -119,7 +119,9 @@ def margin_growth(points: list[dict], *, w: float, h: float, x_label: str = "Rev
         off_note = sc.items[-1]
     order, colors = _groups(shown)
     if len(order) > 1 or order[0]:
-        entries = [(g or "Other", colors[g]) for g in order]
+        # ov r1 (Semiconductors: three parts, each beside the same grey swatch): the parts past the palette share one colour, so one entry
+        past = [g for g in order if len(order) > len(tk.CATEGORICAL) and colors[g] == tk.C["rest"]]
+        entries = [(g or "Other", colors[g]) for g in order if g not in past] + ([("The other parts" if len(past) > 1 else past[0] or "Other", tk.C["rest"])] if past else [])
         lg = legend_height(entries, box.w)
         legend(sc, box, entries)
         box = box.below(lg, tk.S2)

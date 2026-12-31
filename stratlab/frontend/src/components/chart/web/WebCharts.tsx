@@ -9,7 +9,7 @@ import type { Block, SceneJSON, Span } from "../../theme/docspec";
 import { Spans } from "../../theme/blocks/Spans";
 import { TilesBlock } from "../../theme/blocks/TilesBlock";
 import {
-  CHART_PX, cardsOf, columnsOf, linesOf, type Lines, dotsOf, eventsOf, heightOf, layerBarsOf, matrixOf, moneyOf, multiplesOf, priceOf, scatterOf, scorecardOf,
+  CHART_PX, barsAcross, cardsOf, columnsOf, linesOf, type Lines, dotsOf, eventsOf, heightOf, layerBarsOf, matrixOf, moneyOf, multiplesOf, priceOf, scatterOf, scorecardOf,
   axisTicks, moneyUnit, panelCols, shareAsColumns, stacksOf, stepsOf, stripOf, tickText, ticksText, treemapOf, txt, unitWords, waterfallOf, xLabels, type Multiple, type NativeKind, type Score, type Pt,
 } from "./model";
 import "./charts.css";
@@ -123,13 +123,13 @@ export function ColumnChart({ pts, highlightLast, height, label, compact }: { pt
 // ---------- bars across (a ranking, a share) ----------
 export function HBars({ pts, label, color, scaleMax, highlightLast }: { pts: Pt[]; label: string; color?: (i: number) => string; scaleMax?: number; highlightLast?: boolean }) {
   const { on, el } = useTip();
-  const max = scaleMax || Math.max(...pts.map((p) => Math.abs(p.value ?? 0)), 0) || 1;
+  const at = barsAcross(pts.map((p) => p.value ?? 0), scaleMax);
   return (
     <div className="wc-plot wc-hbars" role="list" aria-label={label}>
       {pts.map((p, i) => (
         <div key={i} className="wc-hrow" role="listitem">
           <span className="wc-hlab">{p.label}</span>
-          <span className="wc-htrack"><span className={`wc-hbar${highlightLast && i < pts.length - 1 ? " soft" : ""}`} style={{ width: `${(Math.abs(p.value ?? 0) / max) * 100}%`, background: color?.(i) }}
+          <span className="wc-htrack"><span className={`wc-hbar${highlightLast && i < pts.length - 1 ? " soft" : ""}`} style={{ left: `${at[i].left}%`, width: `${at[i].width}%`, background: color?.(i) }}
             {...on(p.label, [{ label, value: p.text, color: color?.(i) }])} /></span>
           <span className={`wc-hval${highlightLast && i === pts.length - 1 ? " strong" : ""}`}><Num p={p} /></span>
         </div>

@@ -41,8 +41,8 @@ def family_name(fam: str) -> str:
 
 
 # families whose name already is what its companies are ("banks"), and the ones that drop their s before "companies" ("chemical companies")
-_ARE = {"airlines", "asset_managers", "banks", "capital_markets", "hospitals", "hotels", "insurance", "nbfc", "reits"}
-_ONE = {"autos": "automobile", "auto_components": "auto component", "chemicals": "chemical", "medtech": "medical device", "pharma": "pharmaceutical",
+_ARE = {"airlines", "asset_managers", "banks", "capital_markets", "insurance", "nbfc", "reits"}
+_ONE = {"autos": "automobile", "auto_components": "auto component", "chemicals": "chemical", "hospitals": "hospital", "hotels": "hotel", "medtech": "medical device", "pharma": "pharmaceutical",
         "ports": "port and terminal", "semiconductors": "semiconductor", "textiles": "textile"}
 
 
@@ -113,13 +113,16 @@ def tile_order(m, pop: list[dict]) -> list[dict]:
     return sorted(pop, key=lambda k: (not refs.usable(m, k["ref"]), not k.get("core", True)))
 
 
-def not_disclosed_note(names: list[str], wider: int = 0) -> str:
+def not_disclosed_note(names: list[str], wider: int = 0, found: list[str] | None = None) -> str:
     """The measures no company counted has stored, in one line (named, never shown as a figure; what each is: in the appendix). ov r1
-    (Renewable energy: "found so far: 4 of the 14", and six named as not stored): the family's wider measures not stored are counted with them."""
+    (Renewable energy: "found so far: 4 of the 14", and six named as not stored): the family's wider measures not stored are counted with them; `found`: the wider ones that are, which no row here shows (Ports and
+    shipping: "found so far: 3 of the 15" over a table of two): "ten of twelve wider ones"."""
     if not names:
         return ""             # every main measure found: a line on the wider ones alone would only take a page to itself
-    more = f"{T.number_word(wider)} wider measure{'' if wider == 1 else 's'}" if wider else ""
-    return "Not stored for any company counted: " + ", ".join(names) + ((", and " if len(names) > 1 else " and ") + more if more else "") + "."
+    n = len(found or [])
+    more = "" if not wider else f"{T.number_word(wider)} of {T.number_word(wider + n)} wider ones" if n else f"{T.number_word(wider)} wider measure{'' if wider == 1 else 's'}"
+    return "Not stored for any company counted: " + ", ".join(names) + ((", and " if len(names) > 1 else " and ") + more if more else "") + "." + (
+        f" The wider measure{'' if n == 1 else 's'} found {'is' if n == 1 else 'are'} in the appendix." if n and not wider else "")
 
 
 def lens_tiles(ctx: Ctx) -> list[dict]:
@@ -176,7 +179,8 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
                        [S.col("kpi", "Measure"), S.col("what", "What it is")], out, priority=3, appendix=True)
     nd = [k for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)]
     lost = lambda k: not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)      # noqa: E731
-    note = not_disclosed_note([_measure(k) for k in nd], sum(1 for k in kpi_rows(ctx) if not k.get("core", True) and lost(k)))
+    note = not_disclosed_note([_measure(k) for k in nd], sum(1 for k in kpi_rows(ctx) if not k.get("core", True) and lost(k)),
+                              [k["name"] for k in kpi_rows(ctx) if not k.get("core", True) and k["status"] == "populated"])
     if not out:
         return None
     return S.table(bid, f"{family_name(m.lens.family)}: the measures the companies disclose",
@@ -237,7 +241,7 @@ def parts_named(ctx: Ctx, x: dict) -> str:
 def _area_name(ctx: Ctx, x: dict, basis: str) -> str:
     """What an area of the mix is called; ov r1 (Aerospace: "Not mapped to a segment 45.2%"): what is placed in none of the family's segments is the others, in plain words."""
     if x["id"] == "unmapped":
-        return "Other segments" if basis == "reported" else "The other parts"
+        return "Other segments"
     return x["name"] if basis == "reported" else parts_named(ctx, x)
 
 
@@ -261,7 +265,7 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
         out.append(S.words(f"{prefix}segment_mix", [{"text": f"Segment mix: all of it is one segment, {mix[0]['name'][:1].lower() + mix[0]['name'][1:]}, so there "
                                                              "is no mix to draw."}], priority=3, span=6))
         mix = []
-    elif seg.get("basis") == "layers" and len([x for x in mix if x["id"] != "unmapped"]) < 2:
+    elif seg.get("basis") == "layers" and len([x for x in mix if not x["id"].startswith("part:")]) < 2:
         pass          # ov r1 (Aerospace: two parts in one box beside "Not mapped to a segment"): the parts' revenue, said better on the value chain's page
     elif seg.get("basis") in ("reported", "layers") and mix:
         items = [{"key": x["id"], "name": _area_name(ctx, x, seg["basis"]), "value": raw(ctx, x["share_ref"]), "cell": S.ref_cell(m, x["share_ref"]),

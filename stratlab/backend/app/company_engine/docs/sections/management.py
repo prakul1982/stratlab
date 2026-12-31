@@ -47,8 +47,14 @@ def _cut(t: str, n: int) -> str:
     return t if len(t) <= n else whole_clause(t, n)
 
 
+_SCANNED = re.compile(r"[^\w\s.\"“”'’…]{3,}|[)\]](?=[(\[])|(?<![\w.@/])[a-z]{2,}\.[a-z]{2,}(?![\w./@])")
+
+
 def says_something(quote: str) -> bool:
-    """ov r1: whether a call's quote has at least three words of its own, its speaker's name left out."""
+    """ov r1: whether a call's quote has at least three words of its own, its speaker's name left out, and none the scan of a filed page garbled
+    (Hindustan Unilever: "in the range of 22')(, to 2396.", "fir.st half": a figure nobody said)."""
+    if _SCANNED.search(re.sub(r"\.{3,}", "…", str(quote or ""))):
+        return False
     t = re.sub(r"^(?:[A-Z][\w.'’-]*\s+){0,3}[A-Z][\w.'’-]*:\s*", "", " ".join(str(quote or "").split()))
     return len(re.findall(r"[A-Za-z]{2,}", t)) >= 3
 
@@ -146,7 +152,8 @@ def management(ctx: Ctx):
         order = sorted(range(len(mg.promises)), key=lambda i: str(mg.promises[i].said_on or ""), reverse=True)
         order.sort(key=lambda i: ORDER.get(mg.promises[i].result, 4))
         rows = []
-        for i in order[:ROWS_WITH_CHANGES if mg.changes else ROWS_ON_PAGE]:
+        # (Voltas: "7 promises read from its calls" over a table of five of them at the back): with none settled the table is the appendix's, and whole
+        for i in order[:ROWS_WITH_CHANGES if mg.changes else ROWS_ON_PAGE] if settled else order:
             p = mg.promises[i]
             rows.append(S.row(f"promise:{i}", {
                 "what": quoted(_cut(p.what, SAID_WORDS), "company"), "said": cell(ctx, f"mgmt:said_on@{i}") if usable(ctx, f"mgmt:said_on@{i}") else text("–"),

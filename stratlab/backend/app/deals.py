@@ -163,7 +163,8 @@ def own_capitals(name: str) -> str:
     def one(m: "_re.Match") -> str:
         w = m.group(0).upper()
         return w if w in _ACRONYMS or _ROMAN.fullmatch(w) else m.group(0)
-    return _re.sub(r"\b[A-Z][a-z]+\b", one, str(name or ""))
+    s = _re.sub(r"\b([A-Za-z]{1,3})&([A-Za-z]{1,3})\b", lambda m: m.group(0).upper(), str(name or ""))          # "Unilever UK&cn Holdings"
+    return _re.sub(r"\b[A-Z][a-z]+\b", one, s)
 
 
 def tidy_items(items: list[dict]) -> list[dict]:

@@ -221,7 +221,8 @@ def holders(ctx: Ctx, quarters: list[str], cats: list[tuple[str, str]]) -> Block
         ref = f"hold:{Q}@{k}"
         if not usable(ctx, ref) or (raw(ctx, ref) or 0) <= 0:
             continue
-        line = [raw(ctx, f"hold:{q}@{k}") for q in quarters if usable(ctx, f"hold:{q}@{k}")]
+        # (to the tenth it prints: the Government's 0.1% at every quarter climbed from the foot of its line to the top, Hindustan Unilever)
+        line = [round(float(raw(ctx, f"hold:{q}@{k}")), 1) for q in quarters if usable(ctx, f"hold:{q}@{k}")]
         first = f"hold:{Q0}@{k}"
         rows.append({"name": name, "cell": cell(ctx, ref), "was": row(ctx, first) if Q0 != Q else None, "was_on": Q0, "series": line})
     if len(rows) < 2:
