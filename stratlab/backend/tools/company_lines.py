@@ -4,7 +4,8 @@
   python -m tools.company_lines build <companies.json> <list.json>     every line, with where it comes from, and the counts
   python -m tools.company_lines changed <old list.json> <new list.json>          only the companies whose line is another, its old line above its new one
 
-companies.json: {"IN:VOLTAS": {"name", "text" (the kept description), "industry" (a path, or "A > B"), "segments" (names, the largest first)}}. It holds
+companies.json: {"IN:VOLTAS": {"name", "text" (the kept description), "industry" (a path, or "A > B"), "segments" (names, the largest first),
+"entry" (its kept encyclopedia entry: {"extract", "url"})}}. It holds
 other people's words, so it stays out of the repository; the live server's kept descriptions, or a capture of them, give it."""
 from __future__ import annotations
 
@@ -13,18 +14,21 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-SAID = {"own": "its own words", "fields": "our own fields", "none": "nothing"}
+SAID = {"own": "its own words", "quote": "its own words, as a quote", "entry": "the encyclopedia's", "fields": "our own fields", "none": "nothing"}
 
 
 def line_of(region: str, sym: str, o: dict) -> dict:
     """{"from", "line", "also"}: the line of one company, as its deck prints it, and its other sentences that may be printed."""
     from app import what_it_does as W
+    from app.one_sentence import QUOTED
     from app.theme_engine.narrative.text import short_name
     from app.theme_engine.universe.text import industry_path
     short = short_name(o.get("name") or sym) or sym
     got = W.own(o.get("text"), region, o.get("name") or sym, sym, short)
     if got:
-        return {"from": "own", "line": got[0], "also": list(got[1:])}
+        return {"from": "quote" if QUOTED.match(got[0]) else "own", "line": got[0], "also": list(got[1:])}
+    if e := W.of_entry(o.get("entry"), o.get("name") or sym, sym, short):
+        return {"from": "entry", "line": e["text"], "also": []}
     path, parts = industry_path(o.get("industry")), list(o.get("segments") or [])
     t = W.from_fields(short, path, parts, region)
     return {"from": "fields" if t else "none", "line": t, "also": []}
@@ -41,7 +45,7 @@ def build(companies: dict[str, dict]) -> dict[str, dict]:
     for k, o in sorted(companies.items()):
         region, sym = k.split(":", 1)
         out[k] = line_of(region, sym, o)
-        if out[k]["from"] != "own":
+        if out[k]["from"] not in ("own", "quote"):
             out[k]["why"] = why_none(o)
     return out
 

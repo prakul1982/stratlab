@@ -20,6 +20,7 @@ MARKET_PREFIXES = (
     "deals:", "results:cal:", "results:past:", "results:mv:", "surv:", "screens:index:", "screens:known:", "fmv2018:", "fxhist:", "mfnav:", "isin:",
     "scanres:", "redflags:", "pos:", "holidays-auto:", "mfter:", "closeauc:", "vix:", "mktevents:cal:", "shp:", "bizupd:", "fnostk:", "slb:", "mtf:", "optbt:", "rates:", "ipo:rows:", "ipo:history:", "ipo:state", "ipo:sum:", "ipo:facts:", "ipo:ran:", "ipo:try:", "ipo:ai:",
     "cres:",            # the shared store of results worked out once for everyone (computed.py: AI reads, the theme library)
+    "entries:",         # the kept encyclopedia entry of a company whose own words give no line (company_entries)
     "stocks:",          # the stored company pages, their lists and the marks on them: the largest group by far
 )
 

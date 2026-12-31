@@ -78,28 +78,40 @@ def pieces(text: str | None) -> list[str]:
 
 
 # a sentence on one of its markets ("For data centers, we offer AI accelerators"): what follows it speaks of the next one, never of the whole company
-_ONE_MARKET = re.compile(r"(?:For|In|Within|Across) (?!addition\b|terms\b|collaboration\b|partnership\b|association\b|line\b|order\b|more\b|over\b|many\b|general\b|total\b|particular\b|fiscal\b|all\b|the (?:year|quarter|past|last)\b|(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)"
+_ONE_MARKET = re.compile(r"(?:For|In|Within|Across) (?!addition\b|terms\b|collaboration\b|partnership\b|association\b|line\b|order\b|more\b|over\b|many\b|general\b|total\b|particular\b|fiscal\b|all\b|the (?:year|quarter|past|last)\b|(?:each|all|both|any) of\b|(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)"
                          r"(?:the )?[A-Za-z][A-Za-z &-]{2,40}, (?:we|our|it|the [Cc]ompany)\b")
 
 
 def read(text: str | None, name: str, sym: str = "", short: str = "") -> tuple[list[str], list[tuple[str, str]]]:
     """(the sentences of a text that prove themselves, by the company's name, in their order; the rest, each with why not)."""
     from . import one_sentence as O
-    got, no = [], []
+    got, no, quotes = [], [], []
     for x in pieces(text):
         if _ONE_MARKET.match(x):
             break
         why = O.why_not(x, name, sym)
         if why:
             no.append((why, x))
-        elif (y := O.said(x, name, sym, short)) not in got:
-            got.append(y)
-    return got, no
+        elif (y := O.said(x, name, sym, short)) not in (*got, *quotes):
+            (quotes if O.QUOTED.match(y) else got).append(y)
+    return got + quotes, no          # a filing's "We ..." as a quote only after what can be said of the company by name
 
 
 def first(lines: list[str], name: str = "") -> str:
-    """The one line of those that prove themselves: the first; one that only adds to another ("also makes ...") is never it."""
-    return next((x for x in lines if not re.match(r"(?:\S+ ){1,9}?(?:(?:is|are) )?also\b", x) and not x.rstrip(".").endswith(" as well")), "")
+    """The one line of those that prove themselves: the first; one that only adds to another ("also makes ...") is never it, and one that names no
+    more than its trade gives way to one that names what it makes."""
+    can = [x for x in lines if not re.match(r"(?:\S+ ){1,9}?(?:(?:is|are) )?also\b", x) and not x.rstrip(".").endswith(" as well")]
+    if can and (_TRADE_ONLY.search(can[0]) or _HOLDS.search(can[0])):
+        return next((x for x in can[1:] if (_GIVES if _HOLDS.search(can[0]) else _MADE).search(x)), can[0])
+    return can[0] if can else ""
+
+
+# a line that names only its trade ("X is in the business of specialty chemicals."), where a later one says what it makes
+_TRADE_ONLY = re.compile(r"\bis (?:engaged )?in (?:the )?(?:business of |field of )?(?:[\w&-]+ ){0,3}[\w&-]+(?: business| industry)?\.$")
+# a bank's opening ("X is a bank holding company headquartered in Floyd, Virginia."), where a later one says what it offers
+_HOLDS = re.compile(r"\bis an? (?:registered )?(?:\w+ )?(?:bank|financial|savings)(?: and [\w ]{3,20})? holding company(?:,? (?:headquartered|based) in\b[^.]*)?\.$")
+_GIVES = re.compile(r"^(?:\S+ ){1,7}?(?:primarily |mainly )?(?:offers|provides)\b")
+_MADE = re.compile(r"^(?:\S+ ){1,7}?(?:primarily |mainly |principally )?(?:manufactures|makes|produces|sells)\b(?=.*\s[A-Z])")
 
 
 @lru_cache(maxsize=4096)
@@ -131,27 +143,30 @@ _NO_PART = re.compile(r"\d|^(?:[Oo]thers?|[Uu]n-?allocated|[Ee]liminations?|[Ii]
 
 
 # the sentence `from_fields` makes, for a check that reads the companies' own words
-OURS = re.compile(r"^(?:By industry, .+ is classed under .+|Of the businesses .+ reports, the largest is .+)\.$")
+OURS = re.compile(r"^(?:By industry, .+ is classed under .+|Its largest business by revenue is .+)\.$")
+# an official class whose name says nothing to a reader ("Computer programming, data processing, etc.", "Miscellaneous amusement and recreation", "Catalog and
+# mail-order houses"): no line is better
+_SAYS_NOTHING = re.compile(r"\betc\b|\bmisc|elsewhere classified|\bn\.?e\.?c\b\.?|\bhouses\b|^(?:retail stores|business services|finance services|(?:non-?)?durable goods|(?:all )?other\b.*|.*\b(?:others|unclassified|blank checks?)\b.*)$", re.I)
 
 
 def from_fields(short: str, industry: list[str] | None = None, parts: list[str] | None = None, region: str = "") -> str:
-    """The plain sentence for a company none of whose words prove themselves, from our own fields: the industry it is classed under (the exchange's own name
-    of it, or the SEC's in plain words), and the largest businesses it reports, `parts` largest first (their shares stand beside them on the page of its
-    segments). With neither "": a deck doesn't say what we lack, and Admin lists the company (engine_watch.line_said)."""
+    """The plain sentence for a company none of whose words prove themselves, from our own fields: the largest businesses it reports, `parts` largest
+    first by revenue (their shares stand beside them on the page of its segments); only without them the industry it is classed under (the exchange's own
+    name of it, or the SEC's in plain words, where that name says something). With neither "": a deck doesn't say what we lack, and Admin lists the
+    company (engine_watch.line_said)."""
     from . import stock_pages
-    path = [" ".join(str(x).split()) for x in industry or [] if str(x or "").strip()]
-    path = [stock_pages.plain_industry(x) if region == "US" else x for x in path if not re.search(r"\d", x)]
-    leaf = next((x for x in reversed(path) if not _LOOSE.match(x)), next((x for x in reversed(path) if x.lower() not in _NAMELESS), ""))          # ("Diversified", where that is all its exchange says)
     biggest = []
     for p in list(parts or [])[:2]:
         p = " ".join(re.sub(r"\s*\([^)]*\)", "", str(p or "")).split())
         if not p or _NO_PART.search(p):
             break          # the largest has no plain name: nothing is said to be the largest in its place
         biggest.append(p)
-    out = f"By industry, {short} is classed under {leaf.rstrip('.')}." if leaf else ""
     if biggest:
-        out += (" The" if out else f"Of the businesses {short} reports, the") + (" largest business it reports is " if out else " largest is ") + biggest[0] + (f", then {biggest[1]}." if len(biggest) > 1 else ".")
-    return out
+        return f"Its largest business by revenue is {biggest[0]}" + (f", then {biggest[1]}." if len(biggest) > 1 else ".")
+    path = [" ".join(str(x).split()) for x in industry or [] if str(x or "").strip()]
+    path = [stock_pages.plain_industry(x) if region == "US" else x for x in path if not re.search(r"\d", x)]
+    leaf = next((x for x in reversed(path) if not _LOOSE.match(x)), next((x for x in reversed(path) if x.lower() not in _NAMELESS), ""))          # ("Diversified", where that is all its exchange says)
+    return f"By industry, {short} is classed under {leaf.rstrip('.')}." if leaf and not (region == "US" and _SAYS_NOTHING.search(leaf)) else ""
 
 
 def worth(x: str) -> int:
@@ -169,7 +184,12 @@ def tidy(about: str | None, region: str, name: str = "", sym: str = "", short: s
     """The line of the company's own description, without its last stop; "" where no sentence of it proves itself. The first that fits two lines
     on a phone, else the first."""
     got = own(about, region, name, sym, short)
-    return next((x for x in got if len(x) <= MOST), got[0] if got else "").rstrip(".")
+    return _unstopped(_shortest(got))
+
+
+def _unstopped(x: str) -> str:
+    """A line without its last stop, a quote's too: its page puts one after it."""
+    return x[:-2] + "”" if x.endswith(".”") else x.rstrip(".")
 
 
 def said(region: str, symbol: str, about: str | None = None, entry: dict | None = None, name: str = "") -> dict | None:
@@ -190,15 +210,88 @@ def said(region: str, symbol: str, about: str | None = None, entry: dict | None 
         if text:
             got = {"text": text, "url": None}
         else:
-            entry = entry or _kept_entry(name)
-            text = next((x for x in proved((entry or {}).get("extract"), name, symbol, short)), "").rstrip(".")
-            if text:
-                got = {"text": text, "url": entry.get("url")}
+            from . import company_entries
+            for e in (entry, company_entries.kept(region, symbol), _kept_entry(name)):          # the one its page shows, else the kept one
+                if got := of_entry(e, name, symbol, short) or {}:
+                    got["text"] = _unstopped(got["text"])
+                    break
     except Exception as e:
         print("what it does:", region, symbol, type(e).__name__, str(e)[:100])
         return None
     _cache.set(k, got, KEEP if got else 900)
     return got or None
+
+
+def of_entry(entry: dict | None, name: str, sym: str = "", short: str = "") -> dict | None:
+    """{"text", "url"}: the first sentence of a company's encyclopedia entry that proves itself, with the address it is credited to; else None."""
+    e = entry if isinstance(entry, dict) and entry.get("url") else {}
+    text = _lead(e.get("extract"), name, sym, short) or _shortest(proved(e.get("extract"), name, sym, short))
+    return {"text": text, "url": e["url"]} if text else None
+
+
+# what an encyclopedia's opening adds to what the company is: its seat, its owner, its founders, its rank. Where the opening doesn't stand whole it stands without them
+_ADDS = [re.compile(x) for x in (
+    r";.*$",
+    r",? (?:which is |that is |and is |and )?(?:headquartered|based|located) (?:in|at|outside)\b.*?(?=, (?:that|which|with (?!(?:[\w.]+ ){0,6}(?:headquarters|offices)))|$)",
+    r",? (?:with|and) (?:(?:its|their|corporate|operational|global|[A-Z]\.[A-Z]\.) )*(?:headquarters|principal office)\b.*$",
+    r",? (?:and |which |that )?(?:is |are )?(?:an? |the )?(?:part|subsidiary|division|member|unit|arm|constituent) of\b.*$",
+    r",? (?:and |which is |that is )?(?:owned|promoted|controlled) by\b.*$", r",? (?:and )?under the (?:ownership|administrative|\w+ Group)\b.*$",
+    r",? (?:which was |that was |and )?(?:co-?)?founded\b.*$", r",? (?:and|that is|which is|and is|and one of) (?:is )?(?:one of|among|India['’]s|the|a component)\b.*$")]
+
+
+def short_of_seat(text: str, name: str, sym: str = "") -> str:
+    """An encyclopedia's line for a small card: without its seat, where what is left proves itself; else as it is."""
+    for cut in _ADDS[1:3]:
+        t = cut.sub("", text.rstrip(".")) + "."
+        if t != text and fits(t, name, sym):
+            return t
+    return text
+
+
+def _lead(text: str | None, name: str, sym: str, short: str, tech: bool = False) -> str:
+    """An encyclopedia's opening sentence: whole where it proves itself, else without what it adds (`_ADDS`), where what is left does; "" else. "A multinational
+    technology company" is all it says of Oracle, HCL and Alphabet: thin, true, and better than nothing for them (`tech`: read as a trade)."""
+    x = next(iter(pieces(text)), "")
+    if tech:
+        x = re.sub(r"\bmultinational technology (?=(?:company|corporation|conglomerate)\b)", "multinational software technology ", x)
+    for cut in (None, *_ADDS):
+        if cut is not None:
+            y = cut.sub("", x.rstrip(".")) + "."
+            if y == x:
+                continue
+            x = y
+        if got := proved(x, name, sym, short):
+            return got[0].replace(" software technology ", " technology ") if tech else got[0]
+    return "" if tech or "multinational technology" not in str(text or "") else _lead(text, name, sym, short, tech=True)
+
+
+def _shortest(got) -> str:
+    """The first line, or the first after it that fits two lines on a phone and stands without it."""
+    return next((x for i, x in enumerate(got) if len(x) <= MOST and (not i or first([x]))), got[0] if got else "")
+
+
+class Words(dict):
+    """The companies' stored descriptions a theme's documents are made from, {symbol: text}, and beside them `entries`, {symbol: {"text", "url"}}: the
+    encyclopedia's sentence of those whose own words give no line, printed only with its address."""
+    entries: dict = {}
+
+
+def with_entries(about: dict, region: str, names: dict[str, str]) -> Words:
+    """`about` with the kept entries' lines of the companies in `names` ({symbol: name}) that have none of their own. Never raises."""
+    out = Words(about)
+    try:
+        from . import company_entries
+        need = [s for s, n in names.items() if not own(about.get(s), region, n, s)]
+        got = {s: of_entry(e, names[s], s, _short(names[s])) for s, e in (company_entries.kept_many(region, need) if need else {}).items()}
+        out.entries = {s: e for s, e in got.items() if e}
+    except Exception as e:
+        print("what it does: entries not read:", region, type(e).__name__, str(e)[:100])
+    return out
+
+
+def _short(name: str) -> str:
+    from .theme_engine.narrative.text import short_name
+    return short_name(name)
 
 
 def _kept_entry(name: str) -> dict | None:

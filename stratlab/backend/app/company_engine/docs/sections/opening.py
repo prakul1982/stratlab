@@ -55,12 +55,35 @@ def own_words(ctx: Ctx) -> str:
     return ""
 
 
+def _entry(ctx: Ctx) -> dict | None:
+    """{"text", "url"}: with no words of its own, the sentence of its kept encyclopedia entry on what it does, and the address it is credited to."""
+    from ....theme_engine.narrative.text import figures_in
+    from .... import what_it_does as W
+    e, name = ctx.model.business.entry, H.short_name(ctx.model, ctx.sym)
+    if e is None or own_words(ctx):
+        return None
+    got = W.of_entry({"extract": e.text, "url": e.source_ref.ref if e.source_ref else ""}, ctx.model.header.name or name, ctx.sym, name)
+    return got if got and not figures_in(got["text"].replace(name, "")) and not banned_in(got["text"]) else None
+
+
+def _said(ctx: Ctx, line: str):
+    """The line's cell: its own words, our own sentence, or the encyclopedia's with its address and licence behind it."""
+    from .... import what_it_does as W
+    e = None if W.OURS.match(line) else _entry(ctx)
+    if e is None:
+        return text(line, ai=bool(own_words(ctx)))
+    return [{"text": f"{line} ("}, {"text": "Wikipedia", "url": e["url"]}, {"text": ", CC BY-SA)"}]
+
+
 def _about(ctx: Ctx) -> str:
-    """The company's own words (`own_words`); with none, a plain sentence from its industry and the largest businesses it reports."""
+    """The company's own words (`own_words`); with none, its encyclopedia entry's sentence (`_entry`), then a plain sentence from the largest businesses it
+    reports or its industry."""
     from ....theme_engine.narrative.text import figures_in
     from .... import what_it_does as W
     if own := own_words(ctx):
         return own
+    if e := _entry(ctx):
+        return e["text"]
     name = H.short_name(ctx.model, ctx.sym)
     latest = next((p for p in ctx.model.segments.periods if p.segments), None)
     size = lambda g: g.revenue if g.revenue is not None else g.share_pct          # noqa: E731
@@ -170,7 +193,7 @@ def _about_table(ctx: Ctx, about: str):
     from .lens import family_word, in_family
     lines = []
     if about:
-        lines.append(S.row("about", {"what": text("What it does"), "text": text(about, ai=bool(own_words(ctx)))}))
+        lines.append(S.row("about", {"what": text("What it does"), "text": _said(ctx, about)}))
     # cfix192: the family and the theme are said in one row ("Read as"), so the table keeps a row's height in hand beside the tiles. Live
     # ULTRACEMCO and HDFCBANK (a rating letter read, so a three-line AI row, and a two-line description) needed 2.80 in where the cover
     # has 2.66; the whole table, the disclaimer and the AI line with it, went to the appendix and left the cover half empty.
@@ -410,7 +433,7 @@ def business(ctx: Ctx):
     biz = m.business
     rows = []
     if about := _about(ctx):
-        rows.append(S.row("summary", {"what": text("What it does"), "text": text(about, ai=bool(own_words(ctx)))}))
+        rows.append(S.row("summary", {"what": text("What it does"), "text": _said(ctx, about)}))
     for i, c in enumerate(biz.customers[:4]):
         from ....theme_engine.narrative.text import figures_in
         if c.text and not figures_in(c.text) and not banned_in(c.text):

@@ -334,7 +334,7 @@ def part_keys(ctx: Ctx, syms: list[str], lender: bool) -> tuple[str, ...]:
 
 def part(ctx: Ctx, x) -> DocSection | None:
     """A part's page: how much of its sales its largest company makes, and its companies' figures beside it."""
-    from .chain import LARGEST, TOP_N, _scatter, does_line
+    from .chain import LARGEST, TOP_N, _scatter, credit, does_line
     m = ctx.model
     lid = x.def_.id
     if not on(ctx, "analysis") or not usable(ctx, f"layer:{lid}:revenue:sum"):
@@ -353,10 +353,11 @@ def part(ctx: Ctx, x) -> DocSection | None:
         full *= 2
     cols = [{"id": k, "label": label(k)} for k in keys]
     cols[0]["max"] = full
-    rows = []
+    rows, said = [], []
     for s in ordered[:SHARE_ROWS]:
-        line = does_line(ctx, s)
+        line = does_line(ctx, s, entry=True)
         line = "" if line and BL.weak(line, m.companies[s].company.name) else line
+        said.append((s, line))
         rows.append({"key": s, "name": S.name_cell(m, s), "sales": S.ref_cell(m, f"co:{s}:revenue"),
                      **({"share": S.ref_cell(m, own)} if refs.usable(m, own := f"co:{s}:share:{lid}") else {}),
                      "cells": {k: S.ref_cell(m, f"co:{s}:{k}") for k in keys}, **({"does": S.blurb_cell(m, s, line)} if line else {})})
@@ -375,6 +376,8 @@ def part(ctx: Ctx, x) -> DocSection | None:
     foot = {"ebitda": f"{label('ebitda')}: what is left of each sale after running costs.", "roa": "Return on assets: the profit of a year on every unit of assets.",
             "net": f"Net margin: the profit left of each unit of {noun(lender)}."}.get(keys[0], f"{label(keys[0])}: a year's profit on the shareholders' own money.") + \
         " Market value is at the latest close."
+    if by := credit(ctx, said):
+        foot += " " + "".join(z["text"] for z in by)
     if len(ordered) > SHARE_MUST:
         foot += " Every company of the part is in the table at the back."
     # the two measures the old page set against one another, when they are not among the columns (a US part's net margin and ROE): two columns

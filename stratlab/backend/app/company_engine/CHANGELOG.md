@@ -78,6 +78,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   has no line, and Admin lists it (engine_watch.line_said) without a mail. tools/company_lines builds the list of every line and says what changed in it.
 - 2026-12-31, round 16, under the same versions: a comparison's figures and titles are held to the same check (app/adds_up.py): each company's margins, returns and
   growth from its own years, who is said to be the largest and the smallest, and the count of largest figures face to face.
+- 2026-12-31, the plain line, under the same versions: "What it does" is the company's own sentence; where only a "We ..." sentence is true it is quoted ("In its own words:
+  “...”"); then the kept encyclopedia entry's opening, with its credit; then "Its largest business by revenue is A, then B."; a class name only without segments, and never one
+  that says nothing ("etc.", "Miscellaneous", "houses"). The model's business holds the entry (`entry`).
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

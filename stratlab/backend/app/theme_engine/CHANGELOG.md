@@ -78,6 +78,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   A card with no sentence of the company's own says the largest businesses it reports, as our words.
 - 2026-12-31, round 16, under the same versions: the workbook leaves unsaid what the deck does: "few" for a median of a few companies that are a small part of
   their group, and no total for a part's market value without its largest companies (31 of 14,463 cells gave a figure where the deck says none).
+- 2026-12-31, the plain line, under the same versions: a company with no sentence of its own that proves itself takes the opening of its kept encyclopedia entry
+  (company_entries), without its seat on a card, credited under the picture ("The line on Chevron is from Wikipedia, CC BY-SA."); then the largest businesses it reports. Every
+  document is made from a fresh copy of the same words (`Ctx.fresh`).
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

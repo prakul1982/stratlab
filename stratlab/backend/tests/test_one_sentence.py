@@ -57,13 +57,17 @@ def test_what_follows_a_sentence_on_one_market_is_not_of_the_whole_company():
 
 def test_our_own_fields_say_it_plainly_and_nothing_is_guessed():
     assert W.from_fields("Voltas", ["Consumer Durables", "Household Appliances"], ["Unitary Cooling Products (UCP)", "Electro-Mechanical Projects"]) \
-        == "By industry, Voltas is classed under Household Appliances. The largest business it reports is Unitary Cooling Products, then Electro-Mechanical Projects."
-    assert W.from_fields("ITC", ["FMCG"], ["FMCG Cigarettes", "FMCG Others"]) == "By industry, ITC is classed under FMCG. The largest business it reports is FMCG Cigarettes."
+        == "Its largest business by revenue is Unitary Cooling Products, then Electro-Mechanical Projects."
+    assert W.from_fields("ITC", ["FMCG"], ["FMCG Cigarettes", "FMCG Others"]) == "Its largest business by revenue is FMCG Cigarettes."
+    assert W.from_fields("Voltas", ["Consumer Durables", "Household Appliances"]) == "By industry, Voltas is classed under Household Appliances."          # only without them
     assert W.from_fields("Foo", ["Others"], ["Others", "Cement"]) == "" and W.from_fields("Foo") == ""          # the largest has no name: nothing is said to be it
-    assert W.from_fields("Foo", ["Miscellaneous"], ["Cement"]) == "Of the businesses Foo reports, the largest is Cement."
+    assert W.from_fields("Foo", ["Miscellaneous"], ["Cement"]) == "Its largest business by revenue is Cement."
     assert W.from_fields("DCM", ["Diversified", "Diversified"], region="IN") == "By industry, DCM is classed under Diversified."
     assert W.from_fields("Garmin", ["Manufacturing", "Search, Detection, Navagation, Guidance, Aeronautical Sys"], region="US").startswith("By industry, Garmin is classed under Search, detection, navigation,")
     assert W.from_fields("BWX", ["Services", "Services-Prepackaged Software"], region="US") == "By industry, BWX is classed under Prepackaged software."
+    for x in ("Services-Computer Programming, Data Processing, Etc.", "Services-Miscellaneous Amusement & Recreation", "Retail-Catalog & Mail-Order Houses", "Retail-Retail Stores, NEC",
+              "Wholesale-Durable Goods, Not Elsewhere Classified"):
+        assert W.from_fields("Foo", [x], region="US") == "", x          # a class name that says nothing to a reader is not printed
     assert W.from_fields("Foo", [], [], "US") == ""          # a deck doesn't say what we lack: Admin lists the company
 
 
@@ -99,6 +103,43 @@ def test_a_companys_true_words_are_not_refused_for_a_date_a_legal_form_or_a_plai
 ])
 def test_the_wider_rule_still_refuses_what_is_no_plain_true_line(x):
     assert O.why_not(x, "Foo Ltd", "FOO")
+
+
+# --- ov r1, 31 Dec 2026: the best-known companies fell to a bare class name though their own filing says it
+BOEING = "We are a leading producer of commercial aircraft and offer a family of commercial jetliners designed to meet a broad spectrum of requirements of airlines."
+
+
+def test_a_filings_true_we_sentence_is_a_quote_where_it_cannot_be_said_by_name():
+    got = W.own(BOEING, "US", "Boeing Co", "BA", "Boeing")
+    assert got == (f"In its own words: “{BOEING}”",)
+    assert not O.why_not(got[0], "Boeing Co", "BA") and not W.OURS.match(got[0])          # the last check reads it as it was read here
+    assert O.why_not(got[0].replace(" and offer a family of commercial jetliners", ""), "Boeing Co", "BA")          # one that can be said by name is no quote
+    assert O.why_not(got[0].replace("leading", "fastest-growing"), "Boeing Co", "BA") and O.why_not(got[0][:80] + "”", "Boeing Co", "BA")          # nor one that is refused, or cut
+    # what can be said by name comes first, and is said so
+    assert W.own(BOEING + " We design and manufacture satellites.", "US", "Boeing Co", "BA", "Boeing")[0] == "Boeing designs and manufactures satellites."
+    assert O.why_not("We are a leading producer of aircraft and do not conduct any operations in China.", "Boeing Co", "BA")
+
+
+@pytest.mark.parametrize("x, name, said", [
+    ("General Dynamics is a global aerospace and defense company that delivers solutions to our customers.", "General Dynamics Corp", "General Dynamics is a global aerospace and defense company that delivers solutions to its customers."),
+    ("The Walt Disney Company, together with the subsidiaries through which businesses are conducted (the Company), is a diversified worldwide entertainment company with operations in three segments: Entertainment, Sports and Experiences.",
+     "Walt Disney Co", "Walt Disney is a diversified worldwide entertainment company with operations in three segments: Entertainment, Sports and Experiences."),
+    ("Operating in more than 170 countries, HP delivers devices, software and services for printing.", "HP Inc", "HP delivers devices, software and services for printing."),
+    ("Newmont Corporation was incorporated in 1921 and is primarily a gold producer with operations in Canada.", "Newmont Corp", "Newmont is primarily a gold producer with operations in Canada."),
+    ("In each of our segments, we serve our customers. We make cloud software for retailers.", "Foo Inc", "Foo makes cloud software for retailers."),
+])
+def test_what_stands_before_or_beside_a_true_line_does_not_refuse_it(x, name, said):
+    from app.theme_engine.narrative.text import short_name
+    assert W.own(x, "US", name, "", short_name(name))[0] == said
+
+
+def test_a_count_that_is_not_of_what_the_sentence_names_is_still_refused():
+    assert O.why_not("Foo is an entertainment company with operations in four segments: Entertainment, Sports and Experiences.", "Foo Inc")
+
+
+def test_a_line_naming_only_its_trade_gives_way_to_what_it_makes():
+    got = W.own("The company is in the business of specialty chemicals. It manufactures Ethyl Acetate and Acetic Acid.", "IN", "Laxmi Organic Industries Ltd", "LXCHEM", "Laxmi Organic")
+    assert got[0] == "Laxmi Organic manufactures Ethyl Acetate and Acetic Acid."
 
 
 def test_an_encyclopedias_words_are_never_given_as_the_companys_own():
@@ -171,7 +212,36 @@ def test_a_themes_card_says_the_businesses_reported_and_not_the_industry_its_par
     from app.theme_engine.docs.sections import chain
     co = lambda name, segs=(): N(company=N(name=name, industry_path=["Healthcare", "Hospital"], segments=[N(name=g, share_pct=p) for g, p in segs]))          # noqa: E731
     cos = {"A": co("Kovai Medical Ltd"), "B": co("Narayana Labs Ltd", (("Clinics", 30.0), ("Pharmacy", 70.0)))}
-    ctx = N(model=N(companies=cos, header=N(region="IN")), lines={}, blurbs={})
-    assert chain.does_line(ctx, "A") == ""
-    assert chain.does_line(ctx, "B") == "Of the businesses Narayana Labs reports, the largest is Pharmacy, then Clinics."
+    ctx = N(model=N(companies=cos, header=N(region="IN")), lines={}, blurbs={}, entries={"A": {"text": "Kovai Medical runs hospitals in Coimbatore.", "url": "https://en.wikipedia.org/wiki/K"}})
+    assert chain.does_line(ctx, "A") == "" and chain.does_line(ctx, "A", entry=True) == "Kovai Medical runs hospitals in Coimbatore."          # only where its address stands with it
+    assert chain.does_line(ctx, "B") == "Its largest business by revenue is Pharmacy, then Clinics."
     assert W.OURS.match(chain.does_line(ctx, "B")) and W.OURS.match(W.from_fields("Kovai", ["Hospital"]))
+
+
+@pytest.mark.parametrize("name, words, said", [
+    ("Bank of America Corp", "The Bank of America Corporation is an American multinational bank and financial services holding company headquartered at the Bank of America Corporate Center in Charlotte, North Carolina, with auxiliary headquarters in Manhattan.",
+     "Bank of America is an American multinational bank and financial services holding company."),
+    ("Bank of Baroda", "Bank of Baroda is an Indian public sector bank headquartered in Vadodara, Gujarat.", "Bank of Baroda is an Indian public sector bank headquartered in Vadodara, Gujarat."),
+    ("Tata Steel Limited", "Tata Steel Limited is an Indian multinational steel company headquartered in Mumbai and is part of the Tata Group.", "Tata Steel is an Indian multinational steel company."),
+    ("SAP SE", "SAP SE is a German multinational software company based in Walldorf, Baden-Württemberg, that is the world's largest vendor of enterprise software.", "SAP is a German multinational software company."),
+    ("Royal Bank of Canada", "The Royal Bank of Canada is a Canadian multinational financial services company and the largest bank in Canada by market capitalization.", "Royal Bank of Canada is a Canadian multinational financial services company."),
+    ("Equinix Inc", "Equinix Inc., is an American multinational internet and data center company headquartered in Redwood City, California.", "Equinix is an American multinational internet and data center company headquartered in Redwood City, California."),
+    ("Palo Alto Networks Inc", "Palo Alto Networks, Inc. is an American multinational cybersecurity company with headquarters in Santa Clara, California. The company is a partner organization of the World Economic Forum.", "Palo Alto Networks is an American multinational cybersecurity company."),
+    ("Alphabet Inc.", "Alphabet Inc. is an American multinational technology conglomerate holding company headquartered in Mountain View, California.", "Alphabet is an American multinational technology conglomerate holding company headquartered in Mountain View, California."),
+    # nothing useful is left, or it is another company's: nothing is said
+    ("ITC Ltd", "ITC Limited is an Indian conglomerate, headquartered in Kolkata.", None),
+    ("Hyundai Motor India Ltd", "Hyundai Motor India Limited (HMIL) is the Indian subsidiary of the South Korean automobile manufacturer Hyundai Motor Company.", None),
+    ("Cummins India Limited", "Cummins Inc. is an American multinational corporation that designs diesel engines.", None),
+    ("Honeywell International Inc", "Honeywell International Inc. was an American publicly traded automation corporation headquartered in Charlotte.", None),
+])
+def test_an_encyclopedias_opening_is_said_without_its_seat_its_owner_and_its_rank(name, words, said):
+    from app.theme_engine.narrative.text import short_name
+    got = W.of_entry({"extract": words, "url": "https://en.wikipedia.org/wiki/X"}, name, "", short_name(name))
+    assert (got or {}).get("text") == said and (got is None or got["url"])
+    assert W.of_entry({"extract": words}, name) is None          # never without its address
+
+
+def test_a_banks_legal_opening_gives_way_to_what_it_offers():
+    got = W.own("First Foo is a financial holding company headquartered in Denver, Colorado. It provides wealth management services and commercial loans.", "US", "First Foo Inc", "", "First Foo")
+    assert got[0] == "First Foo provides wealth management services and commercial loans."
+    assert O.why_not("Foo Corporation is a Delaware corporation, a bank holding company (BHC) and a financial holding company.", "Foo Corp")
