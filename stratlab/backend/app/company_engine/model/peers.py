@@ -105,7 +105,11 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
     except Exception as e:                      # a peer page that can't be read: listed with no figures, never counted
         print("company peers: figures not read:", sym, type(e).__name__, str(e)[:100])
         return PeerMember(symbol=sym, name=name, family=family)
+    from ...theme_engine.figures.bounds import from_a_tiny_base
+    tiny = {own_key(k) for k in METRICS if k in cf.figures and from_a_tiny_base(k, cf.figures[k].value)}
     figs = {own_key(k): cf.figures[k].model_copy(update={"key": own_key(k)}) for k in METRICS if k in cf.figures}
+    for k in tiny:                                 # ov r36 (B2Gold's "+289.8%" beside a company whose own such growth is n.m.): the company's own rule for its peers too
+        figs[k] = figs[k].model_copy(update={"state": "not_meaningful", "value": None})
     _year_debt(figs, facts)
     for k in ("ebitda_margin", "net_margin"):       # ov252 (Camp4 beside Altimmune: "−2,297.1%"): the company's own rule for its peers too
         if k in figs and no_margin(figs[k].value):

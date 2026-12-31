@@ -65,7 +65,8 @@ def does_line(ctx: Ctx, sym: str, entry: bool = False) -> str:
                                                                         or not BL.trimmed(cands[0], DOES_CHARS, name)))):
             return t
     for c in cands:
-        if (t := BL.trimmed(c, DOES_CHARS, name)) and W.fits(t, name, sym):          # a cut is printed only where what is left proves itself
+        # round 38 (Ternium: "also supports the development of its communities", its first line too long for the card): nor when it is cut
+        if (c is cands[0] or " also " not in c) and (t := BL.trimmed(c, DOES_CHARS, name)) and W.fits(t, name, sym):          # a cut is printed only where what is left proves itself
             return t
     if mc is None:
         return ""

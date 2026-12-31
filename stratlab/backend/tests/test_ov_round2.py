@@ -158,7 +158,7 @@ def test_the_measure_says_its_period_and_not_a_month():
 
 @pytest.mark.parametrize("n,said", [(2, "Of the two parts drawn, "), (4, "")])
 def test_a_part_leads_only_the_parts_drawn(monkeypatch, n, said):
-    monkeypatch.setattr(depth, "counted_layers", lambda _c: list("abcd"))
+    monkeypatch.setattr(depth, "sized_layers", lambda _c: list("abcd"))          # ov r35: a part of one or two companies too
     got = depth._of_drawn(None, [{}] * n)
     assert "".join(s["text"] for s in got) == said
 

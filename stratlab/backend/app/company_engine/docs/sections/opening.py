@@ -235,7 +235,7 @@ def findings(ctx: Ctx):
                 {"key": "peers", "name": "Peer median", "cells": {k: cell(ctx, f"co:peers:{k}") for k, _l, _b in cols}}]
         blocks.append(S.visual("scorecard", "scorecard", f"{H.short_name(m, sym)} beside the median of its peers",
                                {"rows": rows, "cols": [{"id": k, "label": lab, "better": b} for k, lab, b in cols]},
-                               "A column a measure, the company's own figure above its peers' median (the peers are named on the peers "
+                               "A column a measure, the company's own figure on top, its peers' median under it (the peers are named on the peers "
                                "page); the shading only orders the two cells of a column.", min_h=1.6))
     if not blocks and len(items) == 1:         # ov r1 (K G Denim: one margin as the page's title, as its only card and as the next page's title): a page is two findings or more
         ctx.omit("findings", "only one finding is stored, and the page it belongs to says it")

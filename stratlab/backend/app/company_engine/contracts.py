@@ -410,6 +410,7 @@ class Valuation(Contract):
     div_yield: FigureValue | None = None
     history: dict[str, ValuationBand] = {}           # metric ("pe" | "pb" | ...) -> its band
     assumes: Assumes = Assumes()
+    pe_on: str = ""                      # ov r1 (additive): "ttm" where today's P/E is on the last twelve months' earnings, not the last full year's
 
 
 class OwnershipQuarter(Contract):

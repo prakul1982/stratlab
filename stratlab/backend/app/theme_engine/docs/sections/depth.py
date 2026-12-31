@@ -16,7 +16,7 @@ from ...narrative import blurbs as BL
 from ...narrative import text as T
 from .. import refs
 from .. import spec as S
-from .base import (LEADERS, Ctx, by_revenue, counted_layers, counted_members, is_lender_layer, label, largest_companies, raw, theme_margin_key, usable)
+from .base import (LEADERS, Ctx, by_revenue, counted_layers, counted_members, is_lender_layer, label, largest_companies, raw, sized_layers, theme_margin_key, usable)
 
 MULTIPLES = 9            # at most this many parts in a page of small multiples (the largest by revenue)
 SCATTER_MAX = 40         # the largest companies in the growth and margin scatter
@@ -245,8 +245,10 @@ def scorecard(ctx: Ctx) -> DocSection | None:
     (key, how_, lab, _b), top = col, leaders(col)
     best, lab = top[0], lab.lower() if not lab[:2].isupper() else lab
     theme_ref = f"theme:{key}:{how_}"
-    head = [S.layer_cell(m, best.def_.id)] + ([{"text": " and "}, S.layer_cell(m, top[1].def_.id), {"text": f" lead the parts on {lab}, each with a median of "}]
-                                              if len(top) == 2 else [{"text": f" leads the parts on {lab}, a median of "}]) + [
+    some = _of_drawn(ctx, parts, "shown")
+    of = "" if some else " the parts"
+    head = [*some, S.layer_cell(m, best.def_.id)] + ([{"text": " and "}, S.layer_cell(m, top[1].def_.id), {"text": f" lead{of} on {lab}, each with a median of "}]
+                                                     if len(top) == 2 else [{"text": f" leads{of} on {lab}, a median of "}]) + [
         S.ref_cell(m, f"layer:{best.def_.id}:{key}:{how_}")]
     if usable(ctx, theme_ref):
         head += [{"text": " against "}, S.ref_cell(m, theme_ref), {"text": " for the companies counted that file it"}]
@@ -312,10 +314,11 @@ def _company_groups(ctx: Ctx, key: str = "sales") -> list[dict]:
 TWO_LINES = 212                  # characters a title of figures holds on its two lines
 
 
-def _of_drawn(ctx: Ctx, groups: list[dict]) -> list[dict]:
+def _of_drawn(ctx: Ctx, groups: list, how: str = "drawn") -> list[dict]:
     """ov r1 (Airlines and travel: "ends five years with the widest EBITDA margin of the parts, 16.6%", two parts drawn and another at 19.1% two pages
-    before): a part leads only the parts the page draws, and the title says so when the theme has more."""
-    return [] if len(groups) == len(counted_layers(ctx)) else [{"text": f"Of the {T.number_word(len(groups))} parts drawn, "}]
+    before): a part leads only the parts the page draws, and the title says so when the theme has more. ov r35 (Paper: "leads the parts on ROCE, a median
+    of 11.0%" and "the widest EBITDA margin of the parts, 14.3%", with the two specialty makers at 18% and 15.7%): a part too small for a median counts too."""
+    return [] if len(groups) == len(sized_layers(ctx)) else [{"text": f"Of the {T.number_word(len(groups))} parts {how}, "}]
 
 
 def _of_two(groups: list[dict], most: str, more: str) -> str:
@@ -431,7 +434,7 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
         if not (usable(ctx, f"co:{s}:sales_3y") and usable(ctx, f"co:{s}:{yk}")):
             xv = None                    # round 4: a figure that is not meaningful (n.m.) is not plotted ("Elitecon International, n.m.")
         if xv is None or yv is None:
-            gone.append({"member": s, "why": "no three-year growth or margin figure"})
+            gone.append({"member": s, "why": "no three-year growth or margin figure", "size": raw(ctx, f"co:{s}:revenue")})
             continue
         pts.append({"key": s, "name": S.name_cell(m, s)["text"], "x": xv, "y": yv, "size": raw(ctx, f"co:{s}:revenue"), "group": lname[s],
                     "cells": {"x": S.ref_cell(m, f"co:{s}:sales_3y"), "y": S.ref_cell(m, f"co:{s}:{yk}")}})
@@ -442,9 +445,11 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
     # revenue (pts are in revenue order); a signed growth figure is never put after "grew" ("grew +5.1%")
     top = pts[:TOP_GROWERS]
     fast = max(top, key=lambda p: p["x"])
+    # round 38 (US Steel: "Of the ten largest by revenue, Southern Copper grew fastest", with ArcelorMittal, POSCO and Nucor larger and no growth figure stored)
+    figured = " with both figures" if any((g["size"] or 0) > (top[-1]["size"] or 0) for g in gone) else ""
     head = ([{"text": "Revenue growth of the companies together was "}, S.ref_cell(m, "theme:revenue_3y:growth"),
              {"text": " a year over three years; "}] if usable(ctx, "theme:revenue_3y:growth") else []) + \
-        [{"text": f"{'of' if usable(ctx, 'theme:revenue_3y:growth') else 'Of'} the {T.number_word(len(top))} largest by revenue, "},
+        [{"text": f"{'of' if usable(ctx, 'theme:revenue_3y:growth') else 'Of'} the {T.number_word(len(top))} largest by revenue{figured}, "},
          S.name_cell(m, fast["key"]),
          {"text": " grew fastest, at " if fast["x"] > 0 else " shrank least, at "}, fast["cells"]["x"], {"text": " a year"}]
     meta = {"points": pts, "x_label": "Revenue growth a year, 3 years", "y_label": label(yk), "unit": "%", "members": [p["key"] for p in pts],
