@@ -366,7 +366,9 @@ def pick(inputs: dict) -> FamilyPick:
         return pick_us(inputs)
     found: list[tuple[str, FamilyEvidence]] = []
     ind = by_industry(industry_path(inputs))
-    for fam, text in by_theme_layers([t for t in inputs.get("themes") or [] if not (ind and isinstance(t, dict) and of_unlike(t.get("layer")))]):
+    # (a part of unlike businesses still speaks where the filed industry says the same: Reliance's)
+    told = lambda t: not (ind and isinstance(t, dict) and of_unlike(t.get("layer"))) or {f for f, _x in by_theme_layers([t])} == {ind[0]}          # noqa: E731
+    for fam, text in by_theme_layers([t for t in inputs.get("themes") or [] if told(t)]):
         found.append((fam, FamilyEvidence(kind="theme_layer", text=text, source_ref=SourceRef(kind="themes", ref=f"{region}:{sym}"))))
     if ind:
         found.append((ind[0], FamilyEvidence(kind="industry", text=f"industry {ind[1]!r} (industries.json)",

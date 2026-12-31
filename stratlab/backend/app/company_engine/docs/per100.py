@@ -81,8 +81,9 @@ def _two(model: CompanyModel, year: str, lost: bool) -> list[dict]:
     if not sales or sales <= 0 or profit is None or not (profit < 0 if lost else 0 < profit < sales):
         return []
     # (two parts that end in half a hundredth each would print as 100.01)
-    rest = {"key": "costs", "name": "All its costs and tax, less any other income", "value": float(100 - _half_up(profit / sales * 100.0, 2))}
-    return [rest] if lost else [rest, {"key": "profit", "name": "Profit kept", "value": profit / sales * 100.0}]
+    kept = float(_half_up(profit / sales * 100.0, 2))
+    rest = {"key": "costs", "name": "All its costs and tax, less any other income", "value": 100.0 - kept}
+    return [rest] if lost else [rest, {"key": "profit", "name": "Profit kept", "value": kept}]
 
 
 def parts(model: CompanyModel, year: str) -> list[dict]:
