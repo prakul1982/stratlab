@@ -113,6 +113,7 @@ and what its artifacts now hold differently. A test checks that every current ve
   left out names its block, its row and the last words of its line, and the version kept in its place keeps what refused the new one.
 - 2026-12-31, round 32 (2), under the same versions: a company with no close of its own says the day of its peers' closes at the foot of its pages (a peer now keeps `price_at`).
 - 2026-12-31, round 33, under the same versions: the sentence on a year's profit from outside the business stands on every page that prints that year's net margin or return on
+- 2026-12-31, round 34, under the same versions: an Indian company's P/E is on the shares in issue now where its share capital shows an issue since (or within) the year its earnings are of (Millworks: 27.5x on the count before its listing, beside a market value and a profit 38.9 times apart; app/intel/screener.py on_todays_shares); the definitions of a deck and of a comparison say what today's P/E and P/B stand on where that is later than the full year printed and gives another multiple (`Valuation.pe_on`, additive).
   equity (a deck's page of its own, and the web page, whose first block may not be the deck's picture); a comparison names a year that is filed and not held as the company's own
   ("Not stored for Oct 2025"), and says "to" a day where its closes are of more than one; no step below zero on a scale of figures above it; the workbook's Sources name the
   peer's figure a note is on.

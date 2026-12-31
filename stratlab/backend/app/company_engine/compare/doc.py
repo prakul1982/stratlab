@@ -28,6 +28,7 @@ from ...theme_engine.docs import spec as S
 from ..contracts import RATIO_IDS, STATEMENT_LINES, CompanyModel
 from ..docs.sections import lens as L
 from ..docs.sections.base import DISCLAIMER, INSURERS, LENDERS, Ctx
+from ..docs.sections.closing import later_bases, later_words
 from . import refs as R
 
 KIND = "compare"
@@ -1321,7 +1322,8 @@ def method(cmp: Cmp, warning: str):
                        "From each company's stored filings to this comparison: nothing is read live and no figure is written by AI.", min_h=1.6)]
     defs = [("reading", "Reading the figures", "Growth is compound a year between the years named. Years and quarters are labelled by the month "
              "they end in; the companies' years that end nearest each other share a column, each month named. Marks: n.m. not "
-             "meaningful (a tiny base, a profit above the sales, or a loss of more than twice the sales), n.a. not a measure of the company's business, – not stored (never a zero)."),
+             "meaningful (a tiny base, a profit above the sales, or a loss of more than twice the sales), n.a. not a measure of the company's business, – not stored (never a zero)."
+             + later_words(*(any(x) for x in zip(*(later_bases(cmp.m(s)) for s in cmp.syms))), "the full years'")),
             ("units", "Units", "Amounts in each company's own unit (in the table of the companies); percentages and multiples as filed or worked out once.")]
     # (the companies' industries are said on the first page, with what can't be compared and why: the definitions stay short, so they
     # share this page with how it is made and the sources)
