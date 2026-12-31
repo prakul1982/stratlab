@@ -124,6 +124,7 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 35, under the same versions: a title that one part leads "the parts" speaks only for the parts shown where the theme
   has more, a part of one or two companies too (Paper: "leads the parts on ROCE, 11.0%", its two specialty makers above 18%).
 - 2026-12-31, round 36, under the same versions: a counted sales growth that starts from next to nothing is said in "Figures to read with care" ("grown from a tiny first year") and still counts in its median; the recomputing check knows round 35's "Of the five parts shown, ... leads on ROCE" and counts the parts.
+- 2026-12-31, round 37, under the same versions: the last check of a page (L5) reads the names written inside circles and boxes too, so a line through one is found. The growth of a part together prints "few", not "–", when some of its companies have both years but too little of its revenue (US Cybersecurity's Cloud security; refs._agg, the workbook too), and the mark's meaning says so; the recomputing check doesn't read "half-year" as a claim.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

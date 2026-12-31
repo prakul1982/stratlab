@@ -557,7 +557,7 @@ class _Builder:
         row = self.part(sh, row, "Worked out", last)
         first = row
         if "sales" in at and "profit" in at:
-            worked("Net margin", lambda i: _div_f(S("profit", i), S("sales", i), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales; n.m. where sales are nil or below.")
+            worked("Net margin", lambda i: _div_f(S("profit", i), S("sales", i), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales; n.m. " + NO_MARGIN)
         for field, label in (("sales", "Revenue" if self.lender else "Sales"), ("profit", "Net profit")):
             if field not in at:
                 continue
@@ -599,9 +599,9 @@ class _Builder:
 
         def returns(row: int) -> int:
             if not self.lender and P("ebitda", C0) and P("sales", C0):
-                row = W(row, "ebitda_margin", "EBITDA margin", PCT, lambda c: _div_f(P("ebitda", c), P("sales", c), low=-RT.LOSS_MAX), "EBITDA over sales.")
+                row = W(row, "ebitda_margin", "EBITDA margin", PCT, lambda c: _div_f(P("ebitda", c), P("sales", c), low=-RT.LOSS_MAX), "EBITDA over sales; n.m. where sales are nil or below, or a loss is more than twice the sales.")
             if P("profit", C0) and P("sales", C0):
-                row = W(row, "net_margin", "Net margin", PCT, lambda c: _div_f(P("profit", c), P("sales", c), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales.")
+                row = W(row, "net_margin", "Net margin", PCT, lambda c: _div_f(P("profit", c), P("sales", c), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales; n.m. " + NO_MARGIN)
             if P("profit", C0) and B("net_worth", C0):
                 row = W(row, "roe", "Return on equity (ROE)", PCT, lambda c: _roe_f(_own_f(P("profit_owners", c), P("profit", c)), B("net_worth", c), self._worth_before(c)),
                         ("The shareholders' profit" if P("profit_owners", C0) else "Net profit") + " over the average of the year's and the year before's net worth (the year's own where the year before is not stored)."
@@ -1200,7 +1200,7 @@ class _Builder:
         for k, v, st in (("Blue on yellow", "Yours to change (the model sheets" + (" and Valuation" if self.assumes else "") + "). Everything else follows.", X.Style(bold=True, color=INPUT_BLUE, fill=INPUT_FILL)),
                          ("Black", "Filed figures and formulas over them.", S_LABEL_B), ("Red", "A figure below nil.", S_LABEL_B.but(color="C00000")),
                          ("Grey cell", "Not in the stored filings for that year, or does not apply. Never a nil.", S_LABEL_B.but(fill=MISSING_FILL)),
-                         ("n.m.", "Not meaningful: a ratio over a nil or negative figure or one too small to measure by, or growth from a loss or a tiny first year.", S_LABEL_B)):
+                         ("n.m.", "Not meaningful: a ratio over a nil or negative figure or one too small to measure by (a profit above the sales, a loss of more than twice them), or growth from a loss or a tiny first year.", S_LABEL_B)):
             sh.set(row, 1, k, st)
             self.para(sh, row, 2, last, v, S_TEXT)
             row += 1
@@ -1337,6 +1337,10 @@ def _sum_if_all(refs: list[str | None]) -> str | None:
         return None
     bare = [r.lstrip("-") for r in refs]
     return f'IF(AND({",".join(f"ISNUMBER({b})" for b in bare)}),{"+".join(refs).replace("+-", "-")},"")'
+
+
+# ov r37 (Nimbus Projects: ₹53 cr of profit on ₹2 cr of sales, "n.m.", under a note that spoke of nil sales only): the rule of the margins, whole
+NO_MARGIN = "where sales are nil or below, the profit is above the sales or a loss is more than twice the sales."
 
 
 def _div_f(a: str | None, b: str | None, low: float | None = None, high: float | None = None) -> str | None:

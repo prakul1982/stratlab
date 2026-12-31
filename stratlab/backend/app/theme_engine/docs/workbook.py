@@ -666,7 +666,8 @@ class _Builder:
                     sh.set(row, 2 + i, R.value(m, ref) / 100, st.but(fmt=CHG, align="right"))
                     self.checked(ref, sh.name, row, 2 + i)
                 else:
-                    sh.set(row, 2 + i, fmt.DASH, st.but(color=MUTED, align="right"))
+                    a = m.aggregates.get(ref)          # ov r37: "few" with the deck where some of the part's companies have both years, "–" where none has
+                    sh.set(row, 2 + i, fmt.TOO_FEW if a is not None and a.n else fmt.DASH, st.but(color=MUTED, align="right"))
         self.note(sh, row + 1, "Given where the companies with both years hold at least 70% of the part's revenue. These companies are not always the ones in the "
                                "tables above, which need every year shown.", 3 + n)
 

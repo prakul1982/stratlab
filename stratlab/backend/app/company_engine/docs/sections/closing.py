@@ -10,7 +10,7 @@ from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
 from . import statements
-from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, sec_industry, section, text, top_line, usable, year_table
+from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, sec_industry, section, stated, text, top_line, usable, year_table
 
 GAP_WORDS = {"not_disclosed": NOT_FOUND_IN, "not_read_yet": "not read yet", "not_filed_in_market": "not filed in this market",
              "source_unavailable": "its source could not be read", "too_few_peers": ""}          # ov r1 (Ulta, of nine peers: "Left out ...: Banco Santander: too few peers to compare"): each such gap says it in its own words
@@ -365,7 +365,7 @@ def appendix(ctx: Ctx):
         qs = qs[-QUARTER_COLS:]
         lines = [(what, "sales"), ("Net profit", "profit"), ("EBITDA margin", "opm"), ("Operating margin", "operating_margin"), (OTHER_INCOME, "other_income"),
                  ("Earnings a share", "eps"), (f"{what} on a year before", "sales_yoy"), ("Profit on a year before", "profit_yoy")]
-        rows = [S.row(f, {"line": text(lab), **{f"q{i}": safe(ctx, f"q:{f}@{q}") if usable(ctx, f"q:{f}@{q}") else {"text": "–"}
+        rows = [S.row(f, {"line": text(lab), **{f"q{i}": stated(ctx, f"q:{f}@{q}")
                                                 for i, q in enumerate(qs)}})
                 for lab, f in lines if any(usable(ctx, f"q:{f}@{q}") for q in qs)]
         blocks.append(S.table("app:quarters", f"Every {half_years.word(m.quarterly.months)} stored", [S.col("line", "Line")] + [S.col(f"q{i}", q, True) for i, q in enumerate(qs)],

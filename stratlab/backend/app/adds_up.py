@@ -1058,7 +1058,7 @@ def mended(kind: str, spec: dict) -> tuple[dict, list[Fault]]:
     return out, bad
 
 
-_CLAIMING = re.compile(r"\b(?:every|largest|smallest|highest|lowest|fastest|slowest|widest|most|least|half|more than|less than|fewer|above|below|grew|fell|rose|shrank|higher|lower|leads?|only|"
+_CLAIMING = re.compile(r"\b(?:every|largest|smallest|highest|lowest|fastest|slowest|widest|most|least|half(?!-year)|more than|less than|fewer|above|below|grew|fell|rose|shrank|higher|lower|leads?|only|"
                        r"none of|twice|times|all of)\b")
 
 
