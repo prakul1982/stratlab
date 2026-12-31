@@ -528,6 +528,13 @@ def _rounded_to(*values: float) -> float:
     return max(u for u in (1e3, 1e4, 1e5, 1e6, 1e7, 1e8) if u == 1e3 or all(v % u == 0 for v in values))
 
 
+def _rounding(units: float, *values: float) -> float:
+    """How far apart figures of a sum may be for their rounding: so many of the units they are rounded to. Tens and hundreds of millions may be a small
+    figure's by chance: no more than a tenth of it there."""
+    unit = _rounded_to(*values)
+    return units * unit if unit <= 1e6 else min(units * unit, 0.1 * max(map(abs, values)))
+
+
 FILED_APART = 0.02              # a quarter filed on its own this far from what the runs of its year leave for it is in doubt
 
 
@@ -569,11 +576,11 @@ def quarterly(facts: dict, concepts: tuple, unit: str = "USD", as_given: bool = 
                     elif v is not None and line.stale(e1, (start, e0), (start, e1)):
                         mine[e1] = v                 # given anew since only within the year so far (WM's depreciation of the spring of 2025)
                     elif v is not None and not unit.endswith("/shares") and \
-                            abs(v - mine[e1]) > max(FILED_APART * max(abs(v), abs(mine[e1])), 1.5 * _rounded_to(v, mine[e1], v0)):
+                            abs(v - mine[e1]) > max(FILED_APART * max(abs(v), abs(mine[e1])), _rounding(1.5, v, mine[e1], v0)):
                         # the quarter filed on its own is not what the two runs leave for it: one of the three is another period's. To the last
                         # digit the figure of another period, it is that one's (Tractor Supply's quarter to Dec 2025 given as the whole year's
                         # profit); else nothing says which
-                        if any(k[1] != e1 and x == mine[e1] for k, x in latest.items()) or latest.get((start, e1)) == mine[e1]:
+                        if any((k[1] != e1 or _days(*k) >= 340) and x == mine[e1] for k, x in latest.items()):
                             mine[e1] = v
                         else:
                             unsure.add(e1)
@@ -620,7 +627,7 @@ def reader(facts: dict, kind: str, unit: str = "USD"):
 AS_GIVEN = ", as given"
 def _alike(a: float | None, b: float | None, units: float = 1.5) -> bool:
     """The same figure, to what the page's are held to and to the units both are rounded to."""
-    return a == b or None not in (a, b) and abs(a - b) <= max(ADDS_UP * max(abs(a), abs(b)), units * _rounded_to(a, b))
+    return a == b or None not in (a, b) and abs(a - b) <= max(ADDS_UP * max(abs(a), abs(b)), _rounding(units, a, b))
 
 
 ADDS_UP = 0.005                 # four quarters are their year within this share of it (of the largest quarter, where gains and losses offset)
@@ -661,9 +668,20 @@ def quarters_in_doubt(year: dict[str, float], quarter: dict[str, float], given: 
         if len(inside) < 3 or not all(75 <= _days(a, b) <= LONG_QUARTER for a, b in zip(inside, [*inside[1:], end])):
             continue
         four = [quarter[e] for e in inside[-3:]] + [quarter[end]]
-        if abs(sum(four) - year[y]) > max(ADDS_UP * max(abs(year[y]), max(map(abs, four))), 2.5 * _rounded_to(year[y], *four)):
+        if abs(sum(four) - year[y]) > max(ADDS_UP * max(abs(year[y]), max(map(abs, four))), _rounding(2.5, year[y], *four)):
             out.add(end)
     return out
+
+
+def shown_quarters(facts: dict, unit: str = "USD") -> tuple[dict[str, float], dict[str, float]]:
+    """(sales, the owners' net profit) by quarter as a page shows them, without those in doubt: for whoever reads a filer's quarters beside its page."""
+    _lines.of = (facts, {})
+    try:
+        year, quarter, given = (_results(facts, {}, unit, False, k) for k in ("annual", "quarter", "quarter" + AS_GIVEN))
+    finally:
+        _lines.of = None
+    rev, ni = ({e: v for e, v in q.items() if v is not None and e not in quarters_in_doubt(a, q, g)} for a, q, g in list(zip(year.rows, quarter.rows, given.rows))[:2])
+    return rev, ni
 
 
 def twelve_months(ttm: dict[str, float], given: dict[str, float], quarter: dict[str, float], to: str | None, restated: bool) -> float | None:
@@ -768,7 +786,7 @@ def revenue(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
 # it is at least that line, else that line, as filed: never a sum the filing doesn't state
 PRINCIPAL = ("OperatingLeaseLeaseIncome", "OperatingLeasesIncomeStatementLeaseRevenue", "RealEstateRevenueNet",
              "RegulatedAndUnregulatedOperatingRevenue")
-PRINCIPAL_RULE = 2               # the version of that rule a page is built with (stock_pages.revenue_part_due); 2: sector_below_nil, insurer_total, lender_total (ov r43)
+PRINCIPAL_RULE = 3               # the version of the rules a page's sales and profit are read by (stock_pages.revenue_part_due); 2: ov r43, sector_below_nil, insurer_total, lender_total; 3: Release 260, the total a company filed (whole_line), quarters only from figures stated alike (statings), the owners' profit
 PART_SHARE = 0.10                # a top-line figure under this share of a principal line of its period is a part, total line or not
 
 
@@ -1747,7 +1765,7 @@ def owners_profit(read) -> dict[str, float]:
         # or several (Equity LifeStyle files its total as NetIncomeLoss too: $402 m for the $386 m that is its shareholders')
         others = [m[end] for m in (minority, *parts) if m.get(end)]
         owners = [common[end] + p.get(end, 0.0) for p in preferred] if end in common else []
-        near = max(0.001 * abs(t), 1.5 * _rounded_to(t, *owners))
+        near = max(0.001 * abs(t), _rounding(1.5, t, *owners))
         tied = next((t - sum(m) for n in range(1 if others else 0, len(others) + 1) for m in combinations(others, n) if any(abs(t - sum(m) - o) <= near for o in owners)), None)
         if tied is not None:
             out[end] = tied
@@ -1787,25 +1805,29 @@ def owner_sign(owners: dict, total: dict, minority: dict, pretax: dict | None = 
             owners[end] = -v
 
 
+EPS_ROUNDED = 0.025             # five figures each rounded to a cent
+
+
 def eps_ttm(facts: dict, cur: str, year_end: str, year: dict) -> dict | None:
     """Earnings per share over the last four reported quarters (diluted where given, in the reporting currency per
     ordinary share): {"value", "basis": "ttm", "end"}; else the latest year's (`year`: {year end: EPS}), with "basis":
     "year"; None without either. The four quarters must run back to back and reach the latest year end or past it."""
     unit = f"{cur}/shares"
-    # Release 260: the year's less its first months' plus this year's same months', as the profit beside it is (four quarters added up would mix two
-    # statings); in doubt, the latest year's
+    # Release 260: the four are the year's less its first months' plus this year's same months', as the profit beside it is, or they mix two statings:
+    # then that figure, and the latest year's where the filings leave it in doubt
     now, given = trailing(facts, EPS, unit), trailing(facts, EPS, unit, True)
-    end = max(given, default="")
-    if end > year_end:
-        return {"value": round(now[end], 4), "basis": "ttm", "end": end} if end in now else \
-            {"value": year[year_end], "basis": "year", "end": year_end} if year.get(year_end) is not None else None
+    newest = max(given, default="")
     q = quarterly(facts, EPS, unit)
     last = sorted(e for e in q if q[e] is not None)[-4:]
     if len(last) == 4 and last[-1] >= year_end and _days(last[0], last[-1]) <= 300 \
             and all(80 <= _days(a, b) <= LONG_QUARTER for a, b in zip(last, last[1:])):
         if last[-1] == year_end and year.get(year_end) is not None:          # four quarters that are the year: its own figure, as the table beside it
             return {"value": year[year_end], "basis": "ttm", "end": year_end}
-        return {"value": round(sum(q[e] for e in last), 4), "basis": "ttm", "end": last[-1]}
+        four = round(sum(q[e] for e in last), 4)
+        if newest <= year_end or newest in now and abs(now[newest] - four) <= max(EPS_ROUNDED, ADDS_UP * abs(four)):
+            return {"value": four, "basis": "ttm", "end": last[-1]}
+    if newest > year_end and newest in now:
+        return {"value": round(now[newest], 4), "basis": "ttm", "end": newest}
     if year.get(year_end) is not None:
         return {"value": year[year_end], "basis": "year", "end": year_end}
     return None
