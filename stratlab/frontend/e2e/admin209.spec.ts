@@ -110,7 +110,7 @@ test("admin209: the fund houses say their months, funds read, sheets not used an
       mirae: house("Mirae Asset", ["2026-08-31"], 48, [], "2026-09-30: HTTPStatusError: Client error '404 Not Found' for url"), invesco: house("Invesco", [], 0, [], "ValueError: no monthly portfolio link found on the page") } } })));
   const errors = await open(page, "/admin/data/funds", "Mutual fund houses");
   const card = page.getByTestId("fund-houses");
-  await expect(card.getByTestId("fund-lists")).toContainText("1,712 funds in its performance table of 27-Oct-2026");
+  await expect(card.getByTestId("fund-lists")).toContainText("1,712 funds in its performance table of 27 Oct 2026");
   await expect(card).toContainText("Sep 2026");
   await expect(card).toContainText("No monthly portfolio link found on the page");
   await card.getByText("Sheets not used in the months kept (2)").click();
