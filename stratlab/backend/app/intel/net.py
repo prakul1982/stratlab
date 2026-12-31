@@ -61,7 +61,7 @@ def approx_size(value, _budget: list | None = None) -> int:
         elif isinstance(v, (list, tuple, set, frozenset)):
             size += 60 + 8 * len(v)
             stack.extend(v)
-        elif isinstance(v, (Columns, Packed)):
+        elif hasattr(type(v), "held"):       # one that says its own size: Columns, Packed, a packed index
             size += v.held()
         else:
             size += 32
@@ -118,7 +118,7 @@ def _sampled(value, nodes: int = 40000) -> int:
         left[0] -= 1
         if isinstance(v, (str, bytes, bytearray, array)):
             return sys.getsizeof(v)
-        if isinstance(v, (Columns, Packed)):
+        if hasattr(type(v), "held"):
             return v.held()
         if isinstance(v, dict):
             n, own = len(v), 100 + 50 * len(v)
@@ -240,7 +240,15 @@ class TTLCache:
         if self.packs and isinstance(value, str) and len(value) >= PACK_FROM:
             value = Packed.text(value)
         n = value.held() if isinstance(value, Packed) else approx_size(value) if size is None else int(size)
-        if n > self.max_bytes // 4:          # one value bigger than a quarter of the cache: don't keep it
+        if n > self.max_bytes // 4 and size is None and not isinstance(value, Packed):
+            # ov257 (live 24-31 Dec: a 23 MB index, a 19 MB list of meetings and a market's 4 MB of closes, each "not kept, too big" and read
+            # again on every ask): one value bigger than a quarter of the cache is kept packed, and only a packed one still too big is not kept
+            try:
+                value = Packed.value(value)
+                n = value.held()
+            except Exception:                # nothing pickle can write (a live object): as before
+                pass
+        if n > self.max_bytes // 4:
             with self._lock:
                 self._drop(key)
             # mem100: said in the log (at most hourly a cache), so a value read again on every ask for being too big is seen

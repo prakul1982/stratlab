@@ -9,13 +9,14 @@
 - the sizes line names the stores inside an object of an object."""
 import json
 import random
+import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
 import pytest
 
-from app import http_retry, kept_texts, memguard, money_mf_ter, name_search, rotation, stock_pages
+from app import http_retry, kept_texts, memguard, money_mf_ter, name_search, rotation, shareholders, stock_pages
 from app.columns import Columns
 from app.intel import net
 from app.intel.net import Packed, Source, TTLCache
@@ -180,3 +181,39 @@ def test_the_sizes_line_names_the_store_inside_an_objects_object(monkeypatch):
     Hub.__module__ = "app.intel.routes"
     monkeypatch.setattr(routes, "hub", Hub())
     assert any(n.endswith("hub.yahoo._recent") for n, _, _ in memguard._stores())
+
+
+# ---------- a value too big for its cache ----------
+def test_a_value_too_big_to_keep_plain_is_kept_packed(capsys):
+    c = TTLCache(max_bytes=4 * 1024 * 1024)
+    rows = [{"company": f"Company {i}", "day": "2026-12-31", "purpose": "Quarterly results", "n": i} for i in range(20000)]
+    assert net.approx_size(rows) > c.max_bytes
+    c.set("meetings", rows, 60)
+    assert c.get("meetings") == rows and c.bytes < c.max_bytes // 4 and "not kept" not in capsys.readouterr().out
+    c.set("noise", [random.Random(i).randbytes(400) for i in range(9000)], 60)              # still too big once packed: refused and said, as before
+    assert c.get("noise") is None and "not kept, too big: noise" in capsys.readouterr().out
+    c.set("live", [threading.Lock() for _ in range(60000)], 60)                             # nothing pickle can write
+    assert c.get("live") is None
+
+
+def test_the_holders_index_is_read_from_the_database_once_however_large(monkeypatch):
+    def co(sym, name, q="2026-09-30"):
+        return {"name": sym, "q": {q: {"filed": "2026-10-10", "rows": [[name, "individual", "public", 5, 1.5], *[[f"P{i} {sym}", "x", "promoter", i, 1.0] for i in range(40)]]}}}
+    stored = {f"{shareholders.KEY}S{i}": json.dumps(co(f"S{i}", "Asha Rao" if i % 50 == 0 else f"N{i}")) for i in range(1500)}
+    reads = []
+    monkeypatch.setattr(shareholders.db, "all_settings_with_prefix", lambda p: reads.append(p) or sorted(stored.items()))
+    monkeypatch.setattr(shareholders.db, "get_setting", lambda k: stored.get(k))
+    monkeypatch.setattr(shareholders.db, "set_setting", lambda k, v: stored.__setitem__(k, v))
+    monkeypatch.setattr(shareholders._cache, "max_bytes", 4 * 1024 * 1024)
+    shareholders.forget()
+    try:
+        for _ in range(3):
+            assert len(shareholders._index()) == 1500 and len(shareholders.holdings(["Asha Rao"])["rows"]) == 30
+        assert dict(shareholders._index().items())["S7"] == shareholders._entry("S7", co("S7", "N7"))
+        assert len(reads) == 1 and shareholders._cache.bytes < 1024 * 1024
+        # a filing stored since: its company's row is the new one, with no other company read again
+        shareholders.store("S7", {"quarter": "2026-12-31", "rec": "1", "filed": "2026-12-31", "url": "u"},
+                           {"name": "S7", "holders": [{"name": "Asha Rao", "kind": "individual", "group": "public", "shares": 9, "pct": 2.0}]})
+        assert len(shareholders.holdings(["Asha Rao"])["rows"]) == 31 and len(reads) == 1
+    finally:
+        shareholders.forget()
