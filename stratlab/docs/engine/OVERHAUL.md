@@ -12,6 +12,11 @@ Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the
   founding price gone from Plans at midnight, no errors but 15 seconds of 502 while it restarted (every release has them: worth ending). Memory held 0.88 GB before it.
   Not checked live: the Screener's list (its request is a POST, which the live kit blocks), the tax report's zero, own scan alerts, the DCF Excel. The first open of a theme
   after a restart took 16 seconds: for the speed pass. PSKY's public page is still a 404: Release 260.
+- USAGE (owner's screen, 1:16 am IST, 1 Jan): the week's Claude usage is 72% used and may end this afternoon; it resets Wed 6 Jan, 10:30 am IST. Order until then:
+  (1) engine round 43 in ov-eng (US sales, net profit, EPS; FROZEN by about 6 am) into claude/pages-260 (69fe29b49, holds data gaps, texts and review 2), full run, live, checked;
+  (2) ov-sp (a stored theme's slow first open) and ov-r3 (review 3, cut to the parts review 2 couldn't check) if done in time, else Wednesday. Nothing half done: every step committed.
+  Round 44 (cash flow, capex, interest, share counts, half-yearly filers, India's comparison, the standing check), more reviews and the clean-up: from Wednesday if the usage ends.
+- Railway: the owner raises 25 to 27 themself when it is close (by the morning of 3 Jan).
 - NEXT, Release 260 (`claude/pages-260`, local, worktree /home/user/ov-main): the data gaps (US IPO list from the SEC's registrations, every company on the widest map,
   index tiles on the exchange's close, old tickers) and every standing text checked are merged. It waits for the engine's round 43: WRONG ON LIVE, the revenue of some US lenders,
   insurers and property lenders and, found later, a year or a quarter of sales or net profit of about 1,085 US companies (300 to be checked by hand; a part or a double count in place of the filed total: Ally, Blackstone Mortgage, KKR Real Estate, Ladder, Granite Point, Cincinnati
