@@ -9,7 +9,7 @@ import re
 
 import httpx
 
-from .. import figure_scale, html_tree, old_quarters
+from .. import figure_scale, half_years, html_tree, old_quarters
 from .net import BROWSER_UA, Packed, Source, SourceError, TTLCache, num, in_job, rate_wait, with_rate_wait
 
 
@@ -346,7 +346,7 @@ def gain_driven_why(p: dict, book: float | None) -> str | None:
     lift = pe_one_off_note(base_effects(p), p)
     if not lift:
         return None
-    return (f"The last 12 months' profit rests on a one-off: {lift}, and " + ("the newest quarter is a net loss" if qp and qp[-1] < 0 else "the book value is negative")
+    return (f"The last 12 months' profit rests on a one-off: {lift}, and " + (f"the newest {half_years.word(half_years.per(p))} is a net loss" if qp and qp[-1] < 0 else "the book value is negative")
             + ", so a price over those earnings isn't a P/E (n/m, gain-driven)")
 
 
@@ -371,9 +371,10 @@ def gain_driven_profit(p: dict, latest: int | None) -> str | None:
     o, b = (oi[latest] if latest < len(oi) else None), (pbt[latest] if latest < len(pbt) else None)
     if isinstance(o, (int, float)) and isinstance(b, (int, float)) and o > 0 and b > 0 and o > GAIN_SHARE * b:
         return "other income is over half the year's profit before tax"
-    q4 = [v for v in _row(p.get("quarters"), "Net Profit") if isinstance(v, (int, float))][-4:]
-    if len(q4) == 4 and sum(q4) < 0:
-        return "the last four reported quarters together are a loss"
+    n = half_years.per(p)
+    q4 = [v for v in _row(p.get("quarters"), "Net Profit") if isinstance(v, (int, float))][-(12 // n):]
+    if len(q4) == 12 // n and sum(q4) < 0:
+        return f"the {half_years.last_year(n)} together are a loss"
     return None
 
 
@@ -656,7 +657,7 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
     cols = (pl or {}).get("cols") or []
     year_name = lambda k: str(cols[k]).strip() if k is not None and k < len(cols) else None       # noqa: E731
     if q_sales is not None or q_profit is not None:
-        latest_yoy = {"sales": q_sales, "profit": q_profit, "basis": "quarter", "of": f"{qcols[-1]} vs {ago}",
+        latest_yoy = {"sales": q_sales, "profit": q_profit, "basis": "half" if half_years.per(p) == 6 else "quarter", "of": f"{qcols[-1]} vs {ago}",
                       # deck162: the two quarters' revenue, so a change from a near-zero base is said with its base, never ranked as a move
                       "sales_now": cell(qs, i), "sales_base": cell(qs, j) if j is not None else None}
     else:

@@ -111,6 +111,16 @@ and what its artifacts now hold differently. A test checks that every current ve
   guide's parts name their largest companies by revenue, what the bar beside them measures (Semiconductors: ASML was left out for want of a market value).
 - 2026-12-31, round 29, under the same versions: the credit under a part's picture names only the companies whose lines it has room for (Oil and gas credited Expand
   Energy's, which was not on the page).
+- 2026-12-31, round 30, under the same versions: a company's line under a part's picture, shown without its seat, is without the comma that closed it (Nuclear and
+  SMRs: "BWX Technologies is an American company, that supplies nuclear components").
+- 2026-12-31, round 31, under the same versions: a company's borrowings filed at a thousand times their amount are left out of its part's medians, with the ROCE worked out on
+  them (Solitron Devices).
+- 2026-12-31, round 32, under the same versions: a cover with a median P/E says the day of its prices; each theme's medians are kept with their companies and the day of their
+  prices, and one that moves more than 5% between two makings is listed for Admin with what changed (median_watch); an Indian company's half-year is not added to, or counted among,
+  the others' quarters (app/half_years.py); words in a cell of a scorecard wrap; a choice of an older version keeps what refused the new build, with codes and places.
+- 2026-12-31, round 32 (2), under the same versions: the workbook's Figures with care also lists a figure that only the industry's median leaves out, with why.
+- 2026-12-31, round 33, under the same versions: the profit pool's key calls its blocks "with no name on them", not narrow (one may be wide and low); a deck's block may say its section's sentence
+  once more on a page of its own (meta "again"), or give it to the web page (meta "web_note").
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

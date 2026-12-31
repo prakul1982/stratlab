@@ -34,6 +34,12 @@ export function compareRows(cs: Company[]): CompareRow[] {
     row.cells[k] = m.value == null && !m.text ? null : { value: m.value ?? null, text: `${metricText(m, c.currency)}${m.unit === "x" && m.value != null ? "x" : ""}`, note: (m as { note?: string }).note || undefined };
     seen.set(id, row);
   })));
+  // "latest quarter" only when every company's figure is a quarter's: a small company files by half-years, one without quarters by the year (the notes name the period)
+  const lately = (note?: string) => (/^Half-year to /.test(note ?? "") ? "half-year" : /^Year to /.test(note ?? "") ? "year" : "quarter");
+  for (const r of seen.values()) if (r.name.endsWith(", latest quarter")) {
+    const of = new Set(r.cells.flatMap((x) => (x?.value == null ? [] : [lately(x.note)])));
+    r.name = r.name.replace(/quarter$/, of.size === 1 ? [...of][0] : of.size ? "results" : "quarter");
+  }
   return [cap(cs), ...seen.values()].filter((r) => r.cells.some((x) => x?.value != null));
 }
 

@@ -172,10 +172,10 @@ export const holderRowName = (label: string): string => (/^promoters?$/i.test(la
 /** How many whole months old a quarter's figures are, when a newer quarter's should be out by now (companies file
  * results within 45 days of a quarter's end, 60 for the year's last; shareholding within 21): `lagDays` after the end
  * of a later quarter has passed. null when the figures are the latest that can be out, or the label can't be read. */
-export function staleQuarter(label: string, lagDays: number, now: Date = new Date()): number | null {
+export function staleQuarter(label: string, lagDays: number, now: Date = new Date(), months = 3): number | null {
   const end = periodEnd(label);
   if (!end) return null;
-  const next = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 4, 0));     // the next quarter's last day
+  const next = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1 + months, 0));     // the next quarter's last day (the next half-year's, `months` 6)
   if (now.getTime() < next.getTime() + lagDays * 86400000) return null;
   return (now.getUTCFullYear() - end.getUTCFullYear()) * 12 + now.getUTCMonth() - end.getUTCMonth();
 }

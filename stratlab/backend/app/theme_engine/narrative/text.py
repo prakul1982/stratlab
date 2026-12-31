@@ -164,6 +164,12 @@ def figure_free(text: str) -> bool:
     return not figures_in(text)
 
 
+def last_words(text: str, n: int = 8) -> str:
+    """A text's last words, for a finding that says where a line was cut (" (“… to be held at”)"): the block's place alone never said which line."""
+    w = str(text or "").split()
+    return f" (“{'… ' if len(w) > n else ''}{' '.join(w[-n:])[-120:]}”)" if w else ""
+
+
 def placeholder(text: str) -> str | None:
     """N3: a placeholder, markup, an ellipsis or text cut short; None when the text is whole."""
     t = str(text or "").strip()

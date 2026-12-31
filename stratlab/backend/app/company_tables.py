@@ -29,7 +29,7 @@ import statistics
 
 from fastapi import APIRouter, Depends
 
-from . import engine_door, holding_moves
+from . import engine_door, half_years, holding_moves
 from .auth import current_profile
 from .branding import public_text
 from .intel.net import NotFound, SourceError
@@ -529,6 +529,7 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
         if rows:
             sections.append({"key": key, "title": title, "rows": rows})
     q_t = p.get("quarters") or {}
+    per = half_years.per(q_t)
     q_cols = [str(c).strip() for c in q_t.get("cols") or []][-QUARTERS_MAX:]
     q_rows = [r for r in aligned(q_t, q_cols) if any(v is not None for v in r["values"])]
     if region == "US":
@@ -542,7 +543,7 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
            "basis": p.get("basis") or "consolidated", "bases": bases, "basis_note": public_text(p["basis_note"]) if p.get("basis_note") else None,
            "profit_note": quarter_note(region, p.get("basis") or "consolidated") or None,
            "lender": lender, "years_stored": stored, "cols": cols, "sections": sections,
-           "quarters": {"cols": q_cols, "rows": q_rows} if q_cols and q_rows else None,
+           "quarters": {"cols": q_cols, "rows": q_rows, **({"months": 6} if per == 6 else {})} if q_cols and q_rows else None,
            "full": see["full"], "can_export": see["export"], "locked": None, "export_locked": None,
            "notes": [*([financing_note(p, cols)] if financing_note(p, cols) else []), *([MISSING_NOTE] if missing else [])], "numbers_at": p.get("fetched_at")}
     if not see["full"]:
@@ -552,7 +553,7 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
         out["sections"] = [{**pl, "rows": [{**r, "values": r["values"][-len(keep):]} for r in pl["rows"]]}] if pl and keep else []
         more = [t for s, t in ((s["key"], s["title"]) for s in sections) if s != "pl"]
         out["quarters"] = None
-        out["locked"] = lock(f"All {len(cols)} years of profit and loss, the balance sheet, cash flow, ratios and the last {len(q_cols) or QUARTERS_MAX} quarters"
+        out["locked"] = lock(f"All {len(cols)} years of profit and loss, the balance sheet, cash flow, ratios and the last {len(q_cols) or QUARTERS_MAX} {half_years.word(per)}s"
                              f"{', standalone and consolidated' if len(bases) > 1 else ''} are on the {plan_name(FULL)} plan.")
         out["hidden"] = {"years": max(0, len(cols) - len(keep)), "sections": more, "quarters": len(q_cols)}
         out["notes"] = [MISSING_NOTE] if any(v is None for s in out["sections"] for r in s["rows"] for v in r["values"]) else []
@@ -642,7 +643,8 @@ def statement_sheets(v: dict) -> list[tuple[str, list[list], set[int] | None]]:
         sheets.append((s["title"], rows, None))
     if v.get("quarters"):
         q = v["quarters"]
-        sheets.append(("Quarters", [[f"Quarters ({v['unit']}, {v['basis']})", *q["cols"]]] + [[r["label"], *r["values"]] for r in q["rows"]], None))
+        what = f"{half_years.word(half_years.per(q)).capitalize()}s"
+        sheets.append((what, [[f"{what} ({v['unit']}, {v['basis']})", *q["cols"]]] + [[r["label"], *r["values"]] for r in q["rows"]], None))
     return sheets
 
 

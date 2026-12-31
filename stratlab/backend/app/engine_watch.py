@@ -20,10 +20,13 @@ from . import autofix
 KEY = "engine:refused"
 NO_LINE = "engine:no_line"      # companies whose deck says nothing of what they do
 NO_LINE_KEEP, NO_LINE_DAYS = 400, 90
+MOVED = "engine:medians"        # themes whose medians moved from one making to the next (theme_engine/median_watch.py)
+MOVED_KEEP = 60
 KEEP = 80                       # subjects kept, the ones seen last
 KEEP_DAYS = 14
 SAY_AGAIN = 6 * 3600.0
 LISTED = 8                      # findings kept an entry
+WORDS = 1200                    # characters of its words
 TTL = 60.0
 _lock = threading.Lock()
 _said: dict = {}                # (id, what failed) -> when it was last said in this process
@@ -96,9 +99,16 @@ def _note(kind: str, region: str, sid: str, part: str, name: str, how: str, word
 
     def fn(d):
         was = d.get(k) if isinstance(d.get(k), dict) else {}
-        d[k] = {"kind": kind, "region": region, "id": sid, "name": name or sid, "part": part, "how": how, "words": words[:600], "at": at,
+        d[k] = {"kind": kind, "region": region, "id": sid, "name": name or sid, "part": part, "how": how, "words": words[:WORDS], "at": at,
                 "since": was.get("since") or at, "times": int(was.get("times") or 0) + 1, **extra}
     _change(fn)
+
+
+def p0_words(graded: dict | None, most: int = LISTED, each: int = 240) -> str:
+    """A grade's P0 findings in words, each with its code and its place ("N3 company:flags.flags.rows[2]: ends on a joining word: at (…)"), bounded; "" with none."""
+    fs = [f for f in (graded or {}).get("findings") or [] if isinstance(f, dict) and f.get("severity") == "P0"]
+    more = max(int(((graded or {}).get("counts") or {}).get("P0") or 0), len(fs)) - len(fs[:most])
+    return "; ".join([f"{f.get('code')} {f.get('subject') or '-'}: {str(f.get('message') or '')[:each]}" for f in fs[:most]] + ([f"{more} more"] if more > 0 and fs else []))
 
 
 def refused(kind: str, region: str, sid: str, name: str, graded: dict | None, part: str = "build") -> None:
@@ -106,8 +116,7 @@ def refused(kind: str, region: str, sid: str, name: str, graded: dict | None, pa
     try:
         fs = [f for f in (graded or {}).get("findings") or [] if isinstance(f, dict) and f.get("severity") == "P0"]
         n = int(((graded or {}).get("counts") or {}).get("P0") or len(fs))
-        words = f"{n} P0: " + ("; ".join(f"{f.get('code')} {f.get('subject') or '-'}: {str(f.get('message') or '')[:160]}" for f in fs[:LISTED])
-                               or "no finding listed")
+        words = f"{n} P0: " + (p0_words(graded) or "no finding listed")
         _note(kind, region, sid, part, name, "refused", words,
               {"codes": sorted({str(f.get("code")) for f in fs}), "model_key": str((graded or {}).get("model_key") or "")[:40]})
     except Exception as e:
@@ -180,6 +189,49 @@ def line_said(region: str, sym: str, name: str, said: bool) -> None:
         print("engine watch: no line not noted:", type(e).__name__, str(e)[:120])
 
 
+def moved(region: str, tid: str, name: str, rows: list[dict], n: int, was: str, now: str) -> None:
+    """A theme's medians that moved since its last passing build: listed for Admin with what changed, for KEEP_DAYS or until they move again. Never raises."""
+    from . import db
+    try:
+        plain = sum(1 for x in rows if x.get("plain"))
+        print(f"engine: theme medians moved: {name} ({tid}, {region}): {n}, {plain} of the {len(rows)} listed with the same companies")
+
+        def fn(cur):
+            d = db.json_value(cur, {}) or {}
+            d = d if isinstance(d, dict) else {}
+            d[f"{region}:{tid}"] = {"name": name, "region": region, "id": tid, "at": _now().isoformat(timespec="seconds"), "n": n, "prices_was": was, "prices": now,
+                                    "rows": rows}
+            old = (_now() - timedelta(days=KEEP_DAYS)).isoformat(timespec="seconds")
+            kept = sorted(((k, v) for k, v in d.items() if isinstance(v, dict) and str(v.get("at") or "") >= old), key=lambda y: str(y[1].get("at") or ""))
+            return json.dumps(dict(kept[-MOVED_KEEP:]), ensure_ascii=False, sort_keys=True)
+        db.update_setting(MOVED, fn)
+    except Exception as e:
+        print("engine watch: moved medians not noted:", type(e).__name__, str(e)[:120])
+
+
+def moves() -> list[dict]:
+    """The themes whose medians moved, the newest first; [] when it can't be read."""
+    from . import db
+    try:
+        got = db.json_value(db.get_setting(MOVED), {}) or {}
+    except Exception:
+        return []
+    old = (_now() - timedelta(days=KEEP_DAYS)).isoformat(timespec="seconds")
+    rs = [v for v in (got if isinstance(got, dict) else {}).values() if isinstance(v, dict) and str(v.get("at") or "") >= old]
+    return sorted(rs, key=lambda x: str(x.get("at") or ""), reverse=True)
+
+
+def _moved_check() -> autofix.Check:
+    """Listed, never mailed: each page prints today's median, which passed its checks. Only a move the companies and the prices' day don't explain is said here."""
+    rs = [(v, x) for v in moves() for x in v.get("rows") or [] if x.get("plain")]
+    said = "; ".join(f"{v.get('name')} ({v.get('region')}), {x.get('part')}, {x.get('measure')}: {x.get('was')} to {x.get('now')}" for v, x in rs[:6])
+    n = len({(v.get("region"), v.get("id")) for v, _x in rs})
+    return autofix.Check(id="engine-medians", name="Decks: a median moved with the same companies in it", owner_only=True, mail=False, to="/admin/decks",
+                         problem=f"{n} {'theme' if n == 1 else 'themes'}: {said}{f'; and {len(rs) - 6} more' if len(rs) > 6 else ''}" if rs else None,
+                         action="New results move a median like this. Without any, a source sent a company's figure otherwise: open the theme's workbook and look at "
+                                "that measure's column.")
+
+
 def graded(kind: str, region: str, sid: str, name: str, summ: dict | None, part: str = "build") -> None:
     """A new build's grade: refused when it holds a P0, else passed."""
     n = int(((summ or {}).get("counts") or {}).get("P0") or 0)
@@ -221,4 +273,4 @@ def checks() -> list[autofix.Check]:
                           problem=f"{n} {'subject' if n == 1 else 'subjects'}: {said}{f'; and {n - 6} more' if n > 6 else ''}" if rs else None,
                           action="The last version that passed is served meanwhile, or the page says the deck isn't ready. The server's log has a line "
                                  "\"engine: ... refused\" or \"engine: ... crashed\" for each; the engine's rule needs a developer's look."),
-            _no_line_check()]
+            _no_line_check(), _moved_check()]

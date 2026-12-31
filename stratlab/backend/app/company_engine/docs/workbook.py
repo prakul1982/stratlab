@@ -39,6 +39,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from ... import half_years
 from ... import xlsx_book as X
 from ...branding import HIDDEN_LINKS, public_text
 from ...data_rules import OTHER_INCOME, growth_means
@@ -292,14 +293,19 @@ class _Builder:
         lines = -(-len(text) // max(8, int(width * (1.12 if size >= 11 else 1.25))))
         sh.heights[row] = max(sh.heights.get(row, 0), min(400, (15 if size >= 11 else 13.5) * lines + 1))
 
-    def source(self, sheet: str, line: str, period: str, fv, kind: str) -> None:
+    def source(self, sheet: str, line: str, period: str, fv, kind: str, what: str = "") -> None:
+        """`what`: the figure's own name, where the row is a peer's and holds many (ov r1, round 33; Marathon Bancorp under "As filed": "moved +19.2 pts on
+        the year", with no word of what moved)."""
         s = getattr(fv, "source", None)
+        note = public_text(fv.note or "") if fv is not None else ""
+        if note and what and not note.lower().startswith(what.lower()):
+            note = f"{what} {note}"
         period = _day(period) if re.fullmatch(r"\d{4}-\d\d-\d\d", str(period or "")) else period
         words = source_words(s.kind if s else "")
         if words.endswith("statements as filed") and A_DAY.fullmatch(str(period or "")):
             words = AT_A_CLOSE
         self.sources.append([sheet, line, period, fv.value if fv is not None else None, kind, words,
-                             _public_ref(s.ref if s else ""), _day(s.as_of if s else None), public_text(fv.note or "") if fv is not None else ""])
+                             _public_ref(s.ref if s else ""), _day(s.as_of if s else None), note])
 
     def put_figure(self, sh: X.Sheet, row: int, col: int, fv, kind: str, label: str, period: str, scale: float = 1.0,
                    look: X.Style = X.PLAIN) -> str | None:
@@ -490,15 +496,15 @@ class _Builder:
     # ---------- quarters ----------
     def quarters_sheet(self) -> None:
         qs = self.m.quarterly.quarters[-QUARTERS_MAX:]
-        n = len(qs)
+        n, word = len(qs), half_years.word(self.m.quarterly.months)
         if not any(getattr(q, f, None) is not None for q in qs for f in ("sales", "profit")):
-            self.left_out.append("Quarters: none are stored for the company yet.")
+            self.left_out.append(f"{word.capitalize()}s: none are stored for the company yet.")
             return
-        sh = self.book.sheet("Quarters", "7030A0")
+        sh = self.book.sheet(f"{word.capitalize()}s", "7030A0")
         labels = [q.label for q in qs]
         last = C0 + n
-        self.band(sh, f"{self.h.name} ({self.h.symbol}): the quarters",
-                  f"{self.unit}, {self.m.quarterly.basis or self.h.basis or 'consolidated'} results, by the month the quarter ends in. Red is below nil.", last)
+        self.band(sh, f"{self.h.name} ({self.h.symbol}): the {word}s",
+                  f"{self.unit}, {self.m.quarterly.basis or self.h.basis or 'consolidated'} results, by the month the {word} ends in. Red is below nil.", last)
         sh.freeze, sh.repeat = (4, 1), (1, 4)
         self.header(sh, 4, labels)
         sh.width(LABEL, 42)
@@ -557,7 +563,7 @@ class _Builder:
                 continue
             back = lambda q: ends.get(_months_back(q.period_end, 12)) if q.period_end else None  # noqa: E731
             worked(f"{label}, change on the year", lambda i, field=field: None if (j := back(qs[i])) is None else _yoy_f(S(field, i), S(field, j)),
-                   "Against the quarter ending twelve months before; blank where that one is not stored; n.m. from a loss or nil.")
+                   f"Against the {word} ending twelve months before; blank where that one is not stored; n.m. from a loss or nil.")
         if row == first:
             self._drop(sh, first - 1)
             row = first - 1
@@ -900,7 +906,8 @@ class _Builder:
             if got:
                 line("Book value a share, newest", None, f'IF(AND(ISNUMBER({at["cap"]}),ISNUMBER({at["close"]})),{newest["book_now"]}*{at["close"]}/{at["cap"]},"")', PRICE, self.px, n.at)
         if not self.lender:
-            for name, label, val, when in (("ttm_sales", "Sales, last four quarters", n.sales, n.to), ("ttm_ebitda", "EBITDA, last four quarters", n.ebitda, n.to),
+            last12 = "last four quarters" if self.m.quarterly.months == 3 else "last two half-years"
+            for name, label, val, when in (("ttm_sales", f"Sales, {last12}", n.sales, n.to), ("ttm_ebitda", f"EBITDA, {last12}", n.ebitda, n.to),
                                            ("debt_now", "Borrowings, newest balance sheet", n.debt, n.at), ("cash_now", "Cash, newest balance sheet", n.cash, n.at),
                                            ("sti_now", "Short-term investments, newest balance sheet", n.short_term_investments, n.at)):
                 if val is None or not when or (name.endswith("_now") and (n.debt is None or n.cash is None)):
@@ -1105,7 +1112,9 @@ class _Builder:
                   "A row for each line this workbook prints as stored. Every other cell is a formula over these.", last)
         for c, w in zip(range(1, last + 1), (18, 40, 27, 9, 44, 48 if any(s[6] or s[8] for s in self.sources) else 9, 13)):
             sh.width(c, w)
-        for i, t in enumerate(["Sheet", "Line", "Periods", "Figures", "Source", "As filed" if sh.widths[6] > 9 else None, "Read on"]):
+        noted, filed = any(s[8] and not s[6] for s in self.sources), any(s[6] for s in self.sources)
+        sixth = ("As filed, or a note" if filed else "Note") if noted else "As filed" if filed else None
+        for i, t in enumerate(["Sheet", "Line", "Periods", "Figures", "Source", sixth, "Read on"]):
             sh.set(4, 1 + i, t, S_HEAD if i in (3, 6) else S_HEAD_L)
         sh.heights[4] = 20
         sh.freeze, sh.repeat = (4, 0), (1, 4)
@@ -1148,12 +1157,12 @@ class _Builder:
         sh.heights[1] = 34
         row = self.part(sh, 4, "The company", last)
         fam = L_SEC.family_word(h.family, h.region) if h.family else ""
-        n_q = len(m.quarterly.quarters[-QUARTERS_MAX:])
+        n_q, each = len(m.quarterly.quarters[-QUARTERS_MAX:]), half_years.word(m.quarterly.months) + "s"
         facts = [("Market", "United States" if self.region == "US" else (f"{h.exchange}, " if h.exchange else "") + "India"),
                  ("Industry", fam[:1].upper() + fam[1:] if fam else "Not placed in one yet"),
                  ("Statements", f"{(h.basis or 'consolidated').capitalize()}, {self.unit}; a share's figures in {self.filed_px}" + (f"; its price and market value in {self.px}" if self.filed_px != self.px else "") + (f". {h.basis_note}" if h.basis_note else "")),
-                 ("Years and quarters", (f"{len(self.years)} year-ends, {self.years[0]} to {self.years[-1]}" if len(self.years) > 1 else f"One year-end, {self.years[0]}" if self.years else "No yearly figures are stored yet")
-                  + (f"; {n_q} quarters" if n_q else "")),
+                 (f"Years and {each}", (f"{len(self.years)} year-ends, {self.years[0]} to {self.years[-1]}" if len(self.years) > 1 else f"One year-end, {self.years[0]}" if self.years else "No yearly figures are stored yet")
+                  + (f"; {n_q} {each}" if n_q else "")),
                  ("Prices as of", _day(h.prices_as_of)), ("Figures as of", _day(h.figures_as_of)), ("Latest filing read", _day(h.latest_filing_at)), ("Made on", _day(h.built_at))]
         for k, v in facts:
             if v:
@@ -1168,7 +1177,7 @@ class _Builder:
         row = self.part(sh, row + 1, "The sheets", last)
         what = {"Annual P&L": "Profit and loss a year, as filed.", "Balance sheet": "What it owns and owes at each year's end.",
                 "Cash flow": "Cash from operations, investing and financing; capital spending and free cash flow.",
-                "Quarters": "The stored quarters, with the change on the year.", "Ratios": "Every ratio as a live formula, and growth over 3, 5 and 10 years.",
+                "Quarters": "The stored quarters, with the change on the year.", "Half-years": "The stored half-years, with the change on the year.", "Ratios": "Every ratio as a live formula, and growth over 3, 5 and 10 years.",
                 "Industry measures": "The measures its industry is read by, with every stored period.",
                 "Valuation": "Today's price and multiples beside their history" + ("; what today's price assumes." if self.assumes else "."),
                 D.BASIC: "Value it yourself on one page: " + ("book value" if self.book_based else "cash flow") + " for ten years and after. " + ("Filled in, opening on today's price." if self.years else "It waits for the figures you type."),

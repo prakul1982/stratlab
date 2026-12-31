@@ -8,6 +8,7 @@ import json
 import re
 import time
 
+from .. import half_years
 from ..ai_providers import AIError, complete, extract_json
 from . import estimates, grounding
 from .net import TTLCache
@@ -220,7 +221,9 @@ def company_facts(c: dict) -> dict:
         facts["quarterly_results"] = {"quarters": qt["cols"], "revenue" if c.get("bank") else "sales": qt.get("sales"), "net_profit": qt.get("profit"),
                                       **({"financing_margin_pct" if c.get("bank") else "ebitda_margin_pct": qt["opm"]} if any(v is not None for v in qt.get("opm") or []) else {}),
                                       **({"other_income": qt["other_income"]} if any(v is not None for v in qt.get("other_income") or []) else {}),
-                                      **({"tax_rate_pct": qt["tax_pct"]} if any(v is not None for v in qt.get("tax_pct") or []) else {})}
+                                      **({"tax_rate_pct": qt["tax_pct"]} if any(v is not None for v in qt.get("tax_pct") or []) else {}),
+                                      **({"note": "This company files its results twice a year: each column is a half-year (six months to that month), never a quarter. Call it the half-year."}
+                                         if half_years.per(qt) == 6 else {})}
     if c.get("base_effects"):
         facts["base_effect_items"] = [{"quarter": e["quarter"], "text": e["text"]} for e in c["base_effects"]]     # (for the check, grounding.base_noted)
         facts["base_effects"] = ("Quarters moved by one-off items. Any year-on-year change measured against one of these "
@@ -283,7 +286,7 @@ def results_status(c: dict, today) -> dict | None:
     if end:
         y, m = end
         end_day = date(y + (m == 12), m % 12 + 1, 1)          # the day after the quarter ended
-        out["latest_quarter"] = latest + (f" ({grounding.india_label(end)})" if c.get("region") == "IN" and grounding.india_label(end) else "")
+        out["latest_quarter"] = f"the half-year to {latest}" if half_years.per(qt) == 6 else latest + (f" ({grounding.india_label(end)})" if c.get("region") == "IN" and grounding.india_label(end) else "")
         out["latest_quarter_end"] = f"{y}-{m:02d}"
         if nxt:
             try:

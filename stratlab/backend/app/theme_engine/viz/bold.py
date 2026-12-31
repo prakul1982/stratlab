@@ -325,7 +325,8 @@ def profit_pool(parts: list[dict], *, w: float, h: float, title: str = "", how: 
     small: list[dict] = []
     while True:
         keyed = [f"{p['name']}: {said(p['profit'])}, {said(p['share'])} of all; keeps {said(p['margin'])} of its {said(p['sales'])} of sales" for p in small]
-        key = ("The narrow blocks, from the left: " if len(small) > 1 else "The narrow block: ") + ". ".join(keyed) + "." if small else ""
+        # ov r1 (round 33, Capital goods: "The narrow blocks", one of them wider than the first): a block may be wide and low
+        key = ("The blocks with no name on them, from the left: " if len(small) > 1 else "The block with no name on it: ") + ". ".join(keyed) + "." if small else ""
         key_h = ms.text_height([key], SMALL, box.w) + tk.S1 if key else 0.0
         y0 = box.bottom - key_h - 2 * lab - 0.12
         put_in = {id(p): words_of(p, pw, y0) for p, pw in zip(ps, wide)}

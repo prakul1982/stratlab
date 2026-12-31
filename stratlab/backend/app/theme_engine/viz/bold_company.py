@@ -189,6 +189,8 @@ def _domain(vals: list[float], pads: list[float], length: float) -> tuple[float,
     if lo >= 0 and a < 0 and lo - a < 0.0:
         a = 0.0
     ticks = [t for t in nice_ticks(a, b, 6) if a - 1e-9 <= t <= b + 1e-9]
+    if lo >= 0:
+        ticks = [t for t in ticks if t >= 0] or ticks          # ov r1 (NVIDIA: a step of "-200" on a scale of P/E, room for the circles only)
     return a, b, ticks
 
 

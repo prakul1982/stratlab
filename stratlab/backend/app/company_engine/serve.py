@@ -277,7 +277,7 @@ def draw(model, spec_json: dict, fmt: str, title: str, notice: dict | None = Non
 def _left_out(r: str, sym: str, name: str, part: str, left: list[dict]) -> None:
     from .. import engine_door as D
     from ..theme_engine.contracts import Finding
-    D.tell(SUBJECT, r, sym, name or sym, [Finding(code="Z0", severity="P0", subject=f"{SUBJECT}:{x['id']}", message=f"“{x['title']}”: {x['why']}"[:300])
+    D.tell(SUBJECT, r, sym, name or sym, [Finding(code="Z0", severity="P0", subject=f"{SUBJECT}:{x['id']}", message=f"“{x['title']}”: {x['why']}"[:400])
                                           for x in left], part, left=True)
 
 

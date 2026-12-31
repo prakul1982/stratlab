@@ -265,10 +265,13 @@ def _left_out(ctx: Ctx, keys: list[str]) -> list[dict]:
     no median, each with its measures, and the reason; [] when every printed figure is in one."""
     by: dict[str, list[str]] = {}
     why: dict[str, None] = {}
+    lost = False
     for k in keys:
         for s in R.out_of_median(ctx.model, k) if usable(ctx, f"co:peers:{k}") else []:
             by.setdefault(s, []).append(HEAD_WORDS.get(k, _label(k, ctx)))
-            why[_out_why(R.peer(ctx.model, s).figures.get(k))] = None
+            fv = R.peer(ctx.model, s).figures.get(k)
+            why[_out_why(fv)] = None
+            lost = lost or (getattr(fv, "value", None) or 0) < 0
     if not by:
         return []
     said: list[dict] = [{"text": "Printed in the table and not in the medians: "}]
@@ -277,7 +280,7 @@ def _left_out(ctx: Ctx, keys: list[str]) -> list[dict]:
         said += [{"text": H.short_name(ctx.model, s), "name": s}, {"text": f" ({' and '.join(ks) if len(ks) < 3 else ', '.join(ks)})"}]
     said_why = [w for w in why if w] + ([CHECKED] if "" in why else [])
     first = said_why[0]
-    who = ("Its {}" if len(by) == 1 else "The {} of each").format("figure" if first == CHECKED else "profit")
+    who = ("Its {}" if len(by) == 1 else "The {} of each").format("figure" if first == CHECKED else "net result" if lost else "profit")          # round 30: two peers' losses said to be a profit
     rest = [("its figure " if w == CHECKED else "") + w for w in said_why[1:]]
     return [*said, {"text": f". {who} {', or '.join([first, *rest])}."}]
 

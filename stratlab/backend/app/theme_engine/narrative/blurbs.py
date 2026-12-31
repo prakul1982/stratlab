@@ -1244,6 +1244,7 @@ def tidy(text: str) -> str:
     t = re.sub(r"(?<=[a-z]{3})\.(?=[A-Z][a-z])", ". ", str(text or ""))
     t = re.sub(r"(?<=[A-Za-z]{3})\((?=[A-Z]{2,})", " (", t)
     t = re.sub(r"(?<=[a-z0-9]),(?=[A-Z][a-z]{2})", ", ", t)          # "Incorporated in 2000,Tejas Networks Ltd designs"
+    t = re.sub(r"(?<=[a-z] )&(?=[A-Z][a-z]{2})", "& ", t)          # "IT Sales &Services" (ov r32)
     t = re.sub(r"\b(including|such as), (?=[a-z])", r"\1 ", t)          # "maritime-related services including, cargo handling"
     t = re.sub(r"(?<=[a-z]{3})(?: -|- )(?=(?:based|led|focused|driven|owned|related|grade|scale)\b)", "-", t)          # "a trading -led company"
     t = re.sub(r"^((?:(?!\b(?:an?|the|as|by|our|its|this)\b|[.!?] ).)*(?<![\w-])[a-z-]+s) Company(?=\.? *$|\. )", r"\1", t)          # "with secured business loans Company."

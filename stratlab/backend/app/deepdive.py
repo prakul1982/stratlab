@@ -8,7 +8,7 @@ import re
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import db
+from . import db, half_years
 from .data_rules import EARLY_DAYS, capex_misread
 from .ai_providers import AIError, complete, extract_json, salvage_items
 from .docs import pdf_links, quote_found, ranked_windows, windows
@@ -257,7 +257,7 @@ def numbers(p: dict) -> dict:
     if note:
         notes.append(note)
     return {
-        "years": years[-10:], "quarters": quarters[-12:],
+        "years": years[-10:], "quarters": quarters[-12:], **({"quarter_months": 6} if half_years.per(q) == 6 else {}),
         "growth": {"sales_cagr_3y": _cagr(full(sales), 3), "sales_cagr_5y": _cagr(full(sales), 5), "sales_cagr_10y": _cagr(full(sales), 10),
                    "profit_cagr_3y": _cagr(full(profit), 3), "profit_cagr_5y": _cagr(full(profit), 5), "profit_cagr_10y": _cagr(full(profit), 10),
                    "eps_cagr_3y": _cagr(full(eps), 3), "eps_cagr_5y": _cagr(full(eps), 5)},
@@ -542,7 +542,7 @@ def against_filed(measures: list, nums: dict) -> list:
     so ("filed_note"): the two are on different bases (excise or taxes in or out, a part sold or bought). A segment's, an organic or a constant-currency
     rate names its own basis and is left alone."""
     fye = int((nums or {}).get("fye") or 3)
-    at = {_month(q.get("quarter")): q for q in (nums or {}).get("quarters") or [] if isinstance(q, dict) and _month(q.get("quarter"))}
+    at = {_month(q.get("quarter")): q for q in ((nums or {}).get("quarters") or [] if half_years.per(nums) == 3 else []) if isinstance(q, dict) and _month(q.get("quarter"))}
     out = []
     for m in measures or []:
         hit = _FQ.search(str((m or {}).get("period") or "")) if isinstance(m, dict) else None
