@@ -13,7 +13,7 @@ from ....stock_pages import plain_industry
 from ...contracts import CompanyModel
 from .. import refs as R
 
-LENDERS = frozenset({"banks", "nbfc"})
+LENDERS = frozenset({"banks", "nbfc", "mortgage_reits"})
 INSURERS = frozenset({"insurance", "life_insurance", "mortgage_insurance"})
 DISCLAIMER = ("For information only: reported figures, filed facts and the company's own words, with their sources. Not investment advice, "
               "not a recommendation and not a valuation.")

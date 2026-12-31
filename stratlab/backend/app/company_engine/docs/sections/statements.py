@@ -261,6 +261,12 @@ def quarters(ctx: Ctx):
     blocks = [S.visual("small_multiples", "quarters", f"The {n}s", {"groups": groups, "shared": False, "cols": len(groups)},
                        (f"A small chart a measure, a point a {n}, labelled by the {n}'s last month. " + whose(ctx)).strip(), min_h=2.6)]
     blocks = DR.lead(DR.quarters(ctx, labs, what), blocks)
+    after = [q for q in ctx.quarters[ctx.quarters.index(labs[-1]) + 1:] if usable(ctx, f"q:profit@{q}")]
+    if after:
+        # ov 260 (United Community Banks' newest quarter, a loss of $140 m, on no page: its revenue came to less than nothing): a newer quarter is never dropped in silence
+        q = after[-1]
+        blocks.append(S.words("quarters_after", [{"text": f"Net profit in the newer {q} {n} was "}, cell(ctx, f"q:profit@{q}"),
+                                                 {"text": f". Its {what.lower()} is not shown" + (": the method page says why." if ctx.model.header.basis_note else ".")}], priority=1))
     # cdeck2b: every quarter, with its change on a year before, is the appendix's table of quarters (one copy)
     return section("quarters", "quarters", f"The {n}s", H.quarters(ctx.model, ctx.sym, labs[-1]), blocks)
 
