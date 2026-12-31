@@ -1602,6 +1602,8 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
     if not fresh:
         hit = computed.get(theme_library.FACTS, [region, sym])
         if hit is not None and isinstance(hit.get("value"), dict):
+            from .. import refigured
+            hit = {**hit, "value": refigured.withheld(hit["value"])}          # Release 260: never a figure today's rules read otherwise, till its page is built again
             # ex49 (R48, the outside review of the live R48 Chemicals deck: 4 net margins above EBITDA left out "pending lines" while the
             # company pages were being rebuilt to keep them, FACTS_VERSION 10): a piece kept from a page built before the current version is
             # taken again once its stored page has been rebuilt, so a theme reads the year's profit before tax, tax and other income as

@@ -43,7 +43,7 @@ from . import dividends as div_rules
 from . import blog, db, instrument_kinds, kept_texts, memguard, page_blocks, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
-from . import figure_scale, half_years, old_quarters
+from . import figure_scale, half_years, old_quarters, refigured
 from .data_rules import FIGURE_RULE, period_label, stale_quarter
 from .intel.net import SourceError, TTLCache
 from .titles import page_title
@@ -167,6 +167,7 @@ class Busy(Exception):
 # mem100: a person's view of a page due a rebuild waits for it at most this many seconds when a stored copy can be shown meanwhile (the build
 # goes on behind it); builds run on at most BUILDERS threads at once
 BUILD_WAIT = 2.0
+REFIGURE_WAIT = 8.0
 BUILDERS = 2
 LISTS_WAIT = 1.0        # a page asked for before the market's lists are in memory waits this long for them (_lists_ready)
 _served_behind = threading.local()        # set while a request is served the stored copy of a page whose build goes on behind it
@@ -1789,19 +1790,12 @@ def revenue_part_due(f: dict | None) -> bool:
     a theme reads is the whole. A page built with the rule is never built again by it."""
     if not isinstance(f, dict) or f.get("region") != "US" or f.get("no_numbers") or f.get("not_company"):
         return False
-    from .intel.sec import PRINCIPAL_RULE, RENTS
+    from .intel.sec import PRINCIPAL_RULE
     if (f.get("rev_rule") or 0) >= PRINCIPAL_RULE:
         return False
+    if refigured.lines(f):                    # Release 260: one of the companies whose figures today's rules read otherwise
+        return True
     years = [y for y in f.get("years") or [] if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM"]
-    # ov r43: a bank with a loss in a year or quarter on its page may show a part of its revenue for it (sec.sector_below_nil), and an insurer its
-    # premiums and investment income in place of the total it filed (sec.insurer_total), a profit or not
-    if f.get("bank") and (f.get("revenue_basis") or {}).get("filer") == "insurer" and years:
-        return True
-    # ... a lender its interest less its cost beside the total net revenue it filed (sec.lender_total), or the rent of its property (sec.RENTS)
-    if (rb := f.get("revenue_basis") if isinstance(f.get("revenue_basis"), dict) else {}).get("key") in ("bank_interest_net", "bank_net_total") or rb.get("concept") in RENTS:
-        return True
-    if f.get("bank") and any((_num(y.get("profit")) or 0) < 0 < (_num(y.get("sales")) or 0) for y in [*years, *(f.get("quarters") or [])] if isinstance(y, dict)):
-        return True
     if not years:
         return False
     try:
@@ -2930,6 +2924,8 @@ class Pages:
         # copy to show waits for the build at most BUILD_WAIT seconds, then is served that copy (as when the minute's builds are used
         # up) while the build finishes behind it, for the next view; anyone else (a job, a page with nothing stored) waits for it
         wait = BUILD_WAIT if stored and stored.get("facts") and db.in_request() else None
+        if wait is not None and refigured.lines(stored["facts"]):
+            wait = REFIGURE_WAIT                  # Release 260: its figures are known to be read otherwise now: the build itself, when it takes a few seconds
         if wait is not None and _crawler_visit.get():
             wait = 0                 # seo102: a crawler is served the stored copy at once, the build going on behind it
         try:

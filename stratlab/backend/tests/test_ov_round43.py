@@ -109,31 +109,10 @@ def test_a_lenders_rent_is_not_its_revenue_beside_a_larger_interest_income():
     assert sec.revenue(f, "annual")["2025-12-31"] == 1_573.5 * M
 
 
-def test_a_lenders_page_built_before_is_built_again_once():
-    old = {"region": "US", "bank": True, "years": [{"year": "Dec 2025", "sales": 300.0, "profit": 40.0}]}
-    for rb in ({"key": "bank_interest_net"}, {"key": "line", "concept": "OperatingLeaseLeaseIncome"}):
-        assert stock_pages.revenue_part_due({**old, "revenue_basis": rb}) and not stock_pages.revenue_part_due({**old, "revenue_basis": rb, "rev_rule": sec.PRINCIPAL_RULE})
-    assert not stock_pages.revenue_part_due({**old, "revenue_basis": {"key": "bank_nii"}})
-
-
-def test_an_insurers_page_built_before_is_built_again_once():
-    old = {"region": "US", "bank": True, "revenue_basis": {"filer": "insurer"}, "years": [{"year": "Dec 2025", "sales": 300.0, "profit": 40.0}]}
-    assert stock_pages.revenue_part_due(old) and not stock_pages.revenue_part_due({**old, "rev_rule": sec.PRINCIPAL_RULE})
-    assert not stock_pages.revenue_part_due({**old, "revenue_basis": {"filer": "bank"}})
-
-
 def test_the_page_says_why_a_period_has_no_revenue():
     note = sec.below_nil_note(["Sep 2023", "the Sep 2025 quarter"])
     assert note.startswith("Revenue isn't shown for Sep 2023, the Sep 2025 quarter: ") and "less than nothing" in note
     assert sec.below_nil_note([]) == "" and not any(c.isdigit() for c in sec.BELOW_NIL_PLAIN)
-
-
-def test_a_us_bank_page_built_before_with_a_loss_is_built_again_once():
-    old = {"region": "US", "bank": True, "years": [{"year": "Dec 2025", "sales": 300.0, "profit": 40.0}], "quarters": [{"q": "Sep 2025", "sales": 12.0, "profit": -222.0}]}
-    assert stock_pages.revenue_part_due(old)
-    assert not stock_pages.revenue_part_due({**old, "rev_rule": sec.PRINCIPAL_RULE})
-    assert not stock_pages.revenue_part_due({**old, "bank": False})
-    assert not stock_pages.revenue_part_due({**old, "quarters": [{"q": "Sep 2025", "sales": 80.0, "profit": 20.0}]})
 
 
 # ---------- one basis of price ----------

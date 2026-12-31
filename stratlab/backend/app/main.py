@@ -7445,7 +7445,7 @@ def screen_bt_deps():
     return SimpleNamespace(
         load=screen_bt_candles,
         bench=lambda region, days: research_hub.yahoo.chart(screen_backtest.BENCH[region][0], "1d", days, exact=True)["candles"],
-        facts=lambda region, symbol: old_quarters.facts((stock_pages._setting(f"stocks:page:{region}:{symbol}") or {}).get("facts")),
+        facts=lambda region, symbol: old_quarters.facts(figure_scale.facts_checked((stock_pages._setting(f"stocks:page:{region}:{symbol}") or {}).get("facts"))),
         rows=lambda region: screens.load_index(region).get("rows") or [],
         today=lambda: datetime.now(IST).date())
 
