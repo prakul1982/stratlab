@@ -106,7 +106,7 @@ def narrative_checks(model, spec: dict, kind: str = DOC) -> list[Finding]:
                     look(w, t, len(t.split()) >= 6 and t[-1:] in ".?!")
             got: list = []
             _ai(b, got)
-            for d in got:
+            for d in (T.without_name(x, model.header.name or "") for x in got):
                 if T.figures_in(d):
                     out.append(_f("N1", "P0", base, "figures in AI text: " + ", ".join(T.figures_in(d)[:3])))
     return out

@@ -81,6 +81,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, the plain line, under the same versions: a company with no sentence of its own that proves itself takes the opening of its kept encyclopedia entry
   (company_entries), without its seat on a card, credited under the picture ("The line on Chevron is from Wikipedia, CC BY-SA."); then the largest businesses it reports. Every
   document is made from a fresh copy of the same words (`Ctx.fresh`).
+- 2026-12-31, round 17, under the same versions: a check's note ends with a whole clause ("... 10 times its revenue or more", not "... net profit −53 AUD million on");
+  a sentence that adds to one not printed ("is also engaged in ...") is never a card's line; a digit in a company's own name is no figure.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

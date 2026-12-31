@@ -81,6 +81,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, the plain line, under the same versions: "What it does" is the company's own sentence; where only a "We ..." sentence is true it is quoted ("In its own words:
   “...”"); then the kept encyclopedia entry's opening, with its credit; then "Its largest business by revenue is A, then B."; a class name only without segments, and never one
   that says nothing ("etc.", "Miscellaneous", "houses"). The model's business holds the entry (`entry`).
+- 2026-12-31, round 17, under the same versions: a digit in a company's own name (Q2 Holdings, F5) is no figure in its words, so its deck is made; the credit of the
+  encyclopedia's line stands inside the sentence, and the table that prints it is headed "What it says", not "In its own documents".
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

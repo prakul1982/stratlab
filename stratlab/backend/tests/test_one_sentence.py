@@ -268,3 +268,11 @@ def test_a_conglomerate_that_names_its_own_trade_stays():
 def test_an_encyclopedias_later_sentence_goes_before_a_bare_technology_company():
     e = {"extract": "NVIDIA Corporation is an American multinational technology company headquartered in Santa Clara, California. It designs graphics processing units (GPUs) and systems on chips for mobile computing.", "url": "https://en.wikipedia.org/wiki/Nvidia"}
     assert W.of_entry(e, "NVIDIA CORP", "NVDA", "NVIDIA")["text"].startswith("NVIDIA designs graphics processing units")
+
+
+def test_a_digit_of_the_companys_own_name_is_no_figure():
+    """Q2 Holdings' own words had its whole deck refused under N1 ("figures in AI text: 2")."""
+    from app.theme_engine.narrative import text as T
+    f = lambda t, n: T.figures_in(T.without_name(t, n))          # noqa: E731
+    assert not f("Q2 Holdings is a leading provider of digital solutions.", "Q2 Holdings, Inc.") and not f("Phillips 66 is an energy company.", "Phillips 66")
+    assert not f("F5 delivers application security.", "F5, Inc.") and f("Q2 Holdings serves 450 banks.", "Q2 Holdings, Inc.") and f("Phillips 66 owns 12 refineries.", "Phillips 66")

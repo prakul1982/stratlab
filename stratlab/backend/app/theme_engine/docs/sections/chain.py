@@ -36,11 +36,11 @@ DOES_CHARS = 150     # a card's line, at most (polish171: 130 left the largest c
 
 def entry_line(ctx: Ctx, sym: str) -> str:
     """The encyclopedia's sentence of a company with no line of its own, where it fits a card and holds no figure: printed only with its address (`layer`)."""
-    from ...narrative.text import figures_in
+    from ...narrative.text import figures_in, without_name
     mc, t = ctx.model.companies.get(sym), (ctx.entries.get(sym) or {}).get("text") or ""
     name = mc.company.name if mc else sym
     t = W.short_of_seat(t, name, sym) if t else ""
-    return t if t and len(t) <= DOES_CHARS and not figures_in(t.replace(short_name(name), "")) and not BL.weak(t, name) else ""
+    return t if t and len(t) <= DOES_CHARS and not figures_in(without_name(t, name)) and not BL.weak(t, name) else ""
 
 
 def credit(ctx: Ctx, lines: list[tuple[str, str]]) -> list[dict]:
@@ -60,8 +60,9 @@ def does_line(ctx: Ctx, sym: str, entry: bool = False) -> str:
     cands = list(ctx.lines.get(sym) or []) or ([ctx.blurbs[sym]] if ctx.blurbs.get(sym) else [])
     cands = [c for c in cands if c]
     for c in cands:
-        if (t := BL.short(c, DOES_CHARS)) and (c is cands[0] or (BL.same_business(cands[0], t, name) and " also " not in t)
-                                                                        or not BL.trimmed(cands[0], DOES_CHARS, name)):
+        # ov r1 (Newmont in Gold miners: "is also engaged in the production of copper"): a line that adds to one not printed is never the card's
+        if (t := BL.short(c, DOES_CHARS)) and (c is cands[0] or (" also " not in t and (BL.same_business(cands[0], t, name)
+                                                                        or not BL.trimmed(cands[0], DOES_CHARS, name)))):
             return t
     for c in cands:
         if (t := BL.trimmed(c, DOES_CHARS, name)) and W.fits(t, name, sym):          # a cut is printed only where what is left proves itself

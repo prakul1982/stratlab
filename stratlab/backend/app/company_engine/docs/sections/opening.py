@@ -40,10 +40,10 @@ ABOUT_CHARS = 360          # the business page's row: one whole sentence, and a 
 def own_words(ctx: Ctx) -> str:
     """What the company does: the sentences of its own description that prove themselves (what_it_does.own, the one gate of every page; what does
     not pass is not repaired), a second only where it adds something. No figure (N1), none of the words the advice line bans (S1)."""
-    from ....theme_engine.narrative.text import figures_in
+    from ....theme_engine.narrative.text import figures_in, without_name
     from .... import what_it_does as W
     s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
-    ok = lambda x: not figures_in(x.replace(name, "")) and not banned_in(x)          # noqa: E731
+    ok = lambda x: not figures_in(without_name(x, ctx.model.header.name or name)) and not banned_in(x)          # noqa: E731
     lines = [x for x in W.own((s.text if s else "") or "", ctx.model.header.region, ctx.model.header.name or name, ctx.sym, name) if ok(x)]
     if lines:
         kept = lines[0]
@@ -57,13 +57,13 @@ def own_words(ctx: Ctx) -> str:
 
 def _entry(ctx: Ctx) -> dict | None:
     """{"text", "url"}: with no words of its own, the sentence of its kept encyclopedia entry on what it does, and the address it is credited to."""
-    from ....theme_engine.narrative.text import figures_in
+    from ....theme_engine.narrative.text import figures_in, without_name
     from .... import what_it_does as W
     e, name = ctx.model.business.entry, H.short_name(ctx.model, ctx.sym)
     if e is None or own_words(ctx):
         return None
     got = W.of_entry({"extract": e.text, "url": e.source_ref.ref if e.source_ref else ""}, ctx.model.header.name or name, ctx.sym, name)
-    return got if got and not figures_in(got["text"].replace(name, "")) and not banned_in(got["text"]) else None
+    return got if got and not figures_in(without_name(got["text"], ctx.model.header.name or name)) and not banned_in(got["text"]) else None
 
 
 def _said(ctx: Ctx, line: str):
@@ -72,13 +72,13 @@ def _said(ctx: Ctx, line: str):
     e = None if W.OURS.match(line) else _entry(ctx)
     if e is None:
         return text(line, ai=bool(own_words(ctx)))
-    return [{"text": f"{line} ("}, {"text": "Wikipedia", "url": e["url"]}, {"text": ", CC BY-SA)"}]
+    return [{"text": f"{line.rstrip('.')} ("}, {"text": "Wikipedia", "url": e["url"]}, {"text": ", CC BY-SA)."}]
 
 
 def _about(ctx: Ctx) -> str:
     """The company's own words (`own_words`); with none, its encyclopedia entry's sentence (`_entry`), then a plain sentence from the largest businesses it
     reports or its industry."""
-    from ....theme_engine.narrative.text import figures_in
+    from ....theme_engine.narrative.text import figures_in, without_name
     from .... import what_it_does as W
     if own := own_words(ctx):
         return own
@@ -89,7 +89,7 @@ def _about(ctx: Ctx) -> str:
     size = lambda g: g.revenue if g.revenue is not None else g.share_pct          # noqa: E731
     parts = sorted((g for g in latest.segments if size(g) is not None), key=size, reverse=True) if latest else []
     line = W.from_fields(name, ctx.model.header.industry_path, [g.name for g in parts] if len(parts) > 1 else [], ctx.model.header.region)
-    return line if line and not figures_in(line.replace(name, "")) and not banned_in(line) else ""
+    return line if line and not figures_in(without_name(line, ctx.model.header.name or name)) and not banned_in(line) else ""
 
 
 def _theme_line(ctx: Ctx) -> list[dict]:
@@ -443,8 +443,12 @@ def business(ctx: Ctx):
         if d and not figures_in(d) and not banned_in(d):
             rows.append(S.row(f"driver:{i}", {"what": text(top_line(ctx, "What drives sales")), "text": text(d, ai=True)}))
     if rows:
-        blocks.append(S.table("how_it_earns", "How it earns, in the company's own documents", [S.col("what", "Kind"), S.col("text", "In its own documents")], rows,
-                              "Read by AI from the company's presentations and reports; no figure is taken from these words.", priority=2))
+        # ov r1 (Alphabet: Wikipedia's line under "In its own documents"): the heading says whose words they are
+        own = not about or bool(own_words(ctx))
+        blocks.append(S.table("how_it_earns", "How it earns, in the company's own documents" if own else "What it does",
+                              [S.col("what", "Kind"), S.col("text", "In its own documents" if own else "What it says")], rows,
+                              "Read by AI from the company's presentations and reports; no figure is taken from these words." if own else
+                              "What the company does, from the source named; no figure is taken from these words.", priority=2))
     elif m.header.region == "US" and not (ctx.lender or ctx.insurer):
         # us211: with no words read yet the picture stood alone on its page: the account's years stand under it
         blocks.append(year_table(ctx, "account_years", "The account over the years", [y for y in ctx.years if usable(ctx, f"st:sales@{y}")][-6:],

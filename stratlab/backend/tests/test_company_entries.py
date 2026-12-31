@@ -85,7 +85,13 @@ def test_a_company_deck_credits_the_entry(store):
     q = m.business.model_copy(update={"summary": None, "entry": N(text=EXXON["extract"], source_ref=N(ref=EXXON["url"]))})
     ctx = opening.Ctx(m.model_copy(update={"business": q}))
     cell = opening._said(ctx, opening._about(ctx))
-    assert cell[1] == {"text": "Wikipedia", "url": EXXON["url"]} and cell[2]["text"].endswith("CC BY-SA)") and "multinational oil and gas" in cell[0]["text"]
+    assert cell[1] == {"text": "Wikipedia", "url": EXXON["url"]} and cell[2]["text"].endswith("CC BY-SA).") and "multinational oil and gas" in cell[0]["text"]
+    page = opening.business(ctx)          # and the page doesn't say they are the company's own documents
+    table = next(b for b in page.blocks if b.id == "how_it_earns")
+    assert table.columns[1]["label"] == "What it says"
+    q = m.business.model_copy(update={"summary": N(text="Exxon Mobil Corp explores for and produces crude oil and natural gas.")})
+    own = opening.business(opening.Ctx(m.model_copy(update={"business": q})))
+    assert next(b for b in own.blocks if b.id == "how_it_earns").columns[1]["label"] == "In its own documents"
 
 
 # the largest companies whose own article the check turned away (31 Dec 2026): an accent or an apostrophe the list's name lacks, a name written as one word, a legal

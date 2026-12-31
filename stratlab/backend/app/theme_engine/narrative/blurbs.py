@@ -186,12 +186,7 @@ def by_its_letters(text: str, name: str, sym: str = "") -> str:
 
 
 def _without_name(s: str, name: str) -> str:
-    if not name:
-        return s
-    for n in sorted({name, T.short_name(name)}, key=len, reverse=True):
-        if n:
-            s = re.sub(re.escape(n), " ", s, flags=re.I)
-    return s
+    return T.without_name(s, name)
 
 
 _A_WORDS_ARTICLE = re.compile(r"^\s*An? [a-z][\w-]*(?: [a-z][\w-]*){0,3}(?: \([^()]*\))? (?:is|are|refers to) (?:an?|the|any)\b")
