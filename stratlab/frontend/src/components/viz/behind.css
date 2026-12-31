@@ -44,6 +44,7 @@ h2.behind-name { margin: 0; font: 600 var(--t-card)/1.4 var(--sans); }
   .behind-bar > .behind-slot { order: 2; flex: 1 1 100%; justify-content: flex-start; margin: 0; }
   .behind-bar > .behind-slot:has(> .k-card-actions > :is(a, .csv-ic):only-child, > .behind-tools:only-child > .csv-ic:only-child) { order: 0; flex: 0 1 auto; margin-left: auto; }
   .behind-bar > .behind-slot > :is(.k-card-actions, .behind-tools):only-child > .csv-ic:only-child { margin-right: -12px; }
+  .behind-name:has(+ .behind-i > .info), .k-card-title:has(+ .info) { max-width: calc(100% - 56px); }   /* a title of two lines keeps its (i) beside it, not alone on a line of its own */
   .behind-bar:has(> .csv-ic) > .behind-name { max-width: calc(100% - 88px); }   /* a long title wraps beside its count and its download, never over them (31 Dec 2026) */
   .behind-foot .link { min-height: 44px; }
 }

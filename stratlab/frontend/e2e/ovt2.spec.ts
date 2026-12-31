@@ -144,3 +144,16 @@ test("the (i) of a page's title tells the short names that page shows, India and
     await expect(page.locator(".info-pop")).toHaveCount(0);
   }
 });
+
+test("a word a beginner looks up is told in the search, and is on Help", async ({ page }) => {
+  await open(page, "/help", "Take a tour");
+  await page.getByRole("button", { name: /Futures and options/ }).first().click();
+  await expect(page.getByTestId("help-words")).toContainText("Max pain");
+  await page.getByRole("button", { name: "Search all of StratLab" }).click();
+  const box = page.locator(".palette");
+  await expect(box).toBeVisible();
+  await page.keyboard.type("what is TDS");
+  await expect(box).toContainText("Tax taken out before the money reaches you.");
+  await page.keyboard.press("Enter");
+  await expect(box).toContainText("Tax taken out before the money reaches you.");
+});

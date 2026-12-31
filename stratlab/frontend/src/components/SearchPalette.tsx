@@ -5,6 +5,7 @@ import { searchAiNotice } from "../lib/aiReason";
 import { useApp } from "../lib/app";
 import { readRecent } from "../lib/recent";
 import { match, OWN_PAGES, resolve } from "../lib/features";
+import { toldBy, wordAsked } from "../content/words";
 import { matchHelp } from "../lib/helpTopics";
 import { askExamples, useRotating } from "../lib/rotating";
 import type { Experiment, Instrument, Notebook } from "../lib/types";
@@ -306,7 +307,9 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
       }) });
     }
     // the (i) explanations a question names ("what is a walk-forward test?"): Enter shows it here, no AI needed
-    const helps = code ? [] : matchHelp(text, asks(text) ? 3 : 2);
+    // a word a beginner looks up ("TDS", "what is a mutual fund?") is told as Help tells it, unless a longer explanation has that name
+    const clear = matchHelp(text, 1, true)[0], asked = code ? null : wordAsked(text), told = asked && !toldBy(asked, clear?.title) ? asked : null;
+    const helps: { key: string; title: string; text: string }[] = code ? [] : [...(told ? [{ key: `w-${told.word}`, title: told.word, text: told.text }] : []), ...matchHelp(text, asks(text) ? 3 : 2)];
     if (helps.length) out.push({ group: "Help", items: helps.map((h) => ({
       key: `h-${h.key}`, icon: <Book size={18} />, title: h.title, sub: h.text.length > 110 ? h.text.slice(0, 110).replace(/\s+\S*$/, "") + "…" : h.text,
       run: () => setAnswer({ q: text, title: h.title, text: h.text }) })) });
@@ -336,9 +339,9 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
     // feature that only shares letters with it (R52-004: "pe ratio" led with Paper trading)
     const term = text.toLowerCase().trim();
     const named = matchHelp(text, 1, true)[0];
-    if (!exactFeature && named && ` ${named.title.toLowerCase()} ${named.words} `.includes(` ${term} `)) first("Help");
+    if (!exactFeature && ((named && ` ${named.title.toLowerCase()} ${named.words} `.includes(` ${term} `)) || (told && (asks(text) || !feats.some((f) => f.title.toLowerCase().includes(term))))/* "mutual fund" still opens its page */)) first("Help");
     // a question gets an explanation already written first only when it clearly matches; else the AI's answer is first (R31-001)
-    const lead = code ? null : firstForQuestion(asks(text) || /\?\s*$/.test(text), matchHelp(text, 1, true).length);
+    const lead = code ? null : firstForQuestion(asks(text) || /\?\s*$/.test(text), clear || told ? 1 : 0);
     if (lead === "help") first("Help");
     else if (lead === "ai") { first("Do"); const d = out[0].items.findIndex((r) => r.key === "do"); if (d > 0) out[0].items.unshift(...out[0].items.splice(d, 1)); }
     // a company it found is never below the AI's "Do it": Enter on "infosys" opens Infosys (DI-002)
