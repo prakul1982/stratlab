@@ -286,7 +286,7 @@ export interface OptionStrategy {
 }
 export interface Underlying { exchange: "NFO" | "BFO" | "MCX" | "CDS"; name: string; lot: number; expiries: string[]; lots?: Record<string, number>; venue: string; popular: boolean; freeze: number; index: boolean;
   recorded?: boolean; as_of?: string | null }   // from the last recorded chain while the live feed is offline (DB-001)
-export interface OptQuote { ltp: number | null; bid: number | null; ask: number | null; oi?: number | null; volume?: number | null; ts?: string | null }
+export interface OptQuote { ltp: number | null; bid: number | null; ask: number | null; oi?: number | null; volume?: number | null; ts?: string | null; /** the session before's close */ close?: number | null }
 export interface OptChain { expiry: string | null; expiries?: string[]; lot?: number; spot: number | null; atm?: number; step?: number;
   rows: { strike: number; ce: OptQuote | null; pe: OptQuote | null; ce_g?: OptionGreeks | null; pe_g?: OptionGreeks | null }[]; freeze?: number;
   model?: GreekModel | null;       // the inputs every strike's IV and Greeks share (model estimates)

@@ -2015,8 +2015,10 @@ def followed_symbols(uid: str) -> list[str]:
 
 
 OVERVIEW_WAIT = 8.0                  # seconds the watchlist view waits for the exchange before it answers with what it has
+OVERVIEW_QUICK = 1.2                 # ... and the seconds it waits when every company has the evening's stored read to show meanwhile (30 Dec 2026)
 OVERVIEW_KEEP = 24 * 3600            # a company's last good row is shown (marked stale) for a day when the feed doesn't answer
 _overview_pool = ThreadPoolExecutor(max_workers=6, thread_name_prefix="filings-overview")
+_overview_jobs: dict = {}            # (feed's id, symbol) -> its read under way: a page asked for again joins it
 _last_rows: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()      # feed -> {symbol: (when, last good row)}
 
 
@@ -2027,13 +2029,24 @@ def _overview_row(feed, sym: str) -> dict:
     return {"symbol": sym, "summary": s, "flags": [i for i in items if i["severity"] != "info" and i["at"] >= cutoff][:5]}
 
 
-def overview(feed, symbols: list[str], wait: float | None = None) -> dict:
+def _overview_job(feed, sym: str):
+    """The company's read, started now or already under way."""
+    key = (id(feed), sym)
+    job = _overview_jobs.get(key)
+    if job is None or job.done():
+        job = _overview_jobs[key] = _overview_pool.submit(_overview_row, feed, sym)
+        job.add_done_callback(lambda j: _overview_jobs.pop(key, None) if _overview_jobs.get(key) is j else None)
+    return job
+
+
+def overview(feed, symbols: list[str], wait: float | None = None, finish: bool = False) -> dict:
     """The 3-month summary for each watchlist stock, the ones with red flags first. Every company is read at once and
     the answer comes within `wait` seconds (R13S-002: one slow feed made it 45 s): a company that has not answered by
     then is left to finish in the background (its filings are cached for the next look) and is listed in `problems`,
-    with its last good row, marked `stale`, when there is one."""
+    with its last good row, marked `stale`, when there is one. `finish`: the reads not started within `wait` go on behind
+    too (a short wait, with other rows to show meanwhile), instead of being dropped."""
     wait = OVERVIEW_WAIT if wait is None else wait
-    jobs = {sym: _overview_pool.submit(_overview_row, feed, sym) for sym in symbols}
+    jobs = {sym: _overview_job(feed, sym) for sym in symbols}
     done, _ = futures_wait(jobs.values(), timeout=wait)
     rows, problems, reading, now = [], [], [], time.time()
     try:
@@ -2051,7 +2064,8 @@ def overview(feed, symbols: list[str], wait: float | None = None) -> dict:
             except Exception:                    # one company's odd answer must not take the whole list down
                 why = "The exchange sent something unexpected for this one."
         else:
-            job.cancel()
+            if not finish:
+                job.cancel()
             why = "The exchange is slow to answer for this one."
             if not job.cancelled():              # still being read: its answer is cached for the next look (DE-032)
                 reading.append(sym)

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openRow } from "./calm-kit";
 
 // Lane c-f2: a company page's Peers, Financial statements and Shareholding history, on desktop and phone, for a Free, a Basic and a Pro
@@ -167,12 +167,16 @@ test("Pro: the peers download as CSV and the statements as Excel", async ({ page
   await show(page, "co-peers");
   // (updated on purpose, LIVE8B-012: a phone shows the company and its five nearest first)
   await expect(peers.getByRole("table", { name: "TATASTEEL and its peers" }).locator("tbody tr")).toHaveCount(6, { timeout: 20_000 });      // (updated on purpose, rel1 item 7: peers are within 1/20 to 20 times the company's market value, so the made-up Orion Polymers, ₹8,400 cr beside Tata Steel's ₹2.06 lakh cr, is no longer its peer: five peers, not six)
+  // the shared arrow on its own, as on every table (31 Dec 2026)
+  const arrow = async (b: Locator) => { const r = (await b.boundingBox())!; expect((await b.innerText()).trim()).toBe(""); await expect(b.locator("svg")).toBeVisible(); return [Math.round(r.width), Math.round(r.height)]; };
+  const size = await arrow(peers.getByRole("button", { name: "Download CSV" }));
   const csv = page.waitForEvent("download");
   await peers.getByRole("button", { name: "Download CSV" }).click();
   expect((await csv).suggestedFilename()).toBe("stratlab-TATASTEEL-peers.csv");
   const st = page.locator("#co-statements");
   await show(page, "co-statements");
   await expect(st.getByRole("table", { name: /Profit and loss/ })).toBeVisible({ timeout: 20_000 });
+  expect(await arrow(st.getByRole("button", { name: "Download CSV" }))).toEqual(size);
   const xlsx = page.waitForEvent("download");
   await st.getByRole("button", { name: "Excel" }).click();
   expect((await xlsx).suggestedFilename()).toMatch(/^stratlab-TATASTEEL-statements-(consolidated|standalone)\.xlsx$/);

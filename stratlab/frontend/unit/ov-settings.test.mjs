@@ -49,7 +49,7 @@ test("a card's name, and the names built from it, leave its quiet words out", ()
 });
 
 test("a switch saves the two addresses as they are kept, never what is half typed", () => {
-  const s = read("src/components/AlertSettings.tsx"), turn = s.slice(s.indexOf("const turn = async"), s.indexOf("const sendCode"));
+  const s = read("src/components/AlertSettings.tsx"), turn = s.slice(s.indexOf("const change = useKept"), s.indexOf("if (!me) return null")); // (changed on purpose, 31 Dec: whole saves take turns, lib/saves.ts; how they do is checked in unit/saves.test.mjs and e2e/ov-saves.spec.ts)
   assert.match(turn, /telegram_chat_id: kept\.tg \|\| null, alert_email: kept\.email \|\| null/);
   assert.match(s, /\}, \[kept\.tg, kept\.email\]\);/);
 });

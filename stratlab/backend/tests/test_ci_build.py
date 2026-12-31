@@ -161,6 +161,38 @@ def _job_if(job: str) -> str:
     return re.search(r"(?m)^    if: >-\n((?:      .*\n)+)", job).group(1)
 
 
+def _group(event: str, action: str = "", draft: bool = False, run: str = "7") -> str:
+    """The concurrency group GitHub would work out for a run of tests.yml."""
+    text = next(p for p in WORKFLOWS if p.name == "tests.yml").read_text()
+    line = re.search(r"(?m)^  group: (.+)$", text).group(1)
+    pr = event == "pull_request"
+
+    def term(expr: str) -> str:
+        for alt in expr.split("||"):
+            parts = [x.strip() for x in alt.split("&&")]
+            last = parts.pop()
+            facts = {"github.event.action == 'labeled'": action == "labeled", "github.event.action != 'labeled'": action != "labeled",
+                     "github.event.pull_request.draft": pr and draft}
+            if not all(facts[x] for x in parts):
+                continue
+            m = re.fullmatch(r"format\('([^']*)', github\.run_id\)", last)
+            value = m.group(1).replace("{0}", run) if m else {"github.event.pull_request.number": "613" if pr else "", "github.ref": "refs/heads/main", "''": ""}[last]
+            if value:
+                return value
+        return ""
+    return re.sub(r"\$\{\{(.+?)\}\}", lambda m: term(m.group(1)), line)
+
+
+def test_a_draft_s_empty_run_never_cancels_the_run_that_tests_a_ready_request():
+    ready = _group("pull_request", "ready_for_review", run="1")
+    for action in ("opened", "synchronize", "reopened"):
+        assert _group("pull_request", action, draft=True, run="2") != ready, action
+        assert _group("pull_request", action, run="2") == ready, action                              # a newer push to a ready request still takes over
+    assert _group("pull_request", "labeled", run="2") != ready
+    assert _group("pull_request", "labeled", draft=True, run="2") not in (ready, _group("pull_request", "labeled", draft=True, run="3"))
+    assert _group("push", run="1") == _group("push", run="2") != ready
+
+
 def test_a_push_to_a_draft_tests_nothing_and_a_ready_request_tests_everything():
     jobs = _tests_jobs()
     for name in ("backend", "frontend"):

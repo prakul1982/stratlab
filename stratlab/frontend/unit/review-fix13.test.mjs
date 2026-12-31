@@ -68,13 +68,13 @@ test("LIVE11A-018/024: Breadth's CSV sits beside Alert me in the card head; the 
   assert.match(read("src/pages/PulseMood.tsx"), /\{ key: "w", header: "When", cell: \(i\) => <span data-testid="index-when"/);
 });
 
-test("LIVE11A-023: a mid-size heatmap tile names a long symbol at 9px instead of leaving it blank", async () => {
+test("LIVE11A-023: a mid-size heatmap tile names a long symbol instead of leaving it blank", async () => {
   const { tileWords } = await import("../src/lib/heatmap.ts");
   const width = (text) => text.length * 6.5;
-  assert.deepEqual(tileWords("POWERGRIDX", "+1.2%", 70, 50, width), { px: 9, fig: true });
+  assert.deepEqual(tileWords("POWERGRIDX", "+1.2%", 70, 50, width), { px: 12, fig: false, clip: true }); // (changed on purpose, 31 Dec: no word under 12px on any page; what doesn't fit beside the symbol is in the tile's card)
   // (updated on purpose, fix18 LIVE13A-012: ten letters don't fit one line at 60px, and a 40px-tall tile now names them over two lines)
-  assert.deepEqual(tileWords("HINDUNILVR", "+1.2%", 60, 40, width), { px: 10, fig: false, clip: true }); // (changed on purpose, site85: owner, 20 Nov, never split inside a ticker: one line cut with "…")
-  assert.match(read("src/components/chart/Treemap.tsx"), /px === 9 \? " xs"/);
+  assert.deepEqual(tileWords("HINDUNILVR", "+1.2%", 60, 40, width), { px: 12, fig: false, clip: true }); // (changed on purpose, site85: owner, 20 Nov, never split inside a ticker: one line cut with "…")
+  assert.doesNotMatch(read("src/components/chart/treemap.css"), /font-size: (9|10|11)(\.\d+)?px/);
 });
 
 test("LIVE11A-029: a price this device read during a session that has closed is not shown under its 'last close' label", async () => {

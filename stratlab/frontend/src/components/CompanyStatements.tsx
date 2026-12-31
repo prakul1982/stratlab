@@ -4,7 +4,7 @@ import { useApp } from "../lib/app";
 import { useViewState } from "../lib/viewState";
 import { download as saveFile } from "../lib/share";
 import { cellText, downloadPath, periodWindow, wholeOnly, yearLabel, type Region, type StatementRow, type Statements } from "../lib/companyTables";
-import { DataTable, ErrorState, PlanNote, Skeleton, usePhone, type Column } from "./kit";
+import { CsvIcon, DataTable, ErrorState, PlanNote, Skeleton, usePhone, type Column } from "./kit";
 import { BehindPart, ColumnPick, PartTabs, partProps, shownColumns } from "./viz";
 import "./companyTables.css";
 
@@ -88,7 +88,7 @@ export function StatementsCard({ region, symbol, v, error, again }: { region: Re
         <ColumnPick all={columns} value={picked.scols} onChange={(x) => set({ scols: x })} />
         {v.can_export && <>
           <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => void file("statements.xlsx")}>{getting === "statements.xlsx" ? "Preparing…" : "Excel"}</button>
-          <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => void file("statements.csv")}>{getting === "statements.csv" ? "Preparing…" : "CSV"}</button>
+          <CsvIcon says={getting === "statements.csv" ? "Preparing the CSV" : "Download CSV: every statement"} title="Every statement as a CSV file, to open in a spreadsheet" busy={!!getting} onClick={() => void file("statements.csv")} />
         </>}
         {changed > 0 && <button type="button" className="viz-reset" onClick={() => reset()}>Reset</button>}
       </>}>

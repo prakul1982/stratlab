@@ -1,6 +1,7 @@
 /* Saving a chart's drawings and layout: this browser at once (so a reload or a dropped connection loses nothing), the
  * account a moment later (so they come back on any device). Offline-safe: every storage call is wrapped, a failed save
  * stays marked unsent and goes out on the next change, the next load or when the connection returns. */
+import { turns } from "../../lib/saves";
 import { api } from "../../lib/api";
 import { cleanDrawings, splitKey, type Drawing } from "./drawGeo";
 import { cleanLayout } from "./drawChoose";
@@ -37,11 +38,13 @@ export async function fetchRemote(key: string): Promise<{ drawings: Drawing[]; l
   } catch { return null; }
 }
 
+/** The whole copy goes on every change: one after another, so an older one that is slow never lands on a newer (lib/saves.ts). */
+const line = turns();
 /** Sends the copy. `refused` is the server's own message when it turned the copy down for good (too big), else null. */
 export async function pushRemote(key: string, drawings: Drawing[], layout: Layout | null): Promise<{ ok: boolean; refused: string | null }> {
   const { region, symbol } = splitKey(key);
   try {
-    await api(`/me/drawings/${encodeURIComponent(region)}/${encodeURIComponent(symbol)}`, { method: "PUT", body: { drawings, layout } });
+    await line.send(() => api(`/me/drawings/${encodeURIComponent(region)}/${encodeURIComponent(symbol)}`, { method: "PUT", body: { drawings, layout } }));
     return { ok: true, refused: null };
   } catch (e) {
     const x = e as { status?: number; code?: string; message?: string };

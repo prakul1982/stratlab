@@ -11,6 +11,7 @@ Small files (an exchange filing of a few pages) are read here as before: a proce
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -48,6 +49,21 @@ except Exception as e:
     res = {"error": type(e).__name__}
 sys.stdout.write(json.dumps(res))
 """
+
+
+BLANKS = 60                            # the longest run of blanks (or dots) kept in a page's text
+_BLANK = re.compile(r"[^\S\n]{%d,}" % (BLANKS + 1))
+_GAP = re.compile(r"\s{%d,}" % (2 * BLANKS + 1))
+_DOTS = re.compile(r"\.{%d,}" % (BLANKS + 1))
+
+
+def calm(text: str) -> str:
+    """A page's text with its endless runs of blanks, empty lines and dots cut short. Every reader looks for its headings with patterns that
+    step over blanks, and each blank is a place to begin from: one page of 20,000 blanks (a drawing's text layer, a padded table) held the
+    whole process 5.3 s on 30 Dec 2026, because a search can't be interrupted. A run this long means nothing, so no reader sees one."""
+    text = _BLANK.sub(" " * BLANKS, text)
+    text = _GAP.sub(lambda m: "\n" * min(m.group().count("\n"), 20) or " " * BLANKS, text)
+    return _DOTS.sub("." * BLANKS, text)
 
 
 class PdfUnreadable(Exception):
@@ -88,8 +104,10 @@ def page_texts(data: bytes, max_pages: int) -> tuple[list[str | None], int]:
     """(each of the first `max_pages` pages' text, None for a page that couldn't be read; the page count). Raises the
     reader's own error for a small file and PdfUnreadable for a large one that couldn't be read."""
     if len(data) < SUBPROCESS_BYTES:
-        return _here(data, max_pages)
-    try:
-        return _child(data, max_pages)
-    except OSError:                          # no process could be started (the host's limit): read it here
-        return _here(data, max_pages)
+        pages, count = _here(data, max_pages)
+    else:
+        try:
+            pages, count = _child(data, max_pages)
+        except OSError:                      # no process could be started (the host's limit): read it here
+            pages, count = _here(data, max_pages)
+    return [t if t is None else calm(t) for t in pages], count

@@ -66,3 +66,11 @@ test("the words under a row of days: months, the day itself for a few weeks, the
   assert.ok(dayTicks(days("2025-12-24", 360), 320).length <= 4);
   assert.deepEqual(dayTicks(["2026-01-01"], 300), []);
 });
+
+test("a chart's last date, moved in from the edge, never reaches the one before it", async () => {
+  const { dayTicks } = await import("../src/lib/vizMarks.ts");
+  for (const n of [5, 12, 23, 31, 45, 90, 129, 300, 800]) for (let w = 200; w <= 900; w += 37) {
+    const days = Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 0, 3 + i)).toISOString().slice(0, 10)), put = dayTicks(days, w, 52), wide = n > 400 ? 64 : 44;
+    for (let i = 1; i < put.length; i++) assert.ok(put[i].x - put[i - 1].x >= wide, `${n} days in ${w}px: ${put[i - 1].t} and ${put[i].t}`);
+  }
+});

@@ -7,15 +7,15 @@ import "./ruleGrid.css";
 
 export interface GridCol { id: string; short: string; name: string; facts: ReactNode[]; href?: string; /** the lines it has a dot on, and each dot's colour */ on: Record<string, SpreadTone> }
 export interface GridLine { id: string; name: string; count: number }
-const SIDE = 226, LINE = 36, SLIM = 42, TOP = 92, WIDE = 88, NAMED = 15;
+const SIDE = 226, LINE = 36, SLIM = 42, TOP = 92, WIDE = 110, NAMED = 15;
 
 /** Which of several things each company has (Release 249): a line for each rule, a column for each company, a dot where the two meet, so a company with two or three stands
- * out. A few companies have their names over them, slanted; hundreds become thin marks, and the pointer or a press says whose. A click opens the company (on a touch
+ * out. The columns share the whole width, however few they are (31 Dec: two companies left the right half empty), and a name stands level where its column is wide. More have their names slanted; hundreds become thin marks, and the pointer or a press says whose. A click opens the company (on a touch
  * screen, a second press). The list with every one is the page's table. */
 export function RuleGrid({ lines, cols, label, testId = "rule-grid" }: { lines: GridLine[]; cols: GridCol[]; label: string; testId?: string }) {
   const [box, { w }] = useSize<HTMLDivElement>(), [on, setOn] = useState<string | null>(null), was = useRef(false), touch = useRef(false), nav = useNavigate();
-  const beside = w >= 620, left = beside ? SIDE : 0, step = cols.length ? Math.min(WIDE, (w - left - (beside ? 26 : 34)) / cols.length) : 0, named = step >= NAMED;
-  const high = beside ? LINE : SLIM, top = named || !w ? TOP : 30, deep = top + lines.length * high, dot = Math.min(10, step * 0.36), Y = (i: number) => top + i * high + (beside ? high / 2 : 29), X = (i: number) => left + (i + 0.5) * step;
+  const beside = w >= 620, left = beside ? SIDE : 0, level = cols.length > 0 && cols.length * WIDE <= w - left, step = cols.length ? (w - left - (level ? 0 : beside ? 26 : 34)) / cols.length : 0, named = step >= NAMED;
+  const high = beside ? LINE : SLIM, top = level ? 34 : named || !w ? TOP : 30, deep = top + lines.length * high, dot = Math.min(10, step * 0.36), Y = (i: number) => top + i * high + (beside ? high / 2 : 29), X = (i: number) => left + (i + 0.5) * step;
   const hit = cols.findIndex((c) => c.id === on), c = cols[hit];
   const down = (id: string) => (e: PointerEvent) => { touch.current = e.pointerType !== "mouse"; was.current = !touch.current || on === id; setOn(id); };
   return (
@@ -25,12 +25,13 @@ export function RuleGrid({ lines, cols, label, testId = "rule-grid" }: { lines: 
           {hit >= 0 && <rect className="rg-at" x={left + hit * step} y={top} width={Math.max(2, step)} height={deep - top} />}
           {lines.map((r, i) => (
             <g key={r.id}>
-              {!beside && <line className="viz-spread-rule" x1={0} x2={w} y1={top + (i + 1) * high} y2={top + (i + 1) * high} />}
+              {(!beside || level) && <line className="viz-spread-rule" x1={0} x2={w} y1={top + (i + 1) * high} y2={top + (i + 1) * high} />}
               <text className="viz-strong" x={0} y={beside ? Y(i) + 4 : top + i * high + 15}>{r.name}</text>
               <text className={r.count ? "rg-n" : undefined} x={beside ? left - 22 : w} y={beside ? Y(i) + 4 : top + i * high + 15} textAnchor="end">{r.count}</text>
               {dot >= 3.2 && cols.map((k, n) => !k.on[r.id] && <circle key={k.id} className="rg-none" cx={X(n)} cy={Y(i)} r={2} />)}
             </g>))}
-          {named ? cols.map((k, i) => <text key={k.id} className={k.id === on ? "viz-strong" : undefined} transform={`translate(${X(i) + 1} ${top - 8}) rotate(-60)`}>{k.short}</text>)
+          {level ? cols.map((k, i) => <text key={k.id} className="viz-strong" x={X(i)} y={top - 14} textAnchor="middle">{k.short}</text>)
+            : named ? cols.map((k, i) => <text key={k.id} className={k.id === on ? "viz-strong" : undefined} transform={`translate(${X(i) + 1} ${top - 8}) rotate(-60)`}>{k.short}</text>)
             : <text x={left} y={top - 10}>{cols.length} companies, one mark each. {beside ? "Point at one for its name." : "Press one for its name."}</text>}
           {cols.map((k, i) => (
             <g key={k.id} data-id={k.id} onPointerEnter={(e) => { if (e.pointerType === "mouse") setOn(k.id); }} onPointerDown={down(k.id)} onClick={() => { if (k.href && was.current) nav(k.href); }}>

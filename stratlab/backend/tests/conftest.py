@@ -288,6 +288,7 @@ def page_builds_waited_for(monkeypatch):
     after stock_pages.BUILD_WAIT seconds: mem100); tests/test_mem100.py sets it back to check that."""
     from app import blog_research, stock_pages
     monkeypatch.setattr(stock_pages, "BUILD_WAIT", None)
+    monkeypatch.setattr(stock_pages, "LISTS_WAIT", None)          # and for the market's lists (tests/test_ov_first_page.py sets it back)
     blog_research._tried.clear()         # the theme posts another test worked out under today's rules (mem100: once per rules in a process)
     yield
 

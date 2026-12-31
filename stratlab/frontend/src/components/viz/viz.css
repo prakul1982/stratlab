@@ -18,8 +18,8 @@
 .viz-wait { position: absolute; inset: 18px 0 26px; border-radius: 8px; background: linear-gradient(to top, var(--chip), transparent); opacity: .6; }
 .viz-none { position: absolute; inset: 40% 0 auto; margin: 0; text-align: center; }
 .viz-bub { cursor: pointer; }
-.viz-bub circle { fill: color-mix(in oklab, var(--down) 84%, var(--card)); }
-.viz-bub.up circle { fill: color-mix(in oklab, var(--up) 84%, var(--card)); } .viz-bub.flat circle { fill: var(--dash); } .viz-bub[data-tint] circle { fill: color-mix(in oklab, var(--tk) 84%, var(--card)); }
+.viz-bub circle { fill: color-mix(in oklab, var(--down) var(--mark), var(--card)); }
+.viz-bub.up circle { fill: color-mix(in oklab, var(--up) var(--mark), var(--card)); } .viz-bub.flat circle { fill: var(--dash); } .viz-bub[data-tint] circle { fill: color-mix(in oklab, var(--tk) var(--mark), var(--card)); }
 .viz-bub.on circle { stroke: var(--ink); stroke-width: 2; }
 .viz-swarm .viz-bub text { fill: var(--on-ink); pointer-events: none; }
 

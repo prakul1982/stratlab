@@ -30,7 +30,7 @@ import { foSymbol } from "../lib/foChanges";
 import {
   Badge, Card, CardHead, CheckField, ConfirmDialog, CsvButton, DataTable, Disclosure, Field, FieldGroup, FormGrid, Notice, Seg, Select, Skeleton,
   TimeInput,
-  Stat, StatRow, type Column,
+  Stat, StatRow, type Column, usePhone,
 } from "../components/kit";
 import "./trade/trade.css";
 import "./trade/options.css";
@@ -322,7 +322,7 @@ function Payoff({ p, s }: { p: OptPreview; s: OptionStrategy }) {
 /** The chain's own CSV: every strike with each side's bid, ask, last trade, open interest and Greeks. */
 type ChainRow = OptChain["rows"][number];
 const CHAIN_CSV: Column<ChainRow>[] = [{ key: "k", header: "Strike", cell: (r) => r.strike, csv: (r) => r.strike }, ...([["Call", "ce", "ce_g"], ["Put", "pe", "pe_g"]] as const).flatMap(([side, q, g]): Column<ChainRow>[] => [
-  ...([["bid", "bid"], ["ask", "ask"], ["last", "ltp"], ["OI (shares)", "oi"]] as const).map(([w, k]) => ({ key: `${q}${k}`, header: `${side} ${w}`, cell: () => null, csv: (r: ChainRow) => r[q]?.[k] ?? "" })),
+  ...([["bid", "bid"], ["ask", "ask"], ["last", "ltp"], ["close before", "close"], ["volume", "volume"], ["OI (shares)", "oi"]] as const).map(([w, k]) => ({ key: `${q}${k}`, header: `${side} ${w}`, cell: () => null, csv: (r: ChainRow) => r[q]?.[k] ?? "" })),
   ...(["iv", "delta", "gamma", "theta", "vega"] as const).map((k) => ({ key: `${g}${k}`, header: `${side} ${k === "iv" ? "IV" : k}`, cell: () => null, csv: (r: ChainRow) => r[g]?.[k] ?? "" }))])];
 
 /** The live chain, read once its row is opened. */
@@ -347,18 +347,23 @@ function Chain({ s }: { s: OptionStrategy }) {
   const g = (side: "ce_g" | "pe_g", f: (g: OptionGreeks) => ReactNode, key: string, header: string): Column<CRow> => ({
     key: `${side}${key}`, header, numeric: true, cell: (r) => { const x = r[side]; return x?.iv ? f(x) : "–"; } });
   const n = (v: number, dp: number) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(dp);
-  const greekCols: Column<CRow>[] = [
+  const callGreeks: Column<CRow>[] = [
     g("ce_g", (x) => <>{(x.iv! * 100).toFixed(1)}%{x.iv_from === "atm" && <AtmIv />}</>, "iv", "Call IV"), g("ce_g", (x) => n(x.delta!, 2), "d", "Call delta"),
-    g("ce_g", (x) => String(+x.gamma!.toPrecision(2)), "g", "Call gamma"), g("ce_g", (x) => n(x.theta!, 2), "t", "Call theta"), g("ce_g", (x) => n(x.vega!, 2), "v", "Call vega"),
-    { key: "k", header: "Strike", numeric: true, cell: (r) => <b>{r.strike.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</b> },
+    g("ce_g", (x) => String(+x.gamma!.toPrecision(2)), "g", "Call gamma"), g("ce_g", (x) => n(x.theta!, 2), "t", "Call theta"), g("ce_g", (x) => n(x.vega!, 2), "v", "Call vega")];
+  const putGreeks: Column<CRow>[] = [
     g("pe_g", (x) => <>{(x.iv! * 100).toFixed(1)}%{x.iv_from === "atm" && <AtmIv />}</>, "iv", "Put IV"), g("pe_g", (x) => n(x.delta!, 2), "d", "Put delta"),
     g("pe_g", (x) => String(+x.gamma!.toPrecision(2)), "g", "Put gamma"), g("pe_g", (x) => n(x.theta!, 2), "t", "Put theta"), g("pe_g", (x) => n(x.vega!, 2), "v", "Put vega"),
   ];
-  const quoteCols: Column<CRow>[] = [
-    { key: "cq", header: "Call bid / ask", numeric: true, cell: (r) => q(r.ce) }, { key: "co", header: "Call OI (shares)", numeric: true, cell: (r) => r.ce?.oi?.toLocaleString("en-IN") ?? "–" },
-    { key: "k", header: "Strike", numeric: true, cell: (r) => <b>{r.strike.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</b> },
-    { key: "pq", header: "Put bid / ask", numeric: true, cell: (r) => q(r.pe) }, { key: "po", header: "Put OI (shares)", numeric: true, cell: (r) => r.pe?.oi?.toLocaleString("en-IN") ?? "–" },
-  ];
+  // each side reads outward from the strike: what it trades at, then how much of it is open and traded (31 Dec: the last price and the volume were sent and never shown)
+  const side = (k: "ce" | "pe", w: string): Column<CRow>[] => [
+    { key: `${k}q`, header: `${w} bid / ask`, numeric: true, cell: (r) => q(r[k]) },
+    { key: `${k}l`, header: `${w} last`, numeric: true, cell: (r) => r[k]?.ltp?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 4 }) ?? "–" },
+    { key: `${k}o`, header: `${w} OI (shares)`, numeric: true, cell: (r) => r[k]?.oi?.toLocaleString("en-IN") ?? "–" },
+    { key: `${k}v`, header: `${w} volume`, numeric: true, cell: (r) => r[k]?.volume?.toLocaleString("en-IN") ?? "–" }];
+  // the strike stands between the calls and the puts; on a phone it is the first column and stays in view while the rest is swiped (31 Dec: it was off the screen, so no figure said which strike it was)
+  const phone = usePhone(), strikeCol: Column<CRow> = { key: "k", header: "Strike", numeric: true, rowHeader: phone, cell: (r) => <b>{r.strike.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</b> };
+  const across = (calls: Column<CRow>[], puts: Column<CRow>[]) => (phone ? [strikeCol, ...calls, ...puts] : [...calls, strikeCol, ...puts]);
+  const quoteCols = across(phone ? side("ce", "Call") : side("ce", "Call").reverse(), side("pe", "Put"));
   // Indian index and stock options trade in the Indian market's hours; outside them the prices are the last ones struck (R20-012)
   // a recorded chain (the live feed offline) says so and when, as the payoff above does (DB-001)
   const stamp = chain?.recorded ? `recorded chain as of ${recordedAt(chain.as_of)} (last close)`
@@ -367,20 +372,20 @@ function Chain({ s }: { s: OptionStrategy }) {
   const atm = (r: CRow): Record<string, string> => (r.strike === chain?.atm ? { "data-atm": "1", className: "atm" } : {});
   return (
     <>
-      <p className="k-note">Bid and ask, IV and Greeks{chain ? `, ${stamp}` : ""}.</p>
+      <p className="k-note">Prices, open interest, volume, IV and Greeks{chain ? `, ${stamp}` : ""}.</p>
       {busy && <Skeleton label="Loading the chain" />}
       {chain && (
         <div className="k-stack">
           <div className="k-spread k-small">
             <span>{s.underlying} {chain.spot != null ? (s.exchange === "CDS" ? money(chain.spot, "INR", 4) : price(chain.spot, "INR")) : ""}{chain.spot_from === "spot" ? " (spot rate: the future has no live quote)" : ""} · expiry {chain.expiry && expiryName(chain.expiry)}{chain.lot ? ` · lot ${chain.lot}` : ""}</span>
             <span className="k-row">
-              {chain.model && <Seg label="Chain columns" value={view} options={[{ value: "quotes", label: "Bid / ask" }, { value: "greeks", label: "IV and Greeks" }]} onChange={(v) => setView(v as "quotes" | "greeks")} />}
+              {chain.model && <Seg label="Chain columns" value={view} options={[{ value: "quotes", label: "Prices" }, { value: "greeks", label: "IV and Greeks" }]} onChange={(v) => setView(v as "quotes" | "greeks")} />}
               <CsvButton name={`option chain ${s.underlying}`} label="Option chain" columns={CHAIN_CSV} rows={chain.rows} />
               <button type="button" className="btn quiet sm" onClick={load}>Refresh</button>
             </span>
           </div>
           <div data-testid={greeks ? "chain-greeks" : "chain-quotes"}>
-            <DataTable grid label={greeks ? "Option chain, IV and Greeks" : "Option chain, bid and ask"} columns={greeks ? greekCols : quoteCols} rows={chain.rows} rowKey={(r) => String(r.strike)} rowAttrs={atm} />
+            <DataTable grid label={greeks ? "Option chain, IV and Greeks" : "Option chain, prices, open interest and volume"} columns={greeks ? across(callGreeks, putGreeks) : quoteCols} rows={chain.rows} rowKey={(r) => String(r.strike)} rowAttrs={atm} />
           </div>
           {greeks && chain.model && <ModelInputs m={chain.model} extra={chain.rows.some((r) => r.ce_g?.iv_from === "atm" || r.pe_g?.iv_from === "atm") ? `Per option. ${ATM_IV}` : "Per option."} />}
         </div>

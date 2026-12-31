@@ -5,10 +5,11 @@ import { useApp } from "../../lib/app";
 import { asOf, istToday, safeHref } from "../../lib/format";
 import { evDay, evWhen, failedLine, happened, istHm, loadEvents, type EvKind, type EvPrefs, type EventsView, type IndexChange, type MarketEvent } from "../../lib/marketEvents";
 import { Info } from "../../components/ui";
-import { Calendar, type CalEvent, Card, CardHead, CheckField, ChipBar, ChipSet, type Column, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormGrid, PageHeader, Select, Skeleton, ScrollList } from "../../components/kit";
-import { BoxRow, Rows } from "../../components/kit/blocks";
+import { Calendar, type CalEvent, Card, CardHead, CheckField, ChipBar, ChipSet, type Column, CsvButton, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormGrid, PageHeader, Select, Skeleton, ScrollList } from "../../components/kit";
+import { BoxRow, DATED, DATED_ICON, Rows } from "../../components/kit/blocks";
 import "./trade.css";
 import "./events.css";
+import { useKept } from "../../lib/useKept";
 
 /* /trade/events: the market events calendar. RBI policy (the MPC), India's CPI, IIP and GDP releases, the US Fed and the
  * US CPI and jobs reports, index changes, F&O expiries and exchange holidays on a month calendar (a dot for each kind of
@@ -34,7 +35,7 @@ function Detail({ e }: { e: MarketEvent }) {
   );
 }
 
-function RemindCard({ v, onSave }: { v: EventsView; onSave: (p: Partial<EvPrefs>) => void }) {
+function RemindCard({ v, onSave }: { v: EventsView; onSave: (p: Partial<EvPrefs> | ((now: EvPrefs) => Partial<EvPrefs>)) => void }) {
   const p = v.prefs;
   const kinds = Object.keys(v.kinds) as EvKind[];
   // a kind with nothing on the calendar says so (DC-016: "Budget and government" with no event, no Union Budget yet)
@@ -55,7 +56,7 @@ function RemindCard({ v, onSave }: { v: EventsView; onSave: (p: Partial<EvPrefs>
           {/* a kind with no event on the calendar is not offered as a chip that can never fire (RC2A-040); it is named below, and a pick already
               saved for it stays saved */}
           <ChipSet label="Kinds of event" options={kinds.filter((k) => !none(k)).map((k) => ({ value: k, label: v.kinds[k] }))} on={p.kinds}
-            onToggle={(k) => onSave({ kinds: p.kinds.includes(k as EvKind) ? p.kinds.filter((x) => x !== k) : [...p.kinds, k as EvKind] })} />
+            onToggle={(k) => onSave((now) => ({ kinds: now.kinds.includes(k as EvKind) ? now.kinds.filter((x) => x !== k) : [...now.kinds, k as EvKind] }))} />
           {kinds.some(none) && <p className="k-note" data-testid="ev-empty-kinds">Nothing is on the calendar yet for {kinds.filter(none).map((k) => v.kinds[k]).join(", ")}; it can be picked once there is.</p>}
         </div>
         <div className="k-stack">
@@ -95,12 +96,13 @@ function IndexChanges({ rows, failed }: { rows: IndexChange[]; failed: string | 
     { key: "in", header: "Going in", wrap: true, cell: (s) => names(s.in) },
     { key: "out", header: "Coming out", wrap: true, cell: (s) => names(s.out) },
   ];
+  // each table names its own announcement: two changes on one date gave two landmarks with one name (R5O-030)
+  const saysOf = (c: IndexChange, n: number) => `Index changes ${c.effective ? `from ${evDay(c.effective, true)}` : c.title}, announcement ${n + 1} of ${Math.min(4, shown.length)}`;
   const card = (c: IndexChange, n: number) => (
     <div key={c.id} className="ev-idx-item" data-testid="ev-index-change">
       <CardHead level={3} title={c.effective ? `From ${evDay(c.effective, true)}` : c.title}
-        actions={<span className="k-note">Announced {asOf(c.announced)} · <a className="link" href={safeHref(c.url)} target="_blank" rel="noopener noreferrer">Press release ↗</a></span>} />
-      {/* each table names its own announcement: two changes on one date gave two landmarks with one name (R5O-030) */}
-      <DataTable csv="index changes" label={`Index changes ${c.effective ? `from ${evDay(c.effective, true)}` : c.title}, announcement ${n + 1} of ${Math.min(4, shown.length)}`} columns={cols} rows={c.sections} rowKey={(s) => s.index} stack />
+        actions={<><span className="k-note">Announced {asOf(c.announced)} · <a className="link" href={safeHref(c.url)} target="_blank" rel="noopener noreferrer">Press release ↗</a></span>{c.sections.length > 0 && <CsvButton name="index changes" label={saysOf(c, n)} columns={cols} rows={c.sections} />}</>} />
+      <DataTable label={saysOf(c, n)} columns={cols} rows={c.sections} rowKey={(s) => s.index} stack />
     </div>
   );
   // one card with its heading, not a heading floating between cards (LIVE9B-032)
@@ -209,14 +211,9 @@ export function EventsPage({ top, eyebrow = "Trade · Calendar" }: { top?: React
     return ahead.filter((e) => !isWeekly(e) || firsts.has(e));
   }, [v]);
 
-  const save = async (p: Partial<EvPrefs>) => {
-    if (!v) return;
-    const next = { ...v.prefs, ...p };
-    try {
-      const got = await api<EvPrefs>("/trade/events/prefs", { method: "PUT", body: { remind: next.remind, kinds: next.kinds, days: next.days, money_calendar: next.money_calendar } });
-      setV({ ...v, prefs: got });
-    } catch (e) { fail(e); }
-  };
+  // all four go in every save: each is made on the last change, and the saves take turns
+  const change = useKept(v?.prefs, (p) => api<EvPrefs>("/trade/events/prefs", { method: "PUT", body: { remind: p.remind, kinds: p.kinds, days: p.days, money_calendar: p.money_calendar } }), (prefs) => setV((cur) => (cur ? { ...cur, prefs } : cur)));
+  const save = (p: Partial<EvPrefs> | ((now: EvPrefs) => Partial<EvPrefs>)) => { change((now) => ({ ...now, ...(typeof p === "function" ? p(now) : p) })).catch(fail); };
 
   return (
     <div className="k-page ev-page">
@@ -249,8 +246,8 @@ export function EventsPage({ top, eyebrow = "Trade · Calendar" }: { top?: React
                 ) : <p className="k-small k-muted">No scheduled events in the next seven days.</p>}
                 {/* the week's other dates as boxes that open their page, not three loose lines beside an empty half (30 Dec 2026) */}
                 <Rows label="Also this week">
-                  <BoxRow icon="bars" tint="blue" name="Results this week" to="/research/results" value={v.week.results} />
-                  <BoxRow icon="gift" tint="green" name="Dividends and other corporate actions" to="/research/corporate-actions" value={v.week.actions} />
+                  <BoxRow icon={DATED_ICON.result} tint={DATED.result} name="Results this week" to="/research/results" value={v.week.results} />
+                  <BoxRow icon={DATED_ICON.dividend} tint={DATED.dividend} name="Dividends and other corporate actions" to="/research/corporate-actions" value={v.week.actions} />
                   <BoxRow icon="swap" tint="orange" name="Lot and expiry-day changes" to="/trade/fo-changes" />
                 </Rows>
               </div>

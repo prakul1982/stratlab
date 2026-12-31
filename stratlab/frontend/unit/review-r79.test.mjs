@@ -24,7 +24,7 @@ test("during the session a recording stands in for a live chain, and says why (R
 });
 
 test("India VIX says when its range holds ticks the chart doesn't draw (R79-002)", () => {
-  assert.match(read("src/components/VixPanel.tsx"), /q\?\.range_off_line \? "The exchange's range includes ticks the chart below doesn't draw"/);
+  assert.match(read("src/components/VixPanel.tsx"), /q\?\.range_off_line \? <span data-testid="vix-range-note">The exchange's range includes ticks the chart below doesn't draw/);      // (changed on purpose, 31 Dec: it stands in the range's own tile)
 });
 
 test("positioning changes are from the previous trading day, not 'the day before' (R79-003)", () => {

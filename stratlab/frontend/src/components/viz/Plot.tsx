@@ -4,25 +4,26 @@ import { useSize } from "./useSize";
 import "./plot.css";
 
 export type Tone = "up" | "down" | "flat" | "blue" | "orange" | "ink";
-export interface Mark { id: string; x: number; y: number; r: number; tone: Tone; /** how strongly it is drawn, 0 to 1 */ o?: number; /** its page */ href?: string; /** a name inside it, when it fits */ text?: string }
+export interface Mark { id: string; x: number; y: number; r: number; tone: Tone; /** how strongly it is drawn, 0 to 1; "name": as a circle large enough for a name, so that one with its name is no other colour than one without */ o?: number | "name"; /** its page */ href?: string; /** a name inside it, when it fits */ text?: string }
 export interface Drawn { marks: Mark[]; under?: ReactNode; over?: ReactNode }
 
 /** The marks, drawn once: the pointer moving over them redraws only the ring round the one it is on. */
 const Layer = memo(function Layer({ marks }: { marks: Mark[] }) {
+  const at = (m: Mark) => Math.min(13, (2 * m.r - 7) / (m.text?.length || 1) / 0.64);          // a name under 12px is left to the circle's card
   return <>{marks.map((m) => (
-    <g key={m.id} className={`viz-dotm ${m.tone}`}>
-      <circle cx={m.x} cy={m.y} r={m.r} fillOpacity={m.o ?? 0.66} />
-      {m.text && !m.text.includes("\n") && <text x={m.x} y={m.y + 4} textAnchor="middle" style={{ fontSize: Math.min(13, (2 * m.r - 7) / m.text.length / 0.64) }}>{m.text}</text>}
-      {m.text?.includes("\n") && <text y={m.y - 2} textAnchor="middle" style={{ fontSize: 10.5 }}>{m.text.split("\n").map((l, i) => <tspan key={i} x={m.x} dy={i * 11.5}>{l}</tspan>)}</text>}
+    <g key={m.id} className={`viz-dotm ${m.tone}${m.o === "name" ? " named" : ""}`}>
+      <circle cx={m.x} cy={m.y} r={m.r} fillOpacity={m.o === "name" ? undefined : m.o ?? 0.66} />
+      {m.text && !m.text.includes("\n") && at(m) >= 12 && <text x={m.x} y={m.y + 4} textAnchor="middle" style={{ fontSize: at(m) }}>{m.text}</text>}
+      {m.text?.includes("\n") && <text y={m.y - 4} textAnchor="middle" style={{ fontSize: 12 }}>{m.text.split("\n").map((l, i) => <tspan key={i} x={m.x} dy={i * 13}>{l}</tspan>)}</text>}
     </g>))}</>;
 });
 /** Whether a name fits inside a circle at a size that reads. */
-export const nameFits = (text: string, r: number): boolean => r > 14 && (2 * r - 7) / text.length / 0.64 >= 9.2;
+export const nameFits = (text: string, r: number): boolean => r > 14 && (2 * r - 7) / text.length / 0.64 >= 12;
 /** What a circle says inside: the symbol when it fits, else the first two words of the name on two lines, else nothing. */
 export function circleName(symbol: string, name: string, r: number): string | undefined {
   if (nameFits(symbol, r)) return symbol;
   const w = name.replace(/\b(Ltd|Limited|Inc|Corp|Corporation|Company|Co)\b\.?/gi, "").trim().split(/\s+/).slice(0, 2);
-  return w.length === 2 && r >= 19 && Math.max(w[0].length, w[1].length) * 6.4 <= 2 * r * 0.88 ? w.join("\n") : undefined;
+  return w.length === 2 && r >= 20 && Math.max(w[0].length, w[1].length) * 7.3 <= 2 * r * 0.88 ? w.join("\n") : undefined;
 }
 
 /** A picture of many marks (Release 241): each company a circle. The box's height is the page's own (a class), so nothing under it moves while the figures

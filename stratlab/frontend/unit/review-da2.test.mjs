@@ -25,9 +25,9 @@ test("DA-022: the verdict's chart opens on the test's own candles and window, wh
 
 test("DA-026 (changed on purpose, bt114 026: the cell colour follows the return above buy and hold, `ex`): a heat cell keeps at least half its colour on the dark card, in both ways of choosing dark", () => {
   const css = read("src/styles.css");
-  assert.match(css, /:root \{ --series-1: #1F4FB5;[^}]*--heat-floor: 25%; \}/);
-  assert.match(css, /:root\[data-theme="dark"\] \{ --series-1: #6A8EE4;[^}]*--heat-floor: 50%; \}/);
-  assert.match(css, /:root:not\(\[data-theme\]\) \{ --series-1: #6A8EE4;[^}]*--heat-floor: 50%; \}/);
+  assert.match(css, /:root \{ --series-1: #1F4FB5;[^}]*--heat-floor: 25%;[^}]*\}/);
+  assert.match(css, /:root\[data-theme="dark"\] \{ --series-1: #6A8EE4;[^}]*--heat-floor: 50%;[^}]*\}/);
+  assert.match(css, /:root:not\(\[data-theme\]\) \{ --series-1: #6A8EE4;[^}]*--heat-floor: 50%;[^}]*\}/);
   assert.match(read("src/components/Charts.tsx"), /color-mix\(in srgb, var\(\$\{ex > 0 \? "--series-1" : "--series-2"\}\) \$\{share\}, transparent\)/);
 });
 

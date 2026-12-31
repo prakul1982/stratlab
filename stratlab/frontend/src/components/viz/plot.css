@@ -7,7 +7,7 @@
 .viz-plot .viz-grid { stroke: var(--line); } .viz-plot .viz-grid.zero { stroke: var(--line-2); }
 .viz-dotm circle { fill: var(--dash); }
 .viz-dotm.up circle { fill: var(--up); } .viz-dotm.down circle { fill: var(--down); } .viz-dotm.blue circle { fill: var(--blue); } .viz-dotm.orange circle { fill: var(--orange); } .viz-dotm.ink circle { fill: var(--ink); }
-.viz-plot .viz-dotm text { fill: var(--on-ink); font-weight: 600; pointer-events: none; }
+.viz-plot .viz-dotm text { fill: var(--on-ink); font-weight: 600; pointer-events: none; } .viz-plot .viz-dotm:is(.named, :has(> text)) circle { fill-opacity: var(--mark); }
 .viz-ring { fill: none; stroke: var(--ink); stroke-width: 2; pointer-events: none; }
 .viz-facts { display: grid; gap: 1px; margin: 3px 0 0; }
 .viz-facts > div { display: flex; justify-content: space-between; gap: 14px; }

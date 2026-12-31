@@ -376,7 +376,7 @@ def own_column(value: float, prior: float | None, quote: str, page: str, period:
 _AGAINST = re.compile(r"\b(?:against|compared\s+(?:to|with)|versus|vs\.?|(?:up|down)\s+from)\b", re.I)
 _FROM = re.compile(r"\bfrom\s+(?:rs\.?\s*|₹\s*)?$", re.I)
 _TO = re.compile(r"\bto\s+(?:rs\.?\s*|₹\s*)?$", re.I)
-_PCT = re.compile(r"(-?\d+(?:\.\d+)?)\s*(?:%|per\s*cent\b|percent\b)", re.I)
+_PCT = re.compile(r"((?<!\d)-?\d+(?:\.\d+)?)\s*(?:%|per\s*cent\b|percent\b)", re.I)
 
 
 def now_and_before(quote: str) -> tuple[float, float] | None:

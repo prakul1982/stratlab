@@ -65,7 +65,7 @@ export function StrikeChart({ rows, mode, spot, label, unit = "contracts" }: { r
                 if (!d) return null;             // under half a pixel at this width: no empty shape (the tooltip and table have it)
                 return <path key={s} d={d} fill={`var(--pos-${s})`} opacity={v < 0 ? 0.55 : 1} />;
               })}
-              <text x={(cx0 + cx1) / 2} y={at + ROW / 2 + 4} textAnchor="middle" fontFamily="var(--sans)" fontSize={11.5}
+              <text x={(cx0 + cx1) / 2} y={at + ROW / 2 + 4} textAnchor="middle" fontFamily="var(--sans)" fontSize={12}
                 fill={r.strike === nearest ? "var(--ink)" : "var(--muted)"} fontWeight={r.strike === nearest ? 600 : 400}>{strikeText(r.strike)}</text>
             </g>
           );

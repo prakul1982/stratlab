@@ -15,6 +15,7 @@ import { Card, ChipBar, DataTable, EmptyState, ErrorState, PlanNote, Seg, Signed
 import { Behind, BehindPart, CalmHead, filterChips, FilterBar, FindBox, holdsOf, HowMade, Lead, parseCustom, Pick, PickMany } from "../components/viz";
 import { COLOURS, HEIGHTS, MoversPicture, SIZES } from "./MoversPicture";
 import { Figures } from "../components/invest/Figures";
+import { DEMERGER_LINE } from "../components/DemergerNote";
 
 /* /invest/movers: a group's biggest gainers and losers at the last close, the most traded by value, the volume spikes and the 52-week
  * highs and lows, India and the US. The figures are the daily closes the heatmap already stores (one read gives every company and every
@@ -234,6 +235,7 @@ export function MoversPage() {
                   <HowMade>
                     <p>The day's biggest gainers and losers, the most traded, volume spikes and new 52-week highs and lows, from each stock's daily close.</p>
                     <p>A volume spike is a day above the stock's own average volume of its last 20 sessions. A 52-week high or low counts from the exchange's own day highs and lows of the past year.</p>
+                    <p>{DEMERGER_LINE}</p>
                     <p><a className="link" href="/status">When each dataset was last updated</a></p>
                   </HowMade>) },
               ]} />

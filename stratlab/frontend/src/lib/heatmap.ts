@@ -117,6 +117,10 @@ export const FULL: Record<Period, number> = { "1d": 3, "1w": 6, "1m": 12, "3m": 
 /** Where the volume colour steps up, as multiples of the 20-day average. */
 export const VOLUME_STEPS = [0.5, 1, 1.5, 2, 3];
 
+/** A figure as the map writes it, to one decimal: what its colour goes by, so a block that says −0.5% has the legend's −0.5% colour and a
+ * sector that says 0.0% is neither up nor down (31 Dec 2026: Coca-Cola's −0.47% said "−0.5%" in the 0% grey, two sectors' 0.0% were green and red). */
+export const asShown = (v: number | null): number | null => (fin(v) ? Math.sign(v) * Number(Math.abs(v).toFixed(1)) || 0 : null);
+
 /** The colour step of a figure: for a change, −3 to 3 (0 within a sixth of the period's full change either side of nothing, then
  * ±1 to half of it, ±2 to all of it, ±3 beyond); for volume, 0 to 5 by VOLUME_STEPS. null for no figure. */
 export function step(v: number | null, by: ColorBy, period: Over): number | null {
@@ -244,39 +248,32 @@ export function layout(tiles: Tile[], o: { size: SizeBy; color: ColorBy; period:
   return { groups, left_out };
 }
 
-/** The words a tile of `w` × `h` px has room for: the font size (15, 12 or 10px; 0 for none) and whether the figure goes under the
+/** The words a tile of `w` × `h` px has room for: the font size (15 or 12px; 0 for none) and whether the figure goes under the
  * symbol. `width(text, weight)` is the text's width at 10px in the page's font; a width grows with the size. Nothing is shown
  * that its tile would cut. */
+/** One line of 12px words with the tile's padding. */
+const TILE_LINE = 18;
 export function tileWords(symbol: string, figure: string, w: number, h: number, width: (text: string, weight: number) => number): { px: number; fig: boolean; vert?: boolean; split?: number; clip?: boolean } {
   const room = w - 7;                                                    // the tile's padding and a pixel to spare
   const along = (px: number, r: number) => (width(symbol, 600) * px) / 10 + symbol.length * 0.01 * px <= r;
-  const fits = (px: number) => along(px, room);
-  // LIVE11A-023: a mid-size tile (about 70 × 50 px) too narrow for a long symbol at 10px names it at 9px rather than not at all
-  const px = w >= 120 && h >= 72 && fits(15) ? 15 : w >= 56 && h >= 28 && fits(12) ? 12 : h >= 15 && fits(10) ? 10 : w >= 44 && h >= 15 && fits(9) ? 9 : 0;
-  const fig = px > 0 && h >= (px === 15 ? 46 : px === 12 ? 34 : px === 10 ? 28 : 26) && (width(figure, 400) * px * 0.92) / 10 <= room;
+  const fits = (px: number) => along(px, room), along12 = (part: string) => (width(part, 600) * 12) / 10 + part.length * 0.12;
+  // 31 Dec (the review: no words under 12px on any page): two sizes, 15 and 12. A tile with no room for both lines at 12px keeps its symbol alone, and its
+  // figure is in the card that hovering or holding it opens; it used to shrink both to 10 or 9px
+  const px = w >= 120 && h >= 72 && fits(15) ? 15 : h >= TILE_LINE && fits(12) ? 12 : 0;
+  const fig = px > 0 && h >= (px === 15 ? 46 : 34) && (width(figure, 400) * (px === 15 ? 13.8 : 12)) / 10 <= room;
   // LIVE10A-012: a tall, narrow tile too thin for its symbol across (a large Commodities or Industrials tile was left unlabelled) names it
   // down its length
-  if (!px && h > w) {
-    const v = w >= 20 && along(12, h - 7) ? 12 : w >= 15 && along(10, h - 7) ? 10 : 0;
-    if (v) return { px: v, fig: false, vert: true };
-  }
-  // LIVE12A-010: a tile tall enough for two lines (about 57 × 53 px) but too narrow for a long symbol in one names it over two, split at
-  // its middle (or at a hyphen or "&" near it), rather than not at all. LIVE13A-012: two lines at 10px take about 27px, so a 40-46 px tile
-  // (left blank under the old 44px floor) is named the same way
+  if (!px && h > w && w >= TILE_LINE && along(12, h - 7)) return { px: 12, fig: false, vert: true };
+  // LIVE12A-010: a tile tall enough for two lines but too narrow for a long symbol in one names it over two, rather than not at all
   // owner, 20 Nov ("whatever works and looks good"): never split inside a ticker ("SHRIR/AMFIN"): only at a hyphen or "&" near the middle,
   // where the name breaks anyway; otherwise one line cut with "…" (the full name is the tile's hover), when at least three letters show
-  const fitsPart = (part: string, q: number) => (width(part, 600) * q) / 10 + part.length * 0.01 * q <= room;
-  if (!px && h >= 30 && w >= 30 && symbol.length >= 4) {
+  const fitsPart = (part: string) => along12(part) <= room;
+  if (!px && h >= 34 && w >= 30 && symbol.length >= 4) {
     const mid = Math.ceil(symbol.length / 2);
     const k = [mid, mid - 1, mid + 1].find((x) => x > 0 && x < symbol.length && /[-&]/.test(symbol[x - 1]));
-    const two = (q: number) => k !== undefined && fitsPart(symbol.slice(0, k), q) && fitsPart(symbol.slice(k), q);
-    const v = two(10) ? 10 : two(9) ? 9 : 0;
-    if (v) return { px: v, fig: false, split: k };
+    if (k !== undefined && fitsPart(symbol.slice(0, k)) && fitsPart(symbol.slice(k))) return { px: 12, fig: false, split: k };
   }
-  if (!px && h >= 15 && w >= 30 && symbol.length >= 4) {
-    const v = fitsPart(`${symbol.slice(0, 3)}…`, 10) ? 10 : fitsPart(`${symbol.slice(0, 3)}…`, 9) ? 9 : 0;
-    if (v) return { px: v, fig: false, clip: true };
-  }
+  if (!px && h >= TILE_LINE && w >= 30 && symbol.length >= 4 && fitsPart(`${symbol.slice(0, 3)}…`)) return { px: 12, fig: false, clip: true };
   return { px, fig };
 }
 
@@ -287,7 +284,7 @@ const GROUP_SHORT: Record<string, string> = {
   "Consumer Staples": "Cons. staples", "Communication Services": "Communication", "Construction Materials": "Building materials",
   "Financial Services": "Financials", "Telecommunication": "Telecom", "Metals & Mining": "Metals",
 };
-export function groupWords(name: string, room: number, width: (text: string, weight: number) => number, px = 11.5): string {
+export function groupWords(name: string, room: number, width: (text: string, weight: number) => number, px = 12): string {
   const fits = (t: string) => (width(t, 600) * px) / 10 <= room;
   return fits(name) || !GROUP_SHORT[name] ? name : GROUP_SHORT[name];
 }

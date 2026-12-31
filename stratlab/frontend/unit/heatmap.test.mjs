@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
-import { FULL, PERIODS, colorValue, groupName, layout, legend, matches, sectorEnds, sizeValue, squarify, step, stepClass, tileWords } from "../src/lib/heatmap.ts";
+import { asShown, FULL, PERIODS, colorValue, groupName, layout, legend, matches, sectorEnds, sizeValue, squarify, step, stepClass, tileWords } from "../src/lib/heatmap.ts";
 
 // the app's own files import each other without ".ts"
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
@@ -74,6 +74,14 @@ test("the colour steps: a day's 3% is the strongest, a year's 36%; volume steps 
   assert.deepEqual([-3, -1, 0, 2, 3].map((s) => stepClass(s, "change")), ["hm-d3", "hm-d1", "hm-z", "hm-u2", "hm-u3"]);
   assert.equal(stepClass(4, "volume"), "hm-v4");
   assert.equal(stepClass(null, "change"), "hm-na");
+});
+
+test("a block's colour goes by the figure as it is written: the legend's −0.5% for one that says −0.5%, none for 0.0% (31 Dec 2026)", () => {
+  assert.deepEqual([-0.47, -0.44, 0.04, -0.04, 0, 1.46, -2.96, null].map(asShown), [-0.5, -0.4, 0, 0, 0, 1.5, -3, null]);
+  assert.deepEqual([-0.47, -0.44, 0.04, -2.96].map((v) => step(asShown(v), "change", "1d")), [-1, 0, 0, -3]);
+  assert.ok(Object.is(asShown(-0.04), 0));
+  const map = readFileSync(new URL("../src/components/chart/Treemap.tsx", import.meta.url), "utf8");
+  assert.ok(read("src/components/viz/BlockMap.tsx").includes("step(asShown(b.value)") && map.includes("step(asShown(p.value)") && !/[^(]g\.value [<>] 0/.test(map));
 });
 
 test("the legend names every step, the weakest in the middle, in percent, points or multiples", () => {
@@ -150,10 +158,11 @@ test("a tile shows its symbol and figure only at a size they fit at, so no word 
   assert.deepEqual(tileWords("TCS", "+1.2%", 200, 120, width), { px: 15, fig: true });
   assert.deepEqual(tileWords("TCS", "+1.2%", 80, 40, width), { px: 12, fig: true });
   assert.deepEqual(tileWords("TCS", "+1.2%", 80, 30, width), { px: 12, fig: false });       // room for one line only
-  assert.deepEqual(tileWords("TCS", "+1.2%", 40, 40, width), { px: 10, fig: true });
+  assert.deepEqual(tileWords("TCS", "+1.2%", 40, 40, width), { px: 12, fig: false }); // (changed on purpose, 31 Dec: no word under 12px on any page; what doesn't fit beside the symbol is in the tile's card)
   // (updated on purpose, fix18 LIVE13A-012: ten letters don't fit one line at 60px, and a 40px-tall tile now names them over two lines)
-  assert.deepEqual(tileWords("HINDUNILVR", "+1.2%", 60, 40, width), { px: 10, fig: false, clip: true }); // (changed on purpose, site85: owner, 20 Nov, never split inside a ticker: one line cut with "…")
-  assert.deepEqual(tileWords("HINDUNILVR", "+1.2%", 75, 40, width), { px: 10, fig: true });
+  assert.deepEqual(tileWords("HINDUNILVR", "+1.2%", 60, 40, width), { px: 12, fig: false, clip: true }); // (changed on purpose, site85: owner, 20 Nov, never split inside a ticker: one line cut with "…")
+  assert.deepEqual(tileWords("HINDUNILVR", "+1.2%", 75, 40, width), { px: 12, fig: false, clip: true });
+  assert.deepEqual(tileWords("HINDUNILVR", "+1.2%", 90, 40, width), { px: 12, fig: true });
   assert.deepEqual(tileWords("MAHINDRAHOLIDAYS", "+1.2%", 140, 80, width), { px: 12, fig: true }); // too long for the largest size here
   assert.deepEqual(tileWords("TCS", "+1.2%", 40, 12, width), { px: 0, fig: false });         // too short for a line
   // whatever is shown fits its tile's width

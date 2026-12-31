@@ -10,7 +10,7 @@ import { useApp } from "../lib/app";
 import { arrowOf, currencySymbol, fmtDate, signCls } from "../lib/format";
 import { researchApi } from "../lib/research";
 import { companyName, knownName, rememberName, useDocTitle } from "../lib/title";
-import { live, putItems } from "../lib/watchApi";
+import { live } from "../lib/watchApi";
 import { changeOf, changeText, currencyOf, itemFromPath, labelOf, MARKET_NAME, priceText, subtitleOf, type WatchQuote } from "../lib/watch";
 import { useWatch } from "../components/watch/useWatch";
 import "./chart.css";
@@ -36,7 +36,7 @@ export function ChartPage() {
   }, [own, region, item.symbol, item.id]);
   const found = co?.id === item.id ? co : null, name = found?.name ?? (own ? knownName(region, item.symbol) : null);
   useDocTitle(known ? `${own ? companyName(name, item.symbol) : labelOf(item)} chart` : null);
-  const { notify, fail } = useApp();
+  const { notify } = useApp();
   const [quote, setQuote] = useState<WatchQuote | null>(null);
   const [price, setPrice] = useState<number | null>(null);
   const [h, setH] = useState(() => Math.max(440, window.innerHeight - 330));
@@ -62,7 +62,7 @@ export function ChartPage() {
   const addTo = async (id: string) => {
     const list = lists.lists?.find((l) => l.id === id);
     if (!list) return;
-    try { await putItems(id, [...list.items, item]); notify(`Added ${labelOf(item)} to ${list.name}.`); lists.reload(); } catch (e) { fail(e); }
+    if (await lists.add(id, item)) notify(`Added ${labelOf(item)} to ${list.name}.`);
   };
   const place = found?.exchange || MARKET_NAME[item.market], sub = subtitleOf(item), q = `market=${item.market}&symbol=${encodeURIComponent(item.symbol)}`;
   const how = p == null ? "" : quote?.kept && price == null ? `, the last price we have${quote.at ? `, ${fmtDate(quote.at, { year: false })}` : ""}: its source isn't answering just now` : quote?.delayed ? ", delayed: this price can be up to 15 minutes behind the market" : "";

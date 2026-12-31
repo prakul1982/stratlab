@@ -114,7 +114,7 @@ def html_text(raw: bytes) -> str:
     t = raw.decode("utf-8", "replace")
     t = re.sub(r"(?is)<(script|style|head)\b.*?</\1>", " ", t)
     t = re.sub(r"(?i)</(p|div|tr|li|h\d|table)>|<br\s*/?>", "\n", t)
-    t = re.sub(r"(?s)<[^>]+>", " ", t)
+    t = re.sub(r"(?s)<[^<>]+>", " ", t)
     t = htmllib.unescape(t).replace("\xa0", " ")
     return re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n", t)).strip()
 
@@ -126,7 +126,7 @@ HEAD_SKIP = re.compile(r"\.{4,}|\s\d{1,3}\s*$")           # a contents line: dot
 def section(pages: list[str], title: str, span: int = 6, start: int = 0) -> tuple[int, str] | None:
     """(page number, text) of the section headed `title` (a line by itself, in capitals, not a line of the contents or a
     cross-reference) and the next `span` pages. None when it isn't in the pages read."""
-    pat = re.compile(rf"^\s*(?:SECTION [IVX]+\s*[–:-]\s*)?{title}\s*$", re.M)
+    pat = re.compile(rf"^[^\S\n]{{0,60}}(?:SECTION [IVX]+\s*[–:-]\s*)?{title}\s*$", re.M)
     for i in range(start, len(pages)):
         m = pat.search(pages[i])
         if not m or HEAD_SKIP.search(m.group(0)):
@@ -167,7 +167,7 @@ def selling_holders(pages: list[str]) -> list[dict]:
     start = re.search(r"DETAILS OF THE (?:OFFER FOR SALE|SELLING SHAREHOLDER)", cover, re.I)
     if not start:
         return []
-    end = re.search(r"\n\s*(?:\^|#|\*|\(\d\)|RISKS? IN RELATION|GENERAL RISK|LISTING)", cover[start.end():])
+    end = re.search(r"\n[^\S\n]{0,60}(?:\^|#|\*|\(\d\)|RISKS? IN RELATION|GENERAL RISK|LISTING)", cover[start.end():])
     lines = [ln.strip() for ln in cover[start.end(): start.end() + (end.start() if end else 3000)].split("\n") if ln.strip()]
     out, seen = [], set()
     for i, ln in enumerate(lines):
@@ -330,7 +330,7 @@ def financials(pages: list[str]) -> dict | None:
     {"page", "unit", "years": ["Mar 2026", ...], "rows": [{key, label, values}]}. The tables lead with part-year columns
     and end with the three full years, so the last three figures on each line are the years; the years are named from the
     header's own dates and must be three year-ends a year apart. Anything the rules can't read this way gives None."""
-    start = next((i for i, p in enumerate(pages) if re.search(r"^\s*SUMMARY (?:OF )?(?:THE )?(?:RESTATED )?(?:CONSOLIDATED )?FINANCIAL (?:INFORMATION|STATEMENTS)\s*$", p, re.M)
+    start = next((i for i, p in enumerate(pages) if re.search(r"^[^\S\n]{0,60}SUMMARY (?:OF )?(?:THE )?(?:RESTATED )?(?:CONSOLIDATED )?FINANCIAL (?:INFORMATION|STATEMENTS)\s*$", p, re.M)
                   and not re.search(r"\.{4,}", p[:300])), None)
     if start is None:
         return None
@@ -409,7 +409,7 @@ def _utilisation_at(body: str) -> dict | None:
     unit = {"mn": "million"}.get(um.group(1).lower(), um.group(1).lower())
     if unit not in TO_CRORE:
         return None
-    end = re.search(r"\n\s*\(\d\)\s|\nProposed Schedule|\nFor further details", body[um.end():])
+    end = re.search(r"\n[^\S\n]{0,60}\(\d\)\s|\nProposed Schedule|\nFor further details", body[um.end():])
     tbl = body[um.end(): um.end() + (end.start() if end else 1500)]
     rows, buf = [], ""
     for ln in [x.strip() for x in tbl.split("\n") if x.strip()]:
@@ -445,11 +445,11 @@ def risk_headings(pages: list[str], limit: int = 120) -> list[dict]:
     """The risk factors the document lists first, as it words them: [{"n", "page", "text"}]. The section's risks are numbered, each a
     heading sentence then its text, and a prospectus orders them from the most material down, so the first are the ones it
     puts first. Numbers that don't follow on (a numbered list inside a risk's text) are left out."""
-    start = next((i for i, pg in enumerate(pages) if re.search(r"^\s*(?:SECTION [IVX]+\s*[–:-]\s*)?RISK FACTORS\s*$", pg, re.M)
+    start = next((i for i, pg in enumerate(pages) if re.search(r"^[^\S\n]{0,60}(?:SECTION [IVX]+\s*[–:-]\s*)?RISK FACTORS\s*$", pg, re.M)
                   and not re.search(r"\.{4,}", pg[:400]) and not HEAD_SKIP.search(pg[:200])), None)
     if start is None:
         return []
-    end = next((j for j in range(start + 1, min(len(pages), start + 90)) if re.search(r"^\s*(?:SECTION I[IVX]*\s*[–:-]\s*(?:INTRODUCTION|GENERAL)?\s*$|THE (?:ISSUE|OFFER)\s*$)", pages[j][:400], re.M)), start + 70)
+    end = next((j for j in range(start + 1, min(len(pages), start + 90)) if re.search(r"^[^\S\n]{0,60}(?:SECTION I[IVX]*\s*[–:-]\s*(?:INTRODUCTION|GENERAL)?\s*$|THE (?:ISSUE|OFFER)\s*$)", pages[j][:400], re.M)), start + 70)
     best: list[dict] = []
     for pat, most in ((RISK_HEAD, 460), (RISK_BLOCK, 700)):
         out, want = [], 1
@@ -536,7 +536,7 @@ def kpis(pages: list[str]) -> dict | None:
 # top 10 and public (main board, "Offer" or "Issue", "Promoter" or "Promoters", "14.45%" or "66.43"), and the SME table of the promoters and
 # promoter group alone (pre-Offer and post-Offer columns, "Total (A)" sub-totals, "Negligible" for a tiny holding)
 HOLD_HEADS = (("holders", re.compile(r"Pre-?\s?(?:Offer|Issue) shareholding as\s*(?:\n\s*)?on the date", re.I)),
-              ("promoters", re.compile(r"^\s*(?:\d+\.|\([ivx]+\))?\s*(?:Details of )?(?:Equity )?Shareholding of (?:our |the )?Promoters?\s+and\s+(?:the\s+)?(?:members of (?:our |the )?)?Promoter\s*Group", re.I | re.M)))
+              ("promoters", re.compile(r"^[^\S\n]{0,60}(?:(?:\d{1,3}\.|\([ivx]{1,6}\))[^\S\n]{0,60})?(?:Details of )?(?:Equity )?Shareholding of (?:our |the )?Promoters?\s+and\s+(?:the\s+)?(?:members of (?:our |the )?)?Promoter\s*Group", re.I | re.M)))
 HOLD_GROUP = re.compile(r"(Promoters?(?:\s+and\s+(?:members of (?:our |the )?)?Promoter Group)?|Promoter Group(?:\s*\(other than (?:our |the )?Promoters?\))?|Additional top 10 Shareholders|"
                         r"Other public [Ss]hareholders|Public(?: [Ss]hareholders)?)[\s*#^]*$", re.I)
 HOLD_NUM = r"\d{1,3}(?:,\d{2,3})+|\d+"
@@ -687,6 +687,20 @@ PEER_COLS = (("revenue", r"Revenue"), ("face", r"Face\s*Value"), ("price", r"(?:
 PEER_TOK = r"\(?-?[\d,]+(?:\.\d+)?\)?x?|N\.?\s?A\.?|\[[●•]\]|-(?=\s|$)"
 
 
+def _closing_on(text: str) -> re.Match | None:
+    """The date a "closing price ... as on July 10, 2026" note names, on its own line or in the first 60 characters of the next."""
+    done = -1
+    for said in re.finditer(r"closing (?:market )?price", text, re.I):
+        if said.start() < done:
+            continue                                     # the line was read from its first mention
+        done = text.find("\n", said.end())
+        done = len(text) if done < 0 else done
+        dm = re.search(r"\bas (?:on|at|of) ([A-Z][a-z]{2,8} \d{1,2}, ?\d{4})", text[said.end(): done + 61], re.I)
+        if dm:
+            return dm
+    return None
+
+
 def peer_table(pages: list[str]) -> dict | None:
     """The comparison of accounting ratios with listed industry peers: {"page", "price_on", "company": {...}, "peers": [{"name", "price", "revenue",
     "eps", "nav", "pe", "ronw"}]} with the document's own figures (revenue in ₹ crore, a peer's P/E as the document computed it at the closing price
@@ -715,7 +729,7 @@ def peer_table(pages: list[str]) -> dict | None:
         um = re.search(r"in\s*₹\s*(million|crore|lakh)|₹\s*(million|crore|lakh)", header, re.I)
         unit = (um.group(1) or um.group(2)).lower() if um else "million"
         dm = re.search(r"(?:price|closing)[^\n]{0,40}?(?:on|of)\s+([A-Z][a-z]+\s+\d{1,2},?\s*\d{4})", header, re.I | re.S)
-        dm = dm or re.search(r"closing (?:market )?price[^\n]*\n?[^\n]{0,60}?\bas (?:on|at|of) ([A-Z][a-z]+ \d{1,2}, ?\d{4})", text, re.I)
+        dm = dm or _closing_on(text)
         on = _flat(dm.group(1)) if dm else None
         body = text[hdr_end.start():] if hdr_end else ""
         rows, buf = [], ""
@@ -759,8 +773,8 @@ def peer_table(pages: list[str]) -> dict | None:
     return None
 
 
-_EPS_DATE = r"[A-Z][a-z]+\s+\d{1,2},?\s*\d{4}"
-_EPS_PART = re.compile(rf"(?:for the\s+)?(?:(three|six|nine|\d+)[\s-]*months?(?:['’]?s)?\s+(?:period\s+)?|(period)\s+)ended\s+(?:on\s+)?({_EPS_DATE})\s*\*?", re.I)
+_EPS_DATE = r"[A-Z][a-z]{2,8}\s+\d{1,2},?\s*\d{4}"
+_EPS_PART = re.compile(rf"(?:for the\s+)?(?:(three|six|nine|\d{{1,3}})[\s-]*months?(?:['’]?s)?\s+(?:period\s+)?|(period)\s+)ended\s+(?:on\s+)?({_EPS_DATE})\s*\*?", re.I)
 _EPS_YEAR = re.compile(rf"(?:(?:financial |fiscal )?year\s+ended\s+)?({_EPS_DATE})|(?:fiscal|financial year|fy)\s*(\d{{4}})", re.I)
 
 
@@ -834,7 +848,7 @@ def india_excerpt(pages: list[str]) -> str:
 
 def us_cut(text: str, start: str, length: int, after: int = 0) -> str:
     """`length` characters from the first line (not in the contents) that begins `start`, from the `after`th character."""
-    for m in re.finditer(rf"(?im)^\s*{start}\s*$", text):
+    for m in re.finditer(rf"(?im)^[^\S\n]{{0,60}}{start}\s*$", text):
         if m.start() > after:
             return _flat(text[m.end(): m.end() + length])
     return ""
@@ -874,7 +888,7 @@ def us_facts(text: str) -> dict:
     out["listing"] = _flat(m.group(1)) if m else None
     out["symbol"] = m.group(2).rstrip(".") if m and m.group(2) else None
     # the words under the heading, not the line of the contents that has the same name (a list of titles and page numbers)
-    block = next((b for m in re.finditer(r"(?im)^\s*Use of proceeds\s*$", text) if m.start() > 6000
+    block = next((b for m in re.finditer(r"(?im)^[^\S\n]{0,60}Use of proceeds\s*$", text) if m.start() > 6000
                   and re.search(r"\bproceeds\b", (b := _flat(text[m.end(): m.end() + 1300]))[:500]) and not re.match(r"\d", b)), "")
     if block:
         words = re.split(r"\s+(?:Directed share program|Risk factors|Dividend policy|Lock-up|Conflicts of interest|Material U\.S\.)", block, maxsplit=1)[0]

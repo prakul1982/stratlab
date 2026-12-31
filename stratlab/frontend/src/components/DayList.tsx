@@ -2,13 +2,12 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { fmtDate, istToday } from "../lib/format";
 import { dayTint } from "../lib/dayTint";
-import { DATED, dateTint, DateTile, daysTo, IconSquare, inDays, Rows, Tag, type DatedKind, type IconName, type Tint } from "./kit/blocks";
+import { DATED, DATED_ICON, dateTint, DateTile, daysTo, IconSquare, inDays, Rows, Tag, type DatedKind, type IconName, type Tint } from "./kit/blocks";
 import "./daylist.css";
 
 /* Coming dates a day at a time (the owner's approval, 29 Dec 2026): one date tile, and that day's rows in one outlined box beside it, each with the drawing of its kind. My space,
  * Today's brief and the Calendar use it where a day has many things; a list of one thing a day is the shared DateList. */
 
-const DRAW: Record<DatedKind, IconName> = { result: "doc", tax: "receipt", dividend: "coins", split: "split", ipo: "gift", market: "globe", call: "people", own: "wallet", expiry: "clock", holiday: "calendar" };
 export interface DayRow { id: string; date: string; kind: DatedKind; title: ReactNode; line?: ReactNode; /** the whole of a line that is cut */ full?: string; to?: string; tag?: ReactNode; /** tax: said to a screen reader, as its colour says it */ due?: boolean; value?: ReactNode; tint?: Tint; icon?: IconName; testId?: string }
 
 /** One day's things, a row each in one outlined box. `two`: in two columns where there is room (a day of many). */
@@ -17,7 +16,7 @@ export function DayRows({ rows, rowId, two, label }: { rows: DayRow[]; rowId?: s
     <ul className="day-rows" data-two={two && rows.length > 1 ? "" : undefined} aria-label={label}>
       {rows.map((r) => (
         <li key={r.id} data-testid={r.testId ?? rowId} data-kind={r.kind} data-scroll-row="">
-          <IconSquare icon={r.icon ?? DRAW[r.kind]} tint={r.tint ?? (r.kind === "tax" ? "orange" : DATED[r.kind])} size={34} />
+          <IconSquare icon={r.icon ?? DATED_ICON[r.kind]} tint={r.tint ?? (r.kind === "tax" ? "orange" : DATED[r.kind])} size={34} />
           <span className="day-words">{r.to ? <Link to={r.to}><b>{r.title}</b></Link> : <b>{r.title}</b>}{r.line && <span title={r.full}>{r.line}</span>}</span>
           {r.value}{r.tag && <Tag tint="blue">{r.tag}</Tag>}{r.due && <span className="sr-only"> · Tax date</span>}
         </li>))}

@@ -178,7 +178,7 @@
     var from = s.t[0], to = s.t[s.t.length - 1], bits = [];
     (data.adj || []).forEach(function (a) {
       var t = Date.parse(a.d) / DAY;
-      if (t > from && t <= to) bits.push(a.k === "demerger" ? dlabel(t) + ": a demerger. Closes aren't adjusted for it, so the line steps by the value moved to the new company."
+      if (t > from && t <= to) bits.push(a.k === "demerger" ? "A business was split off on " + dlabel(t) + ". Closes before it are set level with that day's first price, so it isn't counted as a fall."
         : "Closes before " + dlabel(t) + " are adjusted for the " + (a.t || a.k) + ": no jump, but not the prices traded then.");
     });
     adjNote.textContent = bits.join(" ");

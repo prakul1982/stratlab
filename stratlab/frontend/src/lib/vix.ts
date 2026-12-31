@@ -23,6 +23,9 @@ export function vixChange(q: VixQuote | null): string | null {
   return `${s(q.change)}${q.change_pct != null ? ` (${s(q.change_pct)}%)` : ""}`;
 }
 
+/** How far the value has moved from another level: "up 0.42", "down 0.31", "level". */
+export const vixGap = (now: number, from: number) => { const d = Math.round((now - from) * 100) / 100; return d === 0 ? "level" : `${d > 0 ? "up" : "down"} ${Math.abs(d).toFixed(2)}`; };
+
 /** How fresh the panel's figures are, and the words its titles use: a quote or a line from an earlier day (in India's
  * date) is never called today's. `asOf` is "5 Oct, 12:04 IST"; `stale` is true when the quote is from before the market's
  * current session (the market has traded since: "Not updated today"). On a weekend or holiday, or before the open, the

@@ -56,7 +56,7 @@ function Ways({ res, ask }: { res: Reply; ask: SipAsk }) {
   const most = Math.max(...ways.map((w) => Math.max(w.value, w.invested))), same = ways.every((w) => Math.abs(w.invested - r.invested) < 1);
   return (
     <Card id="sip-ways" testId="sip-ways">
-      <CardHead title={`${same ? `The same ${inrCompact(r.invested)}` : "The same money"}, ${ways.length === 3 ? "three" : ways.length === 2 ? "two" : "one"} way${ways.length === 1 ? "" : "s"}`}
+      <CardHead title={`${same ? inrCompact(r.invested) : "The same money"}, ${ways.length === 3 ? "three" : ways.length === 2 ? "two" : "one"} way${ways.length === 1 ? "" : "s"}`}
         info="A year is the XIRR: what the money made a year, by when each rupee went in. The worst fall is the largest drop of the pot from a high, leaving out the instalments themselves." infoLabel="What a year and the worst fall are"
         actions={<><Lines open={table} onOpen={setTable} name="As a table" /><CsvButton name="sip-side-by-side" label="Side by side" columns={cols} rows={ways} /></>} />
       <div className="sip-ways">

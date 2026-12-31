@@ -107,7 +107,7 @@ body.mw-moving { user-select: none; -webkit-user-select: none; }
 .mw-col.num { justify-content: flex-end; padding-left: var(--s3); }
 button.mw-col { cursor: pointer; }
 button.mw-col:hover, button.mw-col[aria-pressed="true"] { color: var(--ink); }
-.mw-col i { font-style: normal; font-size: 9px; }
+.mw-col i { font-style: normal; font-size: 12px; }
 .mw-rows { list-style: none; margin: 0; padding: 0; }
 .mw-row { position: relative; align-items: center; border-bottom: 1px solid var(--rule); background: var(--card); }
 .mw-row:hover { background: var(--side-hover); }

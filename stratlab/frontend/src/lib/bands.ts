@@ -32,6 +32,9 @@ const LENDER = /\bbank|insur|lend|credit|mortgage|\bfinance\b|nbfc/i;    // "Hou
 const LENDER_BANDS: Record<string, Band | null> = { "ROA": [-1, 0.8, 1.8, 3.5, true], "Operating margin": null, "OPM": null, "EBITDA margin": null, "Gross margin": null, "Net margin": [-10, 8, 30, 60, true] };
 const PROPERTY_BANDS: Record<string, Band> = { "ROE": [-10, 2, 10, 30, true], "ROA": [-5, 1, 5, 15, true], "Net margin": [-10, 10, 40, 90, true] };
 
+/** What a company's usual ranges go by: its industry, or "bank" for a lender whose industry's name doesn't say so ("Microfinance Institutions"). */
+export const bandIndustry = (c: { industry?: string | null; bank?: boolean | null }): string | null => (c.bank && !LENDER.test(c.industry ?? "") ? "bank" : c.industry || null);
+
 /** Where a figure sits on its measure's typical range: `pos`, `weak` and `strong` as 0-100 along the scale (the marker and the usual span's two
  *  edges), and the figures themselves (`min` and `max` the scale's ends, `from` and `to` the usual span's), so the bar can say what it is. */
 export function bandPosition(label: string, value: number | null, industry?: string | null): { pos: number; weak: number; strong: number; tone: "good" | "bad" | "mid";

@@ -47,7 +47,9 @@ test("one colour for one kind of date on My space, the brief, the Calendar and t
   assert.equal(dayTint([row("market"), row("result", "orange")]), "orange", "their own date within a week");
   // the lists take the shared map, none has colours of its own
   assert.match(read("src/components/DayList.tsx"), /tint=\{dayTint\(list\.map\(\(r\) => \(\{ kind: r\.kind, tint: r\.due \? "orange" : dateTint\(r\.kind, d, today\) \}\)\)\)\}/);
-  assert.match(read("src/components/calendar/CalBoxes.tsx"), /event: \{ icon: "pulse", tint: DATED\.market \}, action: \{ icon: "gift", tint: DATED\.dividend \}, results: \{ icon: "bars", tint: DATED\.result \}, ipo: \{ icon: "building", tint: DATED\.ipo \}, call: \{ icon: "people", tint: DATED\.call \}, money: \{ icon: "wallet", tint: DATED\.own \}/);
+  assert.match(read("src/components/calendar/CalBoxes.tsx"), /event: \{ icon: DATED_ICON\.market, tint: DATED\.market \}, action: \{ icon: DATED_ICON\.dividend, tint: DATED\.dividend \}, results: \{ icon: DATED_ICON\.result, tint: DATED\.result \}, ipo: \{ icon: DATED_ICON\.ipo, tint: DATED\.ipo \}, call: \{ icon: DATED_ICON\.call, tint: DATED\.call \}, money: \{ icon: DATED_ICON\.own, tint: DATED\.own \}/);      // (changed on purpose, 30 Dec 2026: one icon for a kind of date everywhere, as its colour already was: a results day was a sheet of paper in one list and bars in the next)
+  assert.match(read("src/components/DayList.tsx"), /icon=\{r\.icon \?\? DATED_ICON\[r\.kind\]\}/);
+  assert.match(read("src/pages/money/MoneyCalendarPage.tsx"), /tax: \{ icon: DATED_ICON\.tax, tint: DATED\.tax \}[^\n]*money: \{ icon: DATED_ICON\.own, tint: DATED\.own \}[^\n]*market: \{ icon: DATED_ICON\.market, tint: DATED\.market \}/);
   assert.equal(kindOfDate("INFY: analyst or investor meet at 09:00 SGT", "Your stocks"), "call");
   assert.equal(kindOfDate("RBI policy decision (MPC)", "Market"), "market");
 });

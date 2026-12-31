@@ -1,6 +1,7 @@
 import { rememberMarket } from "./homeMarket";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/auth-js";
+import { turns, type Turns } from "./saves";
 import { api, ApiError, bootPublic, setApiHandlers, supabase } from "./api";
 import { publicGet } from "./http";
 import { clearLocalData } from "./localData";
@@ -308,15 +309,14 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   /** Save some of the preferences in one request (two at once could each overwrite the other's change). The requests go one at a
    * time, in the order they were made: two quick changes (My space's card moved up twice) sent at once could land the other way
    * round, and the account kept the older layout while this screen showed the newer one. */
-  const prefsQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const prefsLine = useRef<Turns | null>(null);
+  prefsLine.current ??= turns();
   const savePrefs = useCallback(async (p: Prefs, quiet = false) => {
     if (p.space) { setSpaceHere(p.space); saveView(p.space); }
     if (p.market) { rememberMarket(p.market); try { localStorage.removeItem("stratlab.research.region"); } catch { /* storage off */ } }
     setMe((m) => (m ? { ...m, prefs: { level: m.prefs?.level ?? null, ...(m.prefs ?? {}), ...p, space: p.space ? viewToServer(p.space) : m.prefs?.space } } : m));
     const body = p.space ? { ...p, space: viewToServer(p.space) } : p;
-    const sent = prefsQueue.current.then(() => api("/me/prefs", { method: "PUT", body }));
-    prefsQueue.current = sent.catch(() => undefined);
-    try { await sent; return true; } catch (e) { if (!quiet) fail(e); return false; }
+    try { await prefsLine.current!.send(() => api("/me/prefs", { method: "PUT", body })); return true; } catch (e) { if (!quiet) fail(e); return false; }
   }, [fail]);
   const setLevel = useCallback((l: Level) => savePrefs({ level: l }), [savePrefs]);
   const setFocus = useCallback((f: Focus) => savePrefs({ focus: f }), [savePrefs]);

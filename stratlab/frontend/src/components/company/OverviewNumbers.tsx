@@ -9,7 +9,7 @@ import { HELP } from "../../lib/help";
 import { holderRowName, metricText, type Company, type Region } from "../../lib/research";
 import { holdersAge } from "../../lib/researchFormat";
 import { TYPED, useViewState } from "../../lib/viewState";
-import { bandPosition } from "../../lib/bands";
+import { bandIndustry, bandPosition } from "../../lib/bands";
 import { Info } from "../ui";
 import { Card, CardHead, CsvButton, DataTable, PlanNote, Term, type Column } from "../kit";
 import { FigureTiles, SplitBar } from "../kit/blocks";
@@ -54,7 +54,7 @@ interface PartOf { c: Company; region: Region; base: string }
 
 function KeyPart({ c, region, base, deepTo, read }: PartOf & { deepTo: string; read: () => ReactNode }) {
   const { view, set, reset } = useViewState("company-overview", VIEW, ALLOWED), peers = useStored<Peers>(view.vs === "peers" ? `${base}/peers` : null);
-  const industry = c.industry ?? (c.bank ? "bank" : null), rows = useMemo(() => keyRows(c.metrics, industry), [c.metrics, industry]), { table, none } = useMemo(() => splitKeys(rows), [rows]);
+  const industry = bandIndustry(c), rows = useMemo(() => keyRows(c.metrics, industry), [c.metrics, industry]), { table, none } = useMemo(() => splitKeys(rows), [rows]);
   const groups = [...new Set(table.map((r) => r.group))], group = groups.includes(view.group) ? view.group : "", ccy = c.currency || (region === "IN" ? "INR" : "USD");
   const changed = (["vs", "group", "cols"] as const).some((k) => view[k] !== VIEW[k]), source = `The company's reported figures and the latest price${c.numbers_at ? `, worked out ${fmtDate(c.numbers_at)}` : ""}`;
   return (

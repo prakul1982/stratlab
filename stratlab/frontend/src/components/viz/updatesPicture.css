@@ -9,6 +9,11 @@
 .upd-bars { display: flex; align-self: end; gap: 1px; height: 72px; margin-top: 10px; touch-action: pan-y; }
 .upd-bars > span { flex: 1 1 0; display: flex; align-items: flex-end; min-width: 0; }
 .upd-bars i { width: 100%; border-radius: 2px 2px 0 0; background: var(--line-2); }
+.upd-bars [data-none] { flex: 0 1 5px; } .upd-bars [data-none="before"] { display: none; }
+/* four bars or fewer: near each other in the middle of their tile, each with its month and figure under it */
+.upd-bars[data-few] { height: 128px; justify-content: center; } .upd-bars[data-few] [data-none] { flex-basis: 1px; } .upd-bars[data-few] > span:not([data-none]) { flex: 0 1 116px; flex-direction: column; align-items: center; justify-content: flex-end; }
+.upd-bars[data-few] i { flex: none; width: 64px; max-width: 80%; } .upd-bars[data-few] > span:not([data-none]) { --bar: 76px; }
+.upd-bars small { flex: none; margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 19px; text-align: center; } .upd-grid .upd-bars small b { display: block; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .upd-bars [data-role="year"] i { background: var(--ink); }
 .upd-bars .on i { background: var(--ink-2); }
 .upd-grid li[data-tone="up"] [data-role="now"] i { background: var(--up); } .upd-grid li[data-tone="down"] [data-role="now"] i { background: var(--down); } .upd-grid li[data-tone="flat"] [data-role="now"] i { background: var(--blue); }
