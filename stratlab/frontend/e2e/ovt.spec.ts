@@ -18,6 +18,20 @@ test("Trade home: a list of notebooks that couldn't be read is not 'no notebooks
   await expect(box).toHaveCount(0);
 });
 
+test("Homes and Settings: what couldn't be read is never said to be empty", async ({ page }) => {
+  await page.route((u) => u.origin === new URL(API).origin && /^\/(live\/sessions|trade\/journal\/brief|trade\/events|research\/(results|earnings-calls|corp-actions)|invest\/ipos|holdings|tax|money\/mutual-funds)$/.test(u.pathname),
+    (r) => (r.request().method() === "GET" ? r.fulfill({ status: 500, contentType: "application/json", body: '{"detail":"It didn\'t answer."}' }) : r.fallback()));
+  await open(page, "/trade", "Have an idea?");
+  await expect(page.getByTestId("paper-summary")).toContainText("Couldn't be read just now");
+  await expect(page.locator("main")).not.toContainText("No trades yet");
+  await page.goto("/invest");
+  await expect(page.locator("main")).toContainText("The days ahead couldn't be read just now");
+  await page.goto("/settings#accounts");
+  const accounts = page.getByRole("region", { name: "What StratLab reads now" });
+  await expect(accounts).toContainText("Couldn't be read just now");
+  await expect(accounts).not.toContainText("None yet");
+});
+
 test("Earnings calls: 'Every day' opens, now and from the choice kept on this device", async ({ page }) => {
   const errors = await open(page, "/research/earnings-calls?days=every", "Earnings calls and meets");
   await expect(page.locator("main")).toContainText("calls and meetings");

@@ -67,6 +67,7 @@ type Tool = { to: string; icon: ReactNode; title: string; line: string; status?:
   flag?: string };
 
 /* ---------- Trade: the strategy lab ---------- */
+const UNREAD = "Couldn't be read just now";
 type Journal = { count: number; net: number; win_rate: number | null };
 
 /** Trade's first three tools: the home's cards and the All home's row. */
@@ -78,10 +79,11 @@ const TRADE_TOP: Tool[] = [
 
 export function TradeHome() {
   const [steps, setSteps] = useState(false);
-  const [rows, setRows] = useState<LiveRow[] | null>(null);
-  useEffect(() => { api<LiveRow[]>("/live/sessions").then(setRows).catch(() => setRows([])); }, []);
+  // a read that failed says so on its card: "None yet" and "No trades yet" are only for someone who has none
+  const [rows, setRows] = useState<LiveRow[] | null>(null), [unread, setUnread] = useState({ paper: false, journal: false });
+  useEffect(() => { api<LiveRow[]>("/live/sessions").then(setRows).catch(() => { setRows([]); setUnread((u) => ({ ...u, paper: true })); }); }, []);
   const [journal, setJournal] = useState<Journal | null | "none">(null);
-  useEffect(() => { api<Journal>("/trade/journal/brief").then(setJournal).catch(() => setJournal("none")); }, []);
+  useEffect(() => { api<Journal>("/trade/journal/brief").then(setJournal).catch(() => { setJournal("none"); setUnread((u) => ({ ...u, journal: true })); }); }, []);
   const rules = useRuleDots(), dots = rules && rules !== "none" ? [...rules].sort((a, b) => (b.gap ?? -Infinity) - (a.gap ?? -Infinity)) : [];
   const running = rows?.filter((r) => r.status === "running") ?? [];
   const options = running.filter((r) => r.instrument?.type === "OPTIONS");
@@ -89,9 +91,9 @@ export function TradeHome() {
   // paused and stopped apart, as Paper trading and the Options builder list them (R84-013: "1 stopped" for a paused one)
   const tools: Tool[] = [
     { ...TRADE_TOP[0], status: rows === null ? null : options.length ? `${options.length} running` : "", go: "Build a structure →" },
-    { ...TRADE_TOP[1], testId: "paper-summary", go: "None yet: start one from a notebook",
+    { ...TRADE_TOP[1], testId: "paper-summary", go: unread.paper ? UNREAD : "None yet: start one from a notebook",
       status: rows === null ? null : running.length ? `${running.length} running` : rows.length ? ["None running", ...notRunning(rows)].join(" · ") : "" },
-    { ...TRADE_TOP[2], go: "No trades yet: add one, or a tradebook",
+    { ...TRADE_TOP[2], go: unread.journal ? UNREAD : "No trades yet: add one, or a tradebook",
       // the figure named: the trades' total, after charges as the card's line says, not a per-trade expectancy (R7O-012: "11 closed trades · ₹3").
       // Short, as the other cards' feet are: on a phone the strip's cards are one height, and the journal's four-line caveat about the tax
       // report's F&O totals (said on the journal page itself) and a three-line status stretched every card ~150 px past its text (LIVE9B-011)
