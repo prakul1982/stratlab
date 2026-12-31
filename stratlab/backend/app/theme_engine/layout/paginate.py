@@ -1095,7 +1095,8 @@ class _Paginator:
             page_of = {b.id: s.title for s in self.sections for b in s.blocks}
             rows = [[page_of.get(b.id, ""), re.sub(r"^What the figures show: (\w)", lambda m: m.group(1).upper(), " ".join(p for p in b.paras if p))] for b in words]
             one = TableSpec(["Page", "More about it"], rows, [False, False])
-            blk = LayoutBlock(words[0].id, kind="table", priority=3, table=one, title="More about the pages before")
+            # (a name of its own: under its first line's, Real estate's page of "More about the pages before" was read as a page of the measures' own)
+            blk = LayoutBlock(f"{words[0].id}_lines", kind="table", priority=3, table=one, title="More about the pages before")
             self.blocks[blk.id] = blk
             out.append((blk, one))
             self.moves.append({"action": "merge", "blocks": [b.id for b in words], "why": "the lines the pages had no room for, each beside its page's name"})

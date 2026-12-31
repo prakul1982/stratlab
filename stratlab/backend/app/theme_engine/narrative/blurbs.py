@@ -237,7 +237,7 @@ def _sentences_ok(t: str, name: str, model: ThemeModel | None, limit: int) -> st
         if not s:
             continue
         s = _RUN_IN.sub("", s) if s[-1:] not in ".!?" else s      # tel182: "... energy management solutions Business": a heading run in
-        s = s if s[-1:] in ".!?" else s + "."
+        s = T.stopped(s)
         if name and _not_a_fact(s, name) or _HANGS.search(s):
             continue
         bare = _without_name(s, name)              # a name's own digits ("3M", "20 Microns") are no figure
@@ -569,7 +569,7 @@ def _before_the_list(t: str) -> str:
     if head.endswith(":"):
         cut = _TITLE.sub("", head)
         head = cut if cut != head else "".join(T.split_sentences(head)[:-1])
-    return head if not head or head[-1] in ".!?" else head + "."
+    return T.stopped(head)
 
 
 # ov r1 (Cipla: "branded and generic formulations and APIs Cipla Limited is an Indian multinational"): a whole name with its legal ending and its own verb, right
@@ -804,7 +804,7 @@ def short(line: str, most: int = 170) -> str:
     t = str(line or "").strip()
     first = first_sentence(t)
     if first and len(first) <= most:
-        return first if first[-1:] in ".!?" else first + "."
+        return T.stopped(first)
     return t if len(t) <= most else ""
 
 

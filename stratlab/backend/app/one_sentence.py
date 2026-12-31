@@ -82,7 +82,7 @@ _OUT = [
                            r"completed|received|launched|entered|signed|diversified|developed|transformed|evolved|undertaken|emerged|executed|delivered|established))\b", re.I)),
     ("an award or a rank", re.compile(r"\b(?:award\w*|rank\w*|certifi\w+|accredit\w+|ISO|fortune|forbes|recogni[sz]\w+|recognition|renowned|reputed|reputation|well[- ]known|trusted|best[- ]in|world[- ]class|prestigious|"
                                       r"market capitali[sz]ation|largest compan\w+)\b|\b(?:the|India['’]s|America['’]s|nation['’]s|world['’]s|its|Canada['’]s|country['’]s) (?:[\w-]+ )?(?:only|sole|first|oldest|fastest)\b"
-                                      r"|(?<!one of )(?<!some of )(?<!among )(?<!amongst )\b(?:the|India['’]s|America['’]s|the nation['’]s|the world['’]s|the country['’]s) (?:[\w-]+ )?(?:leading|premier|foremost|largest|biggest|top)\b", re.I)),
+                                      r"|(?<!one of )(?<!some of )(?<!among )(?<!amongst )\b(?:the|India['’]s|America['’]s|the nation['’]s|the world['’]s|the country['’]s) (?:[\w-]+[ -])?(?:leading|premier|foremost|largest|biggest|top)\b", re.I)),
     ("whose it is", re.compile(r"\b(?:promot(?:ed|ers?)|shareholders?|shareholding|stake|equity interest|(?:its|ultimate|immediate) parent|parent['’]s|subsidiary of|division of|unit of|arm of|affiliates?|part of (?:the )?[A-Z]\w+|member of|partner organi[sz]ation|belongs|"
                                r"joint venture|owned by|controlled by|(?:ultimate|intermediate) holding compan\w+|flagship (?:company|entity|firm|of)|group compan\w+|(?<!publicly )(?<!non-)listed (?:on|in|at|under|as|with)|stock exchange|nasdaq|nyse|publicly (?:listed on|owned|traded on)|common stock|(?:equity|its) securities|headed by|led by|chairman|operating subsidiar(?:y|ies)|public sector (?:enterprise|undertaking)|(?:under|of) the (?:administrative |ministry|department)|all of the (?:outstanding )?(?:stock|shares)|wholly owns|(?:business|arm|part) of (?:the )?[A-Z]\w+ Group)\b", re.I)),
     ("where it sits", re.compile(r"\b(?:subject to (?:\w+ )?(?:and )?(?:\w+ )?(?:regulation|supervision)|income tax purposes|headquarters|(?<!is )(?<!are )headquartered at|registered office|offices? (?:is|are|in|at)|(?:offices|(?:^| )(?:is|are)) located (?:in|at)|(?:is|are) situated|domiciled|principal place|laws? of|(?:^| )is an? (?:Delaware|Maryland|[A-Z]\w+|(?:New|North|South|West) [A-Z]\w+) corporation(?:\.$|(?=[^.]*\bholding company\b(?! for| that| which| of)))|regulated by|corporation (?:organi[sz]ed|incorporated)|"
@@ -146,6 +146,8 @@ _ASIDE = re.compile(r"^,? (?:together |along )with its (?:subsidiar(?:y|ies)|ass
 # one company said as many ("is India's leading manufacturers of cables")
 _MANY = re.compile(r"^(?:\w+ly )?(?:an?|the|(?:\w+['’]s))\b(?:(?!\b(?:of|for|in|and|one|among)\b)[^,;])*?\b(?:manufacturers|makers|producers|providers|suppliers|operators|developers|distributors|retailers|exporters|companies|banks|dealers|traders)\b"
                    r"(?! and \w+er\b)")
+# many companies said as one ("is one of India's leading manufacturer of industrial chemicals")
+_ONE_OF_ONE = re.compile(r"\bone of (?:the|\w+['’]s) (?:[\w-]+ ){0,4}?(?:manufacturer|maker|producer|provider|supplier|operator|developer|distributor|retailer|exporter|company|bank|dealer|trader|player)\b(?! \w+(?:ers|ors|ies|ks)\b)", re.I)
 _DEFINED = re.compile(r"\s*\((?=[^()]*(?:[“”\"]|\b(?:the Company|Company|we|us|our|hereinafter|also known as|formerly|NSE|BSE|NASDAQ|NYSE)\b))[^()]*\)")
 _LETTERS = re.compile(r"\s*\(([A-Z][A-Za-z&.]{1,9})\)")
 # a comma's aside after the name on when it was founded, its legal form, its seat or another name of it ("Sobha Limited, incorporated in 1995, is ..."): left out like the
@@ -377,7 +379,7 @@ def _read(x: str, name: str, sym: str = "", short: str = "") -> tuple[str, str]:
         return "its verb does not say its work", ""
     if m.group(1) == "is":
         one = re.match(rf"^{_ADV}(?:one of|among|amongst) .*?\b({_KIND})\b", pred, re.I)
-        if _MANY.match(pred) or one and re.search(r"\bCompany\b", pred) and not re.search(r"compan(?:y|ies)", one.group(1), re.I) or one and one.group(1).lower() == "company":
+        if _MANY.match(pred) or _ONE_OF_ONE.search(pred) or one and re.search(r"\bCompany\b", pred) and not re.search(r"compan(?:y|ies)", one.group(1), re.I) or one and one.group(1).lower() == "company":
             return "words run together or a slip in it", ""
         if re.match(r"the (?!(?:[\w-]+ )?(?:manufacturer|maker|owner|developer|operator|producer|holding|parent|retail|trading)\b)", pred):
             return "a claim of its own", ""

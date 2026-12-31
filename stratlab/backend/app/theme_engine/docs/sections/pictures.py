@@ -588,7 +588,7 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
     short = _with_revenue(ctx, "theme:revenue:sum")
     lead = [*([t("Together the "), short[0], t(" of "), short[1], t(" companies with a revenue figure ")] if short else [t("Together the companies ")]),
             t("have an income of " if lender else "sell "), S.ref_cell(m, "theme:revenue:sum"),
-            t(f" in a year. The thicker the band, the more that part {'earns from its customers' if lender else 'sells'}.")]
+            t(f" in a year. The thicker the band, the more that part {'takes in' if lender else 'sells'}.")]          # ov r1: an insurer's income is its investments' too
     b = S.visual("parts_flow", "chain", "What each part sells", {"parts": parts, "total": S.ref_cell(m, "theme:revenue:sum"),
                                                                 "count": [short[0], t(" companies")] if short else count_spans(ctx, "theme:members:count", "company", "companies"), "lead": lead, "noun": noun(lender)},
                  "Each band is a part of the theme, as thick as its companies' sales in the latest year; beside it, its largest companies.", min_h=3.8)

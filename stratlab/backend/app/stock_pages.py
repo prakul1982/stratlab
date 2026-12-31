@@ -4039,6 +4039,11 @@ def _inner_capitals() -> dict[str, str]:
     return {**{k.upper(): v for k, v in spellings().items()}, **_SPELLED}
 
 
+# two consonants no word or person's name starts with: a short name on them is letters (MBIA)
+_NO_START = re.compile(r"(?!SCH|[A-Z]Y)(?:M[BFGHJKLMNPQRSTVWXZ]|N[BCDFHJLMPQRSTVWXZ]|V[BCDFGHJKMNPQSTWXZ]|W[BCDFGJKLMNPQSTVWXZ]|Q[A-TV-Z]|X[BDFGJKLMNPQRSTVWZ]|Y[BCDFGHJKLMNPQRSTVWXZ]"
+                       r"|[BCDFGHJKLPRT][BDFGMPX]|S[BDFGX])")
+
+
 def letters_up(name: str) -> str:
     """ov r1 (the Theme page's "Asml", "Kla", "Icici Bank", "Dsp"): a stored name in title case with its letters in capitals again: what the tables know as
     letters (`_KEEP_UPPER`, `_IN_ACRONYMS`, the US list's), what has no vowel and is no word, a Roman number after the first word, a closing "Ai"."""
@@ -4047,6 +4052,8 @@ def letters_up(name: str) -> str:
     def one(m: re.Match) -> str:
         w, up = m.group(0), m.group(0).upper()
         if up in known or not re.search(r"[AEIOUY]", up) and len(up) <= 5 and up not in _NO_VOWEL_WORDS:
+            return up
+        if len(up) <= 4 and _NO_START.match(up) and up not in inner and up not in _NO_VOWEL_WORDS:          # ov r1: "Mbia", "Vtex", "Wpil"
             return up
         if re.search(r"[a-z][A-Z]", inner.get(up, "")):          # "Nextera Energy", "Metlife": the capital inside a word, as the US list writes it
             return inner[up]

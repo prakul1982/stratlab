@@ -24,6 +24,7 @@ Ids (what a cell's or span's "ref" holds):
 `resolve` reads only the model (and claims.select, itself pure), so a reproduce check is: display(model, ref) == the printed text."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from ..contracts import FigureValue, ThemeModel
@@ -87,6 +88,14 @@ def thin(model: ThemeModel, a) -> bool:
         return False
     syms = {*a.members, *(x.symbol for x in a.excluded)}
     return speaks_for_few(a.members, syms, {s: getattr(company_figure(model, s, "revenue"), "value", None) for s in syms})
+
+
+def of_few(model: ThemeModel, ref: str) -> bool:
+    """Whether a part's median the model does not hold is one of too few companies: one or two of the part's have the figure."""
+    m = re.fullmatch(r"layer:([^:#]+):([^:#]+):median", ref)
+    part = next((x for x in model.layers if x.def_.id == m.group(1)), None) if m else None
+    figs = [company_figure(model, s, m.group(2)) for s in part.members] if part else []
+    return 0 < sum(1 for f in figs if f is not None and f.usable()) < MEDIAN_MIN_N
 
 
 def abroad_counted(model: ThemeModel) -> list[str]:

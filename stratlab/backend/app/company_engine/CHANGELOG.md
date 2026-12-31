@@ -84,6 +84,10 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 17, under the same versions: a digit in a company's own name (Q2 Holdings, F5) is no figure in its words, so its deck is made; the credit of the
   encyclopedia's line stands inside the sentence, and the table that prints it is headed "What it says", not "In its own documents".
 - 2026-12-31, round 18, under the same versions: a growth that prints as 0.0% "stayed level", it did not grow; a group's name is never the last line of a page.
+- 2026-12-31, rounds 19 and 20, under the same versions: a quote that ends with its own full stop gets no second one; a peer kept out of a median for its size says so
+  ("is an unusual share of its revenue, with no operating profit stored to check it against"); a short name no word starts like is letters (MBIA, VTEX).
+- 2026-12-31, round 21, under the same versions: an encyclopedia entry of the parent or of a namesake (another legal ending, or no India where the name says India) is not the
+  company's; a hyphened rank ("the world's second-largest") and "is one of India's leading manufacturer" are refused.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

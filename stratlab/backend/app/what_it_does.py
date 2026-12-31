@@ -222,9 +222,29 @@ def said(region: str, symbol: str, about: str | None = None, entry: dict | None 
     return got or None
 
 
+_FORMS = {"inc": "us", "incorporated": "us", "corp": "us", "corporation": "us", "llc": "us", "plc": "ltd", "ltd": "ltd", "limited": "ltd", "nv": "nv", "sa": "sa", "ag": "ag", "se": "se", "spa": "spa",
+          "asa": "asa", "ab": "ab"}          # a legal ending, and whose law it is ("Company" alone says nothing)
+
+
+def _form(name: str) -> str:
+    last = re.sub(r"(?<=\b\w)\.", "", str(name or "").lower()).replace(",", " ").split()[-1:]
+    return _FORMS.get(last[0].strip(".")) or "" if last else ""
+
+
+def another_company(entry: dict, name: str) -> bool:
+    """ov r1 (the 500 largest read as one list: Domino's Pizza Inc was "a United Kingdom-based master franchise", Pfizer Ltd of Mumbai "an American multinational", Siemens Ltd
+    its German parent): an entry that opens on a company of another legal ending, or that never says India where the name does, is of the parent or a namesake."""
+    x = str(entry.get("extract") or "")
+    m = re.match(r"(.{2,90}?)(?:,? (?:is|was|are)\b|, (?!Inc|Ltd|Limited|LLC)|,? \()", x)
+    ours, theirs = _form(re.sub(r"\bpublic (?:ltd|limited) co(?:mpany)?\b\.?", "plc", str(name or ""), flags=re.I)), _form(m.group(1)) if m else ""
+    if ours and theirs and ours != theirs and not (m and m.group(1).lower().endswith("corporation") and "corporation" in str(name).lower()):
+        return True
+    return bool(re.search(r"\bindia\b", str(name or ""), re.I)) and not re.search(r"\bIndian?\b", f"{entry.get('title') or ''} {entry.get('description') or ''} {x}")
+
+
 def of_entry(entry: dict | None, name: str, sym: str = "", short: str = "") -> dict | None:
     """{"text", "url"}: the first sentence of a company's encyclopedia entry that proves itself, with the address it is credited to; else None."""
-    e = entry if isinstance(entry, dict) and entry.get("url") else {}
+    e = entry if isinstance(entry, dict) and entry.get("url") and not another_company(entry, name) else {}
     text = _lead(e.get("extract"), name, sym, short) or _shortest(proved(e.get("extract"), name, sym, short)) or _lead(e.get("extract"), name, sym, short, tech=True)
     return {"text": text, "url": e["url"]} if text else None
 

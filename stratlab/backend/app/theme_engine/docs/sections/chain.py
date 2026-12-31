@@ -14,7 +14,7 @@ from .. import spec as S
 from .... import what_it_does as W
 from ...narrative import blurbs as BL
 from ...narrative.text import short_name
-from .base import (LEADERS, Ctx, by_revenue, counted_layers, is_lender_layer, label, largest_companies, raw, shown_layers, size_why, sized_layers,
+from .base import (LEADERS, Ctx, by_revenue, counted_layers, in_words, is_lender_layer, label, largest_companies, raw, shown_layers, size_why, sized_layers,
                    theme_margin_key, usable)
 
 TOP_N = 5            # the largest companies a part's page shows (all of them are in the appendix)
@@ -46,7 +46,7 @@ def entry_line(ctx: Ctx, sym: str) -> str:
 def credit(ctx: Ctx, lines: list[tuple[str, str]]) -> list[dict]:
     """The address of each encyclopedia sentence among a page's lines, and its licence; [] when every line is a company's own."""
     theirs = [s_ for s_, t in lines if t and s_ in ctx.entries and t == entry_line(ctx, s_)]
-    names = [x_ for i, s_ in enumerate(theirs) for x_ in ([{"text": ", "}] if i else []) + [{**S.name_cell(ctx.model, s_), "url": ctx.entries[s_]["url"]}]]
+    names = [x_ for i, s_ in enumerate(theirs) for x_ in ([{"text": " and " if i == len(theirs) - 1 else ", "}] if i else []) + [{**S.name_cell(ctx.model, s_), "url": ctx.entries[s_]["url"]}]]
     return [{"text": "The line on " if len(names) == 1 else "The lines on "}, *names, {"text": " is from Wikipedia, CC BY-SA." if len(names) == 1 else " are from Wikipedia, CC BY-SA."}] if names else []
 
 
@@ -153,7 +153,7 @@ def chain_table(ctx: Ctx, compact: bool = False) -> "S.Block | None":
         mk = "net"                    # ov r1 (US REITs: "Median EBITDA margin", seven dashes and a "few"): the margin the parts have
     cols = [S.col("part", "Part"), S.col("n", "Companies counted", True)] + \
         ([S.col("listed", "Listed, not counted", True)] if any_listed else []) + \
-        [S.col("revenue", "Revenue", True), S.col("cap", "Market value", True), S.col("margin", f"Median {label(mk)}", True)]
+        [S.col("revenue", "Revenue", True), S.col("cap", "Market value", True), S.col("margin", f"Median {in_words(label(mk))}", True)]
     rows = []
     for x in shown:
         lid = x.def_.id

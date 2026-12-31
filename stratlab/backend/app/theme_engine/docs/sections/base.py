@@ -158,6 +158,11 @@ def label(metric: str) -> str:
     return fmt.label(metric)
 
 
+def in_words(name: str) -> str:
+    """A measure's label inside a line ("Net margin" -> "net margin"); an acronym keeps its capitals ("EBITDA margin", "P/E")."""
+    return name[:1].lower() + name[1:] if name[1:2].islower() else name
+
+
 def layer_name(ctx: Ctx, lid: str) -> str:
     return next((x.def_.name for x in ctx.model.layers if x.def_.id == lid), lid)
 

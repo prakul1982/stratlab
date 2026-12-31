@@ -18,6 +18,7 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
+from ..narrative.text import stopped
 from .base import drop, names_note, nice_ticks, tick_text
 
 P = tk.PAGE_W / 1120.0               # one pixel of the approved pictures
@@ -573,7 +574,7 @@ def _block(spec: dict, bid: str) -> dict | None:
 
 def ended(paras: list[str]) -> list[str]:
     """rel247 ("... in the year to Mar 2026 Below, ten years of its share price"): each paragraph with its full stop, so another may follow it."""
-    return [p if p[-1:] in ".!?" else p + "." for p in paras]
+    return [stopped(p) for p in paras]
 
 
 def price_line(spec: dict) -> list[tuple[date, float, str]]:

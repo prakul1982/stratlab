@@ -468,3 +468,8 @@ def params(template: str, **kw) -> str:
     for k, v in kw.items():
         template = template.replace(f"<{k}>", str(v))
     return template
+
+
+def stopped(t: str) -> str:
+    """The words with their full stop: one of their own stands, inside a closing quotation mark too (ov r1, Texas Instruments: "all over the world.”.")."""
+    return t if not t or re.search(r"[.!?][”\"’']?$", t) else t + "."

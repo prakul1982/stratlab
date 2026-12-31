@@ -164,7 +164,7 @@ def _lender_flow(ctx: Ctx):
     m = ctx.model
     items = [{"title": S.text_cell("The lenders counted"), "text": S.text_cell("")},
              {"title": S.text_cell("Depositors and lenders to them"), "text": S.text_cell("fund the loans")},
-             {"title": S.text_cell("Borrowers"), "text": S.text_cell("pay interest on their loans")},
+             {"title": S.text_cell("Borrowers and other customers"), "text": S.text_cell("pay interest on their loans, and fees")},
              {"title": S.text_cell("Staff and the bad loans"), "text": S.text_cell("running costs and loans written off")},
              {"title": S.text_cell("The state and shareholders"), "text": S.text_cell("paid tax, then dividends")}]
     flows = [{"a": 1, "b": 0, "text": [{"text": "deposits and borrowings"}]},
@@ -173,7 +173,9 @@ def _lender_flow(ctx: Ctx):
              {"a": 0, "b": 3, "text": _on_arrow(ctx, "theme:gnpa:median", "costs and provisions; median gross bad loans ", "costs and provisions")},
              {"a": 0, "b": 4, "text": _on_arrow(ctx, "theme:roa:median", "tax and dividends, from a median return on assets of ",
                                                 "tax and dividends, from the profit", "tax; the median return on assets is a loss, ")}]
-    head = ([{"text": "Borrowers pay the lenders "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year"}] +
+    # ov r1 (US Regional banks: "Borrowers pay the lenders $309.0 bn a year", State Street's custody fees in it and the interest paid to depositors already
+    # taken off): a lender's revenue is its income, whoever pays it
+    head = ([{"text": "The lenders take in "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " of income a year"}] +
             ([{"text": "; the median lender keeps "}, S.ref_cell(m, "theme:roa:median"), {"text": " of its assets as profit"}]
              if usable(ctx, "theme:roa:median") else []))
     return items, flows, head
@@ -203,7 +205,7 @@ def _why_none(ctx: Ctx, ref: str) -> str:
     try:
         return fmt.TOO_FEW if refs.resolve(ctx.model, ref).state == "too_few" else fmt.DASH
     except refs.UnknownRef:
-        return fmt.DASH
+        return fmt.TOO_FEW if refs.of_few(ctx.model, ref) else fmt.DASH
 
 
 def scorecard(ctx: Ctx) -> DocSection | None:

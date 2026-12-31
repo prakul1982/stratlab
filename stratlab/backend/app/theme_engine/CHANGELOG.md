@@ -85,6 +85,14 @@ and what its artifacts now hold differently. A test checks that every current ve
   a sentence that adds to one not printed ("is also engaged in ...") is never a card's line; a digit in a company's own name is no figure.
 - 2026-12-31, round 18, under the same versions: a part's ring counts one business filed twice once, as the part's total does; a dot off a P/E chart's scale stands on the
   drawn scale's edge; a table's few tall last rows that fill a page are left whole, so a group's name is never the last line of a page.
+- 2026-12-31, round 19, under the same versions: the lenders' money page says what they take in a year, not that their borrowers pay it (a bank's fees are in it);
+  a part of one or two companies prints "few" in every table where they have the figure, "–" only where none has; "and" before the last name of a credit; "Median net margin". A quote
+  that ends with its own full stop gets no second one; the table of the lines the pages had no room for has a name of its own.
+- 2026-12-31, round 20, under the same versions: a band of lenders or insurers is what its part "takes in" (an insurer's income is its investments' too); a company of a
+  part too small for a median that the balance page's title counts is named under its table ("One more company owes more than its equity: J K Cements, in a part with no count here."); a short name no
+  word starts like is letters (MBIA, VTEX).
+- 2026-12-31, round 21, under the same versions: an encyclopedia entry of the parent or of a namesake (another legal ending, or no India where the name says India) is not the
+  company's; a hyphened rank ("the world's second-largest") and "is one of India's leading manufacturer" are refused.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 
