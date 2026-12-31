@@ -3,13 +3,19 @@
 Every source is called from the server, so users never need their own keys and the
 browser never hits a third-party site directly."""
 import contextvars
+import json
+import pickle
 import sys
 import threading
 import time
 import weakref
+import zlib
+from array import array
 from collections import OrderedDict
 
 import httpx
+
+from ..columns import Columns
 
 from ..flight import Flights
 from ..http_retry import real_transport
@@ -46,7 +52,7 @@ def approx_size(value, _budget: list | None = None) -> int:
         if budget[0] <= 0:
             return _sampled(value)
         budget[0] -= 1
-        if isinstance(v, (str, bytes, bytearray)):
+        if isinstance(v, (str, bytes, bytearray, array)):
             size += sys.getsizeof(v)         # exact, and O(1): a page with one ₹ in it is two bytes a character, one with an emoji four (MEM-3)
         elif isinstance(v, dict):
             size += 100 + 50 * len(v)
@@ -55,9 +61,48 @@ def approx_size(value, _budget: list | None = None) -> int:
         elif isinstance(v, (list, tuple, set, frozenset)):
             size += 60 + 8 * len(v)
             stack.extend(v)
+        elif isinstance(v, (Columns, Packed)):
+            size += v.held()
         else:
             size += 32
     return size
+
+
+# mem257 (live 30-31 Dec: the caches at their whole 256 MB most of the day): a page or a data answer from a source is kept as its own text,
+# deflated, and read out of it again when it is asked for. A company page of 230 KB is then 25 KB, a year of candles as JSON (four times its
+# text once parsed) a fifteenth of what it was, and reading it back takes a millisecond or two of a page that took a second to fetch
+PACK_FROM = 8 * 1024         # a shorter one is kept as it is
+
+
+class Packed:
+    """A cached value in packed form: `open()` gives a new copy of it each time, equal to the one that went in."""
+    __slots__ = ("kind", "z")
+
+    def __init__(self, kind: str, z: bytes):
+        self.kind, self.z = kind, z
+
+    @classmethod
+    def text(cls, text: str) -> "Packed":
+        return cls("text", zlib.compress(text.encode("utf-8", "surrogatepass"), 1))
+
+    @classmethod
+    def json(cls, sent: bytes) -> "Packed":
+        """A data answer, from the bytes the source sent."""
+        return cls("json", zlib.compress(sent, 1))
+
+    @classmethod
+    def value(cls, value) -> "Packed":
+        """Plain values (dicts, lists, texts, numbers, dates) of our own making."""
+        return cls("value", zlib.compress(pickle.dumps(value, 5), 1))
+
+    def open(self):
+        raw = zlib.decompress(self.z)
+        if self.kind == "text":
+            return raw.decode("utf-8", "surrogatepass")
+        return json.loads(raw) if self.kind == "json" else pickle.loads(raw)
+
+    def held(self) -> int:
+        return len(self.z) + 120
 
 
 SAMPLE = 24                  # children of a container measured to estimate the rest (_sampled)
@@ -71,8 +116,10 @@ def _sampled(value, nodes: int = 40000) -> int:
 
     def est(v) -> float:
         left[0] -= 1
-        if isinstance(v, (str, bytes, bytearray)):
+        if isinstance(v, (str, bytes, bytearray, array)):
             return sys.getsizeof(v)
+        if isinstance(v, (Columns, Packed)):
+            return v.held()
         if isinstance(v, dict):
             n, own = len(v), 100 + 50 * len(v)
             items = list(v.items()) if n <= SAMPLE else [x for i, x in enumerate(v.items()) if i % max(1, n // SAMPLE) == 0][:SAMPLE]
@@ -154,12 +201,14 @@ def shrink_caches(budget: int) -> int:
 
 class TTLCache:
     """Least-recently-used with a time to live, bounded by both an item count and an approximate memory size, so a
-    long walk over every company (the whole-market audit) can't fill memory with large responses."""
+    long walk over every company (the whole-market audit) can't fill memory with large responses. A value may be given
+    Packed (mem257): it is opened, a new copy, each time it is asked for. `packs`: long texts are packed as they come."""
 
-    def __init__(self, max_items: int = 3000, max_bytes: int = 48 * 1024 * 1024):
+    def __init__(self, max_items: int = 3000, max_bytes: int = 48 * 1024 * 1024, packs: bool = False):
         _REGISTRY.add(self)
         self._d: OrderedDict = OrderedDict()
         self._lock = threading.Lock()
+        self.packs = packs
         self.max = max_items
         self.max_bytes = max_bytes
         self.bytes = 0
@@ -179,7 +228,7 @@ class TTLCache:
             if max_age is not None and len(hit) > 3 and now - hit[3] > max_age:
                 return None
             self._d.move_to_end(key)
-            return hit[1]
+        return hit[1].open() if isinstance(hit[1], Packed) else hit[1]
 
     def _drop(self, key):
         old = self._d.pop(key, None)
@@ -187,7 +236,9 @@ class TTLCache:
             self.bytes -= old[2]
 
     def set(self, key, value, ttl: float, size: int | None = None):
-        n = approx_size(value) if size is None else int(size)
+        if self.packs and isinstance(value, str) and len(value) >= PACK_FROM:
+            value = Packed.text(value)
+        n = value.held() if isinstance(value, Packed) else approx_size(value) if size is None else int(size)
         if n > self.max_bytes // 4:          # one value bigger than a quarter of the cache: don't keep it
             with self._lock:
                 self._drop(key)
@@ -398,9 +449,9 @@ class Source:
         self.http = httpx.Client(base_url=base, timeout=timeout, transport=transport or real_transport(), follow_redirects=True,
                                  headers={"User-Agent": UA, **(headers or {})})
         self.limit = RateLimit(per_minute, burst)
-        self.cache = TTLCache()
+        self.cache = TTLCache(max_bytes=24 * 1024 * 1024, packs=True)
         # the last good answer per key, for when the source can't be asked: a fallback only, so far smaller than the cache (MEM-001)
-        self.stale = TTLCache(max_items=1000, max_bytes=16 * 1024 * 1024)
+        self.stale = TTLCache(max_items=1000, max_bytes=8 * 1024 * 1024, packs=True)
         self._flights = Flights()            # one upstream call per key at a time; the others wait and share it
         self._fails, self._down_until = 0, 0.0
         self._lock = threading.Lock()
@@ -479,11 +530,15 @@ class Source:
         self._failed(False, ok=True)
         _health(self.name, True)
         # parsed JSON takes several times its text size in memory; a page is held as the string it is (MEM-3: the bytes on the wire
-        # understate a page with a ₹ or a curly quote in it by half, one with an emoji by three quarters)
+        # understate a page with a ₹ or a curly quote in it by half, one with an emoji by three quarters). A long one is packed (mem257),
+        # once: the fallback copy is the same one
         size = len(r.content) * 4 + 200 if kind == "json" else sys.getsizeof(value) + 200
-        self.cache.set(key, value, ttl, size=size)
+        kept = value
+        if ttl > 0 and len(r.content) >= PACK_FROM:
+            kept = Packed.json(r.content) if kind == "json" else Packed.text(value)
+        self.cache.set(key, kept, ttl, size=size)
         if self.STALE_FOR:
-            self.stale.set(key, value, ttl * self.STALE_FOR, size=size)
+            self.stale.set(key, kept, ttl * self.STALE_FOR, size=size)
         return value
 
     def _failed(self, outage: bool, ok: bool = False):

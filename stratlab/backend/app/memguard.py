@@ -684,6 +684,13 @@ class _Scales:
             return 64 + self._of(vars(v), depth)
         return 64
 
+    def _key(self, k) -> float:
+        """What an entry is kept under. mem257: the quotes are kept under (their source, a symbol), and the whole of the broker's store was
+        counted as theirs: an object of ours in a key is held by its own name."""
+        if isinstance(k, tuple):
+            return sys.getsizeof(k) + 8 + sum(self._key(x) for x in k)
+        return self._of(k, 13) if isinstance(k, (str, bytes, int, float)) else 0
+
     def _all(self, items, depth: int, pairs: bool = False) -> float:
         for _ in range(3):
             try:
@@ -696,8 +703,8 @@ class _Scales:
         if depth > 12 or self.left <= 0:
             return 60 * len(new)
         n, k = len(new), SIZE_SAMPLE if depth == 0 else 12
-        some = new if n <= k else [new[i * n // k] for i in range(k)]
-        got = [self._of(x[0], depth + 1) + self._of(x[1], depth + 1) if pairs else self._of(x, depth + 1) for x in some]
+        some = new if n <= k else [new[i * n // k + i % (n // k)] for i in range(k)]      # (spread: a store may alternate two kinds of thing)
+        got = [self._key(x[0]) + self._of(x[1], depth + 1) if pairs else self._of(x, depth + 1) for x in some]
         if n > k:                                       # the rest are of the same kind: noted as this store's, not measured
             self.seen.update(id(x[1] if pairs else x) for x in new)
             return got[0] + sum(got[1:]) / (k - 1) * (n - 1)      # (the first one also pays for what they all share)
@@ -755,6 +762,8 @@ def _stores():
             for field, v in list(vars(obj).items()):
                 add(f"{name}.{field}", v)
                 if type(v).__module__.startswith("app.") and hasattr(v, "__dict__") and id(v) not in met:       # one holding only others
+                    for part, x in list(vars(v).items()):                       # (mem257: its own stores by their names, then what is left of it)
+                        add(f"{name}.{field}.{part}", x)
                     first.append((f"{name}.{field}", 1, v))
     return first + last
 

@@ -8,8 +8,9 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from .net import BROWSER_UA, NotFound, Source, SourceError
+from .net import BROWSER_UA, NotFound, Source, SourceError, TTLCache
 from ..candles import whole_all
+from ..columns import Columns
 
 # Yahoo's intraday history only goes back so far
 INTERVAL = {"1d": ("1d", 3650 * 3), "1h": ("60m", 729), "15m": ("15m", 59), "5m": ("5m", 59)}
@@ -212,7 +213,9 @@ class Yahoo(Source):
     def __init__(self, transport: httpx.BaseTransport | None = None):
         super().__init__("https://query1.finance.yahoo.com", per_minute=90, burst=15,
                          headers={"User-Agent": BROWSER_UA, "Accept": "application/json"}, transport=transport)
-        self._recent: dict = {}
+        # (symbol, timeframe) -> (when the source answered, days, the chart): mem257, its candles by column (app/columns.py), and bounded in
+        # bytes in the caches' one budget (500 companies' two years, as dicts, were over 100 MB outside it)
+        self._recent = TTLCache(max_items=500, max_bytes=20 * 1024 * 1024)
 
     def check(self, r: httpx.Response):
         # a symbol the source has never heard of is answered 404: a wrong symbol, not a fault (RC1-004: Compare with "ZZZZ" said
@@ -221,6 +224,7 @@ class Yahoo(Source):
             raise NotFound(self.name, "No prices found for that symbol. Check it and try again.")
         super().check(r)
 
+    RECENT_FOR = 12 * 3600       # the longest any caller reuses a chart for (`ttl`)
     WINDOW = 760                 # days of daily candles fetched when looking an instrument up (scan and rotation need ~700)
 
     def chart(self, symbol: str, tf: str = "1d", days: int = 365, ttl: float | None = None, exact: bool = False) -> dict:
@@ -242,9 +246,7 @@ class Yahoo(Source):
         if tf == "1d" and ttl is None and time.time() - at >= 60 and _partial(out):
             out, at = self._chart(symbol, tf, days, interval, 60, with_time=True)
         if tf == "1d" and not exact and (not recent or days >= recent[1] or time.time() - recent[0] >= keep):
-            if len(self._recent) > 500:
-                self._recent.clear()
-            self._recent[(symbol, tf)] = (at, days, out)
+            self._recent.set((symbol, tf), (at, days, {**out, "candles": Columns.of(out["candles"])}), self.RECENT_FOR)
         return out
 
     def _raw_chart(self, symbol: str, tf: str, days: int) -> dict:
