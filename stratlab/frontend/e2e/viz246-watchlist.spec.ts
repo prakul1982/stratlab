@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { clearFilters } from "./calm-kit";
-import { API, open, sane, sessionAs, settle, touchable } from "./pages-kit";
+import { API, heard, open, sane, sessionAs, settle, touchable } from "./pages-kit";
 import { giveWatch, WATCH_IN } from "./watch-kit";
 
 // web246, page 48: the watchlist's picture first, its companies under it. Every stored figure is the server's own (GET /research/watchlist/facts), every price its quote.
@@ -23,8 +23,9 @@ async function custom(page: Page, name: string, ...typed: string[]) {
 test("the picture leads: each company by two periods or a bar each for one, any two dates of your own, the list under it with every figure", async ({ page, request }, info) => {
   const phone = info.project.name === "phone", n = phone ? 178 : 215;
   await giveWatch(request, `load-${n}`);
-  const f = await (await request.get(`${API}/research/watchlist/facts?region=IN&symbols=${WATCH_IN.join(",")}`, { headers: { Authorization: `Bearer load-${n}` } })).json() as Facts;
+  const facts = heard<Facts>(page, "/research/watchlist/facts");
   const errors = await open(page, "/research/watchlist?region=IN", HEAD, as(n));
+  const f = await facts();
   const pic = page.getByTestId("watch-picture");
   if (phone) {
     await expect(pic.getByTestId("watch-bars")).toBeVisible({ timeout: 30_000 });          // one period a bar on a phone, two a circle one pick away
@@ -68,8 +69,9 @@ test("the picture leads: each company by two periods or a bar each for one, any 
 test("the filters: a sector, a trend and dates coming up, each a chip with one Clear; a company that isn't known never meets one", async ({ page, request }, info) => {
   const n = info.project.name === "phone" ? 178 : 215;
   await giveWatch(request, `load-${n}`);
-  const f = await (await request.get(`${API}/research/watchlist/facts?region=IN&symbols=${WATCH_IN.join(",")}`, { headers: { Authorization: `Bearer load-${n}` } })).json() as Facts;
+  const facts = heard<Facts>(page, "/research/watchlist/facts");
   const errors = await open(page, "/research/watchlist?region=IN", HEAD, as(n));
+  const f = await facts();
   await expect(list(page).locator(".k-card-titlerow").first()).toContainText(`${WATCH_IN.length} companies`, { timeout: 30_000 });
   const sector = f.facts.HDFCBANK.sector!, banks = WATCH_IN.filter((s) => f.facts[s].sector === sector);
   await box(page, "Sector").selectOption(sector);
@@ -173,8 +175,9 @@ test("an alert on a company from its own row; the US list; At a glance keeps its
 test("the four figures over the picture say what the list says: up and down, best and worst of the month, the next day with a date", async ({ page, request }, info) => {
   const n = info.project.name === "phone" ? 178 : 215;
   await giveWatch(request, `load-${n}`);
-  const f = await (await request.get(`${API}/research/watchlist/facts?region=IN&symbols=${WATCH_IN.join(",")}`, { headers: { Authorization: `Bearer load-${n}` } })).json() as Facts;
+  const facts = heard<Facts>(page, "/research/watchlist/facts");
   const errors = await open(page, "/research/watchlist?region=IN", HEAD, as(n));
+  const f = await facts();
   const tiles = page.getByTestId("watch-tiles").getByRole("listitem"), ranked = [...WATCH_IN].filter((s) => f.facts[s].chg_1m != null).sort((a, b) => f.facts[b].chg_1m! - f.facts[a].chg_1m!);
   await expect(tiles).toHaveCount(4, { timeout: 30_000 });
   await expect(tiles.nth(0)).toContainText(/\d+ up, \d+ down/);

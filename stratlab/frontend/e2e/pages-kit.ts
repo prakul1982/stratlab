@@ -112,6 +112,14 @@ export async function openWorking(total: Locator) {
   if (await words.getAttribute("aria-expanded") === "false") await words.click();
 }
 
+/** What the page itself was last told at a backend address (call it before the page opens). A test that asks the backend on its own gets the figures of
+ *  another second: the market is open in the test world, so a holding's worth moved by ₹1 between the two reads (31 Dec 2026). */
+export function heard<T>(page: Page, path: string): () => Promise<T> {
+  let last: Promise<T> | null = null;
+  page.on("response", (r) => { if (r.ok() && r.request().method() === "GET" && new URL(r.url()).pathname === path) { const got = r.json() as Promise<T>; got.then(() => { last = got; }, () => undefined); } });
+  return async () => { await expect.poll(() => last !== null, { timeout: 30_000, message: `the page never asked for ${path}` }).toBe(true); return last!; };
+}
+
 export const API = process.env.E2E_API ?? "http://127.0.0.1:8765";     // the fake backend (tests/visual_server.py)
 
 export const HOLDINGS_FILES = new URL("../../backend/tests/fixtures/holdings/", import.meta.url).pathname;
