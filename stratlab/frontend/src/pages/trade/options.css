@@ -12,7 +12,8 @@
 .k-plain { margin: 0; padding: var(--s3) var(--s4); border-radius: var(--r-ctl); background: var(--paper-2); border: 1px solid var(--line); font-size: var(--t-label); }
 .k-disclosure-body { min-width: 0; max-width: 100%; }
 .k-leg-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.k-leg-pick .k-input { width: auto; }
+.k-leg-pick .k-input { width: auto; } .opt-rs { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }   /* the ₹ and its box stay together */
+.opt-legs td[data-label="Type"] .k-input { min-width: 104px; } .opt-legs td[data-label="Buy or sell"] .k-input { min-width: 74px; }   /* (31 Dec 2026: "Call (CE" was cut by its own arrow) */
 .k-leg-pick .k-input[type="number"] { width: 84px; }
 /* a box's range error goes under the row, after its unit, not squeezed between the box and "strikes" (LIVE8B-013) */
 .k-leg-pick .k-bad { flex-basis: 100%; order: 9; }
