@@ -2647,6 +2647,9 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     # R213: a count of the company's own accounts within half as much again of the one the market value is worked out on (stock_pages.sales_backed)
     shares_agree = bool(shares and not shares_apart and any(1 / 1.5 <= shares[1] / c <= 1.5 for c in counts))
     eps_by = quarterly(facts, EPS, f"{cur}/shares")
+    for e, v in quarterly(facts, EPS[1:2], f"{cur}/shares").items():
+        if v < 0 < (eps_by.get(e) or 0) and (ni_q.get(e) or 0) < 0:
+            del eps_by[e]           # a loss is a loss a share: a gain a share given beside a basic loss is a sign slip (Equus' $0.70 of Sep 2024)
     out = {"name": subs.get("name") or facts_json.get("entityName") or "", "ratios": {}, "growth": {}, "pros": [], "cons": [],
            "pl": {"cols": pl_cols, "rows": pl_rows}, "balance": bal, "cashflow": cf, "quarters": quarters,
            "more": more_lines(facts, ends, cur, {"op": eb_a, "dep": dep_a, "ni": ni_a, "div": div_a, "equity": equity, "debt": debt, "ppe": ppe}, lender),

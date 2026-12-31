@@ -225,3 +225,13 @@ def test_a_total_the_filer_gave_up_is_not_beside_the_years_sales():
     assert "2025-03-31" not in sec.revenue(f, "quarter", "USD", two=two) and two == {"2025-03-31"}
     g = facts(RevenueFromContractWithCustomerExcludingAssessedTax=c, Revenues=said(*q, ("2025-05-13", 0.902138), ("2026-05-13", 0.902138)))
     assert sec.revenue(g, "quarter", "USD")["2025-03-31"] == 0.902138e6          # still its total a year on
+
+
+def test_a_gain_a_share_beside_a_basic_loss_is_a_slip():
+    q = ("2024-07-01", "2024-09-30")
+    f = facts(NetIncomeLoss=said(*q, ("2024-11-14", -9.63)) + y(-5.0), Revenues=said(*q, ("2024-11-14", 3.0)) + y(9.0))
+    eps = lambda v: {"units": {"USD/shares": [{**x, "val": v} for x in said(*q, ("2024-11-14", 1.0))]}}          # noqa: E731
+    f["us-gaap"] |= {"EarningsPerShareBasic": eps(-0.71), "EarningsPerShareDiluted": eps(0.7)}
+    assert not page(f)["eps_q"]
+    f["us-gaap"]["EarningsPerShareDiluted"] = eps(-0.71)
+    assert page(f)["eps_quarters"] == [-0.71]
