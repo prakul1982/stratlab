@@ -5,5 +5,8 @@
 .viz-title > .viz-title-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-height: 25px; }
 /* a long title (a company's, a rule's) keeps room for its words: the buttons beside it take two rows before it takes three (the full chart, 30 Dec 2026) */
 @media (min-width: 1081px) { :is(.viz-title:not([data-short]), .chart-page > .viz-title) { grid-template-columns: minmax(400px, 1fr) auto; } }
-@media (max-width: 1080px) { .viz-title { grid-template-columns: minmax(0, 1fr); } }
+/* a tablet or a small laptop: the buttons stand beside the title while it keeps 360px, and under it, from its left edge, when it would not (31 Dec 2026: at 1024 one
+   Refresh stood alone on a line at the right with an empty line beside it, and the page under it began 40px lower) */
+@media (max-width: 1080px) { .viz-title { display: flex; flex-wrap: wrap; justify-content: space-between; } .viz-title > .k-page-head { flex: 1 1 360px; min-width: 0; } .viz-title > :is(.page-lock-slot, .viz-title-foot) { flex: 1 0 100%; } }
+@media (max-width: 640px) { .viz-title { display: grid; grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .viz-title { row-gap: 14px; } }   /* the buttons stand clear of the line above them */

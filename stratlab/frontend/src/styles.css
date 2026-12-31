@@ -3454,6 +3454,12 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .k-tbl-wrap.k-fit .k-table th, .k-tbl-wrap.k-fit .k-table td { overflow-wrap: normal; word-break: normal; }
   .k-tbl-wrap.k-fit .k-table tbody th > a:first-child, .k-tbl-wrap.k-fit .k-table tbody th > b:first-child,
   .k-tbl-wrap.k-fit .k-table :is(button, .btn, .k-badge, .k-chip, .k-delta) { white-space: nowrap; }
+  /* still wider than its box (a 1024 window, Admin beside its menu): closer cells, slightly smaller words, and a row's name and its buttons on two lines */
+  .k-tbl-wrap.k-fit.k-tight.k-tight.k-tight.k-tight .k-table.k-table :is(th, td) { padding-inline: 4px; font-size: 13px; }
+  @media (max-width: 1100px) { .k-tbl-wrap.k-fit.k-tight.k-tight.k-tight.k-tight .k-table.k-table :is(th, td) { padding-inline: 3px; } }
+  .k-tbl-wrap.k-fit.k-tight.k-tight .k-table :is(tbody th > a:first-child, tbody th > b:first-child, thead button) { white-space: normal; text-align: inherit; }
+  .k-tbl-wrap.k-fit.k-tight.k-tight .k-table :is(td, th).k-wrap { min-width: 5rem; }
+  .k-tbl-wrap.k-fit.k-tight .k-table td.k-act .btn { padding-inline: 8px; }
 }
 
 /* LIVE21B-012: the tax report's sales name a fund in full ("Parag Parikh Flexi Cap Fund - Direct Plan - Growth"): on a laptop two lines at most,
