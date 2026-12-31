@@ -41,6 +41,8 @@ function Rs({ v, signed = false }: { v: number; signed?: boolean }) {
   const rate = USD_INR_FALLBACK;   // a steady working rate: the figures are rupees of P&L, the dollars a guide
   return <span className={signed ? upDown(v) : ""}>{signed && v > 0 ? "+" : ""}{money(v, "INR", 0)}{rate ? ` (about ${money(v / rate, "USD", 0)})` : ""}</span>;
 }
+/** money in or out, neither good nor bad by itself: signed, not coloured */
+const flow = (v: number) => `${v > 0 ? "+" : ""}${money(v, "INR", 0)}`;
 const rs = (v: number) => <span className={upDown(v)}>{v > 0 ? "+" : ""}{money(v, "INR", 0)}</span>;
 const moved = (v: number | null) => (v == null ? "–" : <span className={upDown(v)}>{pct(v, 1)}</span>);
 
@@ -73,7 +75,8 @@ function Parts({ r, f, set, structure }: { r: OptBtResult; f: OptView; set: (p: 
     { key: "expiry", header: "Expiry", rowHeader: true, csv: (c) => c.id, sortValue: (c) => c.id, cell: (c) => <span className="nowrap">{fmtDate(c.id, { weekday: true, year: years > 1 })}</span> },
     num<Step>("trades", "Trades", (c) => c.trades.length, (c) => c.trades.length),
     num<Step>("strike", "Strike", (c) => c.strike, (c) => (c.strike == null ? "–" : c.strike.toLocaleString("en-IN"))),
-    num<Step>("premium", "Net premium", (c) => c.premium, (c) => money(c.premium, "INR", 0)), num<Step>("back", "Paid back", (c) => c.back, (c) => money(c.back, "INR", 0)),
+    // money in is +, money out −, at both ends, so the two add up to the result before costs whoever bought or sold (a spread that was bought read "Paid back −₹15,000" for ₹15,000 received)
+    num<Step>("premium", "Net premium", (c) => c.premium, (c) => flow(c.premium)), num<Step>("exit", "Money at exit", (c) => c.exit, (c) => flow(c.exit)),
     { ...num<Step>("move", r.underlying, (c) => c.move, (c) => moved(c.move)), line: true },
     { key: "ended", header: "Ended by", line: true, csv: (c) => (c.ended ? ENDED[c.ended] : ""), sortValue: (c) => c.ended ?? "", cell: (c) => (c.ended ? ENDED[c.ended] : "–") },
     num<Step>("gross", "Before costs", (c) => c.gross, (c) => rs(c.gross)), num<Step>("costs", "Costs", (c) => c.costs, (c) => money(c.costs, "INR", 0)),
@@ -85,7 +88,7 @@ function Parts({ r, f, set, structure }: { r: OptBtResult; f: OptView; set: (p: 
     num<OptBtTrade>("held", "Days held", (t) => t.held, (t) => t.held),
     { key: "why", header: "Ended by", wrap: true, csv: (t) => t.why, sortValue: (t) => t.why, cell: (t) => t.why },
     { key: "part", header: "Period", csv: (t) => t.part, sortValue: (t) => t.part, cell: (t) => (t.part === "unseen" ? "unseen" : "built") },
-    num<OptBtTrade>("strike", "Strike", (t) => t.atm, (t) => (t.atm == null ? "–" : t.atm.toLocaleString("en-IN"))), num<OptBtTrade>("premium", "Net premium", (t) => t.premium, (t) => money(t.premium, "INR", 0)),
+    num<OptBtTrade>("strike", "Strike", (t) => t.atm, (t) => (t.atm == null ? "–" : t.atm.toLocaleString("en-IN"))), num<OptBtTrade>("premium", "Net premium", (t) => t.premium, (t) => flow(t.premium)),
     num<OptBtTrade>("move", r.underlying, moveOf, (t) => moved(moveOf(t))), num<OptBtTrade>("gross", "Before costs", (t) => t.gross, (t) => rs(t.gross)), num<OptBtTrade>("costs", "Costs", (t) => t.costs, (t) => money(t.costs, "INR", 0)),
     num<OptBtTrade>("pnl", "After costs", (t) => t.pnl, (t) => <Rs v={t.pnl} signed />),
   ];

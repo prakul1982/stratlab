@@ -75,7 +75,7 @@ const TONE: Record<Ended, string> = { expiry: "s3", stop: "s2", target: "up", da
 /** how far the underlying went while a trade was held, in percent */
 export const moveOf = (t: OptBtTrade): number | null => (t.move !== undefined ? t.move : t.settle && t.forward ? (t.settle / t.forward - 1) * 100 : null);
 
-export interface Step { id: string; day: string; name: string; trades: OptBtTrade[]; premium: number; back: number; gross: number; costs: number; pnl: number; ended: Ended | null; unseen: boolean; open: boolean; strike: number | null; move: number | null }
+export interface Step { id: string; day: string; name: string; trades: OptBtTrade[]; premium: number; exit: number; gross: number; costs: number; pnl: number; ended: Ended | null; unseen: boolean; open: boolean; strike: number | null; move: number | null }
 const key = (t: OptBtTrade, by: string): string => (by === "trade" ? `${t.entry_t}-${t.expiry}` : by === "month" ? t.expiry.slice(0, 7) : by === "quarter" ? `${t.expiry.slice(0, 4)}-Q${Math.ceil(Number(t.expiry.slice(5, 7)) / 3)}` : t.expiry);
 /** The trades gathered by expiry, month or quarter (or each on its own), oldest first, with what each came to. `ended` is how the most of them ended. */
 export function steps(r: Pick<OptBtResult, "trades">, by = ""): Step[] {
@@ -85,7 +85,7 @@ export function steps(r: Pick<OptBtResult, "trades">, by = ""): Step[] {
     const sum = (get: (t: OptBtTrade) => number) => ts.reduce((a, t) => a + get(t), 0), count = new Map<Ended, number>();
     for (const t of ts) { const e = endedBy(t.why); count.set(e, (count.get(e) ?? 0) + 1); }
     const last = ts[ts.length - 1], one = ts.length === 1 ? last : null;
-    return { id, day: last.expiry, name: id, trades: ts, premium: sum((t) => t.premium), back: sum((t) => t.premium - t.gross), gross: sum((t) => t.gross), costs: sum((t) => t.costs), pnl: sum((t) => t.pnl),
+    return { id, day: last.expiry, name: id, trades: ts, premium: sum((t) => t.premium), exit: sum((t) => t.gross - t.premium), gross: sum((t) => t.gross), costs: sum((t) => t.costs), pnl: sum((t) => t.pnl),
       ended: [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null, unseen: ts[0].part === "unseen", open: ts.some((t) => !t.exit_t), strike: one ? one.atm : null, move: one ? moveOf(one) : null };
   });
 }
