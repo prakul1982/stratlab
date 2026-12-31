@@ -234,4 +234,4 @@ def test_a_gain_a_share_beside_a_basic_loss_is_a_slip():
     f["us-gaap"] |= {"EarningsPerShareBasic": eps(-0.71), "EarningsPerShareDiluted": eps(0.7)}
     assert not page(f)["eps_q"]
     f["us-gaap"]["EarningsPerShareDiluted"] = eps(-0.71)
-    assert page(f)["eps_quarters"] == [-0.71]
+    assert list(page(f)["eps_q"].values()) == [-0.71]
