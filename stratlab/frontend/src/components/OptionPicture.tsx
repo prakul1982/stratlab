@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { axisInrFor, fmtDate, money } from "../lib/format";
-import { exchangeTime } from "../lib/marketHours";
+import { exchangeTime } from "../lib/marketStamps";
 import { IST } from "../lib/format";
 import { levelText, optMoney, STRUCTURES } from "../lib/options";
 import { BY_LOSS, legsLine, levelList, pictureSums, profitZone, reachedAt, SHAPES, structureTitle, structureWords, viewOf, VIEWS, type Pictured, type ViewId } from "../lib/optionPicture";

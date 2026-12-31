@@ -20,7 +20,7 @@ import { PaperList } from "../components/paper/PaperList";
 import { SessionPicture, SessionSwitch, todayTile, useDeepest, usePaperFacts } from "../components/paper/SessionPicture";
 import { gainText } from "../lib/paperView";
 import { HELP } from "../lib/help";
-import { sessionFeed } from "../lib/marketHours";
+import { sessionFeed } from "../lib/marketStamps";
 import { GroupSession, type GroupSnapshot } from "../components/GroupSession";
 import { SurvBadges, survRegion } from "../components/Surveillance";
 import { FoBadges } from "../components/FoBadges";

@@ -7,7 +7,7 @@ import { fmtDate, inr, inrCompact, istToday, money, pct, signCls } from "../lib/
 import { pnlLabel, priceNote, type Closes } from "../lib/holdingsEdit";
 import { daysOf, drawnOf, HOLD_LINES, rateOf, type HoldHistory, type HoldRow } from "../lib/holdingsPicture";
 import { uploadedLine } from "../lib/journalTax";
-import { usTodayNote } from "../lib/marketHours";
+import { usTodayNote } from "../lib/marketStamps";
 import { useMarketRefresh } from "../lib/marketLive";
 import { addDaysIso } from "../lib/mine";
 import { AHEAD, AHEAD_MOST, aheadDays, cardRows, CARDS, cardsText, climbUnit, dueOf, keepOf, keptCards, lateOf, lotsSaid, MONEY_VIEW, firstLine, monthsPaid, moveCard, REGIME, regimesSaid, soldSides, stockBars, taxClimb, taxFigure, taxLines, titleOnly, type CardId, type TaxDue, type TaxYear } from "../lib/moneyHome";

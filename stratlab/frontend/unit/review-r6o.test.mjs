@@ -102,7 +102,7 @@ test("Money: the tax card shows the F&O income the tax is on; Today names its US
   const homes = read("src/pages/MoneyHome.tsx");
   // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
   assert.match(homes, /taxLines\(year\)/); assert.match(read("src/lib/moneyHome.ts"), /name: "F&O and other business/);
-  const { usTodayNote } = await import("../src/lib/marketHours.ts");
+  const { usTodayNote } = await import("../src/lib/marketStamps.ts");
   const us = { id: "US", name: "US", venues: "", currency: "USD", symbol: "", tz: "America/New_York", hours: { open: "09:30", close: "16:00", days: "Mon-Fri" },
     what: "", costs: "", brokerage: 0, status: "live", max_days: null };
   const live = new Date("2026-10-08T18:00:00Z");          // 14:00 in New York, 23:30 in India
