@@ -74,7 +74,7 @@ def test_the_public_verdict_says_whether_it_keeps_a_card_picture(api, store):  #
     assert page.headers["cache-control"] == "no-cache" and f"/v/{token}.png" in page.text
     api.delete(f"/notebooks/{nb['id']}/experiments/1/share")
     gone = api.get(f"/v/{token}", follow_redirects=False)
-    assert gone.status_code == 404 and "isn't available" in gone.text
+    assert gone.status_code == 404 and "isn&#x27;t available" in gone.text
 
 
 # ---------- DA-037: sorted by the gap to buy and hold; the repeated sentence and the old group name gone ----------
