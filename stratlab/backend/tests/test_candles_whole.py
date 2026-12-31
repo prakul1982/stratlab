@@ -21,6 +21,16 @@ def test_a_broken_candle_is_widened_and_a_whole_one_is_left_alone():
     assert whole_all(fine) is fine                                             # nothing to fix: the same list, nothing copied
 
 
+def test_a_nought_beside_a_real_close_is_no_price():
+    gold = {"t": "2026-12-30", "o": 0.0, "h": 3587.8, "l": 0.0, "c": 3587.8, "v": 0.0}              # as the source sent it on 30 Dec 2026
+    assert whole(gold) == {**gold, "o": 3587.8, "l": 3587.8} and candle_sane(whole(gold))
+    assert whole({"o": 10.0, "h": 12.0, "l": 0.0, "c": 11.0}) == {"o": 10.0, "h": 12.0, "l": 10.0, "c": 11.0}
+    assert whole({"o": 0.0, "h": 12.0, "l": 9.0, "c": 11.0}) == {"o": 11.0, "h": 12.0, "l": 9.0, "c": 11.0}
+    assert whole({"o": 10.0, "h": 0.0, "l": 9.0, "c": 11.0}) == {"o": 10.0, "h": 11.0, "l": 9.0, "c": 11.0}
+    crude = {"o": 17.73, "h": 17.85, "l": -40.32, "c": -37.63}                                       # 20 Apr 2020: below nought is a price
+    assert whole(crude) is crude
+
+
 def test_every_history_read_passes_its_candles_through_the_rule():
     for method in (KiteService.history, KiteService.history_range, MCXProvider.history, CDSProvider.history, CoinbaseProvider.history):
         assert getattr(method, "__wrapped__", None) is not None, method.__qualname__
