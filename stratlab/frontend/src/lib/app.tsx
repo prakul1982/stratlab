@@ -26,6 +26,7 @@ import { readMe, keepMe } from "./meCache";
 import { markNudge, nudgeFor, nudgeSeen } from "./upgradeNudge";
 import { foundingOf } from "./founding";
 import { LIMITS } from "./planCore";
+import { FOCUS_SAVED } from "./onboarding";
 
 const ME_RETRY_MS = 1500;
 const SESSION_RETRY_MS = [2000, 5000];
@@ -316,7 +317,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
     if (p.market) { rememberMarket(p.market); try { localStorage.removeItem("stratlab.research.region"); } catch { /* storage off */ } }
     setMe((m) => (m ? { ...m, prefs: { level: m.prefs?.level ?? null, ...(m.prefs ?? {}), ...p, space: p.space ? viewToServer(p.space) : m.prefs?.space } } : m));
     const body = p.space ? { ...p, space: viewToServer(p.space) } : p;
-    try { await prefsLine.current!.send(() => api("/me/prefs", { method: "PUT", body })); return true; } catch (e) { if (!quiet) fail(e); return false; }
+    try { await prefsLine.current!.send(() => api("/me/prefs", { method: "PUT", body })); if (p.focus) window.dispatchEvent(new Event(FOCUS_SAVED)); return true; } catch (e) { if (!quiet) fail(e); return false; }
   }, [fail]);
   const setLevel = useCallback((l: Level) => savePrefs({ level: l }), [savePrefs]);
   const setFocus = useCallback((f: Focus) => savePrefs({ focus: f }), [savePrefs]);
