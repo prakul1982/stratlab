@@ -54,7 +54,12 @@ test("LIVE5 partial: the landing page on a phone is under 9,000 px, its long blo
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
   expect(h, "the landing page's length on a phone").toBeLessThan(9000);
   // (updated on purpose, NAV3, CX-1: no "more tools" teaser in the fold's name)
-  for (const label of ["Options, every Trade tool and the markets", "See a sample company page", "What Free includes", "The three steps"]) {
+  // (changed on purpose, 30 Dec 2026, the approved landing page: the tools, the options, the markets and the sample company page are boxes a press away; the three steps are open)
+  await expect(page.locator(".lp-steps li")).toHaveCount(3);
+  const inside = page.getByRole("group", { name: "Everything inside StratLab" }).locator("details");
+  await expect(inside).toHaveCount(6);
+  for (const b of await inside.all()) { await b.locator("> summary").click(); await expect(b).toHaveAttribute("open", ""); }
+  for (const label of ["What Free includes"]) {
     const fold = page.locator("details.lp-phone-fold").filter({ has: page.locator(":scope > summary", { hasText: label }) }).first();
     await expect(fold).toHaveCount(1);
     await fold.locator(":scope > summary").click();

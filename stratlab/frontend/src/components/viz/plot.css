@@ -37,6 +37,7 @@
 .viz-sides { display: grid; grid-template-columns: minmax(0, 1fr) 330px; }
 .viz-sides.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .viz-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; padding: 20px 24px; }
+.viz-part > * + .viz-headline { margin-top: 14px; }   /* a second heading in one part stands off what is above it */
 .viz-sides > .viz-part + .viz-part { border-left: 1px solid var(--line); }
 .viz-card > * + .viz-part, .viz-card > * + .viz-sides { border-top: 1px solid var(--line); }
 .viz-key { display: inline-flex; align-items: center; gap: 6px; } .viz-key + .viz-key { margin-left: 12px; }

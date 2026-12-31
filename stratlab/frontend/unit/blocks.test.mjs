@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-const { byGroup, dateGroup, evenRows, inDays, shareText, sharesOf, sides, spread, topAndOthers } = await import("../src/components/kit/blocks/sums.ts");
+const { evenRows } = await import("../src/components/kit/blocks/even.ts");          // (30 Dec 2026: in a file of its own, so a public page downloads it without the other sums)
+const { byGroup, dateGroup, inDays, shareText, sharesOf, sides, spread, topAndOthers } = await import("../src/components/kit/blocks/sums.ts");
 const { iconFor } = await import("../src/components/kit/blocks/iconFor.ts");
 const src = new URL("../src/", import.meta.url), read = (f) => readFileSync(new URL(f, src), "utf8");
 

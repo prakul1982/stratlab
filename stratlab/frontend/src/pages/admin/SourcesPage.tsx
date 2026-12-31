@@ -3,9 +3,9 @@ import { useSearchParams } from "react-router-dom";
 import { IST, ago, fmtDateTime } from "../../lib/format";
 import { useViewState } from "../../lib/viewState";
 import { Card, CsvButton, EmptyState, Light, ScrollList, Skeleton, type Column } from "../../components/kit";
-import { CalmHead, FilterBar, FindBox, Pick, filterChips } from "../../components/viz";
+import { FilterBar, FindBox, Pick, filterChips } from "../../components/viz";
 import { useAdmin, type SourceRow } from "./AdminContext";
-import { RefreshButton } from "./AdminMenu";
+import { AdminHead } from "./AdminHead";
 import { answering, sourceDot, unasked } from "./attention";
 import "./jobs.css";
 
@@ -26,7 +26,7 @@ export function SourcesPage() {
   const asked = all.filter((r) => !unasked(r)), fine = asked.filter(answering).length, rest = all.length - asked.length, states = [{ value: "all", label: "All" }, { value: "look", label: "Needs a look" }, { value: "ok", label: "Answering" }];
   return (
     <>
-      <CalmHead title="Sources" lede={!ov ? "Reading the sources…" : `${fine === asked.length ? `All ${fine} sources asked since the restart are answering.` : `${fine} of ${asked.length} sources asked since the restart are answering. StratLab keeps asking the others by itself.`}${rest ? ` ${rest} not asked yet.` : ""}`}><RefreshButton /></CalmHead>
+      <AdminHead lede={!ov ? "Reading the sources…" : `${fine === asked.length ? `All ${fine} sources asked since the restart are answering.` : `${fine} of ${asked.length} sources asked since the restart are answering. StratLab keeps asking the others by itself.`}${rest ? ` ${rest} not asked yet.` : ""}`} />
       <FilterBar onReset={() => { setQ(""); reset(); }} chips={filterChips([{ label: "State", value: view.state, fallback: "all", options: states, onRemove: () => set({ state: "all" }) }])}
         end={rows.length > 0 && <CsvButton name="data-sources" label="Data sources" columns={CSV} rows={rows} text="CSV" />}>
         <Pick label="State" value={view.state} fallback="all" options={states} onChange={(state) => set({ state })} />

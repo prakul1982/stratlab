@@ -125,7 +125,8 @@ test("admin: the Blog panel lists the posts, hides one (404 on the site) and pub
   const title = phone ? "US market brief" : "India market brief";      // each run takes its own post, so the two don't hide the same one
   const errors = await signedIn(page);
   await page.goto("/admin/posts/blog");
-  await expect(page.getByRole("heading", { level: 2, name: "Blog", exact: true })).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026: the part of the page has the heading, and so has its card)
+  await expect(page.getByRole("region", { name: "Blog", exact: true }).getByRole("heading", { level: 2, name: "Blog", exact: true }).last()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/\d+ posts?: \d+ on the site/)).toBeVisible();
   await expect(page.getByTestId("blog-run")).toContainText("Research last written");
   const table = page.getByRole("table", { name: "Blog posts" });

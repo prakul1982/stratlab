@@ -169,6 +169,15 @@ def test_the_owners_erase_takes_their_links_down(w):
 
 
 # ---------- public theme pages ----------
+def test_a_theme_page_names_a_member_with_no_page_without_linking_it(w, monkeypatch):
+    """31 Dec 2026: the software theme linked ESMR and the property trusts' SWDR, whose addresses are a 404 by design (a fund, no company)."""
+    from app import stock_pages
+    keep()
+    monkeypatch.setattr(stock_pages, "no_page_symbols", lambda region: {"RELIANCE"} if region == "IN" else set())
+    t = w["client"].get("/themes/in/defence").text
+    assert "Reliance Industries Ltd" in t and "/stocks/in/RELIANCE" not in t
+
+
 def test_public_theme_page_lists_checked_members_with_reported_figures_only(w, monkeypatch):
     c = w["client"]
     keep()

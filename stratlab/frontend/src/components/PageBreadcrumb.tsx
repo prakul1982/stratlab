@@ -5,6 +5,7 @@ import { MINE_HOME, MINE_NAME, type SpaceView } from "../lib/spaces";
 import { NAV, groupPath, locate, locateGroup } from "../lib/nav";
 import { usePins } from "../lib/pins";
 import { knownName } from "../lib/title";
+import { useAdminCrumb } from "../lib/adminCrumb";
 
 /** The personal pages that are not in a space: "My space › Settings". Plans, Help and All features too, so every page of
  * the account menu has the same trail (DI-019: /plans and /help had none, /features said "StratLab › All features"). */
@@ -22,6 +23,7 @@ export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolea
   const { pathname, search } = useLocation();
   const pins = usePins();
   const phone = usePhone();
+  const admin = useAdminCrumb();
   const [, again] = useState(0);
   useEffect(() => { const f = () => again((n) => n + 1); window.addEventListener("stratlab:company-name", f); return () => window.removeEventListener("stratlab:company-name", f); }, []);
   // LIVE20B-012: a company's page and its deep dive name the company, not the entry's "Look up a company": "Invest › Look up a company › Infosys",
@@ -50,6 +52,8 @@ export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolea
   // every space's home starts the same way as My space: its one-word name (R1-028)
   const home = (Object.keys(NAV) as (keyof typeof NAV)[]).find((k) => NAV[k].home === pathname);
   if (home) return <Breadcrumb trail={[{ label: NAV[home].label, to: NAV[home].home }]} />;
+  // a page of Admin says its group and its name (30 Dec 2026, picture 33): "Admin › Decks and library › Themes"; a phone's row holds the last two
+  if (pathname.startsWith("/admin/") && admin) return <Breadcrumb trail={[{ label: "Admin", to: "/admin" }, ...(phone ? [] : [{ label: admin.group, to: admin.to }])]} page={admin.page} />;
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} page="Admin" />;
   if (PERSONAL[pathname]) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} page={PERSONAL[pathname]} />;
   const g = locateGroup(pathname);

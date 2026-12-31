@@ -346,9 +346,11 @@ def test_the_pages_ask_for_exactly_the_fonts_the_build_publishes():
 
 def test_the_key_figures_are_even_tiles_on_one_baseline_and_the_range_is_its_own_row(w):
     t = w["client"].get("/stocks/in/RELIANCE").text
-    figs = re.search(r'<div class="card figs">(.*?)</div></div>$|<div class="card figs">.*?<div class="tiles c\d">.*?</div></div>', t, re.S).group(0)
-    assert "data-range" in figs and figs.index("data-range") < figs.index('class="tiles')           # the range is a full-width row above the tiles
-    assert 'class="stat wide"' not in t and "1-year range" in figs and "<svg" in figs                # not a tile spanning two columns; a bar
+    # (30 Dec 2026, on purpose: the approved picture 110: the year's range stands under the line in the price's card, still a full-width row before the tiles)
+    figs = re.search(r'<div class="card figs"><div class="tiles">.*?</div></div>', t, re.S).group(0)
+    price = t[t.index('class="card co-price"'):t.index("<h2>Key figures</h2>")]
+    assert "data-range" in price and "1-year range" in price and "<svg" in price and "data-range" not in figs
+    assert 'class="stat wide"' not in t                                                               # not a tile spanning two columns; a bar
     for label, value, line in re.findall(r'<div class="stat[^"]*" title="[^"]*"><span>([^<]*)</span><b>([^<]*)</b><small>([^<]*)</small></div>', figs):
         assert len(label) <= stock_pages.TILE_LABEL_MAX and value and line, label                    # a label is one short line, never three
     css = stock_pages.STYLE

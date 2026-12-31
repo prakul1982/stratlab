@@ -22,14 +22,16 @@ async function open(page: Page, path: string, config = "") {
 
 test("the page: the brief's headline and line, the way to try a file on the first screen, the trust line, nothing sideways", async ({ page }) => {
   const errors = await open(page, "/tax/advance-tax");
+  await page.getByTestId("tax-files").locator("summary").click();   // (changed on purpose, 30 Dec 2026, the overhaul: which files work is a box under the page's questions, one press away)
   await page.getByText("Upload your broker's tax P&L or tradebook (Zerodha, Groww, Upstox, Angel One…)").scrollIntoViewIfNeeded();   // (changed on purpose, conv129: the line is under the buttons now)
   await expect(page.getByText("Upload your broker's tax P&L or tradebook (Zerodha, Groww, Upstox, Angel One…)")).toBeVisible();
   // (changed on purpose, conv129: the buttons are now "See how this is worked out" first and "Use my own file" second, under the sample ladder)
   await expect(page.getByTestId("tax-upload")).toHaveText("Upload Zerodha, Groww, Upstox or Angel One P&L");   // (changed on purpose, calc136: the broker-file button is its own row under the calculator)
+  await page.getByRole("button", { name: "See how this is worked out" }).scrollIntoViewIfNeeded();
   await expect(page.getByRole("button", { name: "See how this is worked out" })).toBeInViewport();
   await expect(page.getByTestId("tax-trust")).toHaveText("Your file is read in memory and not kept unless you sign in and save it.");
   await expect(page.getByText("Estimates from the rules in the Income-tax Act, 2025, which applies from FY 2026-27; check with your CA.")).toBeVisible();
-  await expect(page.locator(".txl-q")).toHaveCount(5);
+  await expect(page.getByRole("group", { name: "Advance tax on share sales, in short" }).locator("details")).toHaveCount(6);   // (changed on purpose, 30 Dec 2026, the overhaul: the five questions and the files, each a box)
   await expect(page).toHaveTitle("Advance tax on share sales: what you owe by 15 Dec · StratLab");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://stratlab.studio/tax/advance-tax");
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
@@ -199,7 +201,7 @@ test("tax195: on 18 Dec the page names the next due date, 15 March: headline, ti
   await expect(page.getByTestId("tax-first-cta")).toHaveText("Show my 15 Mar amount");
   await expect(page.getByTestId("tax-miss")).toHaveText("Miss 15 Mar and section 425 (234C before) adds 1% a month on the shortfall: ₹169 on the sample below.");
   await expect(page.getByTestId("tax-sample-next")).toHaveText("Next due 15 Mar: ₹16,900");
-  await expect(page.locator('.txl-ladder tr[data-next="1"] th')).toHaveText("15 Mar");
+  await expect(page.locator('.txl-ladder tr[data-next="1"] th')).toContainText("15 Mar");   // (changed on purpose, 30 Dec 2026, the overhaul: the date's tile stands before it)
   await expect(page.getByTestId("tax-sample-ladder")).toContainText("FY 2026-27");
   await expect(page.getByTestId("tax-remind-form")).toContainText("A week before and the day before 15 Mar, 15 Jun, 15 Sep and 15 Dec.");
   expect(await page.locator(".txl-hero").innerText()).not.toMatch(/due 15 December|Your 15 Dec|Miss 15 Dec|Next due 15 Dec/);

@@ -16,6 +16,7 @@ from fastapi.responses import Response
 from . import stock_pages as sp
 from .config import settings
 from .intel.net import TTLCache
+from .page_blocks import icon, icon_for, spans
 from .titles import page_title
 
 # drawn pages, kept a few minutes: a crawler walking every IPO or every company's dividends reads each page's data once a while, and
@@ -221,7 +222,8 @@ def table(caption: str, head: list[tuple[str, str]], rows: list[list], *, cls: s
 
 def facts_list(items: list[tuple[str, str]]) -> str:
     """Key facts as a list of label and value (HTML values), two or three to a row on a wide screen."""
-    rows = "".join(f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in items if v and v != "–")
+    items = [(k, v) for k, v in items if v and v != "–"]
+    rows = "".join(f'<div class="s{n}"><dt>{e(k)}</dt><dd>{v}</dd>{icon(*icon_for(k), 36)}</div>' for (k, v), n in zip(items, spans(len(items), 3, 6)))
     return f'<dl class="kf">{rows}</dl>' if rows else ""
 
 
@@ -243,11 +245,12 @@ def links(items: list[tuple[str, str]], label: str) -> str:
 
 
 STYLE = ("<style>"
-         ".kf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;margin:12px 0;padding:6px 20px 0;overflow:hidden;background:var(--card);"
-         "border:1px solid var(--line);border-radius:14px}.kf div{padding:10px 0 12px;margin-bottom:-1px;border-bottom:1px solid var(--line);min-width:0}"
+         # (30 Dec 2026) each key fact is a tile of its own, its icon beside it, every row full; two to a row on a phone where they fit
+         ".kf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:16px 0}.kf div{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:0 12px;min-width:0;padding:12px 14px;"
+         "border:1px solid var(--tile-line);border-radius:12px;background:var(--tile)}.kf .s2{grid-column:span 2}.kf .s3{grid-column:span 3}.kf .s6{grid-column:1/-1}.kf .kb-ic{grid-column:1;grid-row:1/3;align-self:center}.kf dt,.kf dd{grid-column:2}"
          ".dt tbody tr:last-child,.dt tbody tr:last-child>*{border-bottom:0!important}"
          ".kf dt{font-size:13.5px;color:var(--muted)}.kf dd{margin:2px 0 0;font-weight:600;font-size:16px;overflow-wrap:anywhere}"
-         "@media (max-width:900px){.kf{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:480px){.kf{grid-template-columns:1fr}}"
+         "@media (max-width:900px){.kf{grid-template-columns:repeat(2,minmax(0,1fr))}.kf div{grid-column:auto!important}.kf div:last-child:nth-child(odd){grid-column:1/-1!important}}@media (max-width:480px){.kf{grid-template-columns:1fr;gap:10px}.kf div{padding:11px 12px}}"
          ".dt{margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 12px;max-height:min(78vh,760px);overflow:auto}"
          ".dt table{font-size:14.5px}.dt thead th{position:sticky;top:0;background:var(--card);z-index:1;vertical-align:bottom}"
          ".dt th button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:44px;font-weight:600;color:var(--ink-2)}"

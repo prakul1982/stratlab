@@ -10,7 +10,7 @@
     every.hidden = false;
     every.addEventListener("click", function () {
       var open = every.textContent === "Open every part";
-      Array.prototype.forEach.call(document.querySelectorAll("[data-behind] details"), function (d) { d.open = open; });
+      Array.prototype.forEach.call(document.querySelectorAll("[data-behind] details"), function (d) { d.removeAttribute("name"); d.open = open; });
       every.textContent = open ? "Close every part" : "Open every part";
     });
   }

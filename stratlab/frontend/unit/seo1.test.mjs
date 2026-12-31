@@ -23,7 +23,7 @@ test("the public footer (the landing page's and every public page's) carries 'Br
   assert.match(frame, /Browse companies:/);
   assert.match(frame, /BROWSE_COMPANIES\.map\(\(\[to, name\]\) => <a key=\{to\} className="muted" href=\{to\}>\{name\}<\/a>\)/);
   assert.doesNotMatch(frame, /<Link [^>]*to=\{to\}[^>]*>\{name\}/);           // a page of the API, not a route of the app
-  assert.match(read("src/pages/Login.tsx"), /<SiteLinks \/>/);                // the landing page's footer uses it
+  assert.match(read("src/pages/Login.tsx"), /<SiteFoot>/);                // the landing page's footer uses it
 });
 
 test("the home page's own HTML names the directories in words and links them, for a crawler that runs no script", () => {

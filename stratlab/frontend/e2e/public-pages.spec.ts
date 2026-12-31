@@ -187,6 +187,9 @@ test("VR-4: on a phone the revenue table shows whole years beside its labels, a 
     // (VR4-007, PUB-2) the long market value is one line in its half-width column, never wrapped; the tiles are two to a row
     const mc = await page.locator(".stat.long").first().evaluate((e) => ({ w: e.getBoundingClientRect().width, lines: Math.round(e.querySelector("b")!.getBoundingClientRect().height / parseFloat(getComputedStyle(e.querySelector("b")!).lineHeight)) }));
     expect(mc.lines, `market value lines at ${w}px`).toBe(1);
+    // (30 Dec 2026: one line, and inside its own tile: with an icon beside it "₹18.95 lakh crore" ran over the tile's edge)
+    const over = await page.locator(".tiles .stat").evaluateAll((e) => e.map((x) => { const b = x.querySelector("b")!, r = document.createRange(); r.selectNodeContents(b); return Math.round(r.getBoundingClientRect().right - x.getBoundingClientRect().right); }));
+    expect(Math.max(...over), `a figure over its tile's edge at ${w}px`).toBeLessThanOrEqual(-8);
     expect(mc.w, `a tile's width at ${w}px`).toBeLessThan(w * 0.55);
     await ctx.close();
   }
@@ -217,7 +220,11 @@ test("PUB-2: the company page's top is the price, the chart, then even key figur
     const page = await ctx.newPage();
     const errors = await open(page, "/stocks/in/RELIANCE", baseURL!);
     // the order down the page: the price, the chart, the key figures, the years, then (web249, picture 83) the folded parts: the questions, the explanations last
-    const order = await page.evaluate(() => ["[data-price]", "[data-chart]", ".figs", ".by", "[data-behind]", "[data-part=questions]", "[data-how]"].map((q) => document.querySelector(q)!.getBoundingClientRect().top + scrollY));
+    const order = await page.evaluate(() => ["[data-price]", "[data-chart]", ".figs", ".by", "[data-behind]", "[data-part=questions]", "[data-how]"].map((q) => {
+      // (changed on purpose, 30 Dec 2026: a part is a box in a row of boxes, which takes its own place through its first line, the summary; the part itself has no place of its own)
+      const e = document.querySelector(q)!;
+      return ((getComputedStyle(e).display === "contents" ? e.querySelector("summary") : null) ?? e).getBoundingClientRect().top + scrollY;
+    }));
     expect(order, `order at ${w}px`).toEqual([...order].sort((a, b) => a - b));
     await expect(page.locator("[data-how]")).not.toHaveAttribute("open", "");                // folded; its words are in the page
     expect(await page.locator("[data-how]").textContent()).toContain("P/E");

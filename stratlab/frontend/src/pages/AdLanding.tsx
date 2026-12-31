@@ -70,7 +70,7 @@ export function AdLanding() {
       </header>
       <main id="main" tabIndex={-1} className="lp-wrap adl-main">
         <section className="adl-hero" aria-labelledby="ad-h1">
-          <span className="eyebrow">Trade · Invest · Money</span>
+          <span className="lp-over">Trade · Invest · Money</span>
           <h1 id="ad-h1" className="serif adl-h1">{AD_HEADLINE}</h1>
           <ul className="adl-points">
             {AD_POINTS.map((p) => <li key={p}>{p}</li>)}
@@ -88,7 +88,7 @@ export function AdLanding() {
 
         <section className="adl-shots" aria-label="What StratLab looks like: three samples">
           <figure className="lp-card adl-shot" data-space="trade">
-            <figcaption className="eyebrow">Trade · sample result</figcaption>
+            <figcaption className="lp-over">Trade · sample result</figcaption>
             <p className="serif adl-quote">"Buy Bitcoin when RSI drops below 30, sell when it goes back above 55"</p>
             <b className="serif adl-verdict">Held up on unseen years.</b>
             <ul className="adl-rows">
@@ -97,7 +97,7 @@ export function AdLanding() {
             </ul>
           </figure>
           <figure className="lp-card adl-shot" data-space="invest">
-            <figcaption className="eyebrow">Invest · a made-up company</figcaption>
+            <figcaption className="lp-over">Invest · a made-up company</figcaption>
             <div className="adl-co"><b className="serif">Sample Motors</b><span className="adl-num">$183.20 <span className="k-delta up">▲ 1.33%</span></span></div>
             <ul className="adl-rows">
               <li><span>Sales, 3 years</span><span className="adl-num">68.2% a year</span></li>
@@ -107,7 +107,7 @@ export function AdLanding() {
             </ul>
           </figure>
           <figure className="lp-card adl-shot" data-space="money">
-            <figcaption className="eyebrow">Money · sample figures</figcaption>
+            <figcaption className="lp-over">Money · sample figures</figcaption>
             <div className="adl-co"><b className="serif">Your holdings</b><span className="adl-num">₹5,08,043</span></div>
             <ul className="adl-rows">
               <li><span>Gain</span><span className="ad-num adl-up">+₹1,12,400</span></li>

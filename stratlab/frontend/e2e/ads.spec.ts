@@ -52,6 +52,7 @@ async function open(page: Page, path: string, ready: string | RegExp, o: Setup =
   return { errors, google };
 }
 
+// (changed on purpose, 30 Dec 2026, the approved picture 114: the public library's rules are cards; its table is in the box under them)
 // (changed on purpose, 30 Dec 2026, the company page's redesign: its other parts are boxes, whose words are on the page once opened, so the page is opened with every part shown; the page with few words of its own has a test below)
 // (changed on purpose, web246: the AI read is a tab under the key numbers, and the address opens it)
 const company = (page: Page, who: keyof typeof WHO, o: Setup = {}) => open(page, "/research/IN/RELIANCE?part=numbers&open=all", "Runs refineries", { who, ...o });
@@ -93,7 +94,7 @@ for (const who of ["basic", "pro"] as const) {
 
 test("ads off: the landing page and the library have no slot, and no empty gap where one would be", async ({ page }) => {
   const { google } = await open(page, "/library", "StratLab's own strategies");
-  await expect(page.locator(".lib-table tbody tr:not(.k-detail-row)").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("rule-cards").locator("> li").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".ad")).toHaveCount(0);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
@@ -194,7 +195,7 @@ test("ads on: a Free account's money pages never have one", async ({ page }) => 
 
 test("ads on: the public library asks a visitor first; No thanks leaves no gap and is remembered", async ({ page }) => {
   const { google } = await open(page, "/library", "StratLab's own strategies", { ads: true });
-  await expect(page.locator(".lib-table tbody tr:not(.k-detail-row)").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("rule-cards").locator("> li").first()).toBeVisible({ timeout: 30_000 });
   const ask = page.getByTestId("consent");
   await expect(ask).toBeVisible();
   await expect(page.locator(".ad"), "no slot before the visitor says yes").toHaveCount(0);
@@ -202,7 +203,7 @@ test("ads on: the public library asks a visitor first; No thanks leaves no gap a
   await ask.getByRole("button", { name: "No thanks" }).click();
   await expect(page.locator(".ad")).toHaveCount(0);
   await page.reload();
-  await expect(page.locator(".lib-table tbody tr:not(.k-detail-row)").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("rule-cards").locator("> li").first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(500);
   await expect(page.locator(".ad")).toHaveCount(0);
   expect(google).toEqual([]);
@@ -212,7 +213,7 @@ test("ads on: the public library shows one ad after Allow in the banner, below t
   // (updated on purpose, AS1: Google's ad shows only on a page with at least 300 words of its own text, AdSense's rule against pages with
   // little original content; the list's names are links and its figures numbers, so the slot waits until the page has enough words)
   const { errors } = await open(page, "/library", "StratLab's own strategies", { ads: true, choice: "yes" });
-  await expect(page.locator(".lib-table tbody tr:not(.k-detail-row)").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("rule-cards").locator("> li").first()).toBeVisible({ timeout: 30_000 });
   const slot = page.getByTestId("ad-slot");
   await page.waitForTimeout(800);
   await expect(slot).toHaveCount(0);
@@ -228,7 +229,7 @@ test("ads on: the public library shows one ad after Allow in the banner, below t
   await expect(page.locator(".ad")).toHaveCount(1);
   // (changed on purpose, site87, owner: "scroll the specific block": the library's rows scroll inside a block sized to the screen, so the slot is
   // below that block, not below its last row)
-  const box = await page.locator(".lib-table .k-tbl-wrap").first().boundingBox(), s = await slot.boundingBox();
+  const box = await page.getByTestId("rule-cards").boundingBox(), s = await slot.boundingBox();
   expect(s!.y).toBeGreaterThan(box!.y + box!.height - 1);
   await noSideways(page);
   expect(errors).toEqual([]);

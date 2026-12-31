@@ -1,10 +1,12 @@
+import type { IconName, Tint } from "../../components/kit/blocks";
 /** Every page of Admin, in menu order (Release 245; the owner, 26 Dec: "I need every data point of everything"): a group, and in it one page for each job.
  * The menu, the search box, the routes, the tab titles and Home's map are all made from these two lists. To add a page: a line here and
  * its view in AdminPage's VIEWS (unit/admin245.test.mjs checks that the two agree). */
 export type GroupId = "people" | "money" | "posts" | "data" | "decks" | "checks" | "system";
-export const GROUPS: { id: GroupId; label: string }[] = [
-  { id: "people", label: "People" }, { id: "money", label: "Money" }, { id: "posts", label: "Emails and posts" }, { id: "data", label: "Data" },
-  { id: "decks", label: "Decks and library" }, { id: "checks", label: "Checks" }, { id: "system", label: "System" },
+export const GROUPS: { id: GroupId; label: string; icon: IconName; tint: Tint }[] = [
+  { id: "people", label: "People", icon: "person", tint: "green" }, { id: "money", label: "Money", icon: "wallet", tint: "gold" }, { id: "posts", label: "Emails and posts", icon: "mail", tint: "purple" },
+  { id: "data", label: "Data", icon: "list", tint: "blue" }, { id: "decks", label: "Decks and library", icon: "layers", tint: "orange" }, { id: "checks", label: "Checks", icon: "check", tint: "green" },
+  { id: "system", label: "System", icon: "sliders", tint: "grey" },
 ];
 
 export interface Place { group: GroupId; path: string; label: string; lede: string; /** other words a person may look for it by */ words?: string; /** a sub-address the page reads itself (:kind) */ sub?: string }
@@ -70,6 +72,65 @@ export const PLACES: Place[] = [
   P("system", "build", "Build", "Which version of the code is running, and when the server last started.", "release commit deploy real prices testing"),
 ];
 
+/** The pages as the menu lists them (30 Dec 2026, the approved picture 33: small pages joined, nothing removed). A page is one or more of the places above; each keeps its own
+ * address, its name and its words, and stands as a box at the top of the page it is a part of. Every place is in exactly one page (unit/admin245.test.mjs). */
+export interface Part { at: string; name: string; what: string; icon: IconName; tint: Tint }
+export interface Page { group: GroupId; label: string; lede: string; parts: Part[] }
+const T = (at: string, name: string, what: string, icon: IconName, tint: Tint): Part => ({ at, name, what, icon, tint });
+/** a page that is one place: its own name and words */
+const one = (group: GroupId, key: string): Page => { const p = PLACES.find((x) => `${x.group}/${x.path}` === key)!; return { group, label: p.label, lede: p.lede, parts: [{ at: key, name: p.label, what: "", icon: "list", tint: "blue" }] }; };
+export const PAGES: Page[] = [
+  { group: "people", label: "Accounts", lede: "Who has an account, whose plan is ending, and the accounts you test with.", parts: [
+    T("people/users", "Users", "everyone, and their plan", "people", "blue"), T("people/ending", "Plans ending", "given by hand", "clock", "orange"),
+    T("people/tests", "Test accounts", "your own", "key", "purple"), T("people/view-as", "See it as a plan", "Free, Basic or Pro", "eye", "green")] },
+  one("people", "people/invites"),
+  { group: "people", label: "What people say", lede: "Reports from the Feedback button, and the reasons given for leaving.", parts: [
+    T("people/feedback", "Feedback", "reports and ideas", "question", "blue"), T("people/leaving", "Why people leave", "reasons given", "flag", "orange")] },
+  one("people", "people/live"),
+
+  { group: "money", label: "Payments and refunds", lede: "What was paid, the decks sold one at a time, and whether a buyer can be refunded.", parts: [
+    T("money/payments", "Payments", "and the pause switch", "wallet", "green"), T("money/decks", "Decks sold", "one at a time", "layers", "orange"), T("money/refunds", "Refund check", "downloaded or not", "check", "blue")] },
+  { group: "money", label: "Offers and prices", lede: "The offers that run, students, and what each plan costs in every currency.", parts: [
+    T("money/offers", "Offers and students", "launch and founding", "percent", "purple"), T("money/prices", "Prices outside India", "every currency", "coins", "gold")] },
+  one("money", "money/invoices"),
+
+  { group: "posts", label: "Emails", lede: "Every email StratLab sends, and the switches for the ones that repeat.", parts: [
+    T("posts/emails", "Every email", "as a reader gets it", "mail", "blue"), T("posts/follows", "Follow emails", "switch and limit", "bell", "purple"), T("posts/signup", "Growth and sign-up", "welcome, weekly, shares", "line", "green")] },
+  { group: "posts", label: "Posts", lede: "What StratLab says in public: LinkedIn, the blog and the note about its maker.", parts: [
+    T("posts/linkedin", "LinkedIn", "the daily post", "news", "blue"), T("posts/blog", "Blog", "waiting and up", "book", "purple"), T("posts/maker", "Who makes StratLab", "on the front page", "person", "gold")] },
+
+  one("data", "data/jobs"),
+  { group: "data", label: "Sources and calendar", lede: "Where the data comes from, the broker's daily login, and the days the exchanges are shut.", parts: [
+    T("data/sources", "Sources", "is each one answering", "list", "blue"), T("data/broker", "Broker login", "each trading day", "key", "orange"), T("data/holidays", "Holidays", "exchange days off", "calendar", "purple")] },
+  { group: "data", label: "Read from papers", lede: "What StratLab reads out of documents: IPO papers, fund portfolios, filings and monthly updates.", parts: [
+    T("data/ipos", "IPO documents", "waiting to be read", "doc", "blue"), T("data/funds", "Fund houses", "monthly portfolios", "wallet", "gold"), T("data/customers", "Customers and suppliers", "names to match", "building", "green"),
+    T("data/updates", "Business updates", "how far back", "news", "purple")] },
+
+  { group: "decks", label: "Themes", lede: "The theme decks people download, the companies in each theme, and what the engine keeps and notices.", parts: [
+    T("decks/themes", "Decks", "how each is served", "percent", "orange"), T("decks/rollup", "Companies", "in each theme", "list", "blue"), T("decks/kept", "Kept themes", "all of them", "book", "purple"),
+    T("decks/files", "Kept files", "old copies", "download", "green"), T("checks/notes", "Notes", "the engine's", "news", "gold")] },
+  { group: "decks", label: "Company pages", lede: "How each company's deck is served, wrong descriptions, and pages made again with today's rules.", parts: [
+    T("decks/companies", "Decks", "how each is served", "building", "orange"), T("decks/strangers", "Wrong descriptions", "another company's words", "warn", "red"), T("decks/rebuild", "Page rebuild", "today's rules", "sliders", "blue")] },
+  { group: "decks", label: "How decks are used", lede: "How many are opened, and the questions people ask about them.", parts: [
+    T("decks/month", "This month", "opened and downloaded", "download", "blue"), T("decks/ask", "Questions asked", "limits and cost", "question", "purple")] },
+  one("decks", "decks/results"),
+
+  one("checks", "checks/features"),
+  { group: "checks", label: "Figures against their source", lede: "Every company's figures compared with where they came from.", parts: [
+    T("checks/market", "Whole market", "one at a time, all day", "list", "blue"), T("checks/audit", "Company audit", "a set you choose", "building", "orange")] },
+  one("checks", "checks/reported"), one("checks", "checks/rules"),
+
+  { group: "system", label: "Errors and fixes", lede: "What went wrong, and what StratLab put right without you.", parts: [
+    T("system/errors", "Server errors", "since the restart", "warn", "red"), T("system/fixed", "Fixed by itself", "tried and put right", "check", "green")] },
+  one("system", "system/ai"), one("system", "system/services"),
+  { group: "system", label: "Storage and memory", lede: "How full the databases are, and what the server holds now.", parts: [
+    T("system/storage", "Storage", "databases and cleaner", "layers", "blue"), T("system/memory", "Memory", "the server's, now", "pulse", "purple")] },
+  one("system", "system/build"),
+];
+/** The page a place is a part of. */
+export const pageOf = (p: Place): Page => PAGES.find((x) => x.parts.some((t) => t.at === `${p.group}/${p.path}`))!;
+export const pagesOf = (g: GroupId): Page[] => PAGES.filter((p) => p.group === g);
+
 export const placePath = (p: Place): string => `/admin/${p.group}/${p.path}`;
 export const placesOf = (g: GroupId): Place[] => PLACES.filter((p) => p.group === g);
 const at = (key: string): string => `/admin/${key}`;
@@ -115,8 +176,8 @@ export function find(query: string, extra: Hit[] = []): Hit[] {
   if (!words.length) return [];
   const has = (text: string) => { const t = ` ${fold(text)}`; return words.every((w) => t.includes(` ${w}`)); };
   const rank = (label: string) => (fold(label).startsWith(words.join(" ")) ? 0 : has(label) ? 1 : 2);
-  const pages = PLACES.filter((p) => has(`${p.label} ${groupLabel(p.group)} ${p.words ?? ""} ${p.lede}`))
-    .map((p) => ({ key: `${p.group}/${p.path}`, label: p.label, where: groupLabel(p.group), to: placePath(p) }))
+  const pages = PLACES.filter((p) => has(`${p.label} ${groupLabel(p.group)} ${pageOf(p).label} ${p.words ?? ""} ${p.lede}`))
+    .map((p) => ({ key: `${p.group}/${p.path}`, label: p.label, where: pageOf(p).parts.length > 1 ? pageOf(p).label : groupLabel(p.group), to: placePath(p) }))
     .sort((a, b) => rank(a.label) - rank(b.label));
   return [...pages, ...extra.filter((h) => has(`${h.label} ${h.where}`))];
 }

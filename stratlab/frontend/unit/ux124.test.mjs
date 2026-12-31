@@ -23,6 +23,6 @@ test("ux124: pages keep the words the build drew until theirs are ready, one lib
   assert.equal([...read("src/pages/PublicLibrary.tsx").matchAll(/<PublicFrame className="lib"/g)].length, 2, "the list and a strategy are one width");
   assert.match(read("scripts/seoPages.mjs"), /class="btn outline sm" href="\/login" aria-label="Continue with Google"/);
   const login = read("src/pages/Login.tsx");
-  assert.equal([...login.matchAll(/Try one idea now, no sign-in<\/h2>/g)].length, 2);
+  assert.equal([...login.matchAll(/Try one idea now, no sign-in<\/h2>/g)].length, 1);   // (changed on purpose, 30 Dec 2026, the overhaul: one heading over the card, shut or open)
   assert.match(read("vercel.json"), /"source": "\/demo"/);
 });

@@ -24,7 +24,7 @@ test("LIVE16B-001: /login and /signup's own HTML draws both ways in, with true w
     // updated on purpose (site80, LIVE17B-001): read from the head at high priority and run before the app's module, not async at the body's end
     assert.match(html, /<script src="\/config\.js"><\/script>\n<script src="\/signin-early\.js" defer fetchpriority="high"><\/script>/);
     // the classes the app draws on the same page, so nothing moves when it takes over
-    assert.match(html, /class="lp-wrap lp-hero-grid lp-hero-solo lp-hero-login"/);
+    assert.match(html, /class="lp-wrap lp-hero-grid lp-hero-solo lp-in"/);   // (changed on purpose, 30 Dec 2026, the overhaul: the card beside what signing in gives)
     assert.match(html, /<header class="lp-nav" data-boot-head>/);
   }
   // the home page has no such script; its download is unchanged

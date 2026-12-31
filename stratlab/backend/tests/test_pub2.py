@@ -31,10 +31,10 @@ def test_the_page_runs_price_chart_figures_then_sections_then_about_then_the_fol
                  "data-how", "Go further with", "<h2>Browse companies</h2>"]          # (web249, picture 83: the explanations are the last folded part under the card)
         at = [t.index(m) for m in marks if m in t]
         assert len(at) >= 8 and at == sorted(at), (url, [m for m in marks if m in t])
-        assert t.count("<h1>") == 1 and t.count("<details class=\"card how\" data-how>") == 1
+        assert t.count("<h1>") == 1 and len(re.findall(r"<details [^>]*data-how>", t)) == 1
         # the long wording of the P/E and the minority interests is at the foot, folded, and still in the page
         how = t[t.index("data-how"):]
-        assert "P/E: the last close divided by earnings per share" in how and "<summary>How these figures are worked out</summary>" in how
+        assert "P/E: the last close divided by earnings per share" in how and "<b>How these figures are worked out</b>" in how      # (30 Dec 2026, on purpose: the approved picture 110: a box that opens, with its icon)
     reliance = w["client"].get("/stocks/in/RELIANCE").text
     assert reliance.index("data-pe-basis") > reliance.index("data-behind")          # the P/E against the profit shown: with the explanations, not under the figures
 
@@ -60,7 +60,7 @@ def test_the_script_fills_in_the_days_move_only_from_the_closes_it_reads():
 
 def test_key_figures_are_tiles_with_a_short_label_a_value_and_a_unit_line():
     t = _page()
-    tiles = re.findall(r'<div class="stat[^"]*" title="([^"]*)"><span>([^<]*)</span><b>([^<]*)</b><small>([^<]*)</small></div>', t)
+    tiles = re.findall(r'<div class="stat[^"]*" title="([^"]*)"><span>([^<]*)</span><b>([^<]*)</b><small>([^<]*)</small>', t)
     got = {label: (value, unescape(line)) for _, label, value, line in tiles}
     assert got["Market cap"] == ("₹7.70 lakh crore", "last close × shares") and got["P/E"] == ("14.3", "on reported profit, last four quarters")
     assert got["Return on equity"][1] == "year to Mar 2026" and got["EBITDA margin"][0] == "28%" and got["Debt to equity"][0] == "0.10"
@@ -72,7 +72,7 @@ def test_key_figures_are_tiles_with_a_short_label_a_value_and_a_unit_line():
 
 def test_the_minority_interest_case_keeps_both_profits_each_named_in_a_short_label():
     t = _page(profit_ttm=88167.0)
-    got = {label: (value, line) for _, label, value, line in re.findall(r'<div class="stat[^"]*" title="([^"]*)"><span>([^<]*)</span><b>([^<]*)</b><small>([^<]*)</small></div>', t)}
+    got = {label: (value, line) for _, label, value, line in re.findall(r'<div class="stat[^"]*" title="([^"]*)"><span>([^<]*)</span><b>([^<]*)</b><small>([^<]*)</small>', t)}
     # (updated on purpose, fix12/CX2: market cap over a one-decimal P/E is said to three figures, "about")
     assert got["Profit, last 12 months"] == ("about ₹53,900 cr", "to shareholders") and got["Profit incl. minorities"] == ("₹88,167 cr", "last 12 months")
     assert got["Profit, last 12 months"][0].startswith("about ₹") and got["Profit, last 12 months"][0].endswith(" cr")
@@ -89,12 +89,15 @@ def test_a_figure_that_isnt_there_has_no_tile_and_no_n_a_and_a_page_with_none_ha
 
 def test_the_tiles_fill_their_rows_so_no_place_is_empty():
     for t in (_page(), _page(profit_ttm=-40.0, pe=None), _page(div_yield=None), _page(bank=True), _page(pe=None, div_yield=None, roe=None)):
-        cols = int(re.search(r'class="tiles c(\d)"', t).group(1))
-        n = len(re.findall(r'<div class="stat', t))
-        rest = (-n) % cols
-        assert cols in (2, 3, 4, 5) and rest <= (-n) % 4 and rest <= (-n) % 3 or cols == min(n, 4)          # the column count that leaves the fewest empty places
-        # a short last row's last tile takes the places that are left (fillN spans N columns); otherwise the rows are whole
-        assert (f"fill{rest + 1}" in t) == bool(rest), (n, cols)
+        # (30 Dec 2026, on purpose: the approved picture 110: a row is 60 parts and each tile takes its share, so no row has an empty place and none has more than four)
+        got = [int(x) for x in re.findall(r'<div class="stat[^"]* s(\d+)"', t)]
+        rows, left = 0, 0
+        for x in got:
+            assert x in (15, 20, 30, 60), got
+            left += x
+            if left == 60:
+                rows, left = rows + 1, 0
+        assert got and left == 0 and rows == -(-len(got) // 4), got
 
 
 def test_the_range_is_its_own_full_width_row_with_the_last_close_marked_between_its_ends():
@@ -132,15 +135,9 @@ def test_picture_83_one_card_then_every_part_folded_with_its_file(w):
     assert "data-cta-top" in card and "Share price</h2>" in card and "Key figures</h2>" in card and 'class="by"' in card
     for part in ("trend", "years", "closes", "questions"):
         assert f'data-part="{part}"' in rest, part
-    assert "<details open" not in rest and "EBITDA margin" in rest                      # closed, and still in the page's own HTML
+    assert not re.search(r"<details[^>]* open", rest) and "EBITDA margin" in rest                      # closed, and still in the page's own HTML
     href = re.search(r'download="RELIANCE-years.csv" href="data:text/csv;charset=utf-8,([^"]+)"', rest).group(1)
     from urllib.parse import unquote
     rows = unquote(href).strip().splitlines()
     assert rows[0].startswith("Year,Revenue,Net profit") and len(rows) == 1 + len(re.findall(r'class="by-col"', card))
     assert t.count('class="btn"') == 1                                                 # one filled button on the page
-
-
-def test_the_peers_picture_needs_three_and_keeps_names_apart():
-    assert stock_pages.peer_picture_html([("A", 10.0, 5.0, True), ("B", 5.0, 9.0, False)]) == ""
-    html = stock_pages.peer_picture_html([("AAAA", 100.0, 17.0, True), ("BBBB", 50.0, 17.2, False), ("CCCC", 20.0, 43.0, False)])
-    assert html.count('class="pp-lane"') == 2 and html.count("<i></i>") == 3 and "AAAA 17.0" in html

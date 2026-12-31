@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { EmailWay } from "../components/EmailWay";
 import { Google } from "../components/IconsLite";
-import { Logo } from "../components/Logo";
+import { DateTile, FillBar, IconSquare, type IconName, type Tint } from "../components/kit/blocks";
+import { PubBoxes } from "../components/pub/PubBoxes";
+import { PublicFrame } from "../components/PublicFrame";
 import { absolute } from "../content/seo";
 import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_FULL, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT,
   TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_LEAVE_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_NEXT_LINES, TAX_PASS_LINE, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
-  TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TRIAL_LINE, TAX_TRUST, taxSource, TAX_OTHER_ADD, TAX_OTHER_LABEL, TAX_RESULT_SALARY, TAX_SALARY_HINT, TAX_INSTANT_SIGNUP_LINE, TAX_FOCUS_EVENT,
+  TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TRIAL_LINE, TAX_TRIAL_PAUSED, TAX_TRUST, taxSource, TAX_OTHER_ADD, TAX_OTHER_LABEL, TAX_RESULT_SALARY, TAX_SALARY_HINT, TAX_INSTANT_SIGNUP_LINE, TAX_FOCUS_EVENT,
   TAX_ALIVE_EVENT, TAX_ALIVE_SECS, TAX_EXAMPLE, TAX_EXAMPLE_ASK, TAX_EXAMPLE_CHANGE, TAX_EXAMPLE_EVENT, TAX_EXAMPLE_SALARY_NOTE, TAX_EXAMPLE_TAG,
   taxExampleAnswer, taxExampleBody, taxExampleBox, taxExampleLead, nextAdvanceTaxDue, taxBtnCalc, taxCalcTitle, taxDescription, taxHeadline, taxMissLine, taxRemindMeLine,
-  taxSampleNext, taxTitle } from "../content/taxLanding";
+  taxSampleNext, dueYear, taxTitle } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
 import { TaxCalendar } from "../components/TaxCalendar";
 import { PaymentsPausedNotice } from "../components/PaymentsPaused";
@@ -19,7 +21,8 @@ import { readAdsOnly, readChoice, trackersFor } from "../lib/ads";
 import { CONFIG } from "../lib/adsConfig";
 import { pixelLead } from "../lib/track";
 import { publicPost } from "../lib/http";
-import { signIn, signInUnfinished } from "../lib/signin";
+import { usePaused } from "../lib/payPause";
+import { signedInHere, signIn, signInUnfinished } from "../lib/signin";
 import { signInProblem } from "../lib/signinError";
 import { applySeo } from "../lib/seo";
 import { rupees, RUPEES_HELP, saidInWords } from "../lib/rupees";
@@ -33,6 +36,25 @@ import "./taxlanding.css";
  * landing page's download stays as it was (R5V-020). Words: content/taxLanding.ts. */
 
 const rs = (v: number | null | undefined) => inr(v);
+/* The page in the site's boxes (the overhaul, 30 Dec 2026: the approved picture 112): the calculator and the due dates side by side, the email and the calendar under them, the
+ * questions as boxes that open; one main button, the calculator's. On a phone the same parts in the same order as before: the calculator, the broker's file, the dates. */
+interface Due { /** YYYY-MM-DD */ date: string; label: string; /** percent of the year's tax due by it */ pct: number; amount: number; next: boolean; passed?: boolean }
+/** The four due dates as rows: the day's tile, the share of the year's tax by then as a bar, and the amount. */
+function Ladder({ rows, caption, testId }: { rows: Due[]; caption: string; testId?: string }) {
+  return (
+    <table className="txl-ladder" data-testid={testId}><caption className="sr-only">{caption}</caption>
+      <thead className="sr-only"><tr><th scope="col">Due</th><th scope="col">Cumulative share</th><th scope="col">Due by then</th></tr></thead>
+      <tbody>{rows.map((r) => (
+        <tr key={r.label} data-next={r.next ? "1" : undefined} data-status={r.passed ? "passed" : undefined}>
+          <th scope="row"><span aria-hidden="true"><DateTile date={r.date} tint={r.passed ? "grey" : "gold"} /></span><span className="sr-only">{r.label}</span></th>
+          <td><b>{r.pct}% of the year's tax{r.passed && <span className="muted"> (passed)</span>}</b><FillBar label={`Share of the year's tax by ${r.label}`} used={r.pct} of={100} tint={r.passed ? "grey" : "gold"} /></td>
+          <td className="txl-num">{rs(r.amount)}</td></tr>))}</tbody>
+    </table>);
+}
+/** The questions' drawings and the few words under each, in TAX_FAQ's order. */
+const FAQ_LOOK: [IconName, Tint, string][] = [["info", "gold", "Tax after TDS of ₹10,000 or more"], ["calendar", "gold", "15%, 45%, 75%, then all of it"], ["percent", "blue", "And the ₹1.25 lakh you pay nothing on"],
+  ["layers", "orange", "Taxed as business income"], ["warn", "red", "1% a month on what was short"]];
+
 type Phase = { s: "idle" } | { s: "busy"; what: string } | { s: "done"; r: TryOut } | { s: "error"; message: string };
 
 /** The instalment to put first: the next one, else the last. */
@@ -131,16 +153,12 @@ function Result({ r, busy, onSalary: withSalary }: { r: TryOut; busy: boolean; o
           <BoxNote text={salary} />
         </form>
       )}
+      <div className="txl-res-two"><div className="txl-part">
       <h3 className="h3">Instalments, {r.label}</h3>
-      <table className="txl-table" data-testid="tax-instalments">
-        <caption className="sr-only">Advance tax by due date</caption>
-        <thead><tr><th scope="col">Due</th><th scope="col">Cumulative share</th><th scope="col" className="txl-r">Due by then</th></tr></thead>
-        <tbody>{a.instalments.map((i) => (
-          <tr key={i.date} data-status={i.status}><th scope="row">{i.label}{i.status === "passed" ? " (passed)" : ""}</th><td>{Math.round(i.pct * 100)}%</td><td className="txl-r txl-num">{rs(i.required)}</td></tr>
-        ))}</tbody>
-      </table>
+      <Ladder caption="Advance tax by due date" testId="tax-instalments" rows={a.instalments.map((i) => ({ date: i.date, label: i.label, pct: Math.round(i.pct * 100), amount: i.required, next: i.status === "next", passed: i.status === "passed" }))} />
       {a.due && (a.passed ?? 0) > 0 && (a.interest ?? 0) > 0 && <p className="small" data-testid="tax-passed-interest">If nothing was paid by the {a.passed === 1 ? "date" : `${a.passed} dates`} already passed, {rs(a.interest)} of
         interest is added so far (1% a month, section 425; 234C before).</p>}
+      </div><div className="txl-part">
       <h3 className="h3">How it is worked out</h3>
       <dl className="txl-dl">
         <Row k="Short-term capital gains" v={rs(y.stcg.net)} note={y.stcg.losses ? `after ${rs(y.stcg.losses)} of losses` : undefined} />
@@ -154,6 +172,7 @@ function Result({ r, busy, onSalary: withSalary }: { r: TryOut; busy: boolean; o
         {y.working?.map((w) => <Row key={w.label} k={w.label} v={rs(w.amount)} />)}
         <Row k={`Estimated tax for ${r.label}`} v={rs(y.tax)} />
       </dl>
+      </div></div>
       {r.other_years.length > 0 && (
         <details className="txl-more"><summary>Other years in this file ({r.other_years.length})</summary>
           <ul className="txl-years">{r.other_years.map((t) => <li key={t.fy}>{year(t)}</li>)}</ul></details>
@@ -393,24 +412,23 @@ export function TaxLanding() {
   useEffect(() => { void import("../lib/currency").then((m) => m.pricingRead()).catch(() => undefined); }, []);
   useEffect(() => { if (done) document.getElementById("txl-result")?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [done]);
   const busy = phase.s === "busy";
+  const paused = usePaused();
+  // the dates' card: the visitor's own once their figure has an answer, the sample until then
+  const own = instant.s === "ok" && !instant.ex && instant.r.advance.due ? instant.r.advance : null, ownNext = own && headlineOf(own.instalments);
+  const sample: Due[] = dueYear(due).map((d, i) => ({ date: d.date, label: d.short, pct: TAX_SAMPLE_LADDER[i].pct, amount: TAX_SAMPLE_LADDER[i].due, next: d.short === sampleNext }));
   return (
-    <div className="lp txl">
-      <a className="skip-link sr-only" href="#main">Skip to main content</a>
-      <header className="txl-top lp-wrap">
-        <a href="/" className="brand" aria-label="StratLab home"><Logo size={34} /></a>
-        <a className="btn outline sm" href="/login">Sign in</a>
-      </header>
-      <main id="main" tabIndex={-1} className="lp-wrap txl-main">
+    <PublicFrame className="lib txl" action={signedInHere() ? undefined : <a className="btn outline sm" href="/login">Sign in</a>}>
         <section className="txl-hero" aria-labelledby="txl-h1">
-          <span className="eyebrow">Tax tool · for people who sell shares</span>
           <h1 id="txl-h1" className="serif txl-h1">{taxHeadline(due)}</h1>
-          <div className="txl-know"><p className="txl-who" data-testid="tax-who">{TAX_WHO_LINE}</p>
-          <p className="small txl-miss" data-testid="tax-miss">{taxMissLine(due)}</p></div>
+          <div className="txl-know"><p className="txl-who" data-testid="tax-who"><span className="txl-for">Tax tool · for people who sell shares</span>{TAX_WHO_LINE}</p>
+          <p className="small txl-miss" data-testid="tax-miss">{taxMissLine(due, !own)}</p></div>
+          <div className="txl-two">
+          <div className={`lp-card txl-in${over ? " over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
           {/* calc134 (5 Dec, the ad's visitors: 79 views, 1 tap on "See how this is worked out", 0 sign-ups): the visitor's own 15 Dec amount
               comes first, from four typed figures (the in-app browsers most of them arrive in can't pick a file); the sample is the worked example under it */}
           {/* calc136 (5 Dec: 35 views, 0 uses of the four-figure form; the ad that brings most visitors asks for their broker's tax P&L): one
               number first, its kind a tap; the other figures one tap away; the broker-file button right under it, for everyone */}
-          <form className="lp-card txl-calc" ref={calcRef} onSubmit={typedGo} data-testid="tax-typed" aria-labelledby="txl-calc-h">
+          <form className="txl-calc" ref={calcRef} onSubmit={typedGo} data-testid="tax-typed" aria-labelledby="txl-calc-h">
             <h2 id="txl-calc-h" className="txl-calc-h">{taxCalcTitle(due)}</h2>
             {!more && (<>
               <div className="txl-kinds" role="radiogroup" aria-label="Where the gains are from: short-term or long-term shares, or F&O and intraday">
@@ -445,32 +463,17 @@ export function TaxLanding() {
             </div>}
             {/* Release 225 (P1-6): what is wrong with the figures is said by the button that was pressed (it was 1,400 px down the page) */}
             {phase.s === "error" && <p className="banner" role="alert" data-testid="tax-calc-error">{phase.message}</p>}
-            <button type="submit" className="btn lp-cta txl-cta" disabled={busy} data-testid="tax-first-cta">{instant.s === "ok" && !instant.ex && !more ? TAX_BTN_FULL : taxBtnCalc(due)}</button>
+            <button type="submit" className="btn txl-cta" disabled={busy} data-testid="tax-first-cta">{instant.s === "ok" && !instant.ex && !more ? TAX_BTN_FULL : taxBtnCalc(due)}</button>
             <span className="small muted">{TAX_CALC_NOTE}</span>
             {/* conv158, moved by tax165 (owner: the offer in the first screen): the 7-day Pro trial right under the calculator's button */}
-            <p className="small txl-trial" data-testid="tax-trial">{TAX_TRIAL_LINE}</p>
+            <p className="small txl-trial" data-testid="tax-trial">{paused ? TAX_TRIAL_PAUSED : TAX_TRIAL_LINE}</p>
             {!more && <button type="button" className="txl-linkbtn small" onClick={() => { endExample("more"); setMore(true); }} data-testid="tax-more">{TAX_MORE_BTN}</button>}
           </form>
           <div className="txl-upload" data-testid="tax-upload-row">
-            <span className="txl-upload-q">{TAX_UPLOAD_Q}</span>
-            <button type="button" className="btn outline lp-cta-2" disabled={busy} onClick={() => { track("tax_upload_click", { inapp: inApp, ...src }); pick.current?.click(); }} data-testid="tax-upload">{TAX_BTN_UPLOAD}</button>
-          </div>
-          <section className="lp-card txl-sample" aria-labelledby="txl-sample-h" data-testid="tax-sample-ladder">
-            <h2 id="txl-sample-h" className="sr-only">A sample: advance tax by due date</h2>
-            <div className="txl-s-top"><span className="badge warn">{TAX_SAMPLE_LABEL}</span><span className="small muted">{due.fy}</span></div>
-            <p className="txl-next" data-testid="tax-sample-next">Next due {sampleNext}: <b className="txl-big">{rs(TAX_SAMPLE_LADDER.find((i) => i.date === sampleNext)?.due)}</b></p>
-            <table className="txl-table txl-ladder">
-              <caption className="sr-only">Sample advance tax by due date, of {rs(TAX_SAMPLE_TAX)} for the year</caption>
-              <tbody>{TAX_SAMPLE_LADDER.map((i) => (
-                <tr key={i.date} data-next={i.date === sampleNext ? "1" : undefined}><th scope="row">{i.date}</th><td>{i.pct}%</td><td className="txl-r txl-num">{rs(i.due)}</td></tr>
-              ))}</tbody>
-            </table>
-            <p className="small muted txl-s-note">{TAX_SAMPLE_NOTE}</p>
-          </section>
-          <div className={`txl-drop${over ? " over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+            <IconSquare icon="upload" tint="blue" /><span className="txl-upload-q">{TAX_UPLOAD_Q}</span>
+            <button type="button" className="btn outline" disabled={busy} onClick={() => { track("tax_upload_click", { inapp: inApp, ...src }); pick.current?.click(); }} data-testid="tax-upload">{TAX_BTN_UPLOAD}</button>
             <input ref={pick} id="txl-file" className="sr-only" type="file" accept=".csv,.xlsx,.xls,.zip,.txt,.tsv" aria-label="Your broker's tax P&L or tradebook"
               onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} disabled={busy} data-testid="tax-file" />
-            <button type="button" className="btn outline lp-cta-2" disabled={busy} onClick={sampleGo} data-testid="tax-sample-btn">{TAX_BTN_SAMPLE}</button>
             <span className="small muted txl-free">{inApp ? "The sample's full working, free" : "Free, no sign-in · or drop your broker's file here"}</span>
           </div>
           {inApp && (
@@ -486,14 +489,17 @@ export function TaxLanding() {
           <div aria-live="polite" className="txl-status">
             {busy && <p className="banner" role="status">Reading {phase.what}…</p>}
           </div>
-          {/* remind145 (owner, 6 Dec: 335 views in 14 days, 2 tries of the estimate): a visitor not ready to try or sign up can leave an address */}
-          <RemindMe src={src} />
-          <p className="small txl-trust" data-testid="tax-trust"><b>{TAX_TRUST[0]}</b></p>
-          <p className="serif txl-lede">{TAX_LEDE}</p>
-          <p className="small muted txl-files">{TAX_FILES_LINE}</p>
-          {/* feat207cal (owner, 23 Dec): every coming due date, advance tax and the ITR, in the visitor's own calendar (under the
-              file line, so on a phone the sample's button and the words about a broker's file stay on one screen) */}
-          <TaxCalendar channel="landing" extra={src} />
+          </div>
+          <section className="lp-card txl-sample" aria-labelledby="txl-sample-h" data-testid="tax-sample-ladder">
+            <h2 id="txl-sample-h" className="sr-only">{own ? "Your advance tax by due date" : "A sample: advance tax by due date"}</h2>
+            <div className="txl-s-top"><p className="txl-next" data-testid="tax-sample-next">{own ? <>{ownNext!.status === "passed" ? "Was due" : "Next due"} {ownNext!.label}: <b className="txl-big">{rs(ownNext!.required)}</b></> : <>Next due {sampleNext}: <b className="txl-big">{rs(TAX_SAMPLE_LADDER.find((i) => i.date === sampleNext)?.due)}</b></>}</p>
+              <span className="txl-s-tags"><span className={`badge ${own ? "pass" : "warn"}`}>{own ? "Your figures" : TAX_SAMPLE_LABEL}</span><span className="small muted">{own ? instant.s === "ok" && instant.r.label : due.fy}</span></span></div>
+            <Ladder caption={own ? "Your advance tax by due date" : `Sample advance tax by due date, of ${rs(TAX_SAMPLE_TAX)} for the year`}
+              rows={own ? own.instalments.map((i) => ({ date: i.date, label: i.label, pct: Math.round(i.pct * 100), amount: i.required, next: i.status === "next", passed: i.status === "passed" })) : sample} />
+            {!own && <p className="small muted txl-s-note">{TAX_SAMPLE_NOTE}</p>}
+            <button type="button" className="btn outline txl-see" disabled={busy} onClick={sampleGo} data-testid="tax-sample-btn">{TAX_BTN_SAMPLE}</button>
+          </section>
+          </div>
         </section>
 
         {done && <Result r={done} busy={busy} onSalary={!done.sample && !done.typed && file ? again : undefined} />}
@@ -511,26 +517,34 @@ export function TaxLanding() {
             </div>
             <label className="txl-remind"><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> {TAX_REMIND_LABEL}</label>
             <div className="txl-go">
-              <button type="button" className="btn lp-cta" onClick={() => void signup("google")}><Google />Continue with Google</button>
-              <span onClickCapture={() => void signup("email")}><EmailWay next={next} className="lp-cta-2" /></span>
+              <button type="button" className="btn txl-cta" onClick={() => void signup("google")}><Google />Continue with Google</button>
+              <span onClickCapture={() => void signup("email")}><EmailWay next={next} className="txl-cta" /></span>
               <span className="small muted" data-testid="tax-signup-note">{TAX_SIGNUP_NOTE}</span>
             </div>
             {error && <p className="banner" role="alert">{error}</p>}
           </section>
         )}
 
-        <section className="txl-faq" aria-labelledby="txl-faq-h">
-          <h2 id="txl-faq-h" className="serif txl-h2">Advance tax on share sales, in short</h2>
-          {TAX_FAQ.map((f) => <details key={f.q} className="txl-q"><summary>{f.q}</summary><p>{f.a}</p></details>)}
+        <div className="txl-two txl-later">
+          {/* remind145 (owner, 6 Dec: 335 views in 14 days, 2 tries of the estimate): a visitor not ready to try or sign up can leave an address */}
+          <RemindMe src={src} />
+          {/* feat207cal (owner, 23 Dec): every coming due date, advance tax and the ITR, in the visitor's own calendar */}
+          <section className="lp-card txl-dates" aria-labelledby="txl-dates-h">
+            <h2 id="txl-dates-h" className="txl-calc-h">Put the dates in your calendar</h2>
+            <p className="small muted">{dueYear(due).map((d) => d.long).join(", ")}, and the last days for the return.</p>
+            <TaxCalendar channel="landing" extra={src} />
+            <p className="small txl-trust" data-testid="tax-trust"><b>{TAX_TRUST[0]}</b></p>
+          </section>
+        </div>
+
+        <section className="lp-card txl-faq" aria-labelledby="txl-faq-h">
+          <h2 id="txl-faq-h" className="txl-calc-h">Advance tax on share sales, in short</h2>
+          <PubBoxes cols={2} label="Advance tax on share sales, in short" heading="h3" boxes={[
+            ...TAX_FAQ.map((f, i) => ({ id: `tax-q${i + 1}`, icon: FAQ_LOOK[i][0], tint: FAQ_LOOK[i][1], name: f.q, what: FAQ_LOOK[i][2], testId: "tax-q", body: <p>{f.a}</p> })),
+            { id: "tax-files", icon: "doc", tint: "green", name: "Which files can I upload?", what: "The tax P&L or the tradebook, from 6 brokers", testId: "tax-files", body: <><p className="serif txl-lede">{TAX_LEDE}</p><p className="txl-files">{TAX_FILES_LINE}</p></> },
+          ]} />
           <p className="small muted txl-trust2">{TAX_TRUST[1]}</p>
         </section>
-      </main>
-      <footer className="lp-wrap txl-foot">
-        <nav className="k-row k-small legal-links" aria-label="Policies">
-          {([["/terms", "Terms of service"], ["/privacy", "Privacy policy"], ["/refunds", "Cancellation and refunds"], ["/contact", "Contact us"]] as const)
-            .map(([to, t]) => <Link key={to} className="muted" to={to}>{t}</Link>)}
-        </nav>
-      </footer>
-    </div>
+    </PublicFrame>
   );
 }

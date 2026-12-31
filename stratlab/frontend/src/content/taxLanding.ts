@@ -49,6 +49,11 @@ export function dueDatesLeft(due: AdvanceDue): AdvanceDue[] {
   const year = Number(due.date.slice(0, 4));
   return [0, 1, 2, 3].filter((n) => n >= due.n).map((n) => dueOf(n === 3 && due.n !== 3 ? year + 1 : year, n));
 }
+/** The four due dates of its financial year, June first. */
+export function dueYear(due: AdvanceDue): AdvanceDue[] {
+  const year = Number(due.date.slice(0, 4)) - (due.n === 3 ? 1 : 0);
+  return [0, 1, 2, 3].map((n) => dueOf(n === 3 ? year + 1 : year, n));
+}
 const listed = (w: string[]) => (w.length > 1 ? `${w.slice(0, -1).join(", ")} and ${w[w.length - 1]}` : w[0]);
 export const taxTitle = (due: AdvanceDue) => `Advance tax on share sales: what you owe by ${due.short} · StratLab`;
 export const taxHeadline = (due: AdvanceDue) => `Advance tax due ${due.long}: see what your share sales owe`;
@@ -75,6 +80,8 @@ export const TAX_SIGNUP_LINES = [
  * button, so one short line on a phone (the sign-up card says the rest: no card, the ITR-ready schedules, staying free).
  *  Release 236: "Optional", and after the line that says the sum itself is free: a tester read "7 days free; ₹499" as the price of the sum. */
 export const TAX_TRIAL_LINE = "Optional: every tax tool 7 days free; ₹499 once";
+/** The same line while new payments are paused (lib/payPause.ts): the pass can't be bought, so its price isn't offered. */
+export const TAX_TRIAL_PAUSED = "Optional: every tax tool 7 days free, no card";
 /** conv158: under the sign-up buttons. */
 export const TAX_SIGNUP_NOTE = "Free account · 7 days of Pro included · No card";
 export const TAX_NEXT_LINES = [
@@ -138,8 +145,8 @@ export const TAX_SAMPLE_NOTE = "A sample, not yours: ₹16,900 of tax for the ye
  * out from the ladder above, on the next due date's row (tax195: it was always 15 Dec's). */
 export const TAX_WHO_LINE = "Do I need to pay? Yes if your tax after TDS is ₹10,000 or more; share or F&O income often is.";
 export const taxSample234C = (due: AdvanceDue) => Math.round((TAX_SAMPLE_LADDER[due.n]?.due ?? 0) * 0.01 * MONTHS_234C[due.n]);
-export const taxMissLine = (due: AdvanceDue) =>
-  `Miss ${due.short} and section 425 (234C before) adds 1% a month on the shortfall: ₹${taxSample234C(due).toLocaleString("en-IN")} on the sample below.`;
+export const taxMissLine = (due: AdvanceDue, sample = true) =>
+  `Miss ${due.short} and section 425 (234C before) adds 1% a month on the shortfall${sample ? `: ₹${taxSample234C(due).toLocaleString("en-IN")} on the sample below` : ""}.`;
 export const TAX_BTN_SAMPLE = "See how this is worked out";
 /** calc134: the calculator first: the visitor's own figures, typed, before the sample. */
 export const taxCalcTitle = (due: AdvanceDue) => `Your ${due.short} amount, from one number`;

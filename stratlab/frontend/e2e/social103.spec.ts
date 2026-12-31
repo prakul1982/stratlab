@@ -24,7 +24,7 @@ async function open(page: Page, path: string, ready: string) {
 
 test("social103 Admin → LinkedIn: each network's state, its switch off until connected, the next post and the last posts", async ({ page }) => {
   const errors = await open(page, "/admin/posts/linkedin", "Last posts");
-  await expect(page.getByRole("heading", { level: 1, name: "LinkedIn" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "LinkedIn", exact: true })).toBeVisible(); // (30 Dec 2026, the overhaul: the page is a part of a joined page, so its name is the second heading)
   // owner, 28 Nov: LinkedIn only for now (X charges per post): X's card isn't shown while SOCIAL_X is off on the server
   await expect(page.getByTestId("social-x")).toHaveCount(0);
   // (changed on purpose, social104) LinkedIn posts only as the StratLab Company Page: its own app's keys, its own callback, its days

@@ -7,8 +7,9 @@ import { ago, dateOnly, istToday, money } from "../../lib/format";
 import { TYPED, useViewState } from "../../lib/viewState";
 import { openInvoice } from "../../components/InvoicesCard";
 import { Card, DataTable, ErrorState, Notice, Skeleton, StatusList, StatusRow, type Column } from "../../components/kit";
-import { Behind, CalmHead, FigureStrip, FilterBar, FindBox, Pick, filterChips, useSize } from "../../components/viz";
+import { Behind, FigureStrip, FilterBar, FindBox, Pick, filterChips, useSize } from "../../components/viz";
 import { useAdmin } from "./AdminContext";
+import { AdminHead } from "./AdminHead";
 import { invoiceWarning, withUsd } from "./attention";
 import { SUB_WORDS, THINGS, monthBars, periodDays, shortRupees, subState, thingLabel, type MonthBar, type Payment, type SubState } from "./money";
 import { subsSummary } from "./subs";
@@ -149,10 +150,10 @@ export function PaymentsPage() {
   const err = (key: string) => act?.errors[key] && <p className="k-small k-down">{act.errors[key]}</p>;
   return (
     <>
-      <CalmHead title="Payments" lede="Read from Razorpay now. Nothing on this page changes anything there. New payments can be paused here.">
+      <AdminHead lede="Read from Razorpay now. Nothing on this page changes anything there. New payments can be paused here.">
         <button type="button" className="btn outline sm" disabled={busy} onClick={run}>{busy ? "Asking Razorpay…" : "Check the setup"}</button>
         <a className="btn outline sm" href="https://dashboard.razorpay.com/" target="_blank" rel="noopener noreferrer">Open Razorpay</a>
-      </CalmHead>
+      </AdminHead>
       {empty && (
         <Notice tone="warn" role="status" label="Invoice seller details" className="adm-invoice-warning" action={{ label: "Fill them in", onClick: () => go("/admin/money/invoices") }}>{empty}</Notice>
       )}
@@ -204,15 +205,15 @@ export function PaymentsPage() {
       </Card>
       {act && (act.errors.all ? <Card label="Razorpay"><p className="k-small k-muted">{act.errors.all}</p></Card> : (
         <Behind page="admin-payments" title="The lists behind it" rows={[
-          { id: "payments", name: "Payments", count: got.payments.length, what: "person, what they bought, amount, day, invoice", csv: { name: "payments", columns: payCols, rows: got.payments }, body: () => <DataTable label="Payments" rows={got.payments} rowKey={(p, i) => p.number ?? String(i)} columns={payCols} empty="No payment in this period." stack /> },
-          { id: "subscriptions", name: "Subscriptions", count: subs.filter((x) => x.status !== "created").length, what: "plan, started, paid to, how many payments", csv: { name: "subscriptions", columns: subsCols(rate), rows: subs.filter((x) => x.status !== "created") },
+          { id: "payments", icon: "wallet", tint: "green", name: "Payments", count: got.payments.length, what: "person, what they bought, amount, day, invoice", csv: { name: "payments", columns: payCols, rows: got.payments }, body: () => <DataTable label="Payments" rows={got.payments} rowKey={(p, i) => p.number ?? String(i)} columns={payCols} empty="No payment in this period." stack /> },
+          { id: "subscriptions", icon: "calendar", tint: "blue", name: "Subscriptions", count: subs.filter((x) => x.status !== "created").length, what: "plan, started, paid to, how many payments", csv: { name: "subscriptions", columns: subsCols(rate), rows: subs.filter((x) => x.status !== "created") },
             body: () => <>{err("subscriptions") || <><p className="k-small" data-testid="subs-summary">{subsSummary(act)}</p><DataTable label="Subscriptions" rows={subs.filter((x) => x.status !== "created")} rowKey={(x) => x.id} columns={subsCols(rate)} empty="No subscription fits these choices." stack /></>}</> },
-          { id: "unpaid", name: "Unpaid checkouts", count: subs.filter((x) => x.status === "created").length, what: "opened and never paid", testId: "subs-unpaid", csv: { name: "unpaid-checkouts", columns: subsCols(rate), rows: subs.filter((x) => x.status === "created") },
+          { id: "unpaid", icon: "clock", tint: "orange", name: "Unpaid checkouts", count: subs.filter((x) => x.status === "created").length, what: "opened and never paid", testId: "subs-unpaid", csv: { name: "unpaid-checkouts", columns: subsCols(rate), rows: subs.filter((x) => x.status === "created") },
             body: () => <DataTable label="Unpaid checkouts" rows={subs.filter((x) => x.status === "created")} rowKey={(x) => x.id} columns={subsCols(rate)} empty="None in this period." stack /> },
-          { id: "failed", name: "Failed payments", count: failed.length, what: "amount, and why it failed", csv: { name: "failed-payments", columns: FAILED, rows: failed }, body: () => <>{err("failed") || <DataTable label="Failed payments" rows={failed} rowKey={(x) => x.id} columns={FAILED} empty="No failed payment in this period." stack />}</> },
-          { id: "refunds", name: "Refunds", count: refunds.length, what: "each refund and the payment it was for", csv: { name: "refunds", columns: REFUNDS, rows: refunds }, body: () => <>{err("refunds") || <DataTable label="Refunds" rows={refunds} rowKey={(x) => x.id} columns={REFUNDS} empty="No refund in this period." stack />}</> },
-          { id: "months", name: "Money by month", count: got.bars.length, what: "what each plan, deck and pass brought in", csv: { name: "money-by-month", columns: monthCols, rows: got.bars }, body: () => <DataTable label="Money by month" rows={[...got.bars].reverse()} rowKey={(b) => b.month} columns={monthCols} stack /> },
-          { id: "razorpay", name: "Razorpay's connection", what: on ? paymentsFacts(act) : "not set up", body: () => (
+          { id: "failed", icon: "warn", tint: "red", name: "Failed payments", count: failed.length, what: "amount, and why it failed", csv: { name: "failed-payments", columns: FAILED, rows: failed }, body: () => <>{err("failed") || <DataTable label="Failed payments" rows={failed} rowKey={(x) => x.id} columns={FAILED} empty="No failed payment in this period." stack />}</> },
+          { id: "refunds", icon: "swap", tint: "purple", name: "Refunds", count: refunds.length, what: "each refund and the payment it was for", csv: { name: "refunds", columns: REFUNDS, rows: refunds }, body: () => <>{err("refunds") || <DataTable label="Refunds" rows={refunds} rowKey={(x) => x.id} columns={REFUNDS} empty="No refund in this period." stack />}</> },
+          { id: "months", icon: "bars", tint: "gold", name: "Money by month", count: got.bars.length, what: "what each plan, deck and pass brought in", csv: { name: "money-by-month", columns: monthCols, rows: got.bars }, body: () => <DataTable label="Money by month" rows={[...got.bars].reverse()} rowKey={(b) => b.month} columns={monthCols} stack /> },
+          { id: "razorpay", icon: "link", tint: "grey", name: "Razorpay's connection", what: on ? paymentsFacts(act) : "not set up", body: () => (
             <StatusList label="Payments"><StatusRow state={on ? (act.mode === "live" && !act.last_webhook?.at ? "warn" : "ok") : "warn"} label="Razorpay"
               detail={on ? `Connected. ${paymentsFacts(act)}${act.mode === "live" && !act.last_webhook?.at ? ". Send a test event from Razorpay's dashboard before the first payment: without a webhook a paid plan is not switched on by itself" : ""}` : "Not set up, so paid plans show \"Coming soon\". Grant plans by hand under Users until the Razorpay keys are on the server."} /></StatusList>) },
         ]} />))}

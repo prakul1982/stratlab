@@ -14,13 +14,14 @@ import re
 import threading
 from datetime import datetime, timezone
 from html import escape as e
+from urllib.parse import urlencode
 from xml.sax.saxutils import escape as xml
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
-from . import admin, ads, blog, blog_research, stock_pages as sp
+from . import admin, ads, blog, blog_research, blog_tidy, page_blocks, stock_pages as sp
 from .config import settings
 from .responses import err, ok
 from .titles import page_title
@@ -111,16 +112,21 @@ details.mk>summary:focus-visible{outline:2px solid var(--blue);outline-offset:2p
 /* VR7-005: a rule set's name in a card and the crumb links ("Blog", "Research") were 17px tall to tap: 45px by padding with a negative margin, so no line moves */
 .btbl.wide th[scope=row] a{display:inline-block;padding:14px 0;margin:-14px 0}article>p>a:only-child{display:inline-block;padding:14px 0;margin:-14px 0}.blog-eyebrow a{display:inline-block;padding:14px 4px;margin:-14px -4px}
 details.mk>p{margin:0;padding:0 14px 6px}details.mk .btbl{margin:0;border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px}}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:4px 16px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink-2);background:var(--card)}
-.tabs a[aria-current=page]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
-ul.posts{list-style:none;padding:0;margin:0}ul.posts li{margin:12px 0}
-ul.posts a.post{display:grid;gap:4px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
-ul.posts a.post:hover{border-color:var(--line-2)}ul.posts .kind{font-size:13px;color:var(--muted)}
-ul.posts h2{font-size:19px;margin:0;color:var(--ink)}ul.posts p{margin:0;color:var(--ink-2);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.picks{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0}.picks form.find{flex:1 1 260px;margin:0}
+.tabs{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--press);border-radius:12px;background:var(--box)}.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:9px;text-decoration:none;font-weight:600;font-size:14px;color:var(--ink-2)}
+.tabs a:hover{color:var(--ink)}.tabs a[aria-current=page]{background:var(--ink);color:var(--on-ink)}
+ul.posts{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}ul.posts li{margin:0;display:grid}ul.posts .s2{grid-column:span 2}ul.posts .s3{grid-column:span 3}ul.posts .s6{grid-column:1/-1}
+a.post{text-decoration:none;color:var(--ink);background:var(--box);border:1px solid var(--box-line);border-radius:14px;padding:16px}ul.posts a.post{display:flex;flex-direction:column;gap:8px}
+a.post:hover{border-color:var(--press);color:var(--ink)}a.post .kind{font-size:13.5px;color:var(--muted)}a.post .top{display:flex;align-items:center;gap:10px}a.post .when{margin-left:auto;white-space:nowrap}
+a.post h2{font:600 16px/1.4 var(--sans);letter-spacing:0;margin:0;color:var(--ink)}a.post p{margin:0;color:var(--ink-2);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+a.newest{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;gap:20px 40px;padding:24px;margin:0 0 12px;border-radius:16px;background:var(--card)}a.newest:not(:has(.bl)){grid-template-columns:minmax(0,1fr)}
+a.newest .w{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}a.newest .w>:is(h2,p){flex:1 0 100%}a.newest h2{font:600 clamp(20px,2.2vw,26px)/1.25 var(--serif);letter-spacing:-.01em}
+.bl{margin:0;min-width:0;--c:var(--up)}.bl[data-dir=down]{--c:var(--down)}.bl svg{display:block;width:100%;height:150px}.bl .l{fill:none;stroke:var(--c);stroke-width:2;vector-effect:non-scaling-stroke}.bl .a{fill:var(--c);opacity:.12}.bl figcaption{margin-top:8px;font-size:13px;color:var(--muted)}
+@media (max-width:900px){ul.posts li{grid-column:span 3!important}ul.posts li:last-child:nth-child(odd){grid-column:1/-1!important}a.newest{grid-template-columns:minmax(0,1fr)}}@media (max-width:640px){ul.posts li{grid-column:1/-1!important}.tabs{width:100%}.tabs a{flex:1;justify-content:center;padding:4px 8px}a.newest{padding:16px}}
 .pager{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:24px 0 8px}
-.pager a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;background:var(--card)}
+.pager a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--press);border-radius:10px;text-decoration:none;font-weight:600;color:var(--ink);background:none}
 .more{margin-top:28px}.more ul{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
-.more a{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--card);color:var(--ink-2)}
+.more a{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:1px solid var(--tile-line);border-radius:12px;text-decoration:none;background:var(--tile);color:var(--ink-2);font-weight:500}
 @media (max-width:640px){.hb{padding:12px}.hb li{grid-template-columns:minmax(0,1fr) 92px;gap:4px 10px}.hb .k{grid-column:1/-1}}
 @media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis b{font-size:22px}.hbars li{grid-template-columns:1fr auto;gap:2px 10px}.hbars .k{grid-column:1/-1}.hbars{padding:12px}}
 """
@@ -183,10 +189,66 @@ def _page_no(raw) -> int:
         return 1
 
 
-def _tabs(kind: str | None) -> str:
-    return '<nav class="tabs" aria-label="Blog sections">' + "".join(
-        f'<a href="{PATHS[k]}"' + (' aria-current="page"' if k == kind else "") + f">{label}</a>"
-        for k, label in ((None, "All posts"), ("brief", "Market briefs"), ("research", "Research"))) + "</nav>"
+def _market_no(raw) -> str | None:
+    return str(raw or "").strip().upper() if str(raw or "").strip().upper() in blog.MARKET_NAME else None
+
+
+def _words(raw) -> str:
+    """The words looked for: letters, digits and plain marks, at most 60."""
+    return " ".join(re.sub(r"[^\w\s&.,:'+-]", " ", str(raw or "")).split())[:60]
+
+
+def _at(kind: str | None, market: str | None = None, find: str = "", page: int = 1) -> str:
+    """The address of a list: its kind, then the market, the words looked for and the page when they are not the usual ones."""
+    q = [(k, v) for k, v in (("q", find), ("m", (market or "").lower()), ("page", page if page > 1 else "")) if v]
+    return PATHS[kind] + ("?" + urlencode(q) if q else "")
+
+
+def _tabs(kind: str | None, market: str | None = None, find: str = "") -> str:
+    """The line over the posts (30 Dec 2026, the approved picture 113): find a post, the kind of post, the market. Plain links and one form: no script."""
+    kinds = "".join(f'<a href="{e(_at(k, market, find))}"' + (' aria-current="page"' if k == kind else "") + f">{label}</a>"
+                    for k, label in ((None, "All posts"), ("brief", "Market briefs"), ("research", "Research")))
+    places = "".join(f'<a href="{e(_at(kind, m, find))}"' + (' aria-current="page"' if m == market else "") + ("" if m is None else ' rel="nofollow"') + f">{label}</a>"
+                     for m, label in ((None, "Both markets"), ("IN", "India"), ("US", "US")))
+    keep = f'<input type="hidden" name="m" value="{market.lower()}">' if market else ""
+    return (f'<div class="picks"><form class="find" action="{PATHS[kind]}" method="get" role="search"><label class="skip" for="q">Find a post</label>'
+            f'<input id="q" name="q" type="search" value="{e(find)}" placeholder="Find a post" autocomplete="off">{keep}<button class="btn ghost" type="submit">Find</button></form>'
+            f'<nav class="tabs" aria-label="Blog sections">{kinds}</nav><nav class="tabs" aria-label="Market">{places}</nav></div>')
+
+
+_CLOSED = re.compile(r"^(?:.*?: )?(.+?) closed at ([\d,]+(?:\.\d+)?) \(([+\u2212-]?[\d.]+)%\)")
+
+
+def _closed(r: dict) -> tuple[str, float, float] | None:
+    """(the index, its close, its day's change in percent) as a daily brief's own summary gives them; None for any other post."""
+    m = _CLOSED.search(str(r.get("summary") or "")) if r.get("kind") == "brief" else None
+    try:
+        return (m.group(1), float(m.group(2).replace(",", "")), float(m.group(3).replace("\u2212", "-"))) if m else None
+    except ValueError:
+        return None
+
+
+def _drawn(r: dict) -> tuple[str, str]:
+    """A post's drawing and colour: a week in review a calendar, a day's brief a pulse in the colour of the day, a study the layers."""
+    if r.get("kind") != "brief":
+        return "layers", "purple"
+    got = _closed(r)
+    return ("pulse", "red" if got[2] < 0 else "green") if got else ("calendar", "orange")
+
+
+def _brief_line(rows: list[dict]) -> str:
+    """The index's closes from the briefs themselves, oldest first, as one line with its highest and lowest close named; "" with fewer than eight days."""
+    got = [c for c in (_closed(r) for r in rows) if c]
+    pts = [v for name, v, _ in reversed(got) if name == got[0][0]] if got else []
+    if len(pts) < 8:
+        return ""
+    lo, hi = min(pts), max(pts)
+    at = [(i / (len(pts) - 1) * 400, 8 + (hi - v) / ((hi - lo) or 1) * 104) for i, v in enumerate(pts)]
+    path = "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in at)
+    num = lambda v: f"{v:,.2f}"                     # noqa: E731
+    return (f'<figure class="bl" data-dir="{"up" if pts[-1] >= pts[0] else "down"}"><svg viewBox="0 0 400 120" preserveAspectRatio="none" role="img" '
+            f'aria-label="{e(got[0][0])} over the last {len(pts)} briefs, from {num(pts[0])} to {num(pts[-1])}"><path class="a" d="{path} L400 120 L0 120 Z"/><path class="l" d="{path}"/></svg>'
+            f'<figcaption>{e(got[0][0])}, the last {len(pts)} briefs. Highest close {num(hi)}, lowest {num(lo)}</figcaption></figure>')
 
 
 def _card_text(r: dict) -> str:
@@ -199,24 +261,38 @@ def _card_text(r: dict) -> str:
     return t
 
 
-def list_page(kind: str | None, page: int) -> HTMLResponse:
+def list_page(kind: str | None, page: int, market: str | None = None, find: str = "") -> HTMLResponse:
     site, path = _site(), PATHS[kind]
-    rows, total = blog.listing(kind, None, page)
+    rows, total = blog.listing(kind, market, page, find)
     pages = max(1, -(-total // blog.PER_PAGE))
     if page > pages or (page > 1 and not rows):
         return _not_found("page")
     canonical = site + path + (f"?page={page}" if page > 1 else "")
     name, desc = TITLES[kind]
     title = page_title(f"{name} (page {page})" if page > 1 else name)
+    # the newest market brief stands first as a large card with its index's line; every other post is a card, three to a row
+    first, line = None, ""
+    if page == 1 and not find and kind != "research":
+        briefs = blog.listing("brief", market, 1)[0]
+        first = next((r for r in briefs if _closed(r)), None)
+        if first:
+            line = _brief_line(blog.listing("brief", first.get("market"), 1)[0] + blog.listing("brief", first.get("market"), 2)[0])
+    rest = [r for r in rows if not first or r["slug"] != first["slug"]]
+    big = ""
+    if first:
+        big = (f'<a class="post newest" href="/blog/{e(first["slug"])}"><span class="w">{page_blocks.tag("Newest market brief, " + blog.MARKET_NAME.get(first.get("market") or "", ""), "blue")}'
+               f'<span class="kind">{e(_when(first["published_at"]))}</span><h2>{e(first["title"])}</h2><p>{e(_shorten(_card_text(first), 220))}</p>'
+               f'<span class="btn ghost">Read it</span></span>{line}</a>')
     cards = "".join(
-        f'<li><a class="post" href="/blog/{e(r["slug"])}"><span class="kind">{e(_kind_line(r))} · {e(_when(r["published_at"]))}</span>'
-        f'<h2>{e(r["title"])}</h2><p>{e(_shorten(_card_text(r), 220))}</p></a></li>' for r in rows)
+        f'<li class="s{n}"><a class="post" href="/blog/{e(r["slug"])}"><span class="top">{page_blocks.icon(*_drawn(r), 36)}<span class="kind">{e(_kind_line(r))}</span>'
+        f'<span class="kind when">{e(_when(r["published_at"]))}</span></span>'
+        f'<h2>{e(r["title"])}</h2><p>{e(_shorten(_card_text(r), 220))}</p></a></li>' for r, n in zip(rest, page_blocks.spans(len(rest), 3, 6)))
     pager = ""
     links = []
     if page > 1:
-        links.append(f'<a rel="prev" href="{e(path + ("?page=%d" % (page - 1) if page > 2 else ""))}">Newer posts</a>')
+        links.append(f'<a rel="prev" href="{e(_at(kind, market, find, page - 1))}">Newer posts</a>')
     if page < pages:
-        links.append(f'<a rel="next" href="{e(path)}?page={page + 1}">Older posts</a>')
+        links.append(f'<a rel="next" href="{e(_at(kind, market, find, page + 1))}">Older posts</a>')
     if links:
         pager = f'<nav class="pager" aria-label="Pages">{"".join(links)}</nav>'
     rel = (f'<link rel="prev" href="{site}{path}{"?page=%d" % (page - 1) if page > 2 else ""}">\n' if page > 1 else "") \
@@ -228,9 +304,12 @@ def list_page(kind: str | None, page: int) -> HTMLResponse:
              "brief": "Each trading day's India and US market brief, written after the close from market data.",
              "research": "Research built from StratLab's own data, each with its data source, period, method and limits."}[kind]
     body = (f'<h1>{"StratLab blog" if kind is None else KIND_NAME[kind] + "s" if kind == "brief" else "Research"}</h1><p class="muted">{e(intro)} Facts, not advice.</p>'
-            + _tabs(kind) + (f'<ul class="posts">{cards}</ul>' if cards else '<p class="muted">No posts yet. The first market brief is written after the next close.</p>')
+            + _tabs(kind, market, find) + big
+            + (f'<ul class="posts">{cards}</ul>' if cards else "" if big else '<p class="muted">No post has those words in its title.</p>' if find else
+               '<p class="muted">No posts yet. The first market brief is written after the next close.</p>')
             + pager)
-    head = sp._head(title, desc, canonical, f"{_feed_link()}{rel}{ld}<style>{STYLE}</style>")
+    # a list cut to a market or to words looked for is the same posts again: read by a visitor, kept out of search results
+    head = sp._head(title, desc, canonical, f"{_feed_link()}{rel}{ld}<style>{STYLE}</style>", robots="noindex,follow" if market or find else "index,follow")
     return _html(sp._page(head, None, body, src="blog"), headers={"Cache-Control": LIST_CACHE})
 
 
@@ -238,6 +317,9 @@ def list_page(kind: str | None, page: int) -> HTMLResponse:
 def post_page(slug: str) -> HTMLResponse:
     post = blog.get(slug)
     if not post or not post.get("published") or not blog.shown(post):
+        now = blog_tidy.weekly_now(slug)
+        if now:
+            return RedirectResponse(f"/blog/{now}", status_code=301, headers={"Cache-Control": CACHE})
         return _not_found()
     src = (post.get("body") or {}).get("src")
     if slug.startswith(blog_research.THEME_PREFIX) and isinstance(src, dict) and blog_research.theme_problem(src):
@@ -315,20 +397,20 @@ def _safely(fn, *a):
 
 @router.get("/blog", response_class=HTMLResponse)
 @router.get("/blog/", response_class=HTMLResponse)
-def blog_index(page: str = "1"):
-    return _safely(list_page, None, _page_no(page))
+def blog_index(page: str = "1", m: str = "", q: str = ""):
+    return _safely(list_page, None, _page_no(page), _market_no(m), _words(q))
 
 
 @router.get("/blog/briefs", response_class=HTMLResponse)
 @router.get("/blog/briefs/", response_class=HTMLResponse)
-def blog_briefs(page: str = "1"):
-    return _safely(list_page, "brief", _page_no(page))
+def blog_briefs(page: str = "1", m: str = "", q: str = ""):
+    return _safely(list_page, "brief", _page_no(page), _market_no(m), _words(q))
 
 
 @router.get("/blog/research", response_class=HTMLResponse)
 @router.get("/blog/research/", response_class=HTMLResponse)
-def blog_research_list(page: str = "1"):
-    return _safely(list_page, "research", _page_no(page))
+def blog_research_list(page: str = "1", m: str = "", q: str = ""):
+    return _safely(list_page, "research", _page_no(page), _market_no(m), _words(q))
 
 
 @router.get("/blog/feed.xml")

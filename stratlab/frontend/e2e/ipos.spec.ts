@@ -303,9 +303,10 @@ test("An IPO's page is a table for every block: a full red herring prospectus re
   await page.goto("/invest/ipos/in-mksons");
   await rows(page, "issue");
   const dates = page.getByTestId("ipo-dates");
-  await expect(dates.getByRole("row", { name: /Money unblocked or refunded, shares credited.*\(expected\).*two working days after bidding closes/ })).toBeVisible();
-  await expect(dates.getByRole("row", { name: /Listing.*\(expected\).*three working days/ })).toBeVisible();
-  await expect(dates.getByRole("columnheader", { name: "Rule" })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026: on a phone the rule stands under the name of its day, before the date, not in a third column four words wide)
+  await expect(dates.getByRole("row", { name: phone ? /Money unblocked or refunded, shares credited.*two working days after bidding closes.*\(expected\)/ : /Money unblocked or refunded, shares credited.*\(expected\).*two working days after bidding closes/ })).toBeVisible();
+  await expect(dates.getByRole("row", { name: phone ? /Listing.*three working days.*\(expected\)/ : /Listing.*\(expected\).*three working days/ })).toBeVisible();
+  await expect(dates.getByRole("columnheader", { name: "Rule" })).toHaveCount(phone ? 0 : 1);
 
   // an issue whose exchange bid table leaves out the anchor portion says so beside the whole issue
   await page.goto("/invest/ipos/in-blspoly");

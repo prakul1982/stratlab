@@ -1,5 +1,5 @@
 import { worldDate, expect, test, type Page } from "@playwright/test";
-import { GROUPS, PLACES, placePath, placesOf } from "../src/pages/admin/places";
+import { GROUPS, pagesOf, PLACES, placePath } from "../src/pages/admin/places";
 import { openRow } from "./calm-kit";
 
 // Admin as an area: its own left menu, a page per job at /admin/..., the old ?tab= links still working, a health light with
@@ -59,16 +59,22 @@ test("admin: a left menu of seven groups, every page its own address under its o
   await expect(menu.getByRole("link", { name: /^Home/ })).toHaveAttribute("aria-current", "page");
   // Home lists every page there is
   for (const p of PLACES) await expect(page.getByRole("region", { name: "Everything in Admin" }).getByRole("link", { name: p.label, exact: true })).toHaveAttribute("href", placePath(p));
+  // (changed on purpose, 30 Dec 2026, the overhaul, the approved picture 33: the menu lists the joined pages, and each part of one is a box at its top with its own address and name)
   const h1 = page.getByRole("heading", { level: 1 });
   for (const g of GROUPS) {
-    const pages = placesOf(g.id);
     await menu.locator(".adm-link", { hasText: g.label }).click();
-    await expect(h1).toHaveText(pages[0].label, { timeout: 30_000 });
-    for (const p of pages.slice(1)) {
-      if (phone) { await page.getByTestId("admin-pages").selectOption({ label: p.label }); }
-      else await menu.locator(".adm-page").getByText(p.label, { exact: true }).click();
-      await expect(page).toHaveURL(new RegExp(`${placePath(p)}(\\?|$)`));
+    for (const [i, p] of pagesOf(g.id).entries()) {
+      if (i && phone) { await page.getByTestId("admin-pages").selectOption({ label: p.label }); }
+      else if (i) await menu.locator(".adm-page").getByText(p.label, { exact: true }).click();
       await expect(h1).toHaveText(p.label, { timeout: 30_000 });
+      const parts = page.getByRole("navigation", { name: `${p.label}: its parts` });
+      for (const [k, t] of p.parts.entries()) {
+        const place = PLACES.find((x) => `${x.group}/${x.path}` === t.at)!;
+        if (k) await parts.getByRole("link", { name: new RegExp(`^${t.name}`) }).click();
+        await expect(page).toHaveURL(new RegExp(`${placePath(place)}(\\?|$)`));
+        await expect(page.getByRole("heading", { level: p.parts.length > 1 ? 2 : 1, name: place.label, exact: true }).first()).toBeVisible({ timeout: 30_000 });
+        if (p.parts.length > 1) await expect(parts.locator('[aria-current="page"]')).toHaveCount(1);
+      }
     }
   }
   // the old addresses and the ?tab= links open the page that took over
@@ -162,7 +168,7 @@ test("admin home: what needs you, four key numbers, every job and source at a gl
     await openRow(page, id);
     const items = await list.getByRole("listitem").all();
     expect(items.length).toBeGreaterThan(3);
-    for (const item of items) await expect(item, "every light carries its word").toContainText(/(OK|Check|Problem)/);
+    for (const item of items) await expect(item, "every light carries its word").toContainText(/(OK|Check|Problem|Not run yet)/);      // (30 Dec 2026: a job that waits for its first hour says so)
   }
   for (const feed of ["Market breadth", "ETF price against NAV", "Fund costs (TER)", "Exchange holidays"]) await expect(feeds.getByText(feed)).toBeVisible();
   await expect(page).toHaveURL(/open=feeds/);

@@ -14,11 +14,11 @@ export function sharesOf(values: readonly number[], dp = 1): number[] {
 export const shareText = (pct: number, value: number, dp = 1): string => (pct === 0 && value > 0 ? `under ${1 / 10 ** dp}%` : `${pct}%`);
 /** How full a limit is, in percent of its track: 0 draws nothing, more than the limit is full. */
 export const fillPct = (used: number, of: number): number => (used > 0 && of > 0 ? Math.min(100, (used / of) * 100) : 0);
-/** How many tiles a row holds at the most: 5 stay on one line, 6 are three and three, 7 are four and three. */
 /** The width of the longest unbroken figure among these, in ems of the tile's bold type: "$99,998.50" broke after its point in a narrow tile (30 Dec 2026), so a row of
  * tiles whose longest figure doesn't fit writes them all a little smaller. Words may wrap and don't count. */
 export const figureEms = (values: unknown[]): number => Math.max(0, ...values.map((v) => (typeof v !== "string" && typeof v !== "number" ? 0
   : Math.max(0, ...String(v).split(/\s+/).filter((x) => /\d/.test(x)).map((x) => [...x].reduce((n, c) => n + (/[.,:]/.test(c) ? 0.3 : /[%A-Z]/.test(c) ? 0.85 : 0.62), 0))))));
+/** How many tiles a row holds at the most: 5 stay on one line, 6 are three and three, 7 are four and three. */
 export const spread = (n: number): number => (n <= 5 ? Math.max(1, n) : n === 6 ? 3 : n === 9 ? 3 : n === 10 ? 5 : 4);
 
 /** The largest `keep` parts and the rest as one, "Others". */
@@ -62,13 +62,4 @@ export function byGroup<T extends { date: string }>(rows: readonly T[], today: s
     if (g) g.rows.push(r); else out.push({ name, rows: [r] });
   }
   return out;
-}
-
-/** Rows of boxes with no hole at the end: `n` boxes, at most `cols` a row, the rows as even as can be with the longer ones first (5 as 3 and 2, 7 as 4 and 3), every row the full
- * width. `tracks` is the grid's columns, `span` how many each box takes, `end` the box that ends each box's row (its panel opens right after that one). */
-export function evenRows(n: number, cols: number): { tracks: number; span: number[]; end: number[] } {
-  const c = Math.max(1, Math.min(cols, n)), rows = Math.ceil(n / c), big = Math.ceil(n / Math.max(1, rows)), short = big * rows - n;
-  const tracks = short ? big * (big - 1) || 1 : big, span: number[] = [], end: number[] = [];
-  for (let r = 0, i = 0; r < rows; r += 1) { const size = r >= rows - short ? big - 1 : big; for (let k = 0; k < size; k += 1) { span.push(tracks / size); end.push(i + size - 1); } i += size; }
-  return { tracks, span, end };
 }

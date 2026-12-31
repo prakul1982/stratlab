@@ -177,7 +177,8 @@ test("a result page says its result once: headline, one table of figures, the ex
       await expect(main.getByTestId("lib-hold"), `${path} ${w}: no second line restating it`).toHaveCount(0);
       // nothing between the headline and the figures but the eyebrow, the dates and (on a verdict) the chart: no paragraph
       await expect(main.locator(".k-lede"), `${path} ${w}`).toHaveCount(0);
-      const why = main.locator("details.pub-why");
+      // (changed on purpose, 30 Dec 2026: on both pages the explanation is the shared box "What the result means", closed as before)
+      const why = main.locator("details[data-testid=verdict-why], details[data-testid=lib-why]");
       await expect(why, `${path} ${w}`).toHaveCount(1);
       await expect(why).not.toHaveAttribute("open", /.*/);
       await why.locator("summary").click();

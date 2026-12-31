@@ -41,6 +41,33 @@ export function inline(text: string, biz: Business): Tok[] {
   return out;
 }
 
+/** A page of these blocks as cards (30 Dec 2026, the approved picture 115): the opening lines first, then one card a heading, two short ones beside each other; the
+ * lines under no heading stand in a card without a name. pages/LegalPage.tsx and the build's HTML (scripts/seoPages.mjs legalBody) both draw from this. */
+export interface LegalCard { h?: string; blocks: Block[]; half?: boolean }
+const long = (c: LegalCard) => c.blocks.reduce((n, b) => n + ("p" in b ? b.p.length : "ul" in b ? b.ul.reduce((m, li) => m + (typeof li === "string" ? li : li.text).length + 110, 0) : 0), 0);
+export function legalCards(blocks: Block[]): { lead: Block[]; cards: LegalCard[] } {
+  let i = 0;
+  while (i < blocks.length && "p" in blocks[i]) i += 1;
+  const cards: LegalCard[] = [];
+  for (const b of blocks.slice(i)) {
+    if ("h" in b) cards.push({ h: b.h, blocks: [] });
+    else if (cards.length) cards[cards.length - 1].blocks.push(b);
+    else cards.push({ blocks: [b] });
+  }
+  for (let k = 0; k + 1 < cards.length; k += 1) if (long(cards[k]) < 1300 && long(cards[k + 1]) < 1300 && Math.abs(long(cards[k]) - long(cards[k + 1])) < 520) { cards[k].half = true; cards[k + 1].half = true; k += 1; }
+  return { lead: blocks.slice(0, i), cards };
+}
+
+/** What a line of a list is: a page to open, a way to write, or words; and the drawing it carries. */
+const GO: Record<string, [string, string]> = { "/stocks": ["building", "blue"], "/themes": ["layers", "purple"], "/library": ["check", "green"], "/blog": ["doc", "orange"], "/status": ["clock", "teal"] };
+export interface LegalRow { kind: "go" | "mail" | "words"; icon?: string; tint?: string; head?: Tok; rest: Tok[] }
+export function legalRow(text: string, biz: Business): LegalRow {
+  const toks = inline(text, biz), first = toks[0], after = (from: number) => toks.slice(from).map((t, i) => (i === 0 && t.t === "text" ? { ...t, s: t.s.replace(/^:?\s+/, "") } : t));
+  if (first?.t === "link" && toks[1]?.s.startsWith(": ")) return { kind: "go", icon: GO[first.to]?.[0] ?? "doc", tint: GO[first.to]?.[1] ?? "grey", head: first, rest: after(1) };
+  if (first?.t === "b" && first.s.endsWith(":") && toks.some((t) => t.t === "mail") && toks.length <= 4) return { kind: "mail", icon: /privacy/i.test(first.s) ? "lock" : /payment/i.test(first.s) ? "receipt" : "mail", tint: /privacy/i.test(first.s) ? "green" : /payment/i.test(first.s) ? "gold" : "blue", head: { t: "b", s: first.s.slice(0, -1) }, rest: after(1) };
+  return { kind: "words", rest: toks };
+}
+
 export const LEGAL_BLOCKS: Record<string, Block[]> = {
   "/terms": [
     { p: "These terms cover your use of StratLab (the website and app at stratlab.studio), run by {name}. By signing in you agree to them." },

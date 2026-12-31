@@ -18,7 +18,9 @@ test("R26-005: the library's frame has a Menu (details/summary) with Trade, Inve
   assert.match(frame, /useDetailsDismiss\(menu\)/);
   // (updated on purpose, AS1: the public menu is the site's public pages, the same on every page: Home, Library, Companies, Themes, Blog, Plans, About, Contact)
   // (updated on purpose, NAV3/LIVE9A-019: the same list as the landing page's header and index.html's; the logo is the way home, no "Home")
-  for (const label of ["Library", "Companies", "Themes", "Blog", "Plans", "About", "Contact"]) assert.match(frame, new RegExp(`, "${label}"\\]`), label);
+  // (changed on purpose, 30 Dec 2026, the approved pictures 61 and 115: Tax joined the menu, About and Contact stand in the footer's box; one foot, SiteFoot, on every public page)
+  for (const path of ["/about", "/contact"]) assert.ok(read("src/components/LegalLinks.tsx").includes(`path: "${path}"`), path);
+  for (const label of ["Library", "Companies", "Themes", "Tax", "Blog", "Plans", "Help"]) assert.match(frame, new RegExp(`, "${label}"\\]`), label);
   assert.doesNotMatch(frame, /"Home"\]/);
   const css = read("src/styles.css");
   assert.match(css, /@media \(min-width: 641px\) \{ \.pub-nav \.pub-menu \{ display: none; \} \}/);

@@ -66,7 +66,9 @@ test("LIVE9B-011: the Trade home's journal card is as short as its neighbours (n
 });
 
 test("LIVE9B-012: owner patterns: centred sign-in, net worth said once, even home cards, compact holdings totals, sparse bases as notes, screens CSV in the header", () => {
-  assert.match(read("src/pages/Login.tsx"), /\$\{login \? " lp-hero-login" : ""\}/);
+  // (changed on purpose, 30 Dec 2026, the overhaul: the sign-in card stands beside what signing in gives, both on one middle line; the narrow one is the guest's own page)
+  assert.match(read("src/pages/Login.tsx"), /\$\{login \? " lp-in" : ""\}/);
+  assert.match(read("src/components/pub/landing.css"), /\.lp \.lp-in \{[^}]*align-items: center;/);
   const css = read("src/styles.css");
   assert.match(css, /\.lp-hero-login \{ max-width: 640px; \}/);
   // (changed on purpose, site86 SCROLL: the shorter card no longer spreads its rows; the longer list gives way to it and scrolls, kit ScrollList)

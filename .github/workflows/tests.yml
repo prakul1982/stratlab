@@ -100,7 +100,8 @@ jobs:
           cache-dependency-path: stratlab/frontend/package-lock.json
       - run: pip install -r requirements.txt pytest time-machine
         working-directory: stratlab/backend
-      - run: npm ci && npm run build && (npx playwright install --with-deps chromium || npx playwright install chromium)
+      # (the system packages come with the machine already: a slow package server took 16 minutes of the 20 here, 31 Dec 2026, so it is given 5)
+      - run: npm ci && npm run build && (timeout -k 10 300 npx playwright install --with-deps chromium || npx playwright install chromium)
         working-directory: stratlab/frontend
       - id: e2e
         run: npm run e2e -- --shard=${{ matrix.shard }}/6
@@ -137,7 +138,7 @@ jobs:
           cache-dependency-path: stratlab/frontend/package-lock.json
       - run: pip install -r requirements.txt pytest time-machine
         working-directory: stratlab/backend
-      - run: npm ci && npm run build && (npx playwright install --with-deps chromium || npx playwright install chromium)
+      - run: npm ci && npm run build && (timeout -k 10 300 npx playwright install --with-deps chromium || npx playwright install chromium)
         working-directory: stratlab/frontend
       - run: npm run ui-lint
         continue-on-error: ${{ github.event.pull_request.draft == true }}   # a draft's report only (see the top)

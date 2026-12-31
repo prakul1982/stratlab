@@ -23,9 +23,15 @@ async function open(page: Page) {
 
 test("landing: the three spaces with Trade first, alerts, plans, FAQ and markets", async ({ page }) => {
   const errors = await open(page);
-  const order = ["try", "trade", "invest", "money", "alerts", "pricing", "faq"];     // (changed on purpose, conv101 P1: "Try one idea now" under the hero)
-  for (const [id, heading] of [["trade", /From a sentence/], ["invest", /Start with any company/], ["money", /What you own/],
-    ["alerts", /Hear about it/], ["pricing", /^Free (to start|during early access|until)|^Every Pro feature/], ["faq", /Good to know/]] as const) {
+  // (changed on purpose, 30 Dec 2026, the approved landing page, picture 61: Trade, Options, the markets, Invest, Money and Alerts are the six boxes of "Everything inside", in that order, each keeping its address, its heading and
+  // every tool it named; one is open at a time, so each is opened before it is read)
+  const order = ["try", "checks", "pricing", "faq"], inside = page.getByRole("group", { name: "Everything inside StratLab" }).locator("details");
+  await expect(inside).toHaveCount(6, { timeout: 30_000 });
+  expect(await inside.locator("> summary").evaluateAll((els) => els.map((e) => e.id))).toEqual(["trade", "options", "markets", "invest", "money", "alerts"]);
+  const box = async (id: string) => { const b = inside.filter({ has: page.locator(`summary#${id}`) }); if ((await b.getAttribute("open")) == null) await b.locator("> summary").click(); await expect(b.locator(".kb-pane")).toBeVisible(); return b; };
+  for (const [id, heading] of [["trade", /From a sentence/], ["invest", /Start with any company/], ["money", /What you own/], ["alerts", /Hear about it/]] as const)
+    await expect((await box(id)).getByRole("heading", { level: 2, name: heading }), id).toBeVisible();
+  for (const [id, heading] of [["pricing", /^Free (to start|during early access|until)|^Every Pro feature/], ["faq", /Good to know/]] as const) {
     const sec = page.locator(`section#${id}`);
     await expect(sec, id).toHaveCount(1);
     await expect(sec.getByRole("heading", { level: 2, name: heading })).toBeVisible();
@@ -33,40 +39,37 @@ test("landing: the three spaces with Trade first, alerts, plans, FAQ and markets
   // the sections, and the menu, go Trade, Invest, Money: the strategy lab is where StratLab began
   expect(await page.locator("main section[id]").evaluateAll((els) => els.map((e) => e.id).filter((id) => id !== "top"))).toEqual(order);
   // (updated on purpose, NAV3/LIVE9A-019: the header is the public menu, the same on every public page; the sections stay in this order)
-  await expect(page.locator('nav[aria-label="Site"] a')).toHaveText(["Library", "Companies", "Themes", "Blog", "Plans", "About", "Contact", "Help"]);
+  // (changed on purpose, 30 Dec 2026, the approved menu: Tax is in it; About and Contact are at the foot of every page)
+  await expect(page.locator('nav[aria-label="Site"] a')).toHaveText(["Companies", "Themes", "Library", "Tax", "Plans", "Blog", "Help"]);
   await expect(page.locator(".lp-space")).toHaveText([/Trade/, /Invest/, /Money/]);
   await expect(page.locator(".lp-space .lp-space-list li"), "each space lists three things it does").toHaveCount(9);
-  await expect(page.locator("#trade .lp-options")).toContainText("Paper trade option structures");
+  await expect(await box("options")).toContainText("Paper trade option structures");
   // what search engines and link previews show says the same
   await expect(page).toHaveTitle("Backtest trading ideas on Indian and US stocks · StratLab");      // (changed on purpose, conv101 P9: what StratLab is, in the owner's "Page · StratLab" pattern)
   for (const sel of ['meta[name="description"]', 'meta[property="og:description"]']) await expect(page.locator(sel)).toHaveAttribute("content", /trad/i);
   // what ships today, one line each
-  // the long lists show a few and fold the rest: open them, everything is still there
+  // everything is still there, each list whole in its box
   // (updated on purpose, NAV3, CX-1: the folds name what is in them, "Every Trade tool", with no "16 more tools" count anywhere on the page)
-  const more = page.locator(".lp-more > summary");
   for (const t of await page.locator("summary").allInnerTexts()) expect(t, "a teaser count").not.toMatch(/\d+ more\b/i);
-  expect(await more.count(), "the tool lists fold").toBeGreaterThanOrEqual(3);
-  for (const s of await more.all()) await s.click();
-  const research = page.locator("#invest");
+  const research = await box("invest");
   for (const t of ["Companies", "Full analysis", "Results calendar", "Corporate actions", "Deals and insider trades", "Surveillance lists", // (changed on purpose, ux128 B-010: one name, "Companies", on the landing page, /stocks, the menu and the blog)
     "Filings and red flags", "Screens", "Stage 2 scan", "Sector rotation", "Market breadth", "Price charts", "ETF price vs NAV",
     "IPOs", "Business updates", "Named holders", "Stock lending fees", "Themes", "Company decks", "Market mood", "Research posts"]) await expect(research.getByText(t, { exact: true })).toBeVisible();
-  const portfolio = page.locator("#money");
+  const portfolio = await box("money");
   for (const t of ["My Holdings", "Tax report", "Mutual funds", "Fund costs", "Net worth", "Tax tools", "US stocks in Indian tax", "ITR-ready export", "Money calendar",
     "Test a SIP", "Rates after tax", "Share cards and invites"]) await expect(portfolio.getByText(t, { exact: true })).toBeVisible();
   await expect(portfolio).toContainText("Zerodha");
   await expect(portfolio).toContainText("Groww");
   await expect(portfolio).toContainText("ZIP");
   await expect(portfolio).toContainText("Not a filed return");
+  const trade = await box("trade");
   for (const t of ["Walk-forward test", "Options, live", "Paper trading", "Strategy library", "Positioning", "Trade journal", "Greeks and what-if", "F&O changes",
-    "Stock futures", "Closing auction", "Market events", "Chart replay", "Forward test", "Compare experiments"]) await expect(page.locator("#trade").getByText(t, { exact: true })).toBeVisible();
-  await expect(page.locator("#markets .lp-market")).toHaveCount(11);
-  for (const t of ["Stock alerts", "Results and corporate actions", "Market breadth", "Advance tax", "Money calendar", "Newsletters", "F&O changes", "ETF price vs NAV", "IPOs", "Market events", "Stock futures and margin funding"]) await expect(page.locator("#alerts").getByText(t, { exact: true })).toBeVisible();
-  // the grids stay full: four research tools a row, three alerts a row, Money's cards in pairs
-  expect(await page.locator("#invest .lp-tool").count() % 4).toBe(0);
-  expect(await page.locator("#trade .lp-tool").count() % 4).toBe(0);
-  expect(await page.locator("#alerts .lp-tool").count() % 3).toBe(0);
-  expect(await page.locator("#money .lp-beyond-card").count() % 2).toBe(0);
+    "Stock futures", "Closing auction", "Market events", "Chart replay", "Forward test", "Compare experiments"]) await expect(trade.getByText(t, { exact: true })).toBeVisible();
+  await expect((await box("markets")).locator(".lp-market")).toHaveCount(11);
+  const alerts = await box("alerts");
+  for (const t of ["Stock alerts", "Results and corporate actions", "Market breadth", "Advance tax", "Money calendar", "Newsletters", "F&O changes", "ETF price vs NAV", "IPOs", "Market events", "Stock futures and margin funding"]) await expect(alerts.getByText(t, { exact: true })).toBeVisible();
+  // each box says how many it holds, and holds that many
+  for (const b of [trade, research, portfolio, alerts]) await expect(b.locator(".lp-tiles > li")).toHaveCount(Number(await b.locator(".behind-n").textContent()));
   await expect(page.locator("#faq details:not(.lp-phone-fold)")).not.toHaveCount(0);
   // the questions themselves (on a phone those past the fifth sit in one fold of their own: LIVE5 partial)
   expect(await page.locator("#faq details:not(.lp-phone-fold)").count(), "the FAQ stays short").toBeLessThanOrEqual(10);
@@ -88,7 +91,7 @@ test("landing: the three spaces with Trade first, alerts, plans, FAQ and markets
   await expect(invites).toContainText("each further paying friend gives you 8 days free, up to 8 times in 12 months");
   await expect(portfolio).not.toContainText("12 free months");
   // Options, live now says the after-charges figures itself (the "After charges" tool joined it)
-  await expect(page.locator("#trade")).toContainText("most it can make or lose after every charge");
+  await expect(trade).toContainText("most it can make or lose after every charge");
   expect(errors).toEqual([]);
 });
 
@@ -162,28 +165,32 @@ test("landing: facts only, no data sources, fits the screen", async ({ page }) =
 
 test("landing: no fake buttons, no card that looks picked, the bitcoin sign, and a menu on a phone", async ({ page }, info) => {
   const errors = await open(page);
+  // (changed on purpose, 30 Dec 2026, the approved landing page: the sample is in the "Company research" box)
+  const inside = page.getByRole("group", { name: "Everything inside StratLab" }).locator("details"), box = (id: string) => inside.filter({ has: page.locator(`summary#${id}`) });
+  await box("invest").locator("> summary").click();
   // the research sample's button is a real button that says it goes to Google, then opens the idea builder (the sample is
   // a made-up company, so the button names none) (R5V-002, R5V-011)
-  // (on a phone the sample is one fold away: LIVE5 partial, the landing page's length)
-  const sample = page.locator("details.lp-phone-fold > summary", { hasText: "See a sample company page" });
-  if (await sample.count()) await sample.click();
   const idea = page.locator(".lp-rmock").getByRole("button", { name: /Continue with Google to test it/ });
   await expect(idea).toBeVisible();
   expect(await page.locator(".lp-fake-btn").count()).toBe(0);
   // tags under the Money cards and the options card read as labels, not links: not blue, not bold
-  const tag = page.locator("#money .lp-tag").first();
+  await box("money").locator("> summary").click();
+  const tag = box("money").locator(".kb-tag").first();
   await expect(tag).toBeVisible();
   const [weight, color, blue] = await tag.evaluate((el) => [getComputedStyle(el).fontWeight, getComputedStyle(el).color,
     getComputedStyle(document.querySelector(".lp-space-go")!).color]);
-  expect(Number(weight)).toBeLessThan(600);
+  // (changed on purpose, 30 Dec 2026: the site's one tag is a small filled label in 600; what sets it apart from a link is its own ground, and that it is neither blue nor underlined)
+  expect(Number(weight)).toBeLessThanOrEqual(600);
+  expect(await tag.evaluate((el) => [getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)", getComputedStyle(el).textDecorationLine, el.closest("a") === null])).toEqual([true, "none", true]);
   expect(color).not.toBe(blue);
   // the three space cards have the same border: none looks selected
   const borders = await page.locator(".lp-space").evaluateAll((els) => els.map((e) => getComputedStyle(e).borderTopColor));
   expect(new Set(borders).size).toBe(1);
   // crypto's sign is drawn (the fonts' fallback drew the baht's ฿)
-  const crypto = page.locator("#markets .lp-market", { hasText: "Crypto" });
+  await box("markets").locator("> summary").click();
+  const crypto = box("markets").locator(".lp-market", { hasText: "Crypto" });
   await expect(crypto.locator("svg.lp-btc")).toHaveCount(1);
-  await expect(page.locator("#markets")).not.toContainText("฿");
+  await expect(box("markets")).not.toContainText("฿");
   if (info.project.name === "phone") {
     await expect(page.locator('nav[aria-label="Site"]')).toBeHidden();
     // its name is its visible word, and it is at least 40px to tap (R5V-016)
@@ -193,7 +200,8 @@ test("landing: no fake buttons, no card that looks picked, the bitcoin sign, and
     await summary.click();
     // (updated on purpose, NAV3/LIVE9A-019: the public menu, as on every public page)
     const menu = page.getByRole("navigation", { name: "Site (menu)" });
-    await expect(menu.getByRole("link")).toHaveText(["Library", "Companies", "Themes", "Blog", "Plans", "About", "Contact", "Help"]);
+    // (changed on purpose, 30 Dec 2026, the approved menu: Tax is in it; About and Contact are at the foot of every page)
+    await expect(menu.getByRole("link")).toHaveText(["Companies", "Themes", "Library", "Tax", "Plans", "Blog", "Help"]);
     await page.keyboard.press("Escape");                                          // Esc closes it, and focus goes back to the button
     await expect(menu).toBeHidden();
     await expect(summary).toBeFocused();
@@ -238,8 +246,10 @@ test("landing: the intro under the hero shows the three spaces and three steps, 
   await expect(intro).toBeVisible();
   await expect(page.getByRole("heading", { name: "What StratLab is" })).toHaveCount(0);
   await expect(page.locator("main")).not.toContainText("a lab for testing trading ideas and understanding your own money");
-  await expect(intro.getByRole("heading", { level: 2 })).toHaveText(["Trade", "Invest", "Money", "How it works"]);
-  await expect(intro.getByRole("heading", { level: 3 })).toHaveCount(0);
+  // (changed on purpose, 30 Dec 2026, the approved landing page: each space's name has its few words beside it; the four checks and "Everything inside" follow the three steps, and the rules' picture arrives between them)
+  await expect(intro.locator(".lp-space h2")).toHaveText([/^Trade\b/, /^Invest\b/, /^Money\b/]);
+  await expect(intro.getByRole("heading", { level: 2, name: "How it works" })).toBeVisible();
+  await expect(intro.locator(".lp-space").getByRole("heading", { level: 3 })).toHaveCount(0);
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(intro.locator(".lp-steps li")).toHaveCount(3);
   await expect(intro.locator(".lp-steps li").first()).toContainText("plain words");
@@ -249,7 +259,7 @@ test("landing: the intro under the hero shows the three spaces and three steps, 
   // right under the hero: the section starts within a screen and a half, and comes before every other section
   const top = (await intro.boundingBox())!.y;
   expect(top, "the intro is close under the hero").toBeLessThan(info.project.name === "phone" ? 1700 : 1330);          // (changed on purpose, rel108 merging lane-first121 and lane-ux124: the hero's new first line and the sample card's example note make the hero 10px taller: 1300 to 1330)
-  expect(top).toBeLessThan((await page.locator("section#trade").boundingBox())!.y);
+  expect(top).toBeLessThan((await page.locator("#trade").boundingBox())!.y);
   // three columns side by side on a desktop, stacked on a phone, and never a sideways scroll
   const xs = await page.locator(".lp-space").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
   if (info.project.name === "phone") expect(new Set(xs).size, "the columns stack").toBe(1);
@@ -285,7 +295,8 @@ test("/plans: one heading and one line, the cards in view, the public header, in
   // the same header as the other public pages
   // (updated on purpose, R44/AS1: one menu on every public page, components/PublicFrame.tsx PUBLIC_MENU)
   // (updated on purpose, NAV3/LIVE9A-019: the same list everywhere, the landing page's header and index.html's too; the logo is the way home)
-  if (info.project.name !== "phone") await expect(page.locator('nav[aria-label="Site"] a')).toHaveText(["Library", "Companies", "Themes", "Blog", "Plans", "About", "Contact", "Help"]);
+  // (changed on purpose, 30 Dec 2026, the approved menu: Tax is in it; About and Contact are at the foot of every page)
+  if (info.project.name !== "phone") await expect(page.locator('nav[aria-label="Site"] a')).toHaveText(["Companies", "Themes", "Library", "Tax", "Plans", "Blog", "Help"]);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://stratlab.studio/plans");
   // Free, Basic and Pro stand at the same x in each table (wide screens: a phone's tables scroll or wrap)
@@ -309,6 +320,7 @@ test("landing: Library and Companies are in the header, the menu and the footer;
   const errors = await open(page);
   await expect(page.locator(".lp-foot").getByRole("link", { name: "Strategy library" })).toHaveAttribute("href", "/library");
   await expect(page.locator(".lp-foot").getByRole("link", { name: "Companies" })).toHaveAttribute("href", "/stocks");
+  await page.locator("summary#invest").click();          // (changed on purpose, 30 Dec 2026, the approved landing page: in the "Company research" box)
   const real = page.getByTestId("real-companies");
   await expect(real.getByRole("link", { name: "Reliance Industries" })).toHaveAttribute("href", "/stocks/in/RELIANCE");
   await expect(real.getByRole("link", { name: "Apple" })).toHaveAttribute("href", "/stocks/us/AAPL");
@@ -334,7 +346,10 @@ test("/library: a result line, the checks and the figures on each card; one summ
   await expect(page.getByTestId("lib-summary")).toHaveText(`${behind} of ${list.length} finished behind buy and hold · ${failed} failed a check`);
   // the explanation is on the page once, not on every card
   await expect(page.getByTestId("lib-checks-not-hold")).toHaveCount(1);
-  const cards = page.locator(".lib-table tbody tr:not(.k-detail-row)");        // one table, a row a strategy (TABLES EVERYWHERE, owner 4 Nov)
+  // (changed on purpose, 30 Dec 2026, the approved picture 114: a card a rule, and every figure of every rule in one table, the box under them)
+  await expect(page.getByTestId("rule-cards").locator("> li")).toHaveCount(list.length);
+  await page.getByTestId("lib-every").locator("summary").click();
+  const cards = page.locator(".lib-table tbody tr:not(.k-detail-row)");
   await expect(cards).toHaveCount(list.length);
   await expect(page.locator("main")).not.toContainText(/Passed: .*Not run:|Behind buy and hold by/);
   // a market filter that offers only markets that have a strategy, each with how many (MO-5b)
@@ -343,7 +358,8 @@ test("/library: a result line, the checks and the figures on each card; one summ
   // (changed on purpose, rel106 merging lane-site115 LIVE20B-009: on a phone the verdict and market choices are in the Filters sheet; opened here to read them)
   const sheetBtn = page.getByTestId("filters-button");
   if (await sheetBtn.count()) await sheetBtn.click();
-  const chips = (await page.getByRole("group", { name: "Market" }).getByRole("button").allInnerTexts()).filter((t) => t !== "All markets");
+  // (changed on purpose, 30 Dec 2026: the market is a menu beside the others; the same choices with the same counts)
+  const chips = (await page.getByLabel("Market").locator("option").allInnerTexts()).filter((t) => t !== "All markets");
   expect(chips.length, chips.join(" | ")).toBe(byMarket.size);
   for (const n of byMarket.values()) expect(chips.some((t) => t.endsWith(` · ${n}`)), chips.join(" | ")).toBe(true);
   await expect(cards.first().getByTestId("lib-gap")).toHaveText(/^[+−]?[\d,]+\.\d$/);          // the gap to buy and hold, in points, its own column

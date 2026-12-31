@@ -7,7 +7,6 @@ export type { Open } from "../../lib/behind";
 export { AlertPop, CalmHead, PopButton } from "./Calm";
 export { FilterBar, Lead, Pick, ViewControls, type PickOption } from "./FilterBar";
 export { FigureStrip, type StripFigure } from "./FigureStrip";
-export { MadeOf } from "./MadeOf";
 export type { MoreGroup } from "./FilterBar";
 export { customLabel, filterChips, inCustom, moreFiltersLabel, parseCustom, withUnit, type CustomSpec, type CustomValue, type FilterChip, type FilterSpec, fits, holdsOf } from "./chips";
 export { Returns, ReturnsBeside } from "./Returns";

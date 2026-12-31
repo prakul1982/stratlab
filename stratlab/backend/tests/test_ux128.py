@@ -1,5 +1,6 @@
 """ux128: the investor page's quarter summary, the investor pages' script that never fetches, the footer's wording."""
 from tests import door_kit
+import re
 import pytest
 
 from app import main  # noqa: F401, I001  (first: the app loads its jobs before the modules built on it)
@@ -70,7 +71,9 @@ def test_the_peer_table_shows_market_value_and_pe_from_the_index(monkeypatch):
     sec = {"title": "Same industry", "caption": "The largest, by market value.", "rows": [("AAA", "Aaa Ltd"), ("BBB", "Bbb Ltd"), ("ZZZ", "No row"), ("CCC", "Ccc Ltd")]}
     html = stock_pages._peer_table(f, "IN", "ME", sec)
     assert "data-peer-table" in html and "Aaa Ltd" in html and "12.5" in html and "No row" not in html
-    assert html.index("Me") < html.index("Aaa Ltd"), "its own row first"
+    # (30 Dec 2026, on purpose: the approved picture 110: the largest market value first, its own row among them in blue, each value a bar)
+    assert html.index("Aaa Ltd") < html.index("<strong>Me</strong>") < html.index("Bbb Ltd") < html.index("Ccc Ltd") and html.count("class=self") == 1
+    assert [float(x) for x in re.findall(r"--v:([\d.]+)%", html)] == [100.0, 80.0, 60.0, 40.0]
     assert stock_pages._peer_table(f, "IN", "ME", {**sec, "rows": [("AAA", "Aaa Ltd")]}) == "", "one peer is not a comparison"
 
 

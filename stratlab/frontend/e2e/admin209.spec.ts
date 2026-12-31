@@ -32,8 +32,8 @@ async function sane(page: Page, errors: string[]) {
 
 // (the key numbers' own row and the menu's groups are held by admin.spec.ts since the Admin redesign, 26 Dec 2026)
 test("admin209: Theme decks and Company decks hold their switches; Kept results keeps what is stored", async ({ page }) => {
-  const errors = await open(page, "/admin/decks/themes", "Themes: how each is served");
-  await expect(page.getByRole("heading", { level: 1, name: "Theme decks" })).toBeVisible();
+  const errors = await open(page, "/admin/decks/themes", "Theme decks");
+  await expect(page.getByRole("heading", { level: 2, name: "Theme decks" }).first()).toBeVisible(); // (30 Dec 2026, the overhaul: the page is a part of a joined page, so its name is the second heading)
   // the retired parts are gone: the automatic promotion menu and switch, the comparison with v1
   const main = page.locator("main");
   const none = async () => {
@@ -47,7 +47,7 @@ test("admin209: Theme decks and Company decks hold their switches; Kept results 
   await none();
   await sane(page, errors);
   const lib = await open(page, "/admin/decks/results", "Kept for everyone");
-  for (const moved of ["Themes: how each is served", "Company decks", "Engine comparison", "Engine switch-over"])
+  for (const moved of ["Theme decks", "Company decks", "Engine comparison", "Engine switch-over"])
     await expect(page.getByRole("region", { name: moved })).toHaveCount(0);
   await sane(page, lib);
 });
@@ -132,6 +132,8 @@ test("admin209: a theme's row says what its last build took, and the decks peopl
   await shot(page, "decks-month", '[data-testid="decks-month"]', info.project.name);
   await page.goto("/admin/decks/themes");
   await expect(page.getByTestId("last-build")).toHaveText("Built in 94s (companies 61s, waiting, saving and grading 21s, model 9s): graded B (91): passed");
+  // (30 Dec 2026, the overhaul: the changes are in a box of their own under the table)
+  await page.getByRole("button", { name: /^What was changed here/ }).click();
   await expect(page.getByTestId("engine-switch")).toContainText("Rollback lifted: all");
   for (const code of [/\bv2\b/, /\bP0\b/, /\bshadow\b/i, /sha256/, /lift_rollback/]) await expect(page.locator("main")).not.toContainText(code);
   await shot(page, "engines-filled", '[data-testid="engine-switch"]', info.project.name);

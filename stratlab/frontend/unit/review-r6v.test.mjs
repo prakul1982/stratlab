@@ -71,7 +71,7 @@ test("a visitor at an admin address is asked to sign in, with no promise of an a
 
 test("Safari's phone width: grid cells may shrink and a drawing never outgrows its card (R6V-006)", () => {
   const css = read("src/styles.css");
-  assert.match(css, /\.lp-checks > \*, \.lp-steps > \*, \.lp-tools > \*, \.lp-markets > \* \{ min-width: 0; \}/);
+  assert.match(css, /\.lp-checks > \*, \.lp-steps > \*, \.lp-markets > \* \{ min-width: 0; \}/);
   assert.match(css, /\.lp-art \{ max-width: 100%; min-width: 0; overflow: hidden; \}/);
 });
 

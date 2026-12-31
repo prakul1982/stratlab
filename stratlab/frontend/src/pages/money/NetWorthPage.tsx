@@ -5,7 +5,7 @@ import { numberProblem, type Limits } from "../../lib/validate";
 import { useApp } from "../../lib/app";
 import { useMarketRefresh } from "../../lib/marketLive";
 import { LoanCheck } from "./LoanCheck";
-import { asOf, axisInr, dateOnly, inr, inrCompact, istToday, pctPlain, signedInrCompact, dateOnceIn } from "../../lib/format";
+import { fmtDate, asOf, axisInr, dateOnly, inr, inrCompact, istToday, pctPlain, signedInrCompact, dateOnceIn } from "../../lib/format";
 import { loanRateText, mergeLiveNetWorth, netWorthDelta, pricedMarkets, restatedNote, sinceNote } from "../../lib/networth";
 import { Modal } from "../../components/ui";
 import { XYChart } from "../../components/Charts";
@@ -268,6 +268,7 @@ function Facts({ r, tax }: { r: Row; tax?: DepositTax | null }) {
   const f = r.facts || {};
   const bits: string[] = [];
   if (f.maturity) bits.push(`${f.matured ? "Matured" : "Matures"} ${day(f.maturity)}${f.maturity_value != null ? `: ${inr(f.maturity_value)}` : ""}`);
+  if (f.maturity_rule && !f.matured) bits.push(f.maturity_rule.replace(/^If/, "if").replace(/\.$/, ""));
   if (f.interest_so_far != null && r.kind !== "loan") bits.push(`interest so far ${inr(f.interest_so_far)}`);
   if (f.year_end != null) bits.push(`${f.year_end_label}: ${inr(f.year_end)} projected`);
   // LIVE20B-008: a recurring deposit's instalments so far against all of them ("paid in ₹2,00,000" beside a maturity of ₹2,57,644 with ₹17,644 of
@@ -438,7 +439,7 @@ function NetWorthPageInner() {
   const csvCol = <R,>(key: string, header: string, of: (r: R) => string | number | null | undefined): Column<R> => ({ key, header, cell: (r) => of(r) ?? "–", csv: (r) => of(r) ?? null });
   const assetCols: Column<Row>[] = [csvCol("asset", "Asset", (r) => r.name), csvCol("kind", "Kind", (r) => r.label), csvCol("how", "How it's worked out", (r) => r.rule), csvCol("day", "As of", (r) => r.as_of), csvCol("value", "Value", (r) => r.value)];
   // DG-011: a floating loan's rate after its resets, beside the sanctioned one
-  const loanCols: Column<Row>[] = [csvCol("loan", "Loan", (r) => r.name), csvCol("rate", "Rate", loanRate), csvCol("owed", "Owed today", (r) => r.value), csvCol("emi", "EMI", (r) => r.facts.emi), csvCol("int", "Interest this FY", (r) => r.facts.interest_fy), csvCol("left", "EMIs left", (r) => r.facts.left), csvCol("ends", "Ends", (r) => r.facts.ends)];
+  const loanCols: Column<Row>[] = [csvCol("loan", "Loan", (r) => r.name), csvCol("rate", "Rate", loanRate), csvCol("owed", "Owed today", (r) => r.value), csvCol("emi", "EMI", (r) => r.facts.emi), csvCol("int", "Interest this FY", (r) => r.facts.interest_fy), csvCol("paid", "Interest paid so far", (r) => r.facts.interest_paid), csvCol("next", "Next EMI", (r) => r.facts.next_emi), csvCol("left", "EMIs left", (r) => r.facts.left), csvCol("ends", "Ends", (r) => r.facts.ends)];
   const policyCols: Column<Policy>[] = [csvCol("policy", "Policy", (p) => `${p.name}, ${p.label}, ${p.insurer}`), csvCol("sum", "Sum assured", (p) => p.sum_assured), csvCol("often", "Paid", (p) => p.frequency), csvCol("prem", "Premium", (p) => p.premium),
     ...(view?.insurance.policies.some((p) => p.next_due) ? [csvCol<Policy>("due", "Next due", (p) => p.next_due)] : []), csvCol("nom", "Nominee", (p) => p.nominee)];
   const editAct = (entry: Entry, id: string, name: string) => <><button type="button" className="btn quiet sm" onClick={() => startEdit(entry)} aria-label={`Edit ${name}`}>Edit</button>
@@ -573,7 +574,8 @@ function NetWorthPageInner() {
               <Rows label="Loans">{sortRows(view.liabilities, LOAN_WAYS, look.loans).map((r) => (
                 <BoxRow key={r.id} id={`nw-${r.id}`} icon={loanIcon(r)} tint={tintOfClass("loan")} name={r.name} actions={loanAct(r)}
                   below={<FigureLine label={r.name} figures={[{ label: "Owed today", value: inr(r.value) }, { label: "EMI", value: r.facts.emi != null ? inr(r.facts.emi) : "–" }, { label: "Interest this FY", value: r.facts.interest_fy != null ? inr(r.facts.interest_fy) : "–" },
-                    r.facts.left != null && { label: "EMIs left", value: r.facts.left }, { label: "Ends", value: r.facts.ends ? day(r.facts.ends) : "–" }]} />}>{loanRate(r)}{r.basis === "as entered" ? " · as entered" : ""}</BoxRow>))}</Rows>
+                    r.facts.interest_paid != null && { label: "Interest so far", value: inr(r.facts.interest_paid) },
+                    r.facts.left != null && { label: "EMIs left", value: r.facts.left, note: r.facts.next_emi ? `next ${fmtDate(r.facts.next_emi, { year: false })}` : undefined }, { label: "Ends", value: r.facts.ends ? day(r.facts.ends) : "–" }]} />}>{loanRate(r)}{r.basis === "as entered" ? " · as entered" : ""}</BoxRow>))}</Rows>
               <p className="k-note">Owed as of {day(view.as_of)}, worked out from the amount, rate, tenure and start date you entered (reducing balance, monthly EMIs). Your lender's statement is the final word.</p>
             </BehindPart> },
             view.liabilities.length > 0 && { id: "loan-check", open: "wide", name: "Is your rate following its benchmark?", what: "a floating loan's rate against the repo or T-bill rate", body: () => <LoanCheck version={`${view.count}|${view.liabilities.map((l) => JSON.stringify(l.entry)).join("|")}`} /> },

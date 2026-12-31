@@ -9,6 +9,8 @@ Everything comes from what the IPO job already stores (ipo:rows:IN, ipo:history:
 nothing from any exchange. The signed-in extras stay in the app: the summary of the offer document (Basic) and IPO alerts (Basic), with a
 plain "Sign in" link. The IPO lists, each issue's facts, its bids and its trading since listing are for everyone in the app too (plans.py),
 so the public page shows no more than a Free account sees. No grey market premium: it is not an official figure (said on the page)."""
+import json
+import re
 from datetime import datetime, timezone
 from html import escape as e
 
@@ -70,6 +72,38 @@ def rows_and_slugs() -> tuple[dict, list[dict], dict[str, str]]:
         r["_slug"] = s
         slugs[s] = r["id"]
     return live, rows, slugs
+
+
+SLUGS_KEY = "ipo:slugs:IN"
+SLUGS_MAX = 4000                    # addresses kept, the newest last: years of issues
+# what an address may carry after the issue's own name: an id's tail, or the words of the document it was first read from
+_TAIL = re.compile(r"(?:-(?:\d+|draft|updated|red|herring|prospectus|drhp|udrhp|rhp|offer|document|addendum|corrigendum|abridged|ipo|sme|issue|public|price|band|"
+                   r"l|li|lim|limi|limit|limite|limited|lt|ltd|p|pv|pvt|pr|pri|priv|priva|privat|private))+$")
+
+
+def keep_slugs() -> None:
+    """Each address the issues have now, kept with the issue it opens, so an issue renamed later (the offer document's name, then the exchange's)
+    still answers at its old one (moved_to). Called when the list is saved."""
+    _live, rows, _slugs = rows_and_slugs()
+    now = {r["_slug"]: r["id"] for r in rows}
+    old = db.json_value(db.get_setting(SLUGS_KEY), {})
+    old = old if isinstance(old, dict) else {}
+    if any(old.get(s) != i for s, i in now.items()):
+        db.set_setting(SLUGS_KEY, json.dumps(dict([*((s, i) for s, i in old.items() if s not in now), *now.items()][-SLUGS_MAX:]), separators=(",", ":")))
+
+
+def moved_to(slug: str, rows: list[dict], slugs: dict[str, str]) -> str | None:
+    """The address an old one leads to now, or None: the same issue under its new name (keep_slugs), else the issue whose name the old address
+    starts with, when all that follows it is an id's tail, the word Limited cut short, or its document's words ("-red-herring-prospectus")."""
+    try:
+        rid = (db.json_value(db.get_setting(SLUGS_KEY), {}) or {}).get(slug)
+    except Exception:
+        rid = None
+    row = next((r for r in rows if r["id"] == rid), None) if rid else None
+    if row:
+        return path(row)
+    short = _TAIL.sub("", slug)
+    return f"/ipo/in/{short}" if short != slug and short in slugs else None
 
 
 def path(row: dict) -> str:
@@ -577,6 +611,9 @@ def ipo_issue(slug: str, request: Request):
         by_id = next((r for r in rows if r["id"] == want), None)          # /ipo/in/in-bonfig: the app's id
         if by_id:
             return RedirectResponse(path(by_id), status_code=301)
+        moved = moved_to(want, rows, slugs)
+        if moved:
+            return RedirectResponse(moved, status_code=301)
         return HTMLResponse(K.missing("IPO not found", "StratLab doesn't hold an Indian public issue at this address. The list of IPOs has every "
                                       "issue open, upcoming or listed in the last 24 months.", [("/ipo/in", "IPOs in India"), ("/ipo/in/listed", "IPOs listed in the last 24 months")]),
                             status_code=404)

@@ -16,6 +16,8 @@ def fresh(monkeypatch):
     monkeypatch.setattr(memguard, "_gc_state", {"frozen": False, "deep_at": 0.0, "full_s": 0.0, "slowest_s": 0.0, "deep_s": None})
     # a test that starts the app leaves its watcher thread running: with SLOW_COLLECT_S at 0 here it would set the heap aside at its own moment
     monkeypatch.setattr(memguard, "_auto", {**memguard._auto, "due": False})
+    # nor by the memory of the run it is part of: late in a long run the process is past the mark that brings the pass forward (31 Dec 2026)
+    monkeypatch.setattr(memguard, "rss_mb", lambda: 500.0)
     monkeypatch.setattr(memguard, "market_hours", lambda at=None: False)      # mem253: in India's market hours the pass waits (test_mem253); not by the clock of the machine here
     watched = memguard._on_gc in gc.callbacks
     if watched:

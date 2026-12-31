@@ -1,16 +1,25 @@
 /* Admin: its own area with a left menu (Release 245: a search box, Home and seven groups, the one you are in open to its pages), and the few pieces only
  * Admin needs. Everything else is the kit. */
-.adm { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.adm { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: var(--s5); align-items: start; }
 .adm-main { min-width: 0; }
+/* a sentence inside a form is the width of the form, never one column of it */
+.adm-main .k-form > p { grid-column: 1 / -1; margin: 0; }
 .adm-menu { display: flex; flex-direction: column; gap: var(--s3); position: sticky; top: var(--s5); max-height: calc(100vh - 2 * var(--s5)); }
 .adm-groups { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 2px; margin: -2px; }
-.adm-link { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--ctl); padding: 0 var(--s3); border-radius: var(--r-ctl); color: var(--ink-2); text-decoration: none; font-size: 15px; font-weight: 500; }
-.adm-link:hover { background: var(--chip); } .adm-link.active { background: var(--ink); color: var(--card); font-weight: 600; } .adm-link[aria-current="true"] { color: var(--ink); font-weight: 600; }
+.adm-link { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 48px; padding: 0 10px; border: 1px solid transparent; border-radius: 12px; color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 600; }
+.adm-link:hover { background: var(--tile); } .adm-link.active { border-color: var(--blue); background: var(--on-box); }
 .adm-link:focus-visible, .adm-page:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-.adm-pages { display: grid; margin: 2px 0 8px 14px; border-left: 2px solid var(--line-2); }
-.adm-page { display: flex; align-items: center; min-height: 34px; margin-left: -2px; padding: 0 var(--s3); border-left: 2px solid transparent; border-radius: 0 var(--r-ctl) var(--r-ctl) 0; color: var(--muted); text-decoration: none; font-size: 14px; }
-.adm-page:hover { color: var(--ink); } .adm-page.active { border-left-color: var(--ink); background: var(--chip); color: var(--ink); font-weight: 600; }
-.adm-need { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; } .adm-need i { width: 9px; height: 9px; border-radius: 50%; background: var(--orange); }
+.adm-group[data-open] { margin: 4px 0; padding-bottom: 8px; border: 1px solid var(--box-line); border-radius: 14px; background: var(--card); }
+.adm-pages { display: grid; gap: 2px; margin: 0 8px 0 55px; }
+.adm-page { display: flex; align-items: center; min-height: 38px; padding: 0 11px; border: 1px solid transparent; border-radius: 9px; color: var(--ink-2); text-decoration: none; font-size: 14.5px; line-height: 1.3; }
+.adm-page:hover { color: var(--ink); background: var(--tile); } .adm-page[aria-current="page"] { border-color: var(--blue); background: var(--on-box); color: var(--ink); font-weight: 600; }
+.adm-need { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: var(--orange-soft); color: var(--orange-ink); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* a page made of several: a box for each, the open one lit; then the open one's own name and words */
+.adm-parts ul { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; } .adm-parts li { display: grid; min-width: 0; }
+.adm-parts[data-n="2"] ul { --n: 2; } .adm-parts[data-n="3"] ul { --n: 3; } .adm-parts[data-n="5"] ul { --n: 5; }
+.adm-part-head { display: flex; align-items: center; justify-content: space-between; gap: 12px var(--s4); flex-wrap: wrap; } .adm-part-head > div:first-child { flex: 1 1 340px; min-width: 0; } .adm-part-head h2 { margin: 0; font: 600 20px/1.35 var(--sans); letter-spacing: 0; } .adm-part-head p { margin: 2px 0 0; color: var(--muted); font-size: 14.5px; }
+.adm-part-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 1240px) { .adm-parts[data-n="5"] ul, .adm-parts[data-n="4"] ul { --n: 2; } .adm-parts[data-n="5"] li:first-child { grid-column: 1 / -1; } }
 .adm-find { position: relative; } .adm-find .viz-find { width: 100%; max-width: none; min-height: 42px; } .adm-find kbd { flex: none; padding: 1px 7px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--muted); font: 12px var(--mono); }
 .adm-hits { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: min(360px, calc(100vw - 32px)); max-height: 420px; overflow-y: auto; list-style: none; margin: 0; padding: 6px; border: 1px solid var(--line-2); border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow); }
 .adm-hits a { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); min-height: 38px; padding: 0 10px; border-radius: var(--r-ctl); color: inherit; text-decoration: none; font-size: 14px; } .adm-hits a > span { flex: none; color: var(--muted); font-size: 13px; }
@@ -20,9 +29,11 @@
   .adm { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
   .adm-menu { position: static; max-height: none; gap: var(--s2); }
   .adm-groups { flex-flow: row wrap; gap: 6px; overflow: visible; }   /* the groups wrap onto more lines, so none hides off the edge */
-  .adm-link { flex: none; min-height: var(--ctl); padding: 0 12px; background: var(--chip); font-size: 14px; white-space: nowrap; } .adm-link.active, .adm-link[aria-current="true"] { background: var(--ink); color: var(--card); }
+  .adm-link { display: flex; gap: 8px; flex: none; min-height: var(--ctl); padding: 0 12px; border-color: var(--box-line); background: var(--card); font-size: 14px; white-space: nowrap; } .adm-link > .kb-ic { display: none; } .adm-link.active, .adm-link[aria-current="true"] { border-color: var(--blue); background: var(--on-box); }
+  .adm-group[data-open] { margin: 0; padding: 0; border: 0; background: none; } .adm-need { min-width: 20px; height: 20px; padding: 0 5px; font-size: 12.5px; }
   .adm-pages, .adm-find kbd { display: none; } .adm-phone-pages { display: block; } .adm-phone-pages .viz-pick { min-height: 44px; } .adm-hits { width: 100%; }
 }
+@media (max-width: 640px) { .adm-parts ul, .adm-parts[data-n] ul { --n: 1; gap: 8px; } }
 @media (pointer: coarse) { .adm-link, .adm-page, .adm-hits a { min-height: 44px; } }
 .adm-main .k-card-title { font: 600 16.5px/1.4 var(--sans); letter-spacing: 0; }   /* the page's own title is the big one */
 .k-card.adm-figs { padding: 0; }
@@ -122,3 +133,6 @@
 @media (min-width: 901px) and (max-width: 1400px) { .adm-main .k-table.k-table td.k-act .k-row { flex-wrap: wrap; } }
 /* and its columns of words give way first: beside the menu, five of them at their usual width left no room for the buttons (Theme decks) */
 @media (min-width: 901px) and (max-width: 1400px) { .adm-main .k-tbl-wrap.k-fit .k-table td.k-wrap, .adm-main .k-tbl-wrap.k-fit .k-table th.k-wrap { min-width: 5.5rem; } }
+
+/* how the decks are served (Serving.tsx) */
+.adm-serving { display: grid; gap: var(--s4); min-width: 0; } .adm-serving td .k-note { display: block; } .adm-serving td .k-note::first-letter { text-transform: uppercase; } .adm-serving td select { min-width: 112px; }

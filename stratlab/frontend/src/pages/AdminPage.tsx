@@ -1,14 +1,15 @@
-import { lazy, Suspense, type ComponentType } from "react";
+import { lazy, Suspense, useLayoutEffect, type ComponentType } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useApp } from "../lib/app";
+import { setAdminCrumb } from "../lib/adminCrumb";
 import { useDocTitle } from "../lib/title";
 import { Card, PageHeader } from "../components/kit";
-import { CalmHead } from "../components/viz";
 import { AccountWait } from "../components/AccountWait";
 import { AdminData } from "./admin/AdminContext";
-import { AdminMenu, RefreshButton } from "./admin/AdminMenu";
+import { AdminHead } from "./admin/AdminHead";
+import { AdminMenu } from "./admin/AdminMenu";
 import { HomePage } from "./admin/HomePage";
-import { moved, placeAt, PLACES } from "./admin/places";
+import { groupLabel, moved, pageOf, pagesOf, placeAt, PLACES } from "./admin/places";
 import "./admin/admin.css";
 import { importWithRetry } from "../lib/lazyRetry";
 import { Opening } from "../components/LoadGuard";
@@ -72,20 +73,24 @@ const VIEWS: Record<string, ComponentType> = {
   "system/fixed": load(small, "FixedPage"),
   "system/build": load(system, "BuildPage"),
 };
-/** The pages that write their own title, because it says what the page found. */
+/** The pages that write their own words under the title (AdminHead), because they say what the page found. */
 const OWN_HEAD = new Set(["money/payments", "data/jobs", "data/sources"]);
 
 function Frame() {
   const { pathname, search, hash } = useLocation();
   const to = moved(pathname, search);
   useDocTitle(`Admin: ${placeAt(pathname)?.label ?? "Home"}`);
+  useLayoutEffect(() => {
+    const p = placeAt(pathname), page = p && pageOf(p);
+    setAdminCrumb(page ? { group: groupLabel(page.group), to: `/admin/${pagesOf(page.group)[0].parts[0].at}`, page: page.label } : null);
+  }, [pathname]);
   if (to) return <Navigate to={to + hash} replace />;           // an address from before Release 245
   const here = placeAt(pathname), key = here && `${here.group}/${here.path}`;
   return (
     <div className="adm">{/* each page is one job: its cards are not closed or moved */}
       <AdminMenu />
       <div className="adm-main k-page" data-arrange="off" data-page={key ?? "home"}>
-        {here && !OWN_HEAD.has(key!) && <CalmHead title={here.label} lede={here.lede}><RefreshButton /></CalmHead>}
+        {here && !OWN_HEAD.has(key!) && <AdminHead />}
         <Suspense fallback={<Card label="Loading"><Opening label={`Opening ${here?.label ?? "Admin"}`} /></Card>}>
           <Routes>
             <Route index element={<HomePage />} />
@@ -101,10 +106,10 @@ function Frame() {
   );
 }
 
-/** Admin: its own area, seven groups of pages at /admin/<group>/<page>, each page one job (places.ts). Only site owners get in. */
+/** Admin: its own area, seven groups of pages (places.ts PAGES), each made of one or more places at /admin/<group>/<place>, each place one job (PLACES). Only site owners get in. */
 export function AdminPage() {
   const { me } = useApp();
-  if (!me) return <div className="k-page"><PageHeader eyebrow="Admin" title="Admin" /><Card label="Opening admin"><AccountWait label="Opening admin" /></Card></div>;
+  if (!me) return <div className="k-page"><PageHeader title="Admin" /><Card label="Opening admin"><AccountWait label="Opening admin" /></Card></div>;
   if (!me.is_admin) return <Navigate to="/" replace />;
   return <AdminData><Frame /></AdminData>;
 }

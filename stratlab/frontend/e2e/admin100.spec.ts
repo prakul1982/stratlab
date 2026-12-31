@@ -41,7 +41,7 @@ test("admin100 Home: only the owner's fixes need attention; the rest is apart; e
   await expect(page.getByTestId("sources-summary")).toHaveText(/\d/);
   await page.goto("/admin/data/sources");
   await expect(page.getByRole("navigation", { name: "Admin pages" }).getByRole("link", { name: /^Home/ })).toHaveText(items ? `Home${items}` : "Home", { timeout: 30_000 });      // counted in the menu on every other page
-  await expect(page.getByRole("heading", { level: 1, name: "Sources" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 2, name: "Sources", exact: true })).toBeVisible({ timeout: 30_000 }); // (30 Dec 2026, the overhaul: the page is a part of a joined page, so its name is the second heading)
   const sources = page.locator("main");
   for (const name of ["Zerodha (broker data)", "Exchange file archive (NSE)", "Exchange announcements (NSE)", "BSE", "The SEC (EDGAR)", "Email service", "Razorpay"]) {
     await expect(sources.getByText(name, { exact: true })).toBeVisible();

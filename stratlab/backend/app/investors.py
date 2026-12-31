@@ -357,7 +357,7 @@ STYLE = ("<style>.sortable th button{all:unset;cursor:pointer;display:inline-fle
          ".cotbl.inv thead th{position:sticky;top:0;background:var(--card);z-index:1}.cotbl.inv td{white-space:nowrap}"
          ".cotbl.inv td:first-child{white-space:normal;min-width:180px}.chg-up{color:var(--up)}.chg-down{color:var(--down)}"
          ".wk{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}"
-         ".wk li{display:flex;flex-direction:column;gap:2px}"
+         ".wk li{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border:1px solid var(--tile-line);border-radius:14px;background:var(--tile)}"
          "@media (max-width:640px){.cotbl.inv table{font-size:14px}}</style>")
 
 

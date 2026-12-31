@@ -317,7 +317,7 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
                 {/* LIVE1B-072: four buttons of one height in a grid that wraps two and two, not "Turn off" alone on a second row */}
                 <div className="mc-actions">
                   <button type="button" className="btn" onClick={() => copy(url)}><Copy size={16} />Copy link</button>
-                  <a className="btn quiet" href={url.replace(/^https?:\/\//, "webcal://")}>Open in calendar app</a>
+                  <a className="btn quiet" href={url.replace(/^https?:\/\//, "webcal://")}>Open in calendar</a>
                   <button type="button" className="btn quiet" disabled={busy} onClick={newFeed}>New link</button>
                   <button type="button" className="btn quiet" onClick={stopFeed}>Turn off</button>
                 </div>

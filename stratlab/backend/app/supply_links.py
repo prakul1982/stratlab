@@ -656,6 +656,11 @@ def admin_run(_=Depends(admin_profile)):
     return ok({"ok": True, "message": f"Started: up to {RUN_NOW_ORDERS} order filings and {RUN_NOW_US} annual reports."})
 
 
+def unsettled() -> int:
+    """The names not matched to a company yet (the next run settles them by itself: settle)."""
+    return len(_sb().table("supply_links").select("id").eq("state", "review").execute().data or [])
+
+
 def admin_row() -> dict:
     """The job's row on Admin -> Data -> Jobs (admin_jobs.rows)."""
     from .admin_jobs import _row
@@ -666,8 +671,7 @@ def admin_row() -> dict:
         log.append(f"Last run: {st.get('read', 0)} documents read, {st.get('links', 0)} links kept.")
     log.append(f"AI calls this month: {ai_used():,} of {ai_cap():,}.")
     try:
-        waiting = len(_sb().table("supply_links").select("id").eq("state", "review").execute().data or [])
-        log.append(f"Names not settled yet: {waiting:,}. The next run settles them by itself.")
+        log.append(f"Names not settled yet: {unsettled():,}. The next run settles them by itself.")
     except Exception:
         pass
     log += [str(p) for p in (st.get("problems") or [])[:3]]

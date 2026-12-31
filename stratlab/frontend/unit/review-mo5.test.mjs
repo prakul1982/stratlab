@@ -76,8 +76,9 @@ test("MO-5b: the market filter offers only markets that have samples, each with 
   assert.match(read("src/pages/LibraryPage.tsx"), /<Pick label="Market" value=\{market\} fallback="" onChange=\{\(v\) => set\(\{ market: v \}\)\} options=\{choices\} \/>/);
   for (const f of ["src/pages/PublicLibrary.tsx"]) {
     const src = read(f);
-    assert.match(src, /<ChipBar label="Market" options=\{(choices|markets)\} value=\{market\} onChange=\{setMarket\} wrap \/>/, f);   // (VR1-181: wrapped on a phone too)
-    assert.doesNotMatch(src, /label="Market" value=\{market\}/, `${f}: the dropdown of every market is gone`);
+    // (changed on purpose, 30 Dec 2026, the overhaul, picture 114: a menu here too, but still of the markets that have strategies, with their counts, never of every market)
+    assert.match(src, /<Select label="Market" value=\{market\} onChange=\{setMarket\} options=\{markets\} \/>/, f);
+    assert.match(src, /const markets = [^\n]*marketChoices\(/, `${f}: never a menu of every market`);
   }
   assert.match(read("src/pages/LibraryPage.tsx"), /markets\?: Record<string, number>/);
 });

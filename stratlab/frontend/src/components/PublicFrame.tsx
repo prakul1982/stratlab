@@ -1,16 +1,32 @@
 import { useRef, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { LegalLinks } from "./LegalLinks";
 import { Logo } from "./Logo";
 import { SkipLink } from "./SkipLink";
 import { signedInHere, startSignIn, warmSignIn } from "../lib/signin";
 import { useDetailsDismiss } from "../lib/useDetailsDismiss";
 import { BROWSE_COMPANIES } from "../content/seo";
+import "./publicframe.css";
 
 /** The site's public pages, the same list as the pages the server draws (backend stock_pages.PUBLIC_MENU, AS1) and the landing page's
  * header (NAV3, LIVE9A-019), and the menu index.html draws before the app starts: none asks for sign-in. The logo is the way home. */
-export const PUBLIC_MENU: [string, string][] = [["/library", "Library"], ["/stocks", "Companies"], ["/themes", "Themes"], ["/blog", "Blog"],
-  ["/pricing", "Plans"], ["/about", "About"], ["/contact", "Contact"], ["/help", "Help"]];
+export const PUBLIC_MENU: [string, string][] = [["/stocks", "Companies"], ["/themes", "Themes"], ["/library", "Library"], ["/tax/advance-tax", "Tax"],
+  ["/pricing", "Plans"], ["/blog", "Blog"], ["/help", "Help"]];
+/* (30 Dec 2026, the approved pictures 61 and 115: Tax joined the menu; About and Contact stand in the footer's box and in the tabs over the About, Contact and policy pages) */
+
+/** The menu's page an address belongs to, underlined there; undefined on the home page and the pages outside the menu. */
+export const menuAt = (path: string): string | undefined => {
+  const p = path.replace(/\/+$/, "") || "/";
+  if (p === "/plans") return "/pricing";
+  if (["/faq", "/about", "/contact", "/terms", "/privacy", "/refunds"].includes(p)) return "/help";
+  return PUBLIC_MENU.find(([to]) => p === to || p.startsWith(`${to}/`))?.[0];
+};
+
+/** The public menu's links, the one that is open underlined. */
+export const MenuLinks = () => {
+  const at = menuAt(useLocation().pathname);
+  return <>{PUBLIC_MENU.map(([to, label]) => <a key={to} href={to} aria-current={to === at ? "page" : undefined}>{label}</a>)}</>;
+};
 
 /** The footer's way to the public pages that show real work: the strategy library with the verdict each earned, the
  * company pages (DK-008: the library was reachable from one link far down the landing page) and the blog, the daily
@@ -38,6 +54,9 @@ export const SiteLinks = () => (
   </>
 );
 
+/** The foot of every public page: the site's links and the policies in one outlined box, and under it what the page's own frame says the site is. */
+export const SiteFoot = ({ children }: { children?: ReactNode }) => <><div className="foot-box"><SiteLinks /><LegalLinks /></div>{children && <p className="small muted foot-line">{children}</p>}</>;
+
 /** For someone already signed in: a plain link (a whole page load, so the app starts, not the visitor's landing page). */
 export const OpenApp = ({ className = "btn outline sm" }: { className?: string }) => <a className={className} href="/">Open StratLab</a>;
 
@@ -56,7 +75,7 @@ export function PublicFrame({ children, className = "", action, foot = true }: {
         {/* wider screens: the same links as a row, as on the landing page and the company pages (R80-017: a visitor reading a
             strategy had no way to Plans or the questions but the logo) */}
         <nav className="pub-links" aria-label="Site">
-          {PUBLIC_MENU.map(([to, label]) => <a key={to} href={to}>{label}</a>)}
+          <MenuLinks />
         </nav>
         {/* on a phone (640px and under) the way to the rest of the site: the same `details` Menu the landing page has. Beside a
             page's own wide button (/library's "Continue with Google") the Menu sits mid-header, so its list opens from the
@@ -64,13 +83,13 @@ export function PublicFrame({ children, className = "", action, foot = true }: {
         <details className={`lp-menu pub-menu${action ? " pub-menu-start" : ""}`} ref={menu}>
           <summary>Menu</summary>
           <nav aria-label="Site (menu)">
-            {PUBLIC_MENU.map(([to, label]) => <a key={to} href={to}>{label}</a>)}
+            <MenuLinks />
           </nav>
         </details>
         {action ?? (signedInHere() ? <OpenApp /> : <a className="btn outline sm" href="/" onPointerEnter={warmSignIn} onFocus={warmSignIn} onTouchStart={warmSignIn} onClick={(e) => { e.preventDefault(); void startSignIn(); }}>Sign in</a>)}
       </header>
       <main id="main" tabIndex={-1} className={`pub-main k-page ${className}`.trim()}>{children}</main>
-      {foot && <footer className={`pub-main ${className}`.trim()}><SiteLinks /><LegalLinks /></footer>}
+      {foot && <footer className={`pub-main ${className}`.trim()}><SiteFoot /></footer>}
     </div>
   );
 }

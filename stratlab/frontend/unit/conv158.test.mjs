@@ -17,7 +17,7 @@ test("the trial's length and the pass's price are the server's", () => {
 
 test("the tax page says the trial before the result and under the sign-up buttons", () => {
   const page = read("src/pages/TaxLanding.tsx");
-  assert.match(page, /data-testid="tax-trial">\{TAX_TRIAL_LINE\}/);
+  assert.match(page, /data-testid="tax-trial">\{paused \? TAX_TRIAL_PAUSED : TAX_TRIAL_LINE\}/);   // (changed on purpose, 30 Dec 2026, the overhaul: while payments are paused the line offers no price)
   assert.match(page, /data-testid="tax-signup-note">\{TAX_SIGNUP_NOTE\}/);
   assert.ok(page.indexOf("tax-trial") < page.indexOf("{done && <Result"), "the trial line is in the first screen, before the result");
 });

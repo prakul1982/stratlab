@@ -87,7 +87,7 @@ test("the build writes the build day's next date into the static HTML, its title
 test("the page works the date out as it draws: no dated line left in its code or as a constant", () => {
   const page = read("src/pages/TaxLanding.tsx");
   assert.match(page, /const due = nextAdvanceTaxDue\(\), sampleNext = taxSampleNext\(due\);/);
-  for (const f of ["taxHeadline(due)", "taxMissLine(due)", "taxCalcTitle(due)", "taxBtnCalc(due)", "taxTitle(due)", "taxDescription(due)", "{due.fy}", "taxRemindMeLine(nextAdvanceTaxDue())"])
+  for (const f of ["taxHeadline(due)", "taxMissLine(due, !own)", "taxCalcTitle(due)", "taxBtnCalc(due)", "taxTitle(due)", "taxDescription(due)", ": due.fy}", "taxRemindMeLine(nextAdvanceTaxDue())"])
     assert.ok(page.includes(f), f);
   const code = page.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   assert.doesNotMatch(code, /15 (Jun|Sep|Dec|Mar)\w*|FY 20\d\d-\d\d/, "no due date written into the page");

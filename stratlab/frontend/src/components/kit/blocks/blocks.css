@@ -79,7 +79,10 @@
   .kb-sum { flex-direction: column; } }
 @media (max-width: 640px) { .kb-pane, .kb-card { padding: 14px; } .kb-box { min-height: 62px; padding: 10px 13px; } .kb-tile { padding: 11px 12px; } .kb-v { font-size: 18.5px; } .kb-big { font-size: 24px; } .kb-shares { grid-template-columns: minmax(0, 1fr); } .kb-row { padding: 10px 12px; gap: 8px 12px; } .kb-op { width: 16px; text-align: center; }
   .kb-bars > ul { grid-template-columns: minmax(0, 1fr) auto; } .kb-bars li { gap: 4px 12px; padding: 6px 0; } .kb-bars li > .kb-track { grid-row: 2; grid-column: 1 / -1; height: 10px; } .kb-falls { grid-template-columns: repeat(min(var(--n), 3), minmax(0, 1fr)); } .kb-hang { height: 84px; } .kb-months { gap: 4px; } .kb-months li { font-size: 12px; } .kb-months li:nth-child(even) > [aria-hidden] { visibility: hidden; } }
-@media print { .kb-panel, .kb-box, .kb-tile, .kb-row, .kb-card { break-inside: avoid; } }
+@media print { .kb-panel, .kb-box, .kb-tile, .kb-row, .kb-card { break-inside: avoid; } .kb-boxes > .kb-box:not([aria-expanded="true"]) { display: none; } }
+/* a closed box on paper: drawn as the browser takes its copy, out of sight on the screen but as wide as the page, so its pictures have their size */
+.kb-printed { grid-column: 1 / -1; min-width: 0; padding-top: 12px; border-top: 1px solid var(--box-line); } .kb-printed > h3 { margin: 0 0 8px; font: 600 17px/1.35 var(--sans); } .kb-printed:has(.behind-name) > h3 { display: none; }
+@media screen { .kb-printed { position: absolute; left: 0; right: 0; top: 0; height: 0; padding: 0; border: 0; overflow: hidden; visibility: hidden; } }
 /* a phone: a row's buttons stand on a line of their own under its words where there is a figure too, or two of them */
 @media (max-width: 640px) { .kb-row:has(> .kb-val) > .kb-tools, :is(.kb-row, .kb-slim) > .kb-tools:has(> :nth-child(2)) { flex: 1 0 100%; display: flex; gap: 8px; } .kb-row:has(> .kb-val) > .kb-tools > *, :is(.kb-row, .kb-slim) > .kb-tools:has(> :nth-child(2)) > * { flex: 1 1 0; max-width: none; } }
 /* Everything on one middle line (the owner, 30 Dec 2026: "everything is center aligned"). A box made taller by the one beside it, or whose buttons went to a second line, keeps

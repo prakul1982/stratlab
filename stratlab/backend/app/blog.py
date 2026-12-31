@@ -74,15 +74,17 @@ def shown(row: dict) -> bool:
     return not (str(row.get("slug") or "").startswith("theme-") and _EMPTY_THEME.search(str(row.get("summary") or "")))
 
 
-def listing(kind: str | None = None, market: str | None = None, page: int = 1) -> tuple[list[dict], int]:
+def listing(kind: str | None = None, market: str | None = None, page: int = 1, find: str = "") -> tuple[list[dict], int]:
     """(one page of posts without their bodies, newest first; how many posts in all) of the posts a visitor may see: published
-    and indexable. The read is as long as the page number asks for, at most MAX_PAGE pages."""
+    and indexable, with `find` in their title. The read is as long as the page number asks for, at most MAX_PAGE pages."""
     page = max(1, min(MAX_PAGE, int(page or 1)))
     q = _t().select(LIST_COLS, count="exact").eq("published", True).eq("indexable", True)
     if kind:
         q = q.eq("kind", kind)
     if market:
         q = q.eq("market", market)
+    if find:
+        q = q.ilike("title", "%" + re.sub(r"[%_*\\]", " ", find) + "%")
     got = q.order("published_at", desc=True).limit(page * PER_PAGE).execute()
     rows = got.data or []
     keep = [r for r in rows if shown(r)]

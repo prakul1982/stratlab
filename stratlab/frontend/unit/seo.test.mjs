@@ -380,13 +380,13 @@ test("R39: each policy page's whole text is in its own HTML, from the one source
   for (const [path, blocks] of Object.entries(LEGAL_BLOCKS)) {
     const html = files[`${path.slice(1)}/index.html`];
     assert.match(html, /<main id="main" class="pub-main[^"]*" data-boot data-readable>/, path);   // (changed on purpose, site115 LIVE20B-002: the prerender wears the app's frame)
-    for (const b of blocks) if ("h" in b) assert.ok(html.includes(`<h2 class="h3">${b.h}</h2>`), `${path}: ${b.h}`);   // (changed on purpose, site115 LIVE20B-002: the headings carry the app's class)
+    for (const b of blocks) if ("h" in b) assert.ok(html.includes(`<h2>${b.h}</h2>`), `${path}: ${b.h}`);   // (changed on purpose, 30 Dec 2026, the overhaul: the heading of its card, as the app draws it) (changed on purpose, site115 LIVE20B-002: the headings carry the app's class)
   }
   const terms = files["terms/index.html"];
-  assert.match(terms, /<h2 class="h3">Liability<\/h2>/);
+  assert.match(terms, /<h2>Liability<\/h2>/);
   assert.match(terms, /limited to what you paid us in the 12 months/);
   assert.match(terms, /<a href="mailto:support@stratlab\.studio">support@stratlab\.studio<\/a>/);
-  assert.match(files["privacy/index.html"], /<h2 class="h3">Cookies and storage<\/h2>/);
+  assert.match(files["privacy/index.html"], /<h2>Cookies and storage<\/h2>/);
   assert.match(files["contact/index.html"], /billing@stratlab\.studio/);
   assert.doesNotMatch(terms, /\{(name|email)\}|\*\*/);          // no mark left unread
   assert.match(read("src/pages/LegalPage.tsx"), /content\/legal/);

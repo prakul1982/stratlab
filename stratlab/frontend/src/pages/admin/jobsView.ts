@@ -24,6 +24,17 @@ const NO_MARKET = new Set(["autofix", "platform-check", "ai-models", "storage-cl
 export const marketOf = (id: string): "IN" | "US" | "both" | null => (ONLY_IN.has(id) ? "IN" : id === "audit-us" ? "US" : NO_MARKET.has(id) ? null : "both");
 
 export type State = JobRow["state"];
+/** A job that has not had its first run yet, with nothing wrong: it waits for its hour, so it is grey, never in trouble (30 Dec 2026). */
+export const notRun = (j: Pick<JobRow, "state" | "last_run" | "error" | "running">): boolean => j.state === "warn" && !j.last_run && !j.error && !j.running;
+export const jobLight = (j: Pick<JobRow, "state" | "last_run" | "error" | "running">): State | "idle" => (notRun(j) ? "idle" : j.state);
+/** "fine", "needs a look" or "not run yet", for a job's mark read aloud. */
+export const jobWord = (j: Pick<JobRow, "state" | "last_run" | "error" | "running">): string => ({ ok: "fine", warn: "needs a look", bad: "needs a look", idle: "not run yet" })[jobLight(j)];
+
+/** The hours written over a day's clock at a width: every three hours only where "midnight" and "3 am" have room beside each other, else every six. */
+export function hourMarks(w: number): { m: number; text: string; end: "start" | "middle" | "end" }[] {
+  const at = w >= 720 ? [0, 180, 360, 540, 720, 900, 1080, 1260, 1440] : w >= 300 ? [0, 360, 720, 1080, 1440] : [0, 360, 720, 1080];
+  return at.map((m) => ({ m, text: m % 1440 === 0 ? (w >= 720 ? "midnight" : "12 am") : m === 720 ? "noon" : `${(m / 60) % 12} ${m < 720 ? "am" : "pm"}`, end: !m ? "start" : m === 1440 ? "end" : "middle" }));
+}
 export type Run = [string, State, string | null];
 export type Runs = { since: string | null; days: number; runs: Record<string, Run[]> };
 

@@ -30,9 +30,12 @@ test("/about is its own page with what StratLab is, where the figures come from,
   // the header's menu is the site's public pages
   const menu = page.locator("header.pub-nav");
   // (updated on purpose, NAV3/LIVE9A-019: the same list as the landing page's header and index.html's; the logo is the way home, no "Home")
-  for (const [href, label] of [["/library", "Library"], ["/stocks", "Companies"], ["/themes", "Themes"], ["/blog", "Blog"], ["/about", "About"], ["/contact", "Contact"]]) {
+  for (const [href, label] of [["/library", "Library"], ["/stocks", "Companies"], ["/themes", "Themes"], ["/blog", "Blog"], ["/tax/advance-tax", "Tax"]]) {
     await expect(menu.locator(`a[href="${href}"]`, { hasText: label }).first()).toBeAttached();
   }
+  // (changed on purpose, 30 Dec 2026, the approved menu: Tax is in the header; About and Contact are at the foot of every page)
+  const foot = page.getByRole("navigation", { name: "Policies" });
+  for (const [href, label] of [["/about", "About StratLab"], ["/contact", "Contact us"]]) await expect(foot.locator(`a[href="${href}"]`, { hasText: label }).first()).toBeAttached();
   // nothing wider than the screen
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(errors).toEqual([]);
@@ -52,7 +55,9 @@ test("a page's HTML as built has the site's menu and links to About, for a reade
     const html = built(file);
     // (changed on purpose, rel106 merging lane-site115: a prerendered page wears the app's header, so its nav is class "pub-links"; the landing page keeps "boot-nav". The same links, none lost)
     const nav = html.match(/<nav class="(?:boot-nav|pub-links)" aria-label="Site">(.*?)<\/nav>/)?.[1] ?? "";
-    for (const href of ["/library", "/stocks", "/themes", "/blog", "/about", "/contact"]) expect(nav, `${file} ${href}`).toContain(`href="${href}"`);
+    for (const href of ["/library", "/stocks", "/themes", "/blog", "/tax/advance-tax"]) expect(nav, `${file} ${href}`).toContain(`href="${href}"`);
+    // (changed on purpose, 30 Dec 2026, the approved menu: About and Contact are at the foot, still links on every page as built)
+    for (const href of ["/about", "/contact"]) expect(html, `${file} ${href}`).toContain(`href="${href}"`);
     expect(html, file).toContain('<a href="/about">About</a></p>');
   }
   const about = built("about/index.html");
