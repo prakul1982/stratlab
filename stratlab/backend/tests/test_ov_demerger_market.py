@@ -214,3 +214,15 @@ def test_a_group_of_three_names_all_three():
     g = {"name": "X", "named_by": "promoter", "anchor": "A Person", "members": top}
     assert groups.shown_name(g, top) == "BIGBLOC Construction, Mohit Industries and Mask Investments"
     assert groups.shown_name({**g, "members": top + [m("D", "Dee")]}, top) == "BIGBLOC Construction, Mohit Industries and others"
+
+
+def test_a_holding_keeps_its_buy_price_and_the_page_names_the_split_it_went_through():
+    from app import holdings_history as H
+    days = _days("2026-10-20", 200)
+    own = {"days": days, "s": {"VEDL": [280.0] * 200, "TCS": [3000.0] * 200}, "i": {}}
+    row = lambda s, avg: {"symbol": s, "market": "IN", "qty": 10, "avg": avg, "invested": 10 * avg, "value": 2800.0}      # noqa: E731
+    lines = lambda g, syms, idx: own                                                     # noqa: E731
+    got = H.build([row("VEDL", 700.0), row("TCS", 2900.0)], 88.0, [], lines, lambda g, s: None)
+    assert got["parted"] == [{"symbol": "VEDL", "ex_date": "2026-04-30"}]
+    after = [{"symbol": "VEDL", "d": "2026-06-01", "side": "B", "qty": 10, "price": 280.0}]
+    assert "parted" not in H.build([row("VEDL", 280.0)], 88.0, after, lines, lambda g, s: None)      # bought after it: nothing was split off from these

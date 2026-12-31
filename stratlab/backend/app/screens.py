@@ -65,7 +65,7 @@ RANGES = {
                                                 "-10 means 10% below the high; 0 means at the high."),
     # Release 241 (the owner: "maximum level of filtering"): the size as an amount and the moves the heatmap already keeps for every listed stock
     "market_cap": ("Market value", "cap", "The share price times the shares, in ₹ crore for India and $ million for the US."),
-    "chg_1m": ("1-month price change", "%", "The last close against the close 30 days earlier." + (NO_MOVE := " A stock listed later than that, or with no recent closes, has none.")),
+    "chg_1m": ("1-month price change", "%", "The last close against the close 30 days earlier." + (NO_MOVE := " A stock listed later than that, or with no recent closes, has none. A business split off in between isn't counted as a fall.")),
     "chg_3m": ("3-month price change", "%", "The last close against the close 91 days earlier." + NO_MOVE),
     "chg_1y": ("1-year price change", "%", "The last close against the close a year earlier." + NO_MOVE),
     "vol_x": ("Volume against its average", "x", "The last day's shares traded as a multiple of the 20 sessions before it. 2 means twice as many."),

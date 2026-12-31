@@ -14,6 +14,7 @@ import time
 from bisect import bisect_right
 from collections import OrderedDict
 
+from . import demergers
 from .xray import MATCH, series_of
 
 MOST = 100                       # the largest holdings drawn
@@ -112,8 +113,12 @@ def build(rows: list[dict], usd_inr: float | None, trades: list[dict], lines_of,
         got = steps(by.get(s.upper(), []), r["qty"], r["avg"]) if g == "IN" else None
         traded += got is not None
         out[f"{g}:{s}"] = {"c": line, **({"steps": got} if got else {})}
+    # a business split off within these days from a stock held before that: its earlier closes are set level (demergers.py), the buy price stays as paid
+    parted = [{"symbol": r["symbol"], "ex_date": a["ex_date"]} for r in counted if f"{r['market']}:{r['symbol']}" in out
+              for a in demergers.since(r["market"], r["symbol"], days[0], days[-1])[-1:] if demergers.named(a)
+              and (not out[f"{r['market']}:{r['symbol']}"].get("steps") or out[f"{r['market']}:{r['symbol']}"]["steps"][0][0] < a["ex_date"])]
     index = [{"key": k, "name": name, "c": _filled(held[g]["i"][k])} for g in regions for k, name in INDEX[g] if k in held[g]["i"] and held[g]["days"] == days]
-    return {"days": days, "stocks": out, "index": index, "left_out": sorted(left), "traded": traded}
+    return {"days": days, "stocks": out, "index": index, "left_out": sorted(left), "traded": traded, **({"parted": parted} if parted else {})}
 
 
 def answer(uid: str, rows: list[dict], usd_inr: float | None, trades: list[dict], lines_of, chart) -> dict:
