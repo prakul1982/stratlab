@@ -199,6 +199,15 @@ collections are timed (GET /admin/memory `collections.all`, "whole collections s
 its deploy, read the stacks of the first two minutes: they name what is left, if anything.
 
 **Release 224** (branch rel224): the slow minute after a deploy. Its cause was not the collections (2.6 s in all, R223's log): the day's instrument list was
+- **Release 260, the outage at a release (31 Dec 2026, 18:39:23 to 18:39:37 UTC: 502; the old process finished at 18:39:26, the new one started at 18:39:38):** nothing in
+  this repository stops two processes standing side by side: the lease (`app/leader.py`), the health check and `drainingSeconds` were made for it, and on 27 Nov they did overlap.
+  The host stops the old one first when a volume is attached to the service (its docs: "even if there is a healthcheck configured"), or when the health check isn't in force for it
+  (the settings file not read). To look at in the host's dashboard, service "stratlab": Volumes (the app writes only temporary files and needs none), and Settings, Deploy: health
+  check path `/health`, timeout 300, draining 30. Not changed here: **overlap 20 s** (`overlapSeconds`; it is 0, so even with the health check there is a second or so with nobody),
+  to be set only after a test of two real processes on one Postgres shows each job, mail, paper session and the broker's feed runs once through a handover (tests/test_leader.py covers the
+  lease with fakes). Cost: the new process stands beside the old one for a minute or so, 0.25 to 0.4 GB for that minute. Until then readers wait quietly (`lib/reach.ts`
+  AWAY_AFTER_MS, 27 s; the Caddyfile's `@away` page). **The host stops reading railway.json on 1 Jan 2027**: start command, health check, draining and restarts of "stratlab" and "web" have
+  to stand in the dashboard by then.
 - **Release 226 (24 Dec 2026):** notebooks and options (a verdict lists its rules and brings them back; tests between two dates, `start`/`end` on a run;
   buy and hold's worst fall), the screener's promoter holding, profit growth and five-year growth (`screens.RANGES`, `INDIA_RANGES`), "Value it yourself" for
   a bank on book value (`dcf_inputs` basis "book", `lib/dcf.ts` bookValue, the Excel sheet's own sum). Release 225 went live 22:28 UTC the same day.
