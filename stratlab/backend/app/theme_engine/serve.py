@@ -24,7 +24,7 @@ import os
 import threading
 import time
 
-from .. import engine_watch
+from .. import engine_watch, refigured
 
 MODES = ("v2", "last_good")
 RETIRED = ("v1", "shadow", "v2data")       # rm199: read as "v2" wherever they are still stored or set
@@ -427,7 +427,7 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
         else:
             got = {**compat.model_to_dive(shown, r, dive), "engine_grade": chosen.get("grade"), "engine_key": chosen["model_key"],
                    "engine_fallback": "last_known_good"}
-        got = {**got, "engine_served": served, **({"engine_plan": "gated"} if shown is not model else {}), **({"known_issues": note} if note else {})}
+        got = {**got, "engine_served": served, **({refigured.RULE_KEY: refigured.rule()} if r == "US" else {}), **({"engine_plan": "gated"} if shown is not model else {}), **({"known_issues": note} if note else {})}
         return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not model, words=words if served == "new" and words is not None else None,
                     builders=builders if served == "new" else None)
     except Exception as e:

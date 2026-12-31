@@ -13,7 +13,7 @@ from __future__ import annotations
 import threading
 import time
 
-from .. import engine_door, engine_watch
+from .. import engine_door, engine_watch, refigured
 from . import hashing, versions
 from .store import Store, _pack, _unpack
 
@@ -70,8 +70,10 @@ def get(r: str, tid: str, ok: bool, store=None) -> dict | None:
     """The entry for a viewer whose plan includes the gated figures (`ok`) or not: {"dive", "built", "of", "code", "map", "mode", "gated"}."""
     store = store if store is not None else Store()
     if not ok and (cut := _read(store, r, tid, "gated")) is not None:
-        return cut
+        return None if refigured.old_dive(r, cut["dive"]) else cut
     got = _read(store, r, tid, "all")
+    if got is not None and refigured.old_dive(r, got["dive"]):
+        return None                        # Release 260: made from a company's figures that today's rules read otherwise: made again first, never shown meanwhile
     return got if got is not None and (ok or not got.get("gated")) else None
 
 

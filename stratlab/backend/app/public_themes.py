@@ -24,7 +24,7 @@ from urllib.parse import quote
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import computed, db, stock_pages
+from . import computed, db, refigured, stock_pages
 from .config import settings
 from .intel import theme_base, theme_library
 from .intel.net import TTLCache
@@ -421,6 +421,8 @@ def _dive(region: str, name: str, p: dict) -> dict:
     except Exception:
         return {}
     dive = ((got or {}).get("value") or {}).get("dive")
+    if refigured.old_dive(region, dive):
+        return {}                         # Release 260: of figures today's rules read otherwise: the page says its companies without them until it is made again
     if not isinstance(dive, dict):
         # r66e: none kept under today's versions yet (a version bump, the theme still to be checked again): the newest one kept
         try:

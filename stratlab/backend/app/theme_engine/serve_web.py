@@ -23,7 +23,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from .. import engine_door as D
-from .. import engine_watch
+from .. import engine_watch, refigured
 from .bridge import a_block
 from .bridge import adapt as _adapt  # noqa: F401  (the mapping, bridge.py)
 from .contracts import Contract, ThemeModel, to_json
@@ -170,7 +170,7 @@ def with_page(dive: dict, model: ThemeModel, r: str, tid: str, store, builders: 
         engine_watch.graded("theme", r, tid, model.header.name, {"counts": report.counts, "passed": report.passed,
                                                                  **engine_watch.of_findings(report.findings)}, part="web page")
         if report.passed:
-            store.put("docspec", _lkg_key(r, tid, variant), {**got, "grade": report.grade, "check": D.check_key()}, label=tid, region=r)
+            store.put("docspec", _lkg_key(r, tid, variant), {**got, "grade": report.grade, "check": D.check_key(), refigured.RULE_KEY: refigured.rule()}, label=tid, region=r)
             if left:
                 D.tell("theme", r, tid, model.header.name, [f for f in report.findings if f.code == "Z0"], "web page", left=True)
                 got["known_issues"] = D.said(dive.get("known_issues"), left, "web")
@@ -187,6 +187,7 @@ def with_page(dive: dict, model: ThemeModel, r: str, tid: str, store, builders: 
     except Exception:
         kept = None
     kept = kept if (kept or {}).get("check") == D.check_key() else None          # ov252: one an earlier release's checks passed is not served
+    kept = None if kept and refigured.outdated(r, kept.get(refigured.RULE_KEY), model.companies) else kept
     extra = {"web_grade": report.grade, "web_counts": report.counts} if report is not None else {}
     if kept:
         return {**dive, "header": kept["header"], "docspec_web": kept["docspec_web"], "scenes": kept["scenes"], "engine_mode": "v2",

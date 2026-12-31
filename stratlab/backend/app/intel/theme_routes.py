@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from .. import computed, db, engine_door, memguard, plans
+from .. import computed, db, engine_door, memguard, plans, refigured
 from ..admin import admin_profile
 from ..ai_providers import AIError
 from ..auth import current_profile
@@ -1602,7 +1602,6 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
     if not fresh:
         hit = computed.get(theme_library.FACTS, [region, sym])
         if hit is not None and isinstance(hit.get("value"), dict):
-            from .. import refigured
             hit = {**hit, "value": refigured.withheld(hit["value"])}          # Release 260: never a figure today's rules read otherwise, till its page is built again
             # ex49 (R48, the outside review of the live R48 Chemicals deck: 4 net margins above EBITDA left out "pending lines" while the
             # company pages were being rebuilt to keep them, FACTS_VERSION 10): a piece kept from a page built before the current version is
@@ -2366,7 +2365,7 @@ def latest_dive(r: str, name: str, label: str = "") -> dict | None:
         return None
     got = computed.get_hk(theme_library.DIVE, best[1]) or {}
     dive = (got.get("value") or {}).get("dive")
-    return {"dive": dive, "at": got.get("at")} if isinstance(dive, dict) else None
+    return {"dive": dive, "at": got.get("at")} if isinstance(dive, dict) and not refigured.old_dive(r, dive) else None
 
 
 def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None = None, behind: bool = False, rebuild: bool = False) -> dict:
@@ -2378,6 +2377,8 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
     key = dive_key(r, theme, m)
     if not refresh and not rebuild:
         kept = computed.get(theme_library.DIVE, key) or unkept_dive(key)
+        if kept is not None and refigured.old_dive(r, (kept.get("value") or {}).get("dive")):
+            kept = None                        # Release 260: of figures today's rules read otherwise: worked out again now, never served meanwhile
         if kept is not None and isinstance((kept.get("value") or {}).get("dive"), dict):
             # e80 (LIVE16A-003: dives "being worked out" for hours after the re-check): a company the dive was worked out for again and
             # still has the same mark (its page's revenue apart from the piece's, its rebuilt page's lines, its stored sector figure) is not
@@ -2412,6 +2413,8 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
         prime(r, [c.get("ticker") for v in fm.get("value_chain") or [] for c in v.get("companies") or []])
         hit = theme_data.build(r, theme, fm, src)
     hit["placements"], hit["figures"] = m.get("placements"), figures
+    if r == "US":
+        hit[refigured.RULE_KEY] = refigured.rule()      # (its companies' pieces come without the lines today's rules read otherwise: facts_piece)
     # e80 (LIVE16A-011: IT services "No listed company is shown for the layer IT services ..." above a members table listing 5 in it, e79's
     # wording never shown): a layer's companies counted on the whole map, not on the figures' window the dive is built from (for_figures),
     # where a layer of members none of which is among the largest held none
@@ -2484,6 +2487,7 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
         dups = sorted({str(x.get("symbol")) for x in hit.get("duplicates") or [] if isinstance(x, dict) and x.get("symbol")})
         if computed.put(theme_library.DIVE, key, value, label=m.get("sector") or theme,
                         region=r, by=by, meta={"q": m.get("_library") or theme_library.normalise(theme, r), "rules": theme_base.RULES,
+                                               **({refigured.RULE_KEY: refigured.rule()} if r == "US" else {}),
                                                "dups": dups, **({"pub": pub} if pub else {}),
                                                **({"flagged": [{k: x.get(k) for k in ("symbol", "name", "layer", "why")} for x in (hit.get("off_layer") or [])[:20]]}
                                                   if hit.get("off_layer") else {}),
@@ -3052,7 +3056,7 @@ def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, d
         if keep:
             computed.put("deck:theme", list(key), base64.b64encode(body).decode(), label=label, region=r,
                          meta={"gate": engine_gate(dive), "prices": str(dive.get("as_of") or "")[:10], "drawn": ".".join(files.drawn_by()),
-                               "door": engine_door.slip_of(body), "checks": engine_door.check_key()})
+                               "door": engine_door.slip_of(body), "checks": engine_door.check_key(), refigured.RULE_KEY: dive.get(refigured.RULE_KEY)})
     DECK_CACHE.set(key, body, DECK_TTL, size=len(body))
     return body
 

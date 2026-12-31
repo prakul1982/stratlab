@@ -58,6 +58,30 @@ def withheld(f: dict | None) -> dict | None:
     return out
 
 
+RULE_KEY = "figures_rule"         # on a theme's dive, a passing build's record, a kept page or deck: the rule its US figures were read with
+
+
+def rule() -> int:
+    from .intel.sec import PRINCIPAL_RULE
+    return PRINCIPAL_RULE
+
+
+def outdated(region: str, made_with, symbols) -> bool:
+    """Whether something kept (a theme's dive or page, a passing build, a drawn deck) made from figures of the rule `made_with` counts a company whose sales,
+    net profit or earnings a share today's rules read otherwise: it isn't shown, not even for the seconds its new one takes to make."""
+    return region == "US" and (made_with or 0) < rule() and any(str(s or "").upper() in _list() for s in symbols)
+
+
+def symbols_of(dive: dict) -> set[str]:
+    """The companies a theme's dive prints figures of."""
+    parts = [*(dive.get("layers") or []), *(dive.get("subs") or []), {"companies": (dive.get("sections") or {}).get("leaders") or []}, {"companies": dive.get("companies") or []}]
+    return {str(c.get("symbol") or c.get("ticker") or "") for x in parts if isinstance(x, dict) for c in x.get("companies") or [] if isinstance(c, dict)} - {""}
+
+
+def old_dive(region: str, dive: dict | None) -> bool:
+    return region == "US" and isinstance(dive, dict) and (dive.get(RULE_KEY) or 0) < rule() and outdated(region, dive.get(RULE_KEY), symbols_of(dive))
+
+
 def _in_themes() -> set[str]:
     """The US companies a stored theme counts (their kept pieces, theme_library.FACTS)."""
     try:
