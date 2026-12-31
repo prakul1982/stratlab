@@ -7,15 +7,14 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (31 Dec, 11:05 pm IST; read this first after a restart)
-- LIVE: PR 615 (Release 258), main de27a5adc, since 5:11 pm IST.
-- IN ITS FULL RUN: PR 616 (Release 259, `claude/pages-259`, 9c468d418): both reviews (expert, beginner), engine rounds 32 to 38, every record of a person erased,
-  the exchange's holiday list over the package's copy. Its first run found six small faults, all fixed. After it is live: a zero on the tax report, a shared filings
-  link, the reader's own scan alert, typed figures in the DCF Excel, US Semiconductors by its stored name, the founding price after midnight, memory, errors; and the
-  first refusal lines of JKPAPER, US gold miners and VEDL to the engine agent.
+## Where it stands (1 Jan, 12:25 am IST; read this first after a restart)
+- LIVE since 12:09 am IST, 1 Jan: PR 616 (Release 259), main 67956f8e1. Checked live: 18 pages on phone and computer, US Semiconductors (87 US-listed companies), the
+  founding price gone from Plans at midnight, no errors but 15 seconds of 502 while it restarted (every release has them: worth ending). Memory held 0.88 GB before it.
+  Not checked live: the Screener's list (its request is a POST, which the live kit blocks), the tax report's zero, own scan alerts, the DCF Excel. The first open of a theme
+  after a restart took 16 seconds: for the speed pass. PSKY's public page is still a 404: Release 260.
 - NEXT, Release 260 (`claude/pages-260`, local, worktree /home/user/ov-main): the data gaps (US IPO list from the SEC's registrations, every company on the widest map,
   index tiles on the exchange's close, old tickers) and every standing text checked are merged. It waits for the engine's round 43: WRONG ON LIVE, the revenue of some US lenders,
-  insurers and property lenders (a part or a double count in place of the filed total: Ally, Blackstone Mortgage, KKR Real Estate, Ladder, Granite Point, Cincinnati
+  insurers and property lenders and, found later, a year or a quarter of sales or net profit of about 1,085 US companies (300 to be checked by hand; a part or a double count in place of the filed total: Ally, Blackstone Mortgage, KKR Real Estate, Ladder, Granite Point, Cincinnati
   Financial 2022, some banks' single quarters). Asked for: the whole US set against filed totals, India too, a standing check, a slow rebuild of stored pages.
 - RUNNING: engine agent (`ov-eng`, round 43 frozen alone, then 44 and 45: two clean rounds in a row wanted); a fresh confirming review of the whole site (`ov-r2`,
   twelve jobs). A round counts as clean only with no serious or medium fault.
@@ -24,7 +23,7 @@ Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the
   need a saved address should also use the sign-in email; public pages for property trusts; SKK (now RNTZ) has no source for its rename.
 - Creators: no paid promotion (owner, 31 Dec); the free Pro year only. Next batch picked, goes in when the queue is empty.
 - Releases go as soon as the full run is clean, any hour but 7:30 to 8:30 am IST (owner, 30 Dec). Three agents at a time.
-- Railway: the limit stays 25 (owner, 31 Dec): 22.06 at 7:37 pm IST; about 25 to 25.9 expected at the reset (4 Jan 4:55 pm IST). Read it morning and evening,
+- Railway: the limit stays 25 (owner, 31 Dec): 22.20 at 12:14 am IST, 1 Jan; about 24.9 to 25.8 expected at the reset (4 Jan 4:55 pm IST). Read it morning and evening,
   tell the owner at least a day before it looks set to be reached, ask by 2 Jan if it is still tight. Grouped releases.
 
 ## Railway usage (owner, 29 Dec: "we need to check what's up with this Railway usage"): do this FIRST, before the lanes
