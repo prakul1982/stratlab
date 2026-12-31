@@ -3001,8 +3001,10 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 .lp-founding { max-width: 760px; margin-inline: auto; color: var(--ink-2); }
 /* gap211: on the Plans page the heading, the switches and the cards start at the left, so its two lines do too, close together under the switches */
 .lp-sec-first .lp-founding, .lp-sec-first .lp-india { text-align: left; margin-inline: 0; max-width: 72ch; }
-.lp-sec-first .lp-period + .lp-founding, .lp-sec-first .lp-period + .lp-india { margin-top: -16px; }
-.lp-sec-first .lp-founding + .lp-india { margin-top: -24px; }
+/* (31 Dec 2026: 10px under the switches and 8px between the two; at -16 and -24 they lay on the words above, the rows of this section standing 18px apart) */
+.lp-sec-first .lp-period + .lp-india { margin-top: -16px; }
+.lp-sec-first .lp-period + .lp-founding { margin-top: -8px; }
+.lp-sec-first .lp-founding + .lp-india { margin-top: -10px; }
 /* the two switches stand at one height, side by side */
 @media (min-width: 721px) { .lp-period .k-seg button { min-height: 38px; } }
 .lp-was { font-family: var(--sans); margin-left: 8px; }

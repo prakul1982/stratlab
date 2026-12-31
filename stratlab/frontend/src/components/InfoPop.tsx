@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { usePopover } from "./kit/Dialog";
+import { usePopover } from "./kit/popover";
 
 /** Where an (i) box is drawn: inside the floating layer the button is in (a dialog, the Market Watch panel, a full-screen chart), so it
  * is over that layer and under whatever is over it; else on the body, over the page and under every floating layer. */

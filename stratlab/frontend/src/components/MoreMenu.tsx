@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { usePopover } from "./kit/Dialog";
+import { usePopover } from "./kit/popover";
 import "../pages/trade/trade.css";
 
 /** A small "More" menu for actions that don't need to be on show all the time. */
