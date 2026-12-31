@@ -188,8 +188,11 @@ test("VR-4: on a phone the revenue table shows whole years beside its labels, a 
     const mc = await page.locator(".stat.long").first().evaluate((e) => ({ w: e.getBoundingClientRect().width, lines: Math.round(e.querySelector("b")!.getBoundingClientRect().height / parseFloat(getComputedStyle(e.querySelector("b")!).lineHeight)) }));
     expect(mc.lines, `market value lines at ${w}px`).toBe(1);
     // (30 Dec 2026: one line, and inside its own tile: with an icon beside it "₹18.95 lakh crore" ran over the tile's edge)
-    const over = await page.locator(".tiles .stat").evaluateAll((e) => e.map((x) => { const b = x.querySelector("b")!, r = document.createRange(); r.selectNodeContents(b); return Math.round(r.getBoundingClientRect().right - x.getBoundingClientRect().right); }));
-    expect(Math.max(...over), `a figure over its tile's edge at ${w}px`).toBeLessThanOrEqual(-8);
+    const past = () => page.locator(".tiles .stat").evaluateAll((e) => e.map((x) => { const b = x.querySelector("b")!, r = document.createRange(); r.selectNodeContents(b); return Math.round(r.getBoundingClientRect().right - x.getBoundingClientRect().right); }));
+    expect(Math.max(...await past()), `a figure over its tile's edge at ${w}px`).toBeLessThanOrEqual(-8);
+    // a phone whose own font is wider (release 256's Linux run: "₹18.95 lakh crore" 158px wide, 3px from the edge) has the room too
+    await page.locator(".tiles .stat b").evaluateAll((e) => e.forEach((b) => { (b as HTMLElement).style.letterSpacing = ".05em"; }));
+    expect(Math.max(...await past()), `in a wider font, at ${w}px`).toBeLessThanOrEqual(-4);
     expect(mc.w, `a tile's width at ${w}px`).toBeLessThan(w * 0.55);
     await ctx.close();
   }

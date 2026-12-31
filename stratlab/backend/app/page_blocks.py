@@ -195,7 +195,7 @@ main>.kbx,article>.kbx,.kb-card>.kbx{margin:12px 0}main td a:not([class]){font-w
 div.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}div.links a{min-height:48px;line-height:1.35}
 ul.dir li{border-color:var(--tile-line);background:var(--tile)}ul.dir li:hover{border-color:var(--press)}
 /* the site's links at the foot: one box, then what the site is */
-footer.site{border:0;margin-top:0}footer.site .in{padding-top:0}.fbox{display:flex;flex-wrap:wrap;gap:0 26px;padding:10px 20px;margin:0 0 16px;border:1px solid var(--box-line);border-radius:16px;background:var(--card)}
+main{padding-bottom:28px}main>:last-child{margin-bottom:0}footer.site{border:0;margin-top:0}footer.site .in{padding-top:0}.fbox{display:flex;flex-wrap:wrap;gap:0 26px;padding:10px 20px;margin:0 0 16px;border:1px solid var(--box-line);border-radius:16px;background:var(--card)}
 footer.site .fbox nav{display:contents}footer.site .fbox a{display:inline-flex;align-items:center;min-height:44px;padding:0;text-decoration:none;color:var(--muted)}footer.site .fbox a:hover{color:var(--ink);text-decoration:underline}footer.site p{max-width:none}
 .nav nav a[aria-current]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px var(--blue)}.nav details.menu nav a[aria-current]{box-shadow:none;background:var(--on-box)}
 /* on paper nothing can be pressed: what every box holds is printed under its name */

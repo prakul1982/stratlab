@@ -3627,11 +3627,11 @@ ul.dir[data-cards] li{padding:0;align-items:stretch}ul.dir[data-cards] a{flex-di
 /* LIVE2-019: with the "0–9" pill the 27 boxes are two rows of 14 and 13 (data-cd), not 13, 13 and one alone; its label stays on one line */
 nav.links[data-cd="14"]{--azd:14}nav.links[data-cd="15"]{--azd:15}nav.links[data-cd="16"]{--azd:16}
 /* VR7-003: on a phone the same letters fill the row (a 44 px box each, the row as wide as the screen) in as many columns as leave the last row nearly
-   full (data-c7 for a screen 375px and wider, data-c6 for a narrower one), not a last row of one or two letters */
+   full (data-c7 for a screen 400px and wider, data-c6 for a narrower one: inside its card seven columns of 44 px need 394px), not a last row of one or two letters */
 nav.links[data-c7="1"]{--az7:1}nav.links[data-c7="2"]{--az7:2}nav.links[data-c7="3"]{--az7:3}nav.links[data-c7="4"]{--az7:4}nav.links[data-c7="5"]{--az7:5}nav.links[data-c7="6"]{--az7:6}nav.links[data-c7="7"]{--az7:7}
 nav.links[data-c6="1"]{--az6:1}nav.links[data-c6="2"]{--az6:2}nav.links[data-c6="3"]{--az6:3}nav.links[data-c6="4"]{--az6:4}nav.links[data-c6="5"]{--az6:5}nav.links[data-c6="6"]{--az6:6}
-@media (max-width:640px){nav.links[data-az]{display:grid;grid-template-columns:repeat(var(--az7,7),minmax(0,1fr))}nav.links[data-az] a{min-width:0;padding:4px 0}}
-@media (max-width:374px){nav.links[data-az]{grid-template-columns:repeat(var(--az6,6),minmax(0,1fr))}}
+@media (max-width:640px){nav.links[data-az]{display:grid;grid-template-columns:repeat(var(--az7,7),minmax(0,1fr));column-gap:4px}nav.links[data-az] a{min-width:0;padding:4px 0}}
+@media (max-width:399px){nav.links[data-az]{grid-template-columns:repeat(var(--az6,6),minmax(0,1fr))}}
 .links a[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 [data-crumbs]{margin:0 0 6px}[data-crumbs] a{color:var(--muted);display:inline-block;padding:4px 0}h1+.muted{font-size:16px;max-width:64ch;margin:0 0 14px}
 form.find{display:flex;gap:8px;flex-wrap:nowrap;margin:16px 0}form.find select,form.find button{flex:none}form.find input,form.find select{min-height:44px;border:1px solid var(--line-2);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);font:inherit}
@@ -3694,7 +3694,7 @@ footer.site p{max-width:72ch;margin:0 0 8px}footer.site nav{display:flex;flex-wr
 .bhs-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:8px 0}.bhs-top h2{margin:0}.bhs-all{border:1px solid var(--press);border-radius:10px;background:none;color:var(--ink);font:600 14px/1 var(--sans);min-height:44px;padding:0 16px;cursor:pointer}.bhs-all[hidden]{display:none}.bhs-all:hover{background:var(--card)}
 .bh-file{float:right;width:44px;height:44px;margin:-8px -8px 0 8px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);border-radius:8px}.bh-file[hidden]{display:none}.bh-file:hover{color:var(--blue)}
 @media (max-width:900px){.co .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.co .stat{grid-column:auto}.co .stat:last-child:nth-child(odd){grid-column:1/-1}}
-@media (max-width:640px){.co .stat{padding:11px 12px;gap:0 10px}.co .stat .kb-ic{--z:32px!important;grid-row:1}.co .stat>:is(b,small):not(.kb-ic){grid-column:1/-1}.co .stat>span:not(.kb-ic){align-self:center}.co .stat b,.co .stat.long b{font-size:16px;margin-top:4px}.co .stat.long b{white-space:nowrap}.co .tiles{gap:10px}.co-go .ctas{width:100%}.co-go .btn{width:100%}
+@media (max-width:640px){.co .stat{padding:11px 12px;gap:0 10px}.co .stat .kb-ic{--z:32px!important;grid-row:1}.co .stat>:is(b,small):not(.kb-ic){grid-column:1/-1}.co .stat>span:not(.kb-ic){align-self:center}.co .stat b,.co .stat.long b{font-size:clamp(12px,3.8vw,16px);margin-top:4px}.co .stat.long b{white-space:nowrap}.co .tiles{gap:10px}.co-go .ctas{width:100%}.co-go .btn{width:100%}
 .peers td.pb,.peers th.pb{display:none}
 .qb{grid-auto-flow:row;gap:6px}.qb li{display:grid;grid-template-columns:52px minmax(0,1fr) 60px;gap:10px;font-size:13px}.qb-x{order:0}.qb-t{order:1;height:16px;justify-content:flex-start}.qb-t i{width:var(--v);height:100%;border-radius:0 4px 4px 0}.qb-v{order:2;text-align:right}}
 /* every tile of a row keeps its name, its figure and its line on the same three lines, whichever has the longer words */

@@ -240,7 +240,7 @@ test("The unsubscribe page has the site's look and points at Settings, not Accou
   }));
   expect(look.bg).toBe("rgb(245, 241, 232)");                                               // the site's paper
   expect(look.h1).toContain("Fraunces");
-  expect(look.card).toBe("14px");
+  expect(look.card).toBe("16px");                                                          // (changed on purpose, 30 Dec 2026: a card on every page is the approved box, 16px at its corners; it was 14px)
   const link = page.getByRole("link", { name: /Settings → Notifications/ });
   await expect(link).toHaveAttribute("href", /\/settings#notifications$/);
   await expect(page.locator("body")).not.toContainText("in Account");
