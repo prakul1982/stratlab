@@ -371,6 +371,16 @@ def _want_measures(r: str, sym: str) -> None:
         print("company engine: measures not asked for:", type(e).__name__, str(e)[:120])
 
 
+def _line_said(r: str, sym: str, name: str, b) -> None:
+    """Admin's list of the companies whose new deck says nothing of what they do (engine_watch.line_said). Never raises."""
+    try:
+        if isinstance(b.spec, dict) and b.spec.get("sections"):
+            engine_watch.line_said(r, sym, name, any(x.get("key") in ("about", "summary") for s in b.spec["sections"] for bl in s.get("blocks") or []
+                                                     for x in bl.get("rows") or []))
+    except Exception as e:
+        print("company engine: no line not noted:", type(e).__name__, str(e)[:120])
+
+
 def _pick(r: str, sym: str, name: str, store, builder, wait: float, runners: dict | None, last_good: bool = False):
     """The best graded version for a click (shared by the file and the web page): the 202 body while the reads or the build run, Final
     when there is nothing to serve (no stored figures; no build passes), else Picked. Never today's deck (rm199). `last_good` (the
@@ -395,6 +405,7 @@ def _pick(r: str, sym: str, name: str, store, builder, wait: float, runners: dic
         new = {**summ, "id": "new", "model_key": b.model_key}
         best.note_good(store, r, sym, b.model_key, new, SUBJECT)
         engine_watch.graded(SUBJECT, r, sym, name or sym, new)
+        _line_said(r, sym, name, b)
         _grade_click(r, sym, b, store, name)
     good, good_model = best.good_candidate(store, r, sym, b.model_key if b is not None else "", None, None, SUBJECT, again=new is None or best.p0(new) > 0)
     cands = [c for c in (new, good) if c]

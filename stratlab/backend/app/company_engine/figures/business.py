@@ -59,11 +59,18 @@ def _read(inputs: dict) -> dict:
     return b.get("read") if isinstance(b.get("read"), dict) else {}
 
 
+def _entry(inputs: dict) -> Quoted | None:
+    """The opening of its kept encyclopedia entry (company_entries), its address with it; None without either."""
+    e = inputs.get("entry") if isinstance(inputs.get("entry"), dict) else {}
+    text = " ".join(str(e.get("extract") or "").split())
+    return Quoted(text=text, source_ref=SourceRef(kind="encyclopedia", ref=str(e["url"]))) if text and e.get("url") else None
+
+
 def business(inputs: dict) -> tuple[Business, list[DataGap]]:
     read = _read(inputs)
     biz = read.get("business") if isinstance(read.get("business"), dict) else {}
     if not biz:
-        return Business(), [DataGap(section="business", what="the read of the company's own documents (business, customers, plans)",
+        return Business(entry=_entry(inputs)), [DataGap(section="business", what="the read of the company's own documents (business, customers, plans)",
                                     why="not_read_yet")]
     sources = [s for s in biz.get("sources") or [] if isinstance(s, dict)]
     first = _src(sources[0]) if sources else SourceRef(kind="document_read", ref=f"{inputs.get('region')}:{inputs.get('symbol')}",
@@ -80,7 +87,8 @@ def business(inputs: dict) -> tuple[Business, list[DataGap]]:
                        status=str(p.get("status") or ""), quote=str(p.get("quote") or ""), source_ref=_src(p.get("source")) or first)
              for p in plans.get("capex") or [] if isinstance(p, dict) and (p.get("what") or p.get("statement"))]
     gaps = [] if capex else [DataGap(section="business", what="capex plans (none stated in the documents read)", why="not_disclosed")]
-    return Business(summary=summary, customers=customers, drivers=drivers, risks_named=[r for r in risks if r.text], capex_plans=capex), gaps
+    return Business(summary=summary, customers=customers, drivers=drivers, risks_named=[r for r in risks if r.text], capex_plans=capex,
+                    entry=_entry(inputs)), gaps
 
 
 # ---------- the report card's promises ----------

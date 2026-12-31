@@ -294,7 +294,8 @@ def _out_why(fv) -> str:
         return ""
     note = " ".join(fv.flags)
     if NO_EBITDA in note:
-        return "has no operating profit stored to check it against"
+        # ov r1 (Enact: MGIC kept out for this while nine peers with no operating profit stored either were in): what sets it apart is its size (theme_data.NET_UNUSUAL)
+        return "is an unusual share of its revenue, with no operating profit stored to check it against"
     if " above EBITDA (" in note:
         return "is above the operating profit with " + ("only a part of it explained" if "covers part of it" in note else "nothing stored to explain it")
     return "does not agree with the other lines it filed"

@@ -20,7 +20,6 @@ def all_three(model: ThemeModel, about: dict | None = None, ai_blurbs: dict | No
     from . import guide
     base = ctx_for(model, "analysis", about, ai_blurbs, primer)
 
-    def fresh(kind):
-        return Ctx(model, kind, base.blurbs, base.layer_text, base.insights, base.primer, [], base.lines)
+    fresh = base.fresh
     return {"analysis": analysis.build(model, ctx=fresh("analysis")), "guide": guide.build(model, ctx=fresh("guide")),
             "web": build(model, ctx=fresh("web"))}

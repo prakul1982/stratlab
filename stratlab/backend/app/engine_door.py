@@ -11,7 +11,8 @@ their tables, words, advice; no P0), the pages as laid out (nothing cut, overlap
 number on a finished page is one the document holds; no empty value, nil amount, symbol beside a figure, placeholder, table of dashes, empty section,
 recommendation or data supplier's name.
 
-What happens when it fails (`cleared`): the faulty section is left out, and the file says so on its cover and its last page. When the fault is in no
+A line whose figures do not come to what it prints (adds_up: a sum, a share, a median, a growth, a rank worked out again) is left out alone, and Admin told.
+What happens when a document fails (`cleared`): the faulty section is left out, and the file says so on its cover and its last page. When the fault is in no
 section, in one a document can't be without, or in more than SHARE of them, the file is refused (`Refused`): the caller serves an older version that
 passes the same check, else says the deck is being checked; nothing is counted or charged, and engine_watch tells Admin.
 
@@ -31,7 +32,7 @@ from typing import Any
 from fastapi import HTTPException
 from fastapi.responses import Response
 
-VERSION = 1
+VERSION = 2                       # ov r1: every figure and sentence worked out again from the document's own figures (adds_up)
 SLIPS = 2000                      # hashes held (32 bytes each, a few hundred KB at most)
 SHARE = 0.2                       # more of a document's sections than this at fault is a document at fault
 ROUNDS = 3
@@ -186,9 +187,11 @@ def _cell(c: Any) -> str:
 
 
 def spec_faults(kind: str, spec: dict) -> list:
-    """Z1 our own words, Z2 a table with no figure in it, on a document before it is drawn (a page's included)."""
+    """Z1 our own words, Z2 a table with no figure in it, Z9 a figure or a sentence that the document's own figures do not bear out (adds_up), on a document
+    before it is drawn (a page's included)."""
+    from . import adds_up
     from .company_engine.gates import advice
-    out = []
+    out = [_f("Z9", f"{kind}:{x.section}", x.what) for x in adds_up.faults(kind, spec)]
     for s in spec.get("sections") or []:
         sid = s.get("id") or ""
         for where, t in advice.ours(s):
@@ -284,10 +287,27 @@ def _sections(f, docs: dict, at: Callable[[str], dict]) -> tuple[str, list[str]]
     return kind, [s["id"] for s in secs if any(inside(str(b.get("id") or "")) for b in s.get("blocks") or [])][:1]
 
 
+def _mended(kind: str, spec: dict) -> dict:
+    """The document without the lines that do not add up from its own figures (adds_up.mended), each said to Admin. What can't go alone is found again by
+    `spec_faults`, and its page left out."""
+    from . import adds_up, engine_watch
+    out, bad = adds_up.mended(kind, spec)
+    h = spec.get("header") if isinstance(spec.get("header"), dict) else {}
+    sid = str(h.get("symbol") or spec.get("theme_id") or "")
+    who = ("company" if kind in adds_up.COMPANY else "comparison" if kind.startswith("compare") else "theme", str(h.get("region") or ""), sid)
+    part = f"{kind}, a line left out"
+    if bad:
+        tell(*who, str(h.get("name") or sid), [_f("Z9", f"{kind}:{x.section}", x.what) for x in bad], part)
+    elif sid:
+        engine_watch.passed(*who, part=part)
+    return out
+
+
 def cleared(docs: dict[str, dict], check: Callable[[dict[str, dict]], list], at: Callable[[str, dict], dict] = pages_at,
             needed: frozenset = NEEDED) -> Clear:
     """The documents as they may be served: checked (`check`: their findings), the faulty sections left out and the rest checked again. `at`
     says which sections each page of a document draws. `Refused` when that can't clear them."""
+    docs = {k: _mended(k, d) for k, d in docs.items()}
     left: dict[str, list[dict]] = {}
     total = {k: len(d.get("sections") or []) for k, d in docs.items()}
     bad: list = []

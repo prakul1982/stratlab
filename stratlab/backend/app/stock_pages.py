@@ -2007,6 +2007,11 @@ def shown_industry(parts, plain: bool = False) -> list[str]:
 
 
 _SIC_ACRONYMS = {"tv": "TV", "us": "US", "hmos": "HMOs", "reits": "REITs", "reit": "REIT", "ii": "II", "iii": "III", "ev": "EV"}
+# the shortened words of the SEC's own titles ("Apparel & Other Finishd Prods Of Fabrics & Similar Matl"), whole
+_SIC_WHOLE = {"finishd": "finished", "prods": "products", "misc": "miscellaneous", "matl": "materials", "bldg": "building", "bldgs": "buildings", "meas": "measuring", "elec": "electrical",
+              "furnishgs": "furnishings", "clothg": "clothing", "equip": "equipment", "sys": "systems", "comm": "communications", "navagation": "navigation", 
+              "mfg": "manufacturing", "eqpt": "equipment", "trans": "transport", "svcs": "services", "svc": "service", "whsle": "wholesale", "chems": "chemicals", "instr": "instruments", "comps": "computers",
+              "mach": "machinery", "constr": "construction", "nonmetallc": "nonmetallic", "indl": "industrial", "petro": "petroleum"}
 _SIC_PREFIX = re.compile(r"^(?:services|retail|wholesale)\s*-\s*", re.I)
 _SIC_CATCHALL = re.compile(r"[,\s]*\(?\b(?:nec|not elsewhere classified)\b\)?\s*$", re.I)
 
@@ -2019,8 +2024,9 @@ def plain_industry(text: str) -> str:
     if not t or t != t.title():
         return t
     t = _SIC_CATCHALL.sub("", _SIC_PREFIX.sub("", t)).strip(" ,-") or t
-    words = t.replace(" & ", " and ").split(" ")
-    out = " ".join(_SIC_ACRONYMS.get(w.lower().strip("(),"), w.lower()) for w in words)
+    t = re.sub(r",?\s*\(No [^()]*\)$", "", t) or t          # "Biological Products, (No Diagnostic Substances)": what the class leaves out
+    words = re.sub(r"\bOf Fices\b", "Offices", t).replace(" & ", " and ").lower().split()
+    out = " ".join(re.sub(r"[a-z']+", lambda m: _SIC_ACRONYMS.get(m[0]) or _SIC_WHOLE.get(m[0]) or m[0], w) for w in words)
     return out[:1].upper() + out[1:]
 
 
@@ -4151,6 +4157,11 @@ def _inner_capitals() -> dict[str, str]:
     return {**{k.upper(): v for k, v in spellings().items()}, **_SPELLED}
 
 
+# two consonants no word or person's name starts with: a short name on them is letters (MBIA)
+_NO_START = re.compile(r"(?!SCH|[A-Z]Y)(?:M[BFGHJKLMNPQRSTVWXZ]|N[BCDFHJLMPQRSTVWXZ]|V[BCDFGHJKMNPQSTWXZ]|W[BCDFGJKLMNPQSTVWXZ]|Q[A-TV-Z]|X[BDFGJKLMNPQRSTVWZ]|Y[BCDFGHJKLMNPQRSTVWXZ]"
+                       r"|[BCDFGHJKLPRT][BDFGMPX]|S[BDFGX])")
+
+
 def letters_up(name: str) -> str:
     """ov r1 (the Theme page's "Asml", "Kla", "Icici Bank", "Dsp"): a stored name in title case with its letters in capitals again: what the tables know as
     letters (`_KEEP_UPPER`, `_IN_ACRONYMS`, the US list's), what has no vowel and is no word, a Roman number after the first word, a closing "Ai"."""
@@ -4159,6 +4170,8 @@ def letters_up(name: str) -> str:
     def one(m: re.Match) -> str:
         w, up = m.group(0), m.group(0).upper()
         if up in known or not re.search(r"[AEIOUY]", up) and len(up) <= 5 and up not in _NO_VOWEL_WORDS:
+            return up
+        if len(up) <= 4 and _NO_START.match(up) and up not in inner and up not in _NO_VOWEL_WORDS:          # ov r1: "Mbia", "Vtex", "Wpil"
             return up
         if re.search(r"[a-z][A-Z]", inner.get(up, "")):          # "Nextera Energy", "Metlife": the capital inside a word, as the US list writes it
             return inner[up]

@@ -441,7 +441,7 @@ def drivers(ctx: Ctx) -> DocSection | None:
     """design round 2: what moved the industry: the parts' five years of revenue (the same companies every year, the model's) with the rules
     in force under it. guide201: the drivers themselves are on the explainer's page of why the industry behaves as it does (why)."""
     from .depth import trend_revenue
-    tr = trend_revenue(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, [], ctx.lines))
+    tr = trend_revenue(ctx.fresh())
     chart = tr.blocks[0].model_copy(update={"id": "drivers_trend", "span": 12, "priority": 1}) if tr else None
     if chart is None:
         ctx.omit("drivers", "fewer than two parts have five years of revenue (the drivers are on the page of why the industry behaves as it does)")
@@ -463,7 +463,7 @@ def rules(ctx: Ctx) -> DocSection | None:
     if not (ctx.primer or {}).get("rules"):
         _no_primer(ctx, "rules", "rules")
         return None
-    if trend_revenue(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, [], ctx.lines)) is not None:
+    if trend_revenue(ctx.fresh()) is not None:
         return None
     xs = (ctx.primer or {}).get("rules") or []
     # guide201: on a page of their own, the rules are cards led by a drawn icon (a page of word cards follows the tailwinds and risks' list)
@@ -483,7 +483,7 @@ def industry_figures(ctx: Ctx) -> DocSection | None:
         ctx.omit("industry_figures", "the model has no counted member")
         return None
     blocks = []
-    ec = economics(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, [], ctx.lines))
+    ec = economics(ctx.fresh())
     from .figures import _span
     if ec:
         blocks += [b.model_copy(update={"id": "industry_" + b.id, "meta": {k: v for k, v in b.meta.items() if k != "table"}, "priority": 1,

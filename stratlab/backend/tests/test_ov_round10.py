@@ -61,9 +61,9 @@ def test_lines_are_ranked_by_their_growth_a_year():
     fuels, core = _line([4.6, 12, 31, 78, 66], 5), _line([4.2, 16, 58, 43], 4)
     assert D._yearly(core) > D._yearly(fuels)
     assert "years" not in D._grew([fuels, core, fuels], core, " of the three companies")          # not all of them have five
-    assert D._grew([fuels, fuels, fuels], fuels, "") == " grew fastest over five years, "
+    assert D._grew([fuels, fuels, fuels], fuels, "") == " grew fastest over four years, "          # (five yearly points are four years of growth)
     down = _line([10, 9, 8, 7, 6], 5)
-    assert D._grew([down] * 3, down, "") == " shrank least over five years, "
+    assert D._grew([down] * 3, down, "") == " shrank least over four years, "
 
 
 def test_a_tables_note_goes_to_the_appendix_with_it():

@@ -446,6 +446,8 @@ def words_for(r: str, theme: str, m: dict, model, readers) -> tuple[dict, dict |
                 got = None
             if got:
                 about[s] = got
+        from .. import what_it_does
+        about = what_it_does.with_entries(about, r, {s: mc.company.name or s for s, mc in model.companies.items()})
     primer = None
     try:
         from ..deckkit import primer as guide_primer

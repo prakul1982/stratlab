@@ -50,7 +50,11 @@ def flows(model: CompanyModel, year: str) -> dict[str, float]:
 def parts(model: CompanyModel, year: str) -> list[dict]:
     got = {k: v for k, v in flows(model, year).items() if v}
     whole = sum(v for v in got.values() if v > 0)
-    got = {k: v for k, v in got.items() if whole and abs(v) >= TINY * whole}
+    from ...theme_engine.docs import fmt
+    from .refs import amount_unit
+    said = lambda v: fmt.amount(v, amount_unit(model))          # noqa: E731
+    # ov r1 (ITC: ₹18,464 cr beside "Cash that came in ₹18,468 cr"): a tiny flow goes without a band only where the total prints the same without it
+    got = {k: v for k, v in got.items() if whole and (abs(v) >= TINY * whole or said(whole) != said(whole - abs(v)))}
     order = ("earned", "wear", "timing", "made", "operations", "other", "invested", "funding", "left", "held", "capex")
     out = []
     for k in sorted(got, key=lambda k: (k == "held", -abs(got[k]) if k != "operations" else -float("inf"), order.index(k))):
