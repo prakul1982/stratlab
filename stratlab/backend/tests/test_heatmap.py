@@ -36,6 +36,19 @@ def test_changes_over_each_period_by_hand():
     assert heatmap.PERIODS == ("1d", "1w", "1m", "3m", "ytd", "1y")
 
 
+def test_a_months_change_is_the_companys_own_page_s():
+    """31 Dec 2026: AAPL's 3 months read −1.3% on Invest home, the map and the screener, and −3.0% on its own page the same minute: 91 days
+    back is 28 Jul, three calendar months back is 27 Jul. One rule (theme_prices.base) on every page now."""
+    from datetime import date
+    from app.intel import theme_prices
+    days, closes = ["2025-10-27", "2026-07-27", "2026-07-28", "2026-08-31", "2026-09-26", "2026-09-28", "2026-10-26", "2026-10-27"], [179.0, 188.71, 185.46, 190.0, 200.55, 190.39, 179.57, 183.0]
+    got = dict(zip(heatmap.PERIODS, heatmap.changes(days, closes)))
+    pairs = [(date.fromisoformat(d), c) for d, c in zip(days, closes)]
+    for p, n in (("1m", 1), ("3m", 3), ("1y", 12)):
+        assert got[p] == round((183.0 / theme_prices.base(pairs, n)[1] - 1) * 100, 2), p
+    assert got["3m"] == -3.03 and got["1m"] == -8.75
+
+
 def test_a_period_the_candles_do_not_reach_back_to_has_no_change():
     days, closes = ["2026-11-02", "2026-11-09", "2026-11-10"], [90.0, 100.0, 110.0]
     assert heatmap.changes(days, closes) == [10.0, 22.22, None, None, None, None]

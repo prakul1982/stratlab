@@ -53,8 +53,8 @@ def test_the_daily_run_keeps_them_and_they_agree_with_the_fixed_periods(mem):  #
     assert held[1] == LAST and held[0] >= "2025-06-17"                                      # 470 days, though the first run reads three years
     reads = len(calls)
     for name, i in (("1w", 2), ("1m", 3), ("1y", 6)):
-        from datetime import date, timedelta
-        start = (date.fromisoformat(LAST) - timedelta(days=heatmap.PERIOD_DAYS[name])).isoformat()
+        from datetime import date
+        start = heatmap.period_start(date.fromisoformat(LAST), name).isoformat()
         got = closes.moves("IN", start, LAST)["stocks"]
         assert {s: r[i] for s, r in rows.items()} == {s: got[s] for s in rows}, name
     assert len(calls) == reads                                                               # worked out from what is stored: no price is read
