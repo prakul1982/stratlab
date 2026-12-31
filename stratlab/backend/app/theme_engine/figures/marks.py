@@ -27,8 +27,8 @@ MARKS: dict[str, tuple[str, str]] = {
     "unreconciled": ("Not reconciled", "the company's own filed lines do not give it; left out of every median"),
     "check": ("Under check", "held for a check (an invalid calculation, distress, a price or market value its company page does not "
                    "agree with, a measure outside its range); left out of every median"),
-    "unusual": ("Unusual", "kept in the figures: a return beyond plus or minus one hundred per cent, a net margin above "
-                     "the EBITDA margin, or a margin that moved more than fifteen points on the year; the row says which"),
+    "unusual": ("Unusual", "kept in the figures: a return beyond plus or minus one hundred per cent, growth from a tiny first year, "
+                     "a net margin above the EBITDA margin, or a margin that moved more than fifteen points on the year; the row says which"),
 }
 STATES: list[tuple[str, str]] = [
     ("n.m.", "not meaningful: outside its business family's bounds (a margin beyond plus or minus one hundred per cent of revenue), so "

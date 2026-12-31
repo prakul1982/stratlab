@@ -762,16 +762,19 @@ def _highest_in(d, ln, m):
 _MEASURE = {"EBITDA margin": "ebitda", "return on assets": "roa", "ROCE": "roce", "ROE": "roe", "net margin": "net", "P/E": "pe"}
 
 
-@claim(r"^(.*)\{layer:([^}]+)\} (?:has the widest|leads the parts on) (EBITDA margin|net margin|ROCE|ROE)|The widest margin is in \{layer:([^}]+)\}")
+@claim(r"^(.*)\{layer:([^}]+)\} (?:has the widest|leads(?: the parts)? on) (EBITDA margin|net margin|ROCE|ROE)|The widest margin is in \{layer:([^}]+)\}")
 def _leads(d, ln, m):
     k, x = _MEASURE.get(m[3] or "EBITDA margin", ""), m[2] or m[4]
     v = _layers(d, f"{k}:median")
     shown = {y: c for y, c in v.items() if d.cells[f"layer:{y}:{k}:median"]["text"] != "few"}
     if x in shown and shown[x] < max(shown.values()) - NEAR:
         return f"{max(shown, key=shown.get)} has more"
+    many = re.match(r"Of the (\w+) parts shown, ", m[1] or "")
+    if many and (rows := [len(meta["rows"]) for *_, meta in _blocks(d, "scorecard") if meta.get("rows")]) and _NUMBER.get(many[1]) not in rows:        # ov r35's title, r36's check of it
+        return f"{rows[0]} parts are shown, not {many[1]}"
 
 
-@claim(r"^\{layer:([^}]+)\} and \{layer:([^}]+)\} lead the parts on ([^,]+), each with a median of <")
+@claim(r"^(?:Of the \w+ parts shown, )?\{layer:([^}]+)\} and \{layer:([^}]+)\} lead(?: the parts)? on ([^,]+), each with a median of <")
 def _lead_both(d, ln, m):
     k = _MEASURE.get(m[3], "")
     said = {x: d.cells[f"layer:{x}:{k}:median"]["text"] for x in _layers(d, f"{k}:median")}

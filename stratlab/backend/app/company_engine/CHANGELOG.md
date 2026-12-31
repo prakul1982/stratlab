@@ -118,6 +118,7 @@ and what its artifacts now hold differently. A test checks that every current ve
   equity (a deck's page of its own, and the web page, whose first block may not be the deck's picture); a comparison names a year that is filed and not held as the company's own
   ("Not stored for Oct 2025"), and says "to" a day where its closes are of more than one; no step below zero on a scale of figures above it; the workbook's Sources name the
   peer's figure a note is on.
+- 2026-12-31, round 36, under the same versions: a peer's sales growth that starts from next to nothing (deepdive.tiny_base, read from the rate) prints n.m. and is out of the peers' median, as the company's own is (B2Gold among AngloGold's peers: "+289.8%" a year over five years); the caption under a company's row and its peers' says which row is on top.
 - 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
   figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
   itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.
