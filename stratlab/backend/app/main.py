@@ -39,6 +39,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from kiteconnect import exceptions as kite_exc
@@ -1111,6 +1112,20 @@ async def _http_error(request, exc):
     d = exc.detail
     if isinstance(d, dict) and isinstance(d.get("message"), str):
         exc = HTTPException(exc.status_code, {**d, "message": public_text(d["message"], owner=for_the_owner(request.url.path))}, exc.headers)
+    return await http_exception_handler(request, exc)
+
+
+PUBLIC_PAGES = ("/stocks", "/themes", "/investors", "/ipo", "/market", "/blog", "/embed", "/v/", "/c/", "/r/")      # the addresses vercel.json sends here
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _no_such_address(request, exc):
+    """An address no page answers, under the public pages: the site's own page saying so, with the ways on. Every other market or mistyped name there
+    ("/market/us", "/market/in/fii") was answered {"detail":"Not Found"} in the visitor's browser (31 Dec 2026). The app's own calls keep their answer."""
+    if exc.status_code == 404 and request.method in ("GET", "HEAD") and request.url.path.startswith(PUBLIC_PAGES) and "text/html" in request.headers.get("accept", ""):
+        return HTMLResponse(seo_kit.missing("No page at this address", "The address may be mistyped, or the page has moved.",
+                                            [("/stocks", "Companies"), ("/themes", "Themes"), ("/market/in", "Indian market data today"), ("/ipo/in", "IPOs in India"),
+                                             ("/blog", "The blog")]), status_code=404)
     return await http_exception_handler(request, exc)
 
 
