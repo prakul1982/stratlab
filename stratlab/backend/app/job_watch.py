@@ -314,6 +314,7 @@ NOT_JOBS = {
     "intel.theme_routes._price_worker": "reads the prices a theme page asked for, then waits for the next page",
     "money_mf_behaviour._run": "one report's read, ends with it",
     "company_engine.compare.serve.models_for": "one request's wait",
+    "intel.theme_routes._build_in_turn": "one company page's wait for its turn, inside the theme job's own time",
     "intel.net.RateLimit.take": "one read's wait for its turn",
 }
 

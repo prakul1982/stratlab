@@ -1061,7 +1061,7 @@ _CLAIMING = re.compile(r"\b(?:every|largest|smallest|highest|lowest|fastest|slow
 
 # sentences whose figures are held above by their ids, and whose words claim nothing more
 _HELD = re.compile(r"^Dashed ring|^The <\d+> companies that file every figure|owes? more than (?:its|their) equity, of|^The three largest companies hold|"
-                   r"^(?:Of|For|Spent for) every <\d+>|its peers are compared below|parts, and the largest companies of each|^Revenue at \{|^\{[^}]+\} has <\d+> of the (?:sales|income|revenue) of|^Of the <\d+> companies with a revenue figure, \{[^}]+\} has <\d+> of the (?:sales|income)|^\{[^}]+\} \(<\d+> compan")
+                   r"^(?:Of|For|Spent for|Costs and losses for) every <\d+>|its peers are compared below|parts, and the largest companies of each|^Revenue at \{|^\{[^}]+\} has <\d+> of the (?:sales|income|revenue) of|^Of the <\d+> companies with a revenue figure, \{[^}]+\} has <\d+> of the (?:sales|income)|^\{[^}]+\} \(<\d+> compan")
 
 
 def unproven(kind: str, spec: dict) -> list[str]:
