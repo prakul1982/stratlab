@@ -673,7 +673,7 @@ def replay(trades: list[dict], splits: list[dict], upto: str) -> list[dict]:
 def schedule_fa(cy: int, trades: list[dict], splits: dict[str, list[dict]], closes: dict[str, dict[str, float]],
                 divs: dict[str, list[dict]], hist: dict, names_of: dict[str, str] | None = None) -> dict:
     """Table A3 for a calendar year: one row per purchase lot held at any time from 1 January to 31 December, with the
-    initial value (its cost, at Rule 115's rate for the purchase, as in the gains table), the peak (the highest of shares × that day's close ×
+    initial value (its cost, at the purchase day's rate), the peak (the highest of shares × that day's close ×
     that day's rate), the closing value on 31 December, the dividends credited and the sale proceeds in the year.
     `closes` is each stock's daily close in today's (split-adjusted) shares; `divs` each stock's dividends: {d,
     amount} for the user's whole holding (from their own file), shared by the lots held that day, or {d, per_share}
@@ -690,9 +690,10 @@ def schedule_fa(cy: int, trades: list[dict], splits: dict[str, list[dict]], clos
             held = _qty_on(ch, f"{cy - 1}-12-31") > 1e-7 or any(start <= d <= end for d, _ in ch)
             if not held:
                 continue
-            # MONEY-5: the initial value is the lot's cost at Rule 115's rate (the SBI TT buying rate on the last day of the
-            # month before the purchase), the rate the gains table puts on the same lot's cost; it was the purchase day's
-            init = fx.rule115(hist, lot["d"])
+            # the initial value is the lot's cost at the purchase day's rate: Schedule FA's own rule is the TT buying rate "on the date of investment"
+            # (https://www.taxmann.com/post/blog/faqs-income-tax-returns-itr-reporting-in-schedules-in-itr/, questions 4 and 6). Rule 115's month-end
+            # is for the gain, and MONEY-5 had put it here too, while the schedule's own note in the download still said the purchase day (31 Dec 2026)
+            init = fx.rate_on(hist, lot["d"])
             peak = peak_day = None
             for k in days:
                 q = _qty_on(ch, k)
