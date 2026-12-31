@@ -194,7 +194,8 @@ def test_a_total_given_again_without_the_shareholders_part_leaves_the_period_in_
     """LifeMD's spring of 2026: -$8.87 m, its shareholders', then a total of -$8.49 m; in other periods the two are different figures."""
     q = ("2026-01-01", "2026-03-31")
     f = facts(NetIncomeLoss=y(14.354) + said(*q, ("2026-05-06", -8.873)), ProfitLoss=y(15.62) + said(*q, ("2026-05-06", -8.873), ("2026-11-12", -8.493)))
-    assert "2026-03-31" not in sec._results(f, {}, "USD", False, "quarter").rows[1]
+    f["us-gaap"]["Revenues"] = facts(Revenues=y(194.0) + said(*q, ("2026-05-06", 50.0)))["us-gaap"]["Revenues"]
+    assert page(f)["quarters"]["rows"]["Net Profit"] == [None] and "Mar 2026" in page(f)["stated_apart"]["net profit"]
     # the same total as stood beside the newest of the shareholders' is no correction (Versus Systems)
     f = facts(NetIncomeLoss=y(-4.0) + said(*q, ("2026-05-06", -1.5), ("2026-11-12", -1.328)), ProfitLoss=y(-4.5) + said(*q, ("2026-05-06", -1.5), ("2026-11-12", -1.5), ("2026-11-14", -1.5)))
     assert sec._results(f, {}, "USD", False, "quarter").rows[1]["2026-03-31"] == -1.328e6
