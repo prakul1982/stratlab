@@ -34,7 +34,8 @@ def financials(ctx: Ctx):
     blocks = DR.lead(DR.years(ctx, labels, what), blocks)          # rel247: the years as a stair, the profit or the loss of each under it
     tiles = []
     for rid, lab in (("sales_cagr_3y", "three years"), ("sales_cagr_5y", "five years"), ("sales_cagr_10y", "ten years"),
-                     ("profit_cagr_5y", "profit, five years")):
+                     ("profit_cagr_5y", "profit, five years") if usable(ctx, f"co:{ctx.sym}:profit_cagr_5y") or _nm(ctx, f"co:{ctx.sym}:profit_cagr_5y")
+                     else ("profit_cagr_3y", "profit, three years")):          # ov r1 (NLC India: its net profit's three years on page 2 and not on its own page)
         ref = f"co:{ctx.sym}:{rid}"
         if usable(ctx, ref) or (ref and _nm(ctx, ref)):
             tiles.append({"label": f"Net profit, {lab.removeprefix('profit, ')}" if lab.startswith("profit") else f"{what}, {lab}", "value": cell(ctx, ref), "sub": [{"text": "a year"}], "series": []})

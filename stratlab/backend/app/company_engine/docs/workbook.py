@@ -84,6 +84,23 @@ SOURCE_WORDS = {
 TABLE_WORDS = {"pl": "profit and loss", "balance": "balance sheet", "cashflow": "cash flow", "ratios_table": "ratios", "quarters": "quarters"}
 
 
+# ov r1 (i3 Verticals: its market value and P/E of 22 Dec 2026 told as "the company's statements as filed"): a figure of a day's close is both
+AT_A_CLOSE = "worked out from the exchange's close and the company's statements"
+A_DAY = re.compile(r"\d{4}-\d\d-\d\d|\d{1,2} [A-Z][a-z]{2} \d{4}")
+
+
+def _when(label: str) -> tuple:
+    """A period label's place in time ("Dec 2025" before "22 Dec 2026"): a line's periods read from the earliest to the latest."""
+    from datetime import datetime
+    for f in ("%d %b %Y", "%b %Y"):
+        try:
+            d = datetime.strptime(str(label), f)
+            return (d.year, d.month, d.day if f[1] == "d" else 31)
+        except ValueError:
+            continue
+    return ()
+
+
 def source_words(kind: str) -> str:
     return SOURCE_WORDS.get(kind, kind.replace("_", " ").replace(":", ", ") if kind else "")
 
@@ -255,7 +272,7 @@ class _Builder:
         items = []
         if self.absent.get(sh.name):
             xs = self.absent[sh.name]
-            items.append(f"Not in the stored filings: {', '.join([xs[0], *[x if x.isupper() else x[:1].lower() + x[1:] for x in xs[1:]]])}.")
+            items.append(f"Not in the stored filings: {', '.join([xs[0], *[x[:1].lower() + x[1:] if x[1:2].islower() else x for x in xs[1:]]])}.")
         items += [f"{i}. {t}" for i, t in enumerate(self.feet.get(sh.name, []), 1)]
         for t in items:
             self.para(sh, row, 1, last, t, S_FOOT)
@@ -278,7 +295,10 @@ class _Builder:
     def source(self, sheet: str, line: str, period: str, fv, kind: str) -> None:
         s = getattr(fv, "source", None)
         period = _day(period) if re.fullmatch(r"\d{4}-\d\d-\d\d", str(period or "")) else period
-        self.sources.append([sheet, line, period, fv.value if fv is not None else None, kind, source_words(s.kind if s else ""),
+        words = source_words(s.kind if s else "")
+        if words.endswith("statements as filed") and A_DAY.fullmatch(str(period or "")):
+            words = AT_A_CLOSE
+        self.sources.append([sheet, line, period, fv.value if fv is not None else None, kind, words,
                              _public_ref(s.ref if s else ""), _day(s.as_of if s else None), public_text(fv.note or "") if fv is not None else ""])
 
     def put_figure(self, sh: X.Sheet, row: int, col: int, fv, kind: str, label: str, period: str, scale: float = 1.0,
@@ -1096,10 +1116,14 @@ class _Builder:
         for (sheet, line), xs in groups.items():
             uniq = lambda i, xs=xs: list(dict.fromkeys(x[i] for x in xs if x[i]))  # noqa: E731
             per = uniq(2)
+            per = sorted(per, key=_when) if all(map(_when, per)) else per
             days = [x[7] for x in xs if x[7]]
             new = sheet != before
             top = {"border": "top"} if new and before is not None else {}
-            words = "; ".join(uniq(5)[:2])
+            said = uniq(5)
+            if AT_A_CLOSE in said and any(w.endswith("statements as filed") for w in said):          # a peer's line: its year and its multiples together
+                said = ["the company's statements as filed and the exchange's close"] + [w for w in said if w != AT_A_CLOSE and not w.endswith("statements as filed")]
+            words = "; ".join(said[:2])
             refs = "; ".join(uniq(6)[:2]) or ("" if not uniq(8) else uniq(8)[0])
             for c, (t, st) in enumerate(((sheet if new else None, S_LABEL_B), (line, S_LABEL), (per[0] if len(per) == 1 else f"{per[0]} to {per[-1]}" if per else None, S_LABEL),
                                          (len(xs), X.Style(fmt="0", align="center", color=MUTED)), (words, S_NOTE.but(valign="center", size=10)),
@@ -1128,7 +1152,7 @@ class _Builder:
         facts = [("Market", "United States" if self.region == "US" else (f"{h.exchange}, " if h.exchange else "") + "India"),
                  ("Industry", fam[:1].upper() + fam[1:] if fam else "Not placed in one yet"),
                  ("Statements", f"{(h.basis or 'consolidated').capitalize()}, {self.unit}; a share's figures in {self.filed_px}" + (f"; its price and market value in {self.px}" if self.filed_px != self.px else "") + (f". {h.basis_note}" if h.basis_note else "")),
-                 ("Years and quarters", (f"{len(self.years)} year-ends, {self.years[0]} to {self.years[-1]}" if self.years else "No yearly figures are stored yet")
+                 ("Years and quarters", (f"{len(self.years)} year-ends, {self.years[0]} to {self.years[-1]}" if len(self.years) > 1 else f"One year-end, {self.years[0]}" if self.years else "No yearly figures are stored yet")
                   + (f"; {n_q} quarters" if n_q else "")),
                  ("Prices as of", _day(h.prices_as_of)), ("Figures as of", _day(h.figures_as_of)), ("Latest filing read", _day(h.latest_filing_at)), ("Made on", _day(h.built_at))]
         for k, v in facts:

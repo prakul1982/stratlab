@@ -8,6 +8,8 @@ cell: its digits are part of the name). Nothing here computes a number: every fi
 "seg:<share|revenue|ebit|ebit_margin>@<period>.<segment>" id."""
 from __future__ import annotations
 
+import re
+
 from ....data_rules import NOT_FOUND_IN
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
@@ -61,6 +63,17 @@ def _field(ctx: Ctx, ps) -> str:
     if all(any(usable(ctx, f"seg:share@{pi}.{si}") for si, _s in rows) for pi, _l, rows in ps):
         return "share"
     return "revenue"
+
+
+def says_share(ctx: Ctx, name: str) -> bool:
+    """ov r1 (HDFC Bank: "Not found in the documents read so far: Retail share of loans", a page after "Retail loans was 53.0% of the loan book"):
+    whether the page's split states a measure named "<part> share of <what>"."""
+    m = re.fullmatch(r"([A-Za-z][\w &-]*?) share of (loans|revenue)", str(name or "").strip())
+    ps = periods(ctx) if m else []
+    if not ps or _field(ctx, ps) != "share" or ("loan" in _of(ctx, "share")[0]) != (m.group(2) == "loans"):
+        return False
+    want = set(m.group(1).lower().split())
+    return any(want <= set(re.findall(r"[a-z&-]+", str(s.name).lower())) for _si, s in ps[-1][2])
 
 
 def segments(ctx: Ctx):
@@ -167,12 +180,13 @@ def _headline(ctx: Ctx, ps, f: str) -> list[dict] | None:
         if fsi is None:
             continue
         if f == "share":
-            words.append([name, " was ", H.Ref(f"seg:share@{pi}.{si}"), f" of {of} in ", lab, ", against ",
+            words.append([name, " made up " if str(s.name).strip().endswith("s") else " was ", H.Ref(f"seg:share@{pi}.{si}"), f" of {of} in ", lab, ", against ",
                           H.Ref(f"seg:share@{fpi}.{fsi}"), " in ", flab])
         words.append([name, " brought in ", H.Ref(f"seg:revenue@{pi}.{si}"), " in ", lab, ", against ",
                       H.Ref(f"seg:revenue@{fpi}.{fsi}"), " in ", flab])
         break
     when = " in " + lab if lab != LATEST else ", as the company last stated it"
-    words.append([name, " was ", H.Ref(f"seg:share@{pi}.{si}"), f" of {of}" + when])
+    # (HDFC Bank: "Retail loans was 53.0% of the loan book")
+    words.append([name, " made up " if str(s.name).strip().endswith("s") else " was ", H.Ref(f"seg:share@{pi}.{si}"), f" of {of}" + when])
     words.append([name, " brought in ", H.Ref(f"seg:revenue@{pi}.{si}"), " of revenue" + when])
     return H.first(m, *words)

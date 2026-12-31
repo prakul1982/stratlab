@@ -331,12 +331,22 @@ def _yearly(g: dict) -> float:
     return (z["value"] / a["value"]) ** (1 / max(n, 1))
 
 
+def _fastest(groups: list[dict]) -> dict:
+    """ov r1 (US Telecom: "Aeluma grew fastest of the seven companies", from $0.2 m to $4.5 m): the line of the fastest growth, one from a base so small that a
+    rate of it means nothing (deepdive.tiny_base, the company decks' own "n.m.") left to the others where there are any."""
+    from ....deepdive import tiny_base
+    fair = [g for g in groups if tiny_base([p["value"] for p in g["points"]], len(g["points"]) - 1) is None]
+    return max(fair or groups, key=_yearly)
+
+
 def _grew(groups: list[dict], best: dict, tail: str) -> str:
     """ov r1 (Nuclear: "Energy Fuels grew fastest of the three companies ... over five years", with four years of enCore Energy, which grew faster a year):
     lines are ranked by their growth a year, and the years are said only when every line has them; where all of them fell, one fell least."""
     same = len({len(g["points"]) for g in groups}) == 1
     word = ("grew " + _of_two(groups, "fastest", "faster")) if _yearly(best) >= 1 else "shrank " + _of_two(groups, "least", "less")
-    return f" {word}{tail}" + (f" over {T.number_word(len(best['points']))} years, " if same else " a year, ")
+    left = [g for g in groups if g is not best and _yearly(g) > _yearly(best)]          # (those left out for their tiny base)
+    return f" {word}" + (tail + f" over {T.number_word(len(best['points']))} years" if same else " a year" + tail) + (
+        f" (leaving out {T.join_and([str(g['name']) for g in left])}, from a tiny base)" if left else "") + ", "
 
 
 def trend_revenue(ctx: Ctx) -> DocSection | None:
@@ -347,7 +357,7 @@ def trend_revenue(ctx: Ctx) -> DocSection | None:
         if len(cos) < 3:
             ctx.omit("trend_revenue", "fewer than two parts, or three of the largest companies, with three years of revenue")
             return None
-        best = max(cos, key=_yearly)
+        best = _fastest(cos)
         b = best["points"][-1]
         # ov252 (US insurance: "Guidewire grew fastest of the three largest", beside Chubb's $59 bn): the largest are named so only when they are
         biggest = {g["key"] for g in cos} == set(by_revenue(ctx, [s for s in counted_members(ctx) if usable(ctx, f"co:{s}:revenue")])[:len(cos)])
@@ -359,7 +369,7 @@ def trend_revenue(ctx: Ctx) -> DocSection | None:
                            "One small chart a company, each on its own scale: its own filed revenue, oldest on the left; the first and the "
                            "latest year are printed.", min_h=3.0)]
         return S.section("trend_revenue", "trend_revenue", "Five years: revenue", head, blocks)
-    best = max(groups, key=_yearly)
+    best = _fastest(groups)
     b = best["points"][-1]
     head = [*_of_drawn(ctx, groups), S.layer_cell(m, best["key"]), {"text": _grew(groups, best, "") + "the revenue of its companies that report every year reaching "}, b["cell"],
             # ov r1 (Telecom: "Tower infrastructure grew fastest over five years ... with growth of +11.5% a year over the last three", another part at +13.0%
@@ -427,7 +437,8 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
             "dropped": gone, "lead": S.name_cell(m, fast["key"])["text"]}
     blocks = [S.visual("scatter", "growth_margin", f"Revenue growth against {label(yk)}, the largest companies", meta,
                        f"A dot a company, its colour its part: further right grew faster over three years, higher earns more "
-                       f"({label(yk)}); the dashed lines are the medians of the companies drawn; the largest are named.",
+                       f"({label(yk)}); the dashed lines are the medians of the companies drawn; "
+                       f"a name where there is room.",
                        min_h=3.6)]
     return S.section("growth_margin", "growth_margin", "Who grows and who earns", head, blocks)
 
@@ -562,7 +573,8 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     groups = []
     for key, name in (LENDER_HIST if is_lender_layer(ctx, mc.decision.layer_id) else HIST):
         pts = [h for h in hist.get(key) or [] if h.value is not None and h.period is not None][-5:]
-        if len(pts) >= 3 and len(groups) < HIST_SHOWN:
+        # ov r1 (Aeluma: a line of its EBITDA margin at −218.2%, "n.m." in the table of every company): a figure that means nothing is no picture either
+        if len(pts) >= 3 and len(groups) < HIST_SHOWN and not (key in ("ebitda", "net") and refs.resolve(m, f"co:{sym}:{key}").state == "not_meaningful"):
             groups.append({"key": key, "name": name, "points": [{"label": h.period.label, "value": h.value,
                                                                   "cell": S.ref_cell(m, f"co:{sym}:hist:{key}:{h.period.label}")} for h in pts]})
     if len(groups) < 2:
@@ -598,7 +610,7 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     head = [{"text": f"{what[:1].upper()}{what[1:]} at "}, S.name_cell(m, sym)]
     if raw(ctx, f"layer:{lid}:members:count") == 1:
         head += [{"text": ", the one company counted in "}, S.layer_cell(m, lid), {"text": ","}]          # ov r1: "with 100.0% of the revenue of" its own part
-    elif refs.usable(m, share):
+    elif refs.usable(m, share) and refs.display(m, share) != "0.0%":          # (Aeluma: "with 0.0% of the revenue of")
         head += [{"text": ", with "}, S.ref_cell(m, share), {"text": " of the revenue of "}, S.layer_cell(m, lid), {"text": ","}]
     # sweep198 (Allcargo Global in the logistics and ports themes: "went from ₹5,642 cr in Mar 2024 8m to ₹12,758 cr in Mar 2026"): a part
     # year is never the start or the end of the change the headline states (its months' digit printed as a number, C1, and eight months

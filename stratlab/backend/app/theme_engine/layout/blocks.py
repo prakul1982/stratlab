@@ -291,7 +291,7 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "icons": (_icons, "visual", 1.0, 0.0, 3.0, 4.6),
     "lanes": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),
     "part_steps": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),        # ui197: each part's own steps, a lane a part (the guide's "how each part earns")
-    "nodes": (_nodes, "visual", 2.0, 0.0, 2.8, 3.8),
+    "nodes": (_nodes, "visual", 1.6, 0.0, 2.8, 3.8),
     "icon_cards": (_icon_cards, "visual", 1.2, 0.0, 3.6, 5.4),    # guide201: cards led by a drawn icon (the guide's explainer)
     "step_flow": (_steps, "visual", 2.4, 0.0, 4.0, 5.4),        # guide201: how the product is made, icon circles joined by arrows
     "small_multiples": (_multiples, "visual", 2.4, 0.0, 3.8, 5.2),

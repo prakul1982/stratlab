@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
+from ...figures.trades import INSIDERS
 from .base import CARDS_MIN, Ctx, cell, quoted, section, text, usable
 
 CARDS = 6
@@ -53,11 +54,14 @@ def trades(ctx: Ctx):
     blocks = [S.visual("event_line", "trades_line", "Trades and pledges, newest first", {"items": items, "cols": 2},
                        "Each card is one filed trade: its date, who traded as filed, what kind and the value where filed.", min_h=2.4)]
     sm = []
+    # ov r1 (Hindustan Unilever: "−₹0.2 cr, bought less sold", one sale of the four, the others filed as a number of shares): a sum says what it leaves out
+    unvalued = {k: any(t.value is None and t.side in ("bought", "sold") and t.category in cats for t in ts)
+                for k, cats in (("promoter_net_value", ("promoter",)), ("insider_net_value", INSIDERS))}
     for k, label in (("promoter_net_value", "Promoters, net value"), ("insider_net_value", "Insiders, net value"), ("pledges", "Pledges"),
                      ("releases", "Pledges released"), ("invocations", "Pledges invoked")):
         ref = f"trades:{k}"
         if usable(ctx, ref) and (k.endswith("value") or (ctx.model.ownership.trade_summary and getattr(m.ownership.trade_summary, k))):
-            sm.append({"label": label, "value": cell(ctx, ref), "sub": [{"text": "bought less sold over the window" if k.endswith("value")
+            sm.append({"label": label, "value": cell(ctx, ref), "sub": [{"text": "bought less sold over the window" + (", of the trades filed with a value" if unvalued.get(k) else "") if k.endswith("value")
                                                                          else "filed over the window"}], "series": []})
     if sm:
         blocks.append(S.visual("kpi_tiles", "trades_summary", "Over the window stored", {"tiles": sm},

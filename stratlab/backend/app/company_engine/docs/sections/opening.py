@@ -28,7 +28,7 @@ def basis(ctx: Ctx) -> str:
 
 
 _IT_IS = re.compile(r"^It(?=\s+(?:is (?:primarily|mainly|engaged|an?|the|one)|designs|makes|manufactures|offers|provides|produces|operates|owns|deals|sells)\b)")
-_NO_BUSINESS = re.compile(r"\b(?:graduated|(?:son|brother|father|sister|daughter)-in-law|University|Bachelor|is an? (?:[A-Z]\w+ )?public limited (?:liability )?company)\b")
+_NO_BUSINESS = re.compile(r"\b(?:graduated|(?:son|brother|father|sister|daughter)-in-law|University|Bachelor|is an? (?:[A-Z]\w+ )?public limited (?:liability )?company|was originally incorporated as)\b")
 _LEANS_TOO = re.compile(r"^(?:However|Collectively|Apart from (?:this|that)|As (?:such|a result)|For example|Similarly|Therefore|Accordingly|Consequently)\b")
 _LISTED = re.compile(r"(?<![\w(])(?:[ivx]+|[a-z]|\d)\)")          # "i) millimeter wavelength ...": a list's mark, no bracket
 
@@ -46,33 +46,59 @@ def _says(x: str, first: bool) -> bool:
     return depth == 0 and len(x.split()) >= 4 and not _NO_BUSINESS.search(x) and not (first and (_LEANS_TOO.match(x) or _LEANS.match(x) and not _IT_IS.match(x)))
 
 
+_THE_COMPANY = re.compile(r"^(?:The )?[Cc]ompany(?=['’\s])")
+
+
+def said_already(x: str, kept: str) -> bool:
+    """ov r1 (Choksi Laboratories: "... provides contract testing and analytical services. The company provides contract testing and analytical services."):
+    whether a sentence has no word of its own beside those before it."""
+    words = lambda t: {w[:5] for w in re.findall(r"[a-z]{4,}", t.lower())} - {"compa", "busin", "engag", "provi", "manuf", "produ", "invol", "opera", "that", "with", "which"}          # noqa: E731
+    return bool(kept) and words(x) <= words(kept)
+
+
 def _about(ctx: Ctx) -> str:
     """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
     advice line bans (S1: AI's words are ours)."""
-    from ....theme_engine.narrative.text import figures_in, whole_clause
-    from ....theme_engine.narrative.blurbs import by_name, headless, named, not_business, of_another_subject, tidy, under_which_name, unheaded
+    from ....theme_engine.narrative.text import figures_in
+    from ....theme_engine.narrative.blurbs import by_its_letters, by_name, garbled, headless, lines_of, named, not_business, of_another_subject, of_its_group, stopped, tidy, under_which_name, unheaded
     from .base import sentences
     s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
     m_name = ctx.model.header.name or name
-    t = under_which_name(tidy(unheaded(" ".join(((s.text if s else "") or "").split()))), m_name, ctx.model.header.region == "IN")
+    t = by_its_letters(tidy(unheaded(" ".join(((s.text if s else "") or "").split()))), m_name, ctx.sym)
+    t = under_which_name(t, m_name, ctx.model.header.region == "IN")
     if t.startswith("From its own filings:"):          # ov r1: a list of its notices' titles says nothing of what it does (blurbs.candidates' rule)
         return ""
+    from .... import what_it_does as W
+    region = ctx.model.header.region
+    says = lambda x, first: not stopped(x, m_name) and not not_business(_THE_COMPANY.sub(name, x), name) and _says(x, first) and not (          # noqa: E731
+        first and region != "IN" and of_another_subject(x, m_name, ctx.sym))          # (an Indian company's text is written of the company)
     # gold196 (the recaptured MSFT, 19 Dec: "... Fiscal 2026 revenue was $331.8 billion, up 18%." after two sentences of what it does, and
     # the whole description was dropped from the cover and the business page): its leading sentences that carry no figure are kept
-    kept = ""
+    kept, read, theirs = "", "", False
     for x in sentences(t):
+        said_of = headless(x, m_name)          # (and what follows a line on the group is of the group until the company is named again)
+        theirs = of_its_group(said_of, read, m_name) or theirs and not said_of.lower().startswith((name.split()[0].lower() + " ", "the company", "company "))
+        read += x + " "
+        if theirs:
+            continue
         if figures_in(x) or banned_in(x):
             break
         x = headless(x, m_name)                  # ov r1 (UltraTech: "... across globe. Market Position: UltraTech Cement, is the world's largest ...")
-        if not_business(x, name):                # ov252 (Bradesco: "We are a sociedade anônima organized under the laws of Brazil."): true, and nothing it does
-            continue
-        if not _says(x, not kept):
-            continue
-        if not kept and ctx.model.header.region != "IN" and of_another_subject(x, m_name, ctx.sym):          # (an Indian company's text is written of the company)
+        if not says(x, not kept) or said_already(x, kept):          # ov252 (Bradesco: "We are a sociedade anônima organized under the laws of Brazil."): true, and nothing it does
             continue
         said = _IT_IS.sub(name, x) if not kept and _IT_IS.match(x) else by_name(x, m_name)
         kept += said if kept or not said else named(said, m_name) + " "          # ov r1 (Kimco: "The Company is the leading owner of ..." on its cover): first by its name
-    t = whole_clause(kept.strip(), 300) if kept.strip() else ""
+    if max([W.worth(x) for x in sentences(kept)] or [0]) <= 0:
+        # ov r1: nothing kept says its work (what_it_does.worth, the one measure of it on every page): the sentence that does, wherever it stands
+        later = [x for x in map(lambda x: headless(x, m_name), sentences(t)) if W.worth(x) >= W.ENOUGH and not figures_in(x) and not banned_in(x) and says(x, True)]
+        for x in sorted([x for x in later if " never " not in x], key=W.worth, reverse=True):
+            one = named(_IT_IS.sub(name, by_name(x, m_name)), m_name).strip()
+            if one.lower().startswith(name.split()[0].lower()) and not garbled(one) and len(one) <= 300:          # (of the company by its name: "The manufacturing unit is in Bengaluru.")
+                kept = one
+                break
+        if not kept.strip():          # ov r1 (Kyndryl: "a leading provider of ... in more than 60 countries", and no line at all where the theme deck had one): the themes' own reading of the text
+            kept = next((x for x in lines_of(t, m_name, None, 240) if W.worth(x) >= W.ENOUGH and not figures_in(x) and not banned_in(x) and says(x, True)), "")
+    t = next((c for n in (300, 240, 180) if (c := _clauses(kept.strip(), n))), "") if kept.strip() else ""
     return "" if not t or figures_in(t) or banned_in(t) else t
 
 
@@ -138,18 +164,37 @@ def cover(ctx: Ctx):
     return first
 
 
+# a list's item: a few words in small letters with no "and", no verb first ("makes ...") and no aside's opening ("a Delaware corporation", "with ...", "based in ...")
+_ITEM_OF_A_LIST = re.compile(r"(?!(?:an?|the|its|our|with|which|that|who|where|when|while|including|through|such|based|together|as|by|for|from|in|on|of|to|at|under|primarily|mainly|"
+                             r"particularly|especially|also|both|one|founded|headquartered|incorporated|established|formerly|along|via|using|serving|offering|providing|making|"
+                             r"focus\w+|operat\w+)\b)(?![a-z]+(?:es|[^s]s)\s+[a-z]+\s)(?!.*\b(?:and|or|is|are|was|were|has|have)\b)[a-z][\w-]*(?: [\w-]+){0,4}\.?")
+
+
+def _clauses(about: str, n: int) -> str:
+    """The description's whole clauses within `n` characters, ending as a sentence does; "" where the cut falls inside a list."""
+    from ....theme_engine.narrative.text import whole_clause
+    t = whole_clause(about, n)
+    rest = about[len(t):] if about.startswith(t) else ""
+    if rest.startswith(",") and ", " in t.rsplit(". ", 1)[-1] and re.match(r"[^.]*, and ", rest):
+        return ""             # ov r1 (Voltas: "... other cooling products, home appliances through its Voltbek venture."): with no "and" for its last
+    last = t.rsplit(". ", 1)[-1]
+    if rest.strip(" .") and ", " in last and _ITEM_OF_A_LIST.fullmatch(last.rsplit(", ", 1)[-1]) and re.match(r"[^.]*,[^.]* and ", rest):
+        # (Voltas again: "sells air conditioners and other cooling products, home appliances."): a list cut before its last ends at the item that has its "and"
+        a = t.rsplit(", ", 1)[0]
+        if re.search(r"[a-z][\w-]* and (?:[\w-]+ ){0,3}[\w-]+[^s\W]s$", a):          # (its last a thing in the plural: "long-term, net leases" stays whole)
+            return a + "."
+    # ov r1 (Fifth Third: "... of 1956, as amended" on the cover's page): a clause that stands as the sentence ends as one
+    return t + "." if t and about.endswith(".") and t[-1] not in ".!?…" else t
+
+
 def _shorter(about: str) -> list[str]:
     """The description, then its shorter whole-clause cuts (each shorter than the one before), then none."""
-    from ....theme_engine.narrative.text import whole_clause
     out = [about] if about else []
     for n in (200, 160, 120, 90, 60):
-        t = whole_clause(about, n) if about else ""
-        rest = about[len(t):] if about.startswith(t) else ""
-        if rest.startswith(",") and ", " in t.rsplit(". ", 1)[-1] and re.match(r"[^.]*, and ", rest):
-            continue          # ov r1 (Voltas: "... other cooling products, home appliances through its Voltbek venture."): cut inside a list, with no "and" for its last
-        if t and about.endswith(".") and t[-1] not in ".!?…":          # ov r1 (Fifth Third: "... of 1956, as amended" on the cover's page): a clause that stands as the sentence ends as one
-            t += "."
-        if t and len(t) < len(out[-1]) and not t.endswith("…"):
+        t = _clauses(about, n) if about else ""
+        if not t:
+            continue
+        if len(t) < len(out[-1]) and not t.endswith("…"):
             out.append(t)
     return out + [""]
 

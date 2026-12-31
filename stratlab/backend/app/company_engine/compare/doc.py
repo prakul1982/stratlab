@@ -279,10 +279,10 @@ def table(cmp: Cmp, bid: str, title: str, cols_def: list[tuple[str, str, object]
         for cid, _lab, fn in cols_def:
             cells[cid] = cell_of(cmp, s, fn(s))
         rows.append(S.row(s, cells))
-    if not any(c.get("ref") for r in rows for c in r["cells"].values() if isinstance(c, dict)):
-        return None
     # ov r1 (KLA, Applied Materials and Lam Research: "Not stored" down the whole of Capex and Free cash flow): a column with a figure for no company is left out
-    kept = [c for c in cols_def if any(not isinstance(r["cells"][c[0]], dict) or r["cells"][c[0]].get("text") != "Not stored" for r in rows)]
+    kept = [c for c in cols_def if any(not isinstance(r["cells"][c[0]], dict) or r["cells"][c[0]].get("text") not in ("Not stored", "n.a.", "–") for r in rows)]
+    if not kept:          # (Phillips 66, Valero and Marathon Petroleum: three pages of a table with the companies' names and nothing beside them)
+        return None          # (CSX, Norfolk Southern and Union Pacific: "–" down every growth rate, and three names under their bars)
     if len(kept) < len(cols_def):
         cols_def = kept
         for r in rows:
@@ -363,8 +363,11 @@ def compared(cmp: Cmp, sec):
         return None
     has = lambda c: isinstance(c, dict) and c.get("ref") and isinstance(c.get("value"), (int, float))          # noqa: E731
     hold = {r["key"] for b in sec.blocks if b.kind == "table" for r in b.rows or [] for k, c in r["cells"].items() if k != "cap" and has(c)}
-    if not hold or len(hold) >= 2:
+    if len(hold) >= 2 or not hold and any(b.visual for b in sec.blocks):
         return sec
+    if not hold:          # (the same three: "Valuation now and against its own history" over their market values alone)
+        cmp.omit(sec.id, "no multiple is stored for these companies" if sec.id == "valuation" else "none of these companies has these figures stored")
+        return None
     cmp.omit(sec.id, safe_words(f"only {cmp.short(next(iter(hold)))} has these figures stored", "only one of these companies has these figures stored"))
     return None
 
@@ -680,12 +683,14 @@ def face(cmp: Cmp):
     most = max(leads.values())
     best = [s for s in cmp.syms if leads[s] == most]
     word = "larger" if two else "largest"
+    # ov r1 (Union Pacific: "has the largest figure on four of these four")
+    on = f"all {number_word(n)} of these" if most == n else f"{number_word(most)} of these {number_word(n)}"
     if not most or len(best) == len(cmp.syms) > 2:
         head = name_spans(cmp, cmp.syms) + [{"text": f", the same {number_word(n)} measures side by side"}]
     elif len(best) == 1:
-        head = name_spans(cmp, best) + [{"text": f" has the {word} figure on {number_word(most)} of these {number_word(n)}"}]
+        head = name_spans(cmp, best) + [{"text": f" has the {word} figure on {on}"}]
     else:
-        head = name_spans(cmp, best) + [{"text": f" each have the {word} figure on {number_word(most)} of these {number_word(n)}"}]
+        head = name_spans(cmp, best) + [{"text": f" each have the {word} figure on {on}"}]
     yr = year_of(cmp, "st:sales")
     sub = ("Each pair of bars is on its own scale, and the longer bar is the larger figure." if two else
            "Each row is on its own scale: the longest bar is the largest figure.") + " Larger is not always better." + (
@@ -1209,7 +1214,7 @@ def method(cmp: Cmp, warning: str):
                        "From each company's stored filings to this comparison: nothing is read live and no figure is written by AI.", min_h=1.6)]
     defs = [("reading", "Reading the figures", "Growth is compound a year between the years named. Years and quarters are labelled by the month "
              "they end in; two companies' years ending within half a year of each other share a column, both named. Marks: n.m. not "
-             "meaningful (a tiny base), n.a. not a measure of the company's business, – not stored (never a zero)."),
+             "meaningful (a tiny base, a profit above the sales, or a loss of more than twice the sales), n.a. not a measure of the company's business, – not stored (never a zero)."),
             ("units", "Units", "Amounts in each company's own unit (in the table of the companies); percentages and multiples as filed or worked out once.")]
     # (the companies' industries are said on the first page, with what can't be compared and why: the definitions stay short, so they
     # share this page with how it is made and the sources)
@@ -1386,6 +1391,13 @@ def build(cs: R.CompareSet, audience: str = "") -> DocSpec:
             secs.append(got)
     secs.append(method(cmp, warning))
     secs = [s for s in secs if s is not None]
+    if any(" / " in year_of(cmp, k) for k in ("st:sales", "rs:net_margin", "st:net_worth")):
+        # ov r1 (Abbott, Medtronic, Boston Scientific: "Every company in the same year" under "year to Dec 2025 / Apr 2026"): years a few months apart are said so
+        for b in (b for s in secs for b in s.blocks):
+            for f in ("how_to_read", "excluded_note"):
+                t = getattr(b, f, "") or ""
+                if re.search(r"every company in the same year", t, re.I):
+                    setattr(b, f, re.sub(r"([Ee])very company in the same year", r"\1very company in its year that ends nearest the others'", t))
     h = header_of(cmp)
     if warning:
         h["warning"] = warning

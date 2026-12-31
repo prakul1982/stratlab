@@ -16,6 +16,8 @@ every surface says what was decided once. The meanings carry no digits: they pri
 (C1)."""
 from __future__ import annotations
 
+import re
+
 from ..contracts import FigureValue
 
 SYMBOLS = "\u00a7\u25ca\u2021\u2020"          # what was printed beside a figure until Release 230; the gate F4 finds one that comes back
@@ -76,6 +78,9 @@ def _words(text: str, n: int = NOTE_MAX) -> str:
     return " ".join(ws[:n]).rstrip(".,:;(") if ws else ""
 
 
+_GUESS = re.compile(r"\s*\((?:the two out of scale: )?a unit gap(?: between years)?\)")
+
+
 def note_of(fv: FigureValue | None) -> str:
     """The figure's short note: the one stored on it, else what its mark says of it."""
     if fv is None:
@@ -91,6 +96,10 @@ def note_of(fv: FigureValue | None) -> str:
         return "not reconciled with its filed lines"
     if code == "check":
         why = next((f for f in fv.flags if f and f not in ("invalid", "not_reconciled", "verified against its own filed figures")), "")
+        # ov r1 (Atomera, a small company's loss: "invalid: net profit 10 times its revenue or more (the two out of scale: a unit gap)"): what was found, in
+        # words that are true of a loss too; that it may be a unit slip is the check's guess
+        why = _GUESS.sub("", why)
+        why = re.sub(r"^net profit (?=\d+ times its revenue)", "net profit or loss ", why)
         head = "invalid" if fv.flags[:1] == ["invalid"] else "under check"
         return head + (f": {_words(why)}" if _words(why) else "")
     return ""

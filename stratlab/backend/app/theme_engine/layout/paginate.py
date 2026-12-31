@@ -22,7 +22,7 @@ from . import measure as ms
 from . import tokens as tk
 from .grid import CONTENT, Box, columns
 from .scene import Scene
-from .table import TableSpec, measure_table, table_scene
+from .table import PAD_Y, TableSpec, measure_table, table_scene
 from .templates import SPAN_COLS, page_template
 
 ROW_GAP = tk.S4
@@ -1377,6 +1377,14 @@ def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0, subject: str =
     for n, page in enumerate(pg.pages, start):
         sc = _frame(page, n, len(pg.pages) + extra + start - 1, footer, subject)
         kinds = []
+        # ov r1 (Capital goods (India): "EBITDA margin" on two lines in one half of the list and on one in the other, so no row of the two stood
+        # on one line): the parts of a table side by side have one height of heading
+        tall: dict[tuple, int] = {}
+        for pl in page.placements:
+            if (b := pg.blocks[pl.block]).kind == "table" and b.two_up and pl.part:
+                t = with_band(pg.tables.get(b.id) or b.table, *pl.part)
+                at = (pl.block, round(pl.box.y, 3))
+                tall[at] = max(tall.get(at, 0), round((measure_table(t, pl.box.w).head_h - 2 * PAD_Y) / ms.lh(t.size)))
         for pl in page.placements:
             b = pg.blocks[pl.block]
             kinds.append(b.kind)
@@ -1388,6 +1396,8 @@ def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0, subject: str =
                     t = with_band(t, *pl.part) if (b.two_up or pl.banded) else t.part(*pl.part)
                 if pl.style:
                     t = replace(t, size=pl.style[0], pad_y=pl.style[1])
+                if (pl.block, round(pl.box.y, 3)) in tall:
+                    t = replace(t, head_lines=tall[(pl.block, round(pl.box.y, 3))])
                 child = table_scene(t, pl.box.w, b.id)
             elif b.kind == "text":
                 child = Scene(pl.box.w, pl.box.h, kind="text", id=b.id)

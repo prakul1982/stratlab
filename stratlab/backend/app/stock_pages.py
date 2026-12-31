@@ -4076,6 +4076,8 @@ def letters_up(name: str) -> str:
         if re.search(r"[a-z][A-Z]", inner.get(up, "")):          # "Nextera Energy", "Metlife": the capital inside a word, as the US list writes it
             return inner[up]
         return up if m.start() and (re.fullmatch(r"II|III|IV|VI|VII|VIII|IX", up) or up == "AI" and m.end() == len(name)) else w
+    name = re.sub(r"(?<=[A-Za-z]{2})- (?=[A-Z][a-z])", "-", name)          # "Unified Data- Tech Solutions": one word, filed with a space in it
+    name = re.sub(r"(?<![A-Za-z.])((?:[A-Z]\.)+)(?=[A-Z][a-z]{2})", r"\1 ", name)          # "A.K.Capital Services": a founder's initials, then the word
     # (and the letters beside a number: "L3harris", "1ST Source", "8X8")
     name = re.sub(r"\b([A-Z]\d)([a-z]{4,})\b", lambda m: m.group(1) + m.group(2).capitalize(), re.sub(r"\b(\d+)(ST|ND|RD|TH|X\d+)\b", lambda m: m.group(1) + m.group(2).lower(), name))
     return re.sub(r"(?<![\w'’.&/-])[A-Z][a-z]{1,16}(?![\w'’&/]|-\w)", one, name)

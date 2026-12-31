@@ -120,6 +120,34 @@ test("a company added from the row, one removed with Undo, and a list made in th
   await sane(page, errors);
 });
 
+test("a removal right after an addition is saved after it: its Undo stays and the company stays off (31 Dec: both saves went out at once, the slower one last)", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 187 : 214, sent: string[][] = [];
+  await giveWatch(request, `load-${n}`, ["RELIANCE", "TCS"], [], true);
+  let first = true;
+  await page.route("**/research/watchlist", async (r) => {
+    if (r.request().method() !== "PUT") return r.fallback();
+    const slow = first; first = false;
+    if (slow) await new Promise((ok) => setTimeout(ok, 2500));           // the addition's save is the slow one
+    sent.push((r.request().postDataJSON() as { items: { symbol: string }[] }).items.map((i) => i.symbol));
+    return r.fallback();
+  });
+  const errors = await open(page, "/research/watchlist?region=IN", HEAD, as(n));
+  await expect.poll(() => names(page), { timeout: 30_000 }).toEqual(["RELIANCE", "TCS"]);
+  await page.getByTestId("watch-add").getByRole("combobox").fill("INFY");
+  await page.getByRole("option").filter({ hasText: "INFY" }).first().click();
+  await expect.poll(() => names(page)).toEqual(["RELIANCE", "TCS", "INFY"]);
+  if (info.project.name === "phone") await table(page).locator("tbody tr").filter({ hasText: "TCS" }).first().getByRole("button", { name: /^Every figure of / }).click();
+  await page.getByRole("button", { name: "Remove TCS from your watchlist" }).click();
+  await expect.poll(() => names(page)).toEqual(["RELIANCE", "INFY"]);              // the screen changes at once
+  await expect.poll(() => sent.length, { timeout: 10_000 }).toBe(2);
+  expect(sent).toEqual([["RELIANCE", "TCS", "INFY"], ["RELIANCE", "INFY"]]);
+  await expect(page.locator(".toast")).toContainText("TCS removed from your watchlist.");
+  await expect(page.locator(".toast").getByRole("button", { name: "Undo" })).toBeVisible();
+  const kept = await (await request.get(`${API}/research/watchlist`, { headers: { Authorization: `Bearer load-${n}` } })).json() as { items: { symbol: string }[] };
+  expect(kept.items.map((i) => i.symbol)).toEqual(["RELIANCE", "INFY"]);
+  await sane(page, errors);
+});
+
 test("an alert on a company from its own row; the US list; At a glance keeps its cards; and an empty list says what to do", async ({ page, request }, info) => {
   const phone = info.project.name === "phone", n = phone ? 187 : 214;
   await giveWatch(request, `load-${n}`, [], ["AAPL", "MSFT"]);

@@ -430,6 +430,11 @@ class Sheets:
         elif not priced and self.mixed:
             text = (f"It files its accounts in {self.m.header.currency} and its share trades in {'dollars' if self.region == 'US' else 'rupees'}, so the two are not set against each other here. "
                     f"Type its market value and its price in {self.m.header.currency} in the yellow cells; until then the {what} growth is a round 10% a year.")
+        elif not priced and found and self.val(self.market.get("cap")):
+            # ov r1 (Kite Realty: "the sales growth starts at a round 10% a year" over a cell of 37.2%): the growth is found from the market value; the
+            # price only turns the answer into a share's
+            text = (f"It opens at the {what} growth that makes the sum equal today's market value. Change any yellow cell to your own view and the answer "
+                    "follows. Today's price isn't stored just now: type it in its yellow cell to see a share's figure against it.")
         elif not priced:
             gone = [w for w, k in (("market value", "cap"), ("price", "close")) if not self.val(self.market.get(k))]
             text = (f"Today's {' and '.join(gone)} {'is' if len(gone) == 1 else 'are'}n't stored just now, so the {what} growth starts at a round 10% a year. Type "
