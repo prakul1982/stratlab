@@ -8,6 +8,7 @@ import math
 import re
 import threading
 import time
+from itertools import combinations
 from datetime import date, timedelta
 from statistics import median
 from typing import NamedTuple
@@ -518,7 +519,7 @@ def _line(facts: dict, concept: str, unit: str) -> statings.Line | None:
         return kept[concept, unit]
     rows = _facts(facts, concept, unit)
     shares = unit.endswith("/shares")
-    kept[concept, unit] = statings.Line(on_one_count(facts, rows) if shares else rows, 0.011 if shares else statings.LEAST) if rows else None
+    kept[concept, unit] = statings.Line(on_one_count(facts, rows) if shares else rows, 0.011 if shares else statings.LEAST, not shares) if rows else None
     return kept[concept, unit]
 
 
@@ -569,9 +570,13 @@ def quarterly(facts: dict, concepts: tuple, unit: str = "USD", as_given: bool = 
                         mine[e1] = v                 # given anew since only within the year so far (WM's depreciation of the spring of 2025)
                     elif v is not None and not unit.endswith("/shares") and \
                             abs(v - mine[e1]) > max(FILED_APART * max(abs(v), abs(mine[e1])), 1.5 * _rounded_to(v, mine[e1], v0)):
-                        # the quarter filed on its own is not what the two runs leave for it: one of the three is another period's (H&R Block's
-                        # quarter to Mar 2025 given as the loss of its September one; Tractor Supply's to Dec 2025 as the whole year's profit)
-                        unsure.add(e1)
+                        # the quarter filed on its own is not what the two runs leave for it: one of the three is another period's. To the last
+                        # digit the figure of another period, it is that one's (Tractor Supply's quarter to Dec 2025 given as the whole year's
+                        # profit); else nothing says which
+                        if any(k[1] != e1 and x == mine[e1] for k, x in latest.items()) or latest.get((start, e1)) == mine[e1]:
+                            mine[e1] = v
+                        else:
+                            unsure.add(e1)
         if unit.endswith("/shares"):
             # a filer that gives its quarters alone and never the nine months: the fourth is the year less the three filed inside it
             for (start, end), v in latest.items():
@@ -613,6 +618,11 @@ def reader(facts: dict, kind: str, unit: str = "USD"):
 
 
 AS_GIVEN = ", as given"
+def _alike(a: float | None, b: float | None, units: float = 1.5) -> bool:
+    """The same figure, to what the page's are held to and to the units both are rounded to."""
+    return a == b or None not in (a, b) and abs(a - b) <= max(ADDS_UP * max(abs(a), abs(b)), units * _rounded_to(a, b))
+
+
 ADDS_UP = 0.005                 # four quarters are their year within this share of it (of the largest quarter, where gains and losses offset)
 
 
@@ -622,10 +632,27 @@ def stated_again(facts: dict, concepts: tuple, unit: str, year_end: str) -> bool
     return any(line.restated(since) for c in concepts if (line := _line(facts, c, unit)))
 
 
+# what a deck's basis line says of them (no period in it: each printed number there names its figure)
+STATED_APART_PLAIN = "Where a quarter or the last twelve months show no figure, the reports state the year and its first months on different bases, so none can be worked out."
+
+
+def stated_apart_note(gone: dict[str, list[str]]) -> str:
+    """What a page says of the figures left out because the filings leave them in doubt; `gone`: {"sales": the periods without it}."""
+    by: dict[tuple, list[str]] = {}
+    for line, periods in gone.items():
+        if periods:
+            by.setdefault(tuple(periods), []).append(line)
+    if not by:
+        return ""
+    said = "; ".join(f"{' and '.join([', '.join(lines[:-1]), lines[-1]] if len(lines) > 1 else lines)} for {', '.join(ps)}" for ps, lines in by.items())
+    return (f"Not shown: {said}. The last quarter of a year isn't filed on its own: it is the year less its first nine months, and the company's reports state the "
+            "two on different bases (a business since sold, a new accounting rule or a correction), so the figure can't be worked out.")
+
+
 def quarters_in_doubt(year: dict[str, float], quarter: dict[str, float], given: dict[str, float]) -> set[str]:
     """Release 260: the ends of the quarters that aren't shown: those the filings leave in doubt (`given`: the same read with the figures in doubt in it),
     and the last of a year whose four quarters don't come to it (a part of the year stated again since, or read from another line)."""
-    out = {e for e in {*quarter, *given} if quarter.get(e) != given.get(e)}
+    out = {e for e in {*quarter, *given} if not _alike(quarter.get(e), given.get(e))}
     for end in [e for e in quarter if quarter[e] is not None and e not in out]:
         y = next((e for e in year if abs(_days(e, end)) <= 10 and year[e] is not None), None)
         if y is None:
@@ -647,10 +674,10 @@ def twelve_months(ttm: dict[str, float], given: dict[str, float], quarter: dict[
         return None
     four = _ttm({e: v for e, v in quarter.items() if v is not None}, to)
     got = next((v for e, v in ttm.items() if abs(_days(e, to)) <= 10 and v is not None), None)
-    doubt = next((v for e, v in given.items() if abs(_days(e, to)) <= 10), None) != got
+    doubt = not _alike(next((v for e, v in given.items() if abs(_days(e, to)) <= 10), None), got)
     if got is None:
         return None if doubt or restated else four
-    if four is not None and abs(got - four) <= max(ADDS_UP * max(abs(got), abs(four)), 4 * statings.LEAST):
+    if _alike(got, four, 2.5):
         return got
     return got if not doubt and (restated or four is None) else None
 
@@ -1443,7 +1470,9 @@ def _da_quarters(facts: dict, unit: str = "USD", kind: str = "quarter") -> dict[
             got.append(d + aside)
         before = next((made[z][0] for z in reversed(years) if z < y and z in made), whole)
         got = [v for v in got if v > 0 and v >= QUARTER_WHOLE * min(whole, before) / n]          # (a year with a large acquisition late in it: Palo Alto's 2026)
-        if got:
+        if got and all(c in x for c in cs) and got[0] == sum(x[c] for c in cs):
+            out[e] = got[0]                              # the year's own lines, all of them filed (Release 260: Starbucks' 432, its shops' part 401 beside it)
+        elif got:
             out[e] = min(got, key=lambda v: abs(math.log(v / (whole / n))))
     return out
 
@@ -1688,6 +1717,15 @@ def no_results(subs: dict | None, facts: dict | None = None, symbol: str = "") -
 
 
 PROFIT_TOTAL = ("ProfitLoss",)
+MINORITY_PARTS = ("NetIncomeLossAttributableToRedeemableNoncontrollingInterest", "NetIncomeLossAttributableToNonredeemableNoncontrollingInterest",
+                  "NoncontrollingInterestInNetIncomeLossOperatingPartnershipsRedeemable", "NoncontrollingInterestInNetIncomeLossOperatingPartnershipsNonredeemable",
+                  "NoncontrollingInterestInNetIncomeLossLimitedPartnershipsRedeemable", "NoncontrollingInterestInNetIncomeLossLimitedPartnershipsNonredeemable",
+                  "NoncontrollingInterestInNetIncomeLossJointVenturePartnersRedeemable", "NoncontrollingInterestInNetIncomeLossJointVenturePartnersNonredeemable",
+                  "NoncontrollingInterestInNetIncomeLossOtherNoncontrollingInterestsRedeemable",
+                  "NoncontrollingInterestInNetIncomeLossOtherNoncontrollingInterestsNonredeemable",
+                  "NoncontrollingInterestInNetIncomeLossPreferredUnitHoldersRedeemable", "NoncontrollingInterestInNetIncomeLossPreferredUnitHoldersNonredeemable",
+                  "SubsidiaryOrEquityMethodInvesteeMinorityInterestInIncomeOfSubsidiary")
+PREFERRED_DIVIDENDS = ("PreferredStockDividendsAndOtherAdjustments", "PreferredStockDividendsIncomeStatementImpact", "DividendsPreferredStock")
 MINORITY_PROFIT = ("ProfitLossAttributableToNoncontrollingInterests", "NetIncomeLossAttributableToNoncontrollingInterest")
 
 
@@ -1698,16 +1736,27 @@ def owners_profit(read) -> dict[str, float]:
     loss of CNY 130.9 m as ProfitLoss with a nil minority share, and CNY 212.6 m available to common shareholders after the accretion of
     its preferred shares; the page showed the latter, a net margin of -53.2% against -32.7%. `read`: concepts -> {end: value}."""
     out = read(NET_INCOME[:2])
-    total, minority = read(PROFIT_TOTAL), read(MINORITY_PROFIT)
+    total, minority, common = read(PROFIT_TOTAL), read(MINORITY_PROFIT), read(NET_INCOME[2:3])
+    parts = [x for c in MINORITY_PARTS if (x := read((c,)))]
+    preferred = [x for c in PREFERRED_DIVIDENDS if (x := read((c,)))] + [{}]
     for end, t in total.items():
-        if end not in out and end in minority:
+        if end in out and out[end] != t:
+            continue
+        # Release 260: the profit of the common shareholders and the preferred dividends come to the owners' part, which says whose the rest is: nobody's
+        # (Truist's quarters of 2026, printed after its preferred dividends beside those of 2025 before them) or the other owners', given in one line
+        # or several (Equity LifeStyle files its total as NetIncomeLoss too: $402 m for the $386 m that is its shareholders')
+        others = [m[end] for m in (minority, *parts) if m.get(end)]
+        owners = [common[end] + p.get(end, 0.0) for p in preferred] if end in common else []
+        near = max(0.001 * abs(t), 1.5 * _rounded_to(t, *owners))
+        tied = next((t - sum(m) for n in range(1 if others else 0, len(others) + 1) for m in combinations(others, n) if any(abs(t - sum(m) - o) <= near for o in owners)), None)
+        if tied is not None:
+            out[end] = tied
+        elif end not in out and end in minority:
             out[end] = t - minority[end]
-        elif end not in out:
-            # Release 260: a filer whose other owners' share was nil when last given and is given no more has none (Truist's quarters of 2026, printed
-            # after its preferred dividends beside those of 2025 before them)
-            last = max((e for e in minority if 0 < _days(e, end) <= 380), default=None)
-            if last and abs(minority[last]) <= 0.001 * abs(t):
-                out[end] = t
+        elif end not in out and others and not owners:
+            out[end] = t - sum(others)
+        elif end not in out and owners and not others and min(abs(t - o) for o in owners) <= 0.01 * abs(t):
+            out[end] = t                    # no other owners given, and what is left is a preferred share's part in the profit (CME's quarters)
     for end, v in read(NET_INCOME[2:]).items():
         out.setdefault(end, v)
     return out
@@ -1742,10 +1791,20 @@ def eps_ttm(facts: dict, cur: str, year_end: str, year: dict) -> dict | None:
     """Earnings per share over the last four reported quarters (diluted where given, in the reporting currency per
     ordinary share): {"value", "basis": "ttm", "end"}; else the latest year's (`year`: {year end: EPS}), with "basis":
     "year"; None without either. The four quarters must run back to back and reach the latest year end or past it."""
-    q = quarterly(facts, EPS, f"{cur}/shares")
+    unit = f"{cur}/shares"
+    # Release 260: the year's less its first months' plus this year's same months', as the profit beside it is (four quarters added up would mix two
+    # statings); in doubt, the latest year's
+    now, given = trailing(facts, EPS, unit), trailing(facts, EPS, unit, True)
+    end = max(given, default="")
+    if end > year_end:
+        return {"value": round(now[end], 4), "basis": "ttm", "end": end} if end in now else \
+            {"value": year[year_end], "basis": "year", "end": year_end} if year.get(year_end) is not None else None
+    q = quarterly(facts, EPS, unit)
     last = sorted(e for e in q if q[e] is not None)[-4:]
     if len(last) == 4 and last[-1] >= year_end and _days(last[0], last[-1]) <= 300 \
             and all(80 <= _days(a, b) <= LONG_QUARTER for a, b in zip(last, last[1:])):
+        if last[-1] == year_end and year.get(year_end) is not None:          # four quarters that are the year: its own figure, as the table beside it
+            return {"value": year[year_end], "basis": "ttm", "end": year_end}
         return {"value": round(sum(q[e] for e in last), 4), "basis": "ttm", "end": last[-1]}
     if year.get(year_end) is not None:
         return {"value": year[year_end], "basis": "year", "end": year_end}
@@ -2105,6 +2164,8 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     ttm_rev, ttm_ni, _, ttm_filed_op, ttm_dep, ttm_op = (twelve_months(t, g, q, to, again) for t, g, q, again in zip(
         ttm.rows, ttm_given.rows, (rev_q, ni_q, op_q, filed_op_q, dep_q, eb_q), (top, own, made, made, False, made)))
     has_ttm = (ttm_rev is not None or ttm_ni is not None) and to > ends[-1]
+    ttm_gone = [bool(to and to > ends[-1]) and shown is None and any(abs(_days(e, to)) <= 10 and v is not None for e, v in g.items())
+                for shown, g in ((ttm_rev, ttm_given.rows[0]), (ttm_ni, ttm_given.rows[1]), (ttm_op, ttm_given.rows[5]))]
     pl_rows = {"Sales": [_mn(rev_a.get(e)) for e in ends],
                "Operating Profit": [_mn(eb_a.get(e)) for e in ends],
                "OPM %": [margin(eb_a.get(e), rev_a.get(e), e) for e in ends],
@@ -2137,6 +2198,9 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
                 "rows": {"Sales": [_mn(rev_q.get(e)) for e in qends], "Net Profit": [_mn(ni_q.get(e)) for e in qends],
                          "OPM %": [margin(eb_q.get(e), rev_q.get(e)) for e in qends],
                          **({OPERATING_INCOME: [_mn(filed_op_q.get(e)) for e in qends]} if not no_margin and any(e in filed_op_q for e in qends) else {})}}
+    stated_apart = {line: [_label(e, fye_month) for e in qends if e in in_doubt[i] and given.rows[i].get(e) is not None and shown.get(e) is None]
+                    + ["the last twelve months"] * gone for (line, i, shown), gone, given in zip(
+        (("sales", 0, rev_q), ("net profit", 1, ni_q), *([("operating margin", 5, eb_q)] if not no_margin else [])), ttm_gone, [quarter_given] * 3)}
     # the latest count on a report's cover page, else the balance sheet's or the year's average. A count from before the
     # latest annual report's year isn't today's: a company with two classes of shares stops giving a single count
     # (Berkshire's cover page last did in 2011), and an old count would put the market value far out. None then.
@@ -2259,6 +2323,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            # (None when the year has no revenue read: the key itself says the page was built with this rule, stock_pages.basis_missing)
            # e78: built with the principal revenue line read beside a part of it (principal_lines), so a page built before is built once more
            "rev_rule": PRINCIPAL_RULE,
+           **({"stated_apart": {k: v for k, v in stated_apart.items() if v}, "restated_note": stated_apart_note(stated_apart)} if any(stated_apart.values()) else {}),
            "revenue_basis": {**revenue_parts(facts, ends[-1], rev_a[ends[-1]], cur), "year": _label(ends[-1]),
                              "filer": financial_filer(facts, subs) or ""} if rev_a.get(ends[-1]) else None,
            "url":f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={facts_json.get('cik')}&type=10-K"}

@@ -2362,8 +2362,8 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "div_yield": snap.get("div_yield"), **{k: snap[k] for k in DIV_KEYS[1:] if snap.get(k) is not None}, "profit_ttm": _ttm_profit(p), **({"owners_ttm": o} if (o := _owners_ttm(p)) is not None else {}),
         "net_margin": snap.get("net_margin"), **({"gain_why": snap["gain_why"]} if snap.get("gain_why") else {}), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
         **({"debt_as_of": snap["debt_as_of"]} if snap.get("debt_as_of") else {}),
-        "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": " ".join(x for x in (p.get("currency_note"), p.get("scale_note"), p.get("sales_note")) if x) or None,
-        **{k: p[k] for k in ("sales_below_nil", "rev_rule") if p.get(k)},
+        "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": " ".join(x for x in (p.get("currency_note"), p.get("scale_note"), p.get("sales_note"), p.get("restated_note")) if x) or None,
+        **{k: p[k] for k in ("sales_below_nil", "stated_apart", "rev_rule") if p.get(k)},
         "scale_rule": figure_scale.RULE, **({"scale_left_out": p["scale_left_out"]} if p.get("scale_left_out") else {}), "basis": nums.get("basis"),
         # for a theme's deep dive (THEME-1), from the figures the company page shows: book value and P/B (the page's Valuation), interest cover (its Debt
         # and cash), cash on hand (the balance sheet's breakdown, for enterprise value) and the latest quarter against the year-ago quarter

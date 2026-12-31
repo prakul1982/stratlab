@@ -37,7 +37,7 @@ def _rounding(a: float, b: float) -> bool:
 class Line:
     """One concept as every report gave it: {(start, end): what was said of it, oldest report first}."""
 
-    def __init__(self, rows: list[dict], least: float = LEAST):
+    def __init__(self, rows: list[dict], least: float = LEAST, add_up: bool = False):
         self.least = least
         self.runs: dict[tuple[str, str], list[Said]] = {}
         self.reports: dict[str, list[tuple[str, str]]] = {}
@@ -52,6 +52,24 @@ class Line:
                 self.runs[start, end] = said = [s for s in said if s.form in ANNUAL]
             for s in said:
                 self.reports.setdefault(s.accn, []).append((start, end))
+        if add_up:
+            self._add_up()
+
+    def _add_up(self) -> None:
+        """The year so far of a filer that gives this line by the quarter only (SiteOne's net profit): its quarters added up, as each report left them."""
+        for start, end in [k for k in self.runs if 340 <= days(*k) <= 380]:
+            parts, at = [], start
+            while len(parts) < 3:
+                nxt = next((k for k in self.runs if 80 <= days(*k) <= 125 and 0 <= days(at, k[0]) + 1 <= 4 and k[1] < end), None)
+                if nxt is None:
+                    break
+                parts.append(nxt)
+                at = nxt[1]
+                if len(parts) > 1 and not any(k[0] == start and abs(days(k[1], at)) <= 3 for k in self.runs):
+                    said = [Said(day, sum(v), "", "") for day in sorted({s.filed for k in parts for s in self.runs[k]})
+                            if None not in (v := [next((s.value for s in reversed(self.runs[k]) if s.filed <= day), None) for k in parts])]
+                    if said:
+                        self.runs[start, at] = said
 
     def newest(self, k: tuple[str, str]) -> Said:
         last = self.runs[k][-1].filed
@@ -75,6 +93,8 @@ class Line:
         a_from, b_from = self._since((start, e0), same), self._since((start, e1), same)
         if a_from.filed <= b.filed and b_from.filed <= a.filed:          # both given, unchanged, over the same time
             return q
+        if any(k[1] == e1 and 0 <= days(e0, k[0]) <= 3 and same(self.newest(k).value, q) for k in self.runs):
+            return q                                                     # the quarter filed on its own is what they leave for it (Lennox's to Dec 2025)
         if b_from.filed > a.filed:                                       # the longer run was first given so after the shorter last was
             return None if self._changed_since(b_from, a, (start, e1), same) else q
         # the shorter was changed, or first given, after the longer was last stated: right only when the longer was already stated the new way
