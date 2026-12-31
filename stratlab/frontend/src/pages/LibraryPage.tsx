@@ -75,7 +75,7 @@ export function LibraryPage() {
     try {
       const nb = await api<{ id: string }>(`/library/${e.id}/copy`, { method: "POST" });
       await refreshNotebooks();
-      notify("Copied into a new notebook. Run an experiment to test it yourself.");
+      notify("Copied into a new notebook. Run a test to see it for yourself.");
       nav(`/n/${nb.id}`);
     } catch (x) { fail(x); } finally { setBusy(null); }
   };
@@ -141,7 +141,7 @@ export function LibraryPage() {
         </div>
       )}
     </>);
-  const intro = ours ? "Rules StratLab tested itself, each with the result of its checks and its return beside buying and holding. Publish your own from a verdict, and copy any rule to test it yourself: a result here describes the past, not what comes next." : "Rules people using StratLab published from their own experiments, each with the result of its checks and its return beside buying and holding. Copy one and test it yourself: a result here describes the past, not what comes next.";
+  const intro = ours ? "Rules StratLab tested itself, each with the result of its checks and its return beside buying and holding. Publish your own from a verdict, and copy any rule to test it yourself: a result here describes the past, not what comes next." : "Rules people using StratLab published from their own tests, each with the result of its checks and its return beside buying and holding. Copy one and test it yourself: a result here describes the past, not what comes next.";
   return (
     <div className="k-page">
       <CalmHead eyebrow="Trade · Strategies" title={ours ? "Well-known rules, honestly tested" : "Rules people have published"} label="Strategy library" lede={beat} infoLabel="About the library"
@@ -172,7 +172,7 @@ export function LibraryPage() {
         : failed ? <ErrorState title="The library couldn't be opened" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>Your connection or ours dropped for a moment. Nothing was lost.</ErrorState>
         : listed.length === 0 ? (
           <EmptyState title={filtered ? "Nothing matches that yet." : ours ? "The library is empty so far." : "Nobody has published a strategy yet."}>
-            Be the first: run an experiment, then on its verdict choose Share verdict → Publish to the library.
+            Be the first: run a test, then on its verdict choose Share verdict → Publish to the library.
           </EmptyState>
         ) : (
           <>

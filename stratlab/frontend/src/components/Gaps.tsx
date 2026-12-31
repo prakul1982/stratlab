@@ -209,7 +209,7 @@ export function GapsCard({ s, gaps, hasInstrument, currency, onStrategy, onInstr
           </>
         ) : (
           <div className="k-spread">
-            <div><b>Every detail is filled in.</b> <span className="k-muted">Check the rules below, then run your first experiment.</span></div>
+            <div><b>Every detail is filled in.</b> <span className="k-muted">Check the rules below, then run your first test.</span></div>
             <button type="button" className="btn sm quiet" onClick={onDone}>Close</button>
           </div>
         )}

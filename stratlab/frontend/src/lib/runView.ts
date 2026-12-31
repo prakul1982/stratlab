@@ -83,6 +83,9 @@ export function nearbyRow(d: { grid: number[][]; cols: (number | string)[]; your
   return row.map((v, i) => ({ v, name: String(d.cols[i] ?? ""), mine: i === d.yours[1] })).slice(from, from + 7);
 }
 
+/** A run's label as the screens say it: a run is a "test" everywhere; labels kept before that say "Experiment v3". */
+export const runLabel = (t: string) => t.replace(/ → /g, " to ").replace(/^Experiment v(\d+)$/, "Test $1");
+
 /** Which trades the table keeps. */
 export const listed = (ts: Trade[], by: string): Trade[] => ts.filter((t) => (by === "won" ? !!t.exit_t && t.pnl > 0 : by === "lost" ? !!t.exit_t && t.pnl <= 0 : by === "built" ? t.part !== "unseen" : by === "unseen" ? t.part === "unseen" : true));
 

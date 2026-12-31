@@ -118,7 +118,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
       ] },
       { id: "strategies", label: "Strategies", icon: "layers", what: "Notebooks, library, import", was: ["build-and-test"],
         blurb: "Turn an idea into rules and test it on years of real prices after costs, start from a strategy someone published, or bring your own.", pages: [
-        page("/notebooks", "Notebooks", "book", "notebook backtest test idea strategy rules describe plain english build new experiment verdict",
+        page("/notebooks", "Notebooks", "book", "notebook backtest test idea strategy rules describe plain english build new test experiment verdict",
           { line: "Describe a trading idea in plain words and test it on years of real prices.",
             blurb: "Each notebook holds one idea: its rules, every test run on real prices after costs, and the verdict with its four checks for luck.", also: /^\/(new|n\/.*)$/ }),
         page("/library", "Strategy library", "library", "library community shared strategies browse copy others public published marketplace publish share rules",

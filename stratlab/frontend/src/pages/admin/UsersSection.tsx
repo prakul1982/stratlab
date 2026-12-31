@@ -210,10 +210,10 @@ export function UsersSection() {
         {u.pro_trial && <span className="k-small k-muted" data-testid="admin-trial">{trialNote(u.pro_trial)}</span>}</span>) },
     // every header sorts (owner rule; admin90: only Joined and Last active did), each by its value, not its words; as listed, newest first
     { key: "joined", header: "Joined", sortValue: (u) => (u.created_at ? Date.parse(u.created_at) : null), cell: (u) => dateOnly(u.created_at) },
-    { key: "active", header: "Last active", sortValue: (u) => (u.last_active ? Date.parse(u.last_active) : null), info: "The later of the last sign-in and the last experiment or AI build this month",
+    { key: "active", header: "Last active", sortValue: (u) => (u.last_active ? Date.parse(u.last_active) : null), info: "The later of the last sign-in and the last test or AI build this month",
       cell: (u) => (u.last_active ? <span title={u.last_sign_in ? `Last signed in ${dateOnly(u.last_sign_in)}` : undefined}>{ago(u.last_active)}</span>
         : <span className="k-muted">{u.sign_ins_unread ? "Not read" : "Not yet"}</span>) },
-    { key: "exp", header: `Experiments (${mon})`, cardLabel: `Experiments (${mon})`, numeric: true, cell: (u) => u.experiments },
+    { key: "exp", header: `Tests (${mon})`, cardLabel: `Tests (${mon})`, numeric: true, cell: (u) => u.experiments },
     { key: "ai", header: `AI builds (${mon})`, cardLabel: `AI builds (${mon})`, numeric: true, cell: (u) => u.ai_builds },
     ...(more.on ? [
       { key: "inv", header: "Invited", info: "Accounts that signed up through this user's invite link", numeric: true, cell: (u: UserRow) => u.referrals ?? 0 },
@@ -228,7 +228,7 @@ export function UsersSection() {
   return (
     <>
       <Card label="Users">
-        <CardHead title="Users" info="Experiments and AI builds are for this month; Invited is everyone who signed up through the user's invite link, ever; Free months are the months of Basic they earned from invites. The newest 200 users are loaded; search by email to find others. The … button on a row changes the plan, deletes the user's data or deletes the user. Test accounts (the +sl- addresses made for reviewers) are left out of the list and of every count on Home unless shown."
+        <CardHead title="Users" info="Tests and AI builds are for this month; Invited is everyone who signed up through the user's invite link, ever; Free months are the months of Basic they earned from invites. The newest 200 users are loaded; search by email to find others. The … button on a row changes the plan, deletes the user's data or deletes the user. Test accounts (the +sl- addresses made for reviewers) are left out of the list and of every count on Home unless shown."
           actions={<>
             <CheckField label={`Show test accounts${ov?.stats.test_accounts ? ` (${ov.stats.test_accounts})` : ""}`} checked={showTest} onChange={setShowTest} />
             {more.toggle}

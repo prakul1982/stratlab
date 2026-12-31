@@ -29,7 +29,7 @@ test("admin90 Users: every header sorts, addresses break only after the @, no st
   // the stray "files:u-admin" row the fake world's net worth pass made (a profile with no email) is not a user
   await expect(table.getByText("files:u-admin")).toHaveCount(0);
   if (info.project.name !== "phone") {
-    for (const name of ["Sort Email", "Sort Plan", "Sort Joined", "Sort Last active", /^Sort Experiments/, /^Sort AI builds/]) {
+    for (const name of ["Sort Email", "Sort Plan", "Sort Joined", "Sort Last active", /^Sort Tests/, /^Sort AI builds/]) {
       await expect(table.locator("thead").getByRole("button", { name })).toHaveCount(1);
     }
     // Email sorts A to Z on a click

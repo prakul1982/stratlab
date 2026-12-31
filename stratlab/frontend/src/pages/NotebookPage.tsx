@@ -9,6 +9,7 @@ import { currencySymbol, dateOnly, money, pct, periodName, TF_NAME } from "../li
 import { followNames, isAutoNotebookName, rebuiltGaps, rebuiltRisk, riskForCurrency, stopChosen, stopIsDefault, stopUnset, usesPro } from "../lib/rules";
 import { runCopy, runTime, setupOf, setupOfRun, tradesCount, type Setup } from "../lib/notebookText";
 import { isCurrentSetup } from "../lib/compare";
+import { runLabel } from "../lib/runView";
 import type { Experiment, Instrument, LiveRow, Notebook, Strategy } from "../lib/types";
 import { getUpload } from "../lib/upload";
 import { fitGaps, makeSaver, type SaveState } from "../lib/notebookSave";
@@ -316,7 +317,7 @@ function NotebookView() {
     try {
       // the run tests the rules on the server: a save that didn't get there would test the old ones
       if (!(await flush(true))) {
-        notify("The rules couldn't be saved, so nothing was run. The experiment would have tested the rules as they were before your edit.",
+        notify("The rules couldn't be saved, so nothing was run. The test would have used the rules as they were before your edit.",
           { label: "Retry the save", run: () => void flush() });
         return;
       }
@@ -329,7 +330,7 @@ function NotebookView() {
       // nothing was picked, so it ran on the default; say which, and where to change it
       if (out.defaulted) notify(`Tested on ${out.defaulted}, the default. Change it under Testing on.`, { label: "Change market", run: () => nav(`/n/${nb.id}/market`) });
       if (mounted.current) nav(`/n/${nb.id}/e/${out.experiment.v}`);
-      else notify(`Experiment v${out.experiment.v} of "${nb.name}" finished.`, { label: `Open v${out.experiment.v}`, run: () => nav(`/n/${nb.id}/e/${out.experiment.v}`) });
+      else notify(`Test ${out.experiment.v} of "${nb.name}" finished.`, { label: `Open v${out.experiment.v}`, run: () => nav(`/n/${nb.id}/e/${out.experiment.v}`) });
     } catch (e) {
       // the run it repeats can be an earlier one of today's, not only the last (DP1-009): the message names it
       const sameV = e instanceof ApiError && e.code === "unchanged" ? Number(/\bv(\d+)\b/.exec(e.message)?.[1] ?? last?.v) : NaN;
@@ -359,7 +360,7 @@ function NotebookView() {
       const copy = await api<Notebook>(`/notebooks/${nb.id}/duplicate`, { method: "POST" });
       await refreshNotebooks();
       nav(`/n/${copy.id}`);
-      notify("Made a copy with the same rules and market. Its experiments start fresh.");
+      notify("Made a copy with the same rules and market. Its tests start fresh.");
     } catch (e) { fail(e); }
   };
 
@@ -428,7 +429,7 @@ function NotebookView() {
     else if (action === "edit_rules") document.querySelector('[data-section="rules-h"]')?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     else if (action === "loosen_entry") setStrategy({ ...s, entry: s.entry.map((c) => ({ ...c, op: c.op === "xa" ? "gt" : c.op === "xb" ? "lt" : c.op })) });
     else if (action === "trend_filter") setStrategy({ ...s, entryJoin: "all", entry: [...s.entry, { l: { t: "price" }, op: s.side === "short" ? "lt" : "gt", r: { t: "sma", p: 200 } }] });
-    if (["loosen_entry", "trend_filter", "longer_period"].includes(action)) notify("Rules updated. Run the next experiment to compare.");
+    if (["loosen_entry", "trend_filter", "longer_period"].includes(action)) notify("Rules updated. Run the next test to compare.");
   };
   applyRef.current = apply;
 
@@ -444,7 +445,7 @@ function NotebookView() {
     { key: "v", header: "Run", rowHeader: true, cell: (e) => <Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>v{e.v}</b></Link> },
     // a run whose figures contradict each other says so in its row, never "Capital lost" (R38-001)
     { key: "ret", header: "Overall", numeric: true, brief: true, cell: (e) => isLegacyEmptied(e) ? "Not shown" : <Signed value={e.stats.ret}>{lost(e.stats.ret)}</Signed> },
-    { key: "what", header: "What changed", wrap: true, line: true, cell: (e) => <><Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>{e.label}</b></Link><span className="k-sub-line">{dateOnly(e.created_at)} · {e.instrument.symbol} · {e.req_range?.start && e.req_range.end ? `${showDay(e.req_range.start)} to ${showDay(e.req_range.end)}` : periodName(e.days)}{isLegacyEmptied(e) ? "" : ` · ${tradesCount(e.stats.n, (e.trades ?? []).filter((t) => !t.exit_t).length)}`}</span>{isLegacyEmptied(e) && <span className="k-sub-line">{legacyNote(e)}</span>}<DemergerFlag note={e.demerger_note} /></> },
+    { key: "what", header: "What changed", wrap: true, line: true, cell: (e) => <><Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>{runLabel(e.label)}</b></Link><span className="k-sub-line">{dateOnly(e.created_at)} · {e.instrument.symbol} · {e.req_range?.start && e.req_range.end ? `${showDay(e.req_range.start)} to ${showDay(e.req_range.end)}` : periodName(e.days)}{isLegacyEmptied(e) ? "" : ` · ${tradesCount(e.stats.n, (e.trades ?? []).filter((t) => !t.exit_t).length)}`}</span>{isLegacyEmptied(e) && <span className="k-sub-line">{legacyNote(e)}</span>}<DemergerFlag note={e.demerger_note} /></> },
     { key: "unseen", header: "Unseen part", numeric: true, cell: (e) => { if (isLegacyEmptied(e)) return "–"; const u = e.verdict.checks.find((c) => c.id === "unseen")?.data; return u ? <Signed value={unseenRet(u)}>{lost(unseenRet(u))}</Signed> : "–"; } },
     { key: "verdict", header: "Verdict", cell: (e) => isLegacyEmptied(e) ? "Not shown" : <VerdictBadge v={e.verdict.verdict} label={badgeLabel(e.verdict)} /> },
   ];
@@ -527,7 +528,7 @@ function NotebookView() {
         <form className="nb-run" aria-label="Run a test" onSubmit={(e) => { e.preventDefault(); void run(); }}>
           <input className="k-input" aria-label="What is different this time? (optional)" maxLength={120} value={label} placeholder={nextV === 1 ? "Name this test. For example, first try" : "What is different this time?"} onChange={(e) => setLabel(e.target.value)} />
           {/* nothing chosen to test on: the button waits for a choice, as the note under it says (DP1-012) */}
-          <button type="submit" className="btn" disabled={running || outOfRuns || (!inst && !group)} title={outOfRuns ? "This month's experiments are used up on your plan" : !inst && !group ? "Choose what to test it on first" : undefined}>{running ? `Running 4 honesty checks…${elapsed >= 3 ? ` ${runTime(elapsed)}` : ""}` : `Run test ${nextV}`}</button>
+          <button type="submit" className="btn" disabled={running || outOfRuns || (!inst && !group)} title={outOfRuns ? "This month's backtests are used up on your plan" : !inst && !group ? "Choose what to test it on first" : undefined}>{running ? `Running 4 honesty checks…${elapsed >= 3 ? ` ${runTime(elapsed)}` : ""}` : `Run test ${nextV}`}</button>
         </form>
         {!inst && !group && (
           <div data-testid="run-needs-market">
@@ -553,10 +554,10 @@ function NotebookView() {
       <TradeBoxes page="notebook" label="More of this notebook" min={230} rows={[
         { id: "tests", icon: "list", tint: "blue", name: "Every test", count: experiments.length || null, what: experiments.length > 1 ? "Open one, or compare two" : experiments.length ? "One so far" : "None yet", testId: "every-test", body: () => (
           <div className="k-stack">
-            <div className="k-row"><span className="k-note">Each run is kept as it was <Info label="About experiments">{HELP.experiments}</Info></span>{nb.experiments.length >= 2 && <Link className="btn outline sm" to={`/n/${nb.id}/compare`}>Compare two tests</Link>}</div>
+            <div className="k-row"><span className="k-note">Each run is kept as it was <Info label="About tests">{HELP.experiments}</Info></span>{nb.experiments.length >= 2 && <Link className="btn outline sm" to={`/n/${nb.id}/compare`}>Compare two tests</Link>}</div>
             {experiments.length === 0
               ? <EmptyState title="No tests yet">Your first run shows whether the idea holds up.</EmptyState>
-              : <DataTable stack tap label="Experiments" columns={cols} rows={experiments} rowKey={(e) => String(e.v)} />}
+              : <DataTable stack tap label="Tests" columns={cols} rows={experiments} rowKey={(e) => String(e.v)} />}
           </div>) },
         { id: "lab-notes", icon: "news", tint: "gold", name: "Lab notes", what: nb.notes?.trim() ? <span className="nb-cut">{nb.notes.trim()}</span> : "Write what you learn", testId: "lab-notes", body: () => (
           <div className="k-stack">
@@ -634,7 +635,7 @@ function NotebookView() {
 
       {rewrite && (
         <Modal title="Describe the idea again" onClose={() => setRewrite(false)}>
-          <p className="k-small k-muted">This replaces the rules in this notebook. Your experiments stay as they are.</p>
+          <p className="k-small k-muted">This replaces the rules in this notebook. Your tests stay as they are.</p>
           <IdeaComposer busyLabel="Replace the rules" autoFocus byHand={false} market={group?.market ?? inst?.market} symbol={inst?.symbol ?? null} onBuilt={async (b) => {
             // the rules are replaced; the capital, costs, sizing and risk per trade stay unless the new words give them
             const picked = b.instrument && !inst ? b.instrument : null;
@@ -650,7 +651,7 @@ function NotebookView() {
 
       {removing && (
         <ConfirmDialog title={`Delete the notebook "${nb.name}"?`} confirmLabel="Delete notebook" onConfirm={del} onClose={() => setRemoving(false)}>
-          This removes the notebook and all its experiments. It can't be undone.
+          This removes the notebook and all its tests. It can't be undone.
           {/* a paper session has its own page and isn't the notebook's to stop (RC6-014) */}
           {live && <> Its paper session is running and stays running: stop it on the <Link className="link" to="/paper">Paper trading</Link> page.</>}
         </ConfirmDialog>

@@ -2123,7 +2123,7 @@ def export_trades(nid: str, version: int, profile=Depends(current_profile)):
     nb = get_notebook(profile, nid)
     exp = next((e for e in nb.get("experiments") or [] if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     name = "".join(ch if ch.isalnum() else "-" for ch in (nb.get("name") or "trades")).strip("-") or "trades"
     return Response(trades_csv(exp), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}-v{version}-trades.csv"'})
@@ -2590,7 +2590,7 @@ def run_experiment(nid: str, req: ExperimentReq, profile=Depends(current_profile
     if same is not None:
         last_v = experiments[-1].get("v") if experiments else None
         err(409, "unchanged", f"{'Nothing has changed since' if same == last_v else 'This is the same set-up as'} v{same}: the same rules, "
-            f"market and period, already run today. Its result stands, and no experiment was used. Change something to run a new one.")
+            f"market and period, already run today. Its result stands, and no backtest was used. Change something to run a new one.")
     if group and not req.bars:
         rec, usage = run_group_test(profile, strategy, group, req, version)
         out = {"usage": usage}
@@ -2650,7 +2650,7 @@ def run_basket(nid: str, version: int, profile=Depends(current_profile)):
     exps = list(nb.get("experiments") or [])
     exp = next((e for e in exps if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     if (exp.get("instrument") or {}).get("type") == "GROUP":
         err(400, "group_experiment", "This check runs on one instrument. Open the notebook on a single stock to use it.")
     strategy = Strategy(**exp["strategy"])
@@ -2675,7 +2675,7 @@ def run_walkforward(nid: str, version: int, profile=Depends(current_profile)):
     exps = list(nb.get("experiments") or [])
     exp = next((e for e in exps if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     inst = exp.get("instrument") or {}
     if not inst.get("id") or inst.get("market") == "CSV":
         err(400, "no_walkforward", "Walk-forward needs market data StratLab can fetch again, so it isn't available for uploaded CSVs.")
@@ -2699,7 +2699,7 @@ def share_experiment(nid: str, version: int, req: ShareReq, profile=Depends(curr
     exps = list(nb.get("experiments") or [])
     exp = next((e for e in exps if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     had = exp.get("public")
     token = public.publish(nb, exp, req.image)
     cur = get_notebook(profile, nid)          # a share made meanwhile keeps its token; ours is switched off again
@@ -2707,7 +2707,7 @@ def share_experiment(nid: str, version: int, req: ShareReq, profile=Depends(curr
     if now is None:
         if not had:
             public.unpublish(token)
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     if now.get("public") and now["public"] not in (had, token):    # another tab's link (or one made again meanwhile) stays
         public.unpublish(token)
         token = now["public"]
@@ -5845,7 +5845,7 @@ def publish_to_library(nid: str, version: int, req: LibraryReq, profile=Depends(
     exps = list(nb.get("experiments") or [])
     exp = next((e for e in exps if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     if (exp.get("instrument") or {}).get("market") == "CSV":
         err(400, "library_upload", "Strategies tested on uploaded data can't go in the library: nobody else has that data to re-test on.")
     if library.reserved_author(req.author) and not admin.is_admin(profile):
@@ -5863,7 +5863,7 @@ def publish_to_library(nid: str, version: int, req: LibraryReq, profile=Depends(
     if now is None:
         if not had:
             library.remove(e["id"])
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     other = now.get("library")
     if not had and other and other != e["id"] and library.load(other):
         library.remove(e["id"])
@@ -5963,7 +5963,7 @@ def unshare_experiment(nid: str, version: int, profile=Depends(current_profile))
     exps = list(nb.get("experiments") or [])
     exp = next((e for e in exps if e["v"] == version), None)
     if exp is None:
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     public.unpublish(exp.pop("public", None))
     nb["experiments"] = [exp if e["v"] == version else e for e in exps]
     save_notebook(profile, nb)
@@ -7761,7 +7761,7 @@ def admin_storage_move_users(_=Depends(admin.leader_admin)):
 def delete_experiment(nid: str, version: int, profile=Depends(current_profile)):
     nb = get_notebook(profile, nid)
     if not any(e["v"] == version for e in nb.get("experiments") or []):
-        err(404, "not_found", "Experiment not found.")
+        err(404, "not_found", "Test not found.")
     exps = nb.get("experiments") or []
     nb["next_v"] = max(nb.get("next_v") or 1, max(e["v"] for e in exps) + 1)     # the deleted number is not handed out again
     library.take_down([e for e in exps if e["v"] == version])             # its public link and library entry go with it
@@ -7821,7 +7821,7 @@ def start_live_group(req: GroupLiveReq, profile=Depends(current_profile)):
         err(400, "no_entry_rules", "Add at least one entry rule before going live.")
     if s.tf == "1d":
         err(400, "group_daily", "Paper trading a group needs intraday candles (5-minute, 15-minute or 1-hour). "
-            "Daily groups can be tested with experiments.")
+            "Daily groups can be tested in a notebook.")
     prov = markets.provider(g.market)
     if prov is None or not prov.ready():
         err(503, "data_offline", "Market data for this market is offline right now. Try again soon.")

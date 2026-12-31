@@ -22,7 +22,7 @@ export function UserDialog({ user, onClose, onChanged }: { user: UserRow; onClos
             { key: "plan", label: "Plan", value: <Badge tone={user.plan === "free" ? "plain" : "ok"} dot={false}>{PLAN_NAME[user.plan]}</Badge> },
             ...(user.plan !== "free" ? [{ key: "how", label: "How", value: planNote(user) }] : []),
             { key: "joined", label: "Joined", value: dateOnly(user.created_at) },
-            { key: "exp", label: "Experiments this month", value: user.experiments },
+            { key: "exp", label: "Tests this month", value: user.experiments },
             { key: "ai", label: "AI builds this month", value: user.ai_builds },
             { key: "inv", label: "Invited", value: user.referrals ?? 0 },
             { key: "fam", label: "Family members", value: user.family_members ?? 0 },

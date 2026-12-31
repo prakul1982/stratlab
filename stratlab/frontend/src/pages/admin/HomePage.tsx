@@ -123,11 +123,11 @@ export function HomePage() {
           { key: "revenue", label: "Money today", value: invoices ? inr(rupees, "INR") : "–", note: invoices ? `${todays.length} invoice${todays.length === 1 ? "" : "s"}${others.length ? `, also in ${others.join(", ")}` : ""}` : undefined },
           { key: "signups", label: "Joined today", value: st.signups_today, note: `${st.new_7d} in 7 days` },
           ...(weeks ? [{ key: "weeks", label: "Joined this week", value: weeks.value, note: weeks.note }] : []),
-          { key: "active", label: "Active in 7 days", value: st.active_7d ?? "–", note: st.active_7d == null ? "Not read" : "Signed in, or ran an experiment, an AI build or an AI read" },
+          { key: "active", label: "Active in 7 days", value: st.active_7d ?? "–", note: st.active_7d == null ? "Not read" : "Signed in, or ran a test, an AI build or an AI read" },
           { key: "plans", label: "On Free, Basic and Pro", value: `${st.plans.free}, ${st.plans.basic}, ${st.plans.pro}`, note: paid.note },
           // only while paid plans aren't open: nobody waits for them once they are (admin209)
           ...(st.plan_interest != null && !sv.billing_enabled ? [{ key: "wait", label: "Waiting for plans", value: st.plan_interest, note: st.plan_interest === 1 ? "person asked to be told when plans open" : "people asked to be told when plans open" }] : []),
-          { key: "exp", label: "Experiments this month", value: st.experiments_month, note: "All users" }, { key: "ai", label: "AI builds this month", value: st.ai_month, note: "All users" },
+          { key: "exp", label: "Tests this month", value: st.experiments_month, note: "All users" }, { key: "ai", label: "AI builds this month", value: st.ai_month, note: "All users" },
           ...(st.ai_reads_month != null ? [{ key: "reads", label: "AI reads this month", value: st.ai_reads_month, note: "All users" }] : []),
           { key: "emails", label: "Emails sent today", value: sv.admin_alerts?.quota?.sent_today ?? "–", note: quota?.left ?? (sv.admin_alerts?.via === "Brevo" ? "Brevo didn't say" : `Not read from ${sv.admin_alerts?.via ?? "the email service"}`) },
           { key: "live", label: "Paper trading sessions now", value: sv.live_sessions, note: <Link className="link" to="/admin/people/live">See them</Link> },

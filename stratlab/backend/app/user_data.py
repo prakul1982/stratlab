@@ -434,7 +434,7 @@ EXPORT: list[tuple[str, str, Callable[[str], object]]] = [
     ("holdings", "Holdings", _x_mod("holdings", "load")),
     ("net_worth", "Net worth", _x_mod("money_networth", "load")),
     ("net_worth_history", "Net worth history", _x_mod("money_networth", "history")),
-    ("notebooks", "Notebooks and experiments", lambda uid: _rows("strategies", uid)),
+    ("notebooks", "Notebooks and tests", lambda uid: _rows("strategies", uid)),
     ("trade_journal", "Trade journal", _x_mod("journal", "load")),
     ("tax_lots", "Tradebooks and tax lots", _x_mod("tax_lots", "load")),
     ("mutual_funds", "Mutual funds", _x_mod("money_mf", "load")),

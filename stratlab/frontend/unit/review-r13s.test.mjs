@@ -112,7 +112,7 @@ test("R13S-013: the axe items listed in the review", () => {
   assert.match(read("src/pages/trade/SignalsPage.tsx"), /<KeptBox id="setup" testId="sg-setup" name="Set it up"/);   // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: every card of the page is a box with its own heading)
   assert.match(read("src/pages/admin/AuditPanel.tsx"), /"Whole-market findings by area" : "Data audit findings by area"/);
   assert.match(read("src/pages/MarketPage.tsx"), /className="chip-row" role="group" [^>]*tabIndex=\{0\}/);
-  assert.match(read("src/pages/ExperimentPage.tsx"), /<PageHeader eyebrow="Trade · Strategies" title="Experiment" \/><EmptyState title="That experiment wasn't found\."/);
+  assert.match(read("src/pages/ExperimentPage.tsx"), /<PageHeader eyebrow="Trade · Strategies" title="Test" \/><EmptyState title="That test wasn't found\."/);
   const sw = read("public/sw.js");
   assert.doesNotMatch(sw, /http-equiv/);
 });

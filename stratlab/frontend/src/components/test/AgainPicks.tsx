@@ -64,7 +64,7 @@ export function AgainPicks({ nb, e, reload }: { nb: Notebook; e: Experiment; rel
       {busy && <span className="k-note" role="status">Testing the rules again…</span>}
       {ask && (
         <ConfirmDialog title={current ? "Test it again?" : `Use v${e.v}'s rules again?`} danger={false} confirmLabel={current ? "Run the test" : "Take me to the notebook"} onConfirm={() => void run()} onClose={() => setAsk(null)}>
-          {current ? <>No run of this notebook has {says(ask)} with these rules. Testing them makes the notebook's next version and counts as one experiment. This one stays as it is.</>
+          {current ? <>No run of this notebook has {says(ask)} with these rules. Testing them makes the notebook's next version and counts as one backtest. This one stays as it is.</>
             : <>No run of this notebook has {says(ask)} with these rules, and the notebook has moved on since v{e.v}. It takes these rules back first, so you can test them again there.</>}
         </ConfirmDialog>)}
     </>

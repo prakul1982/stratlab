@@ -49,7 +49,7 @@ const TOPICS: [keyof typeof HELP, string, string][] = [
   ["group", "Testing a whole group", "group basket portfolio many stocks one pot"],
   ["csv", "Your own prices (CSV)", "csv upload prices spreadsheet own data"],
   ["notebook", "Notebooks", "notebook notebooks"],
-  ["experimentsQuota", "Experiments in your plan", "experiments allowance quota monthly limit"],
+  ["experimentsQuota", "Backtests in your plan", "backtests tests experiments allowance quota monthly limit"],
   ["optVix", "The India VIX filter", "vix india vix volatility filter"],
   ["optStrikeRule", "How strikes are picked", "strike strikes delta atm at the money premium pick"],
   ["optFreeze", "Freeze limit", "freeze limit quantity slices"],

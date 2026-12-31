@@ -42,7 +42,7 @@ test("DJ-009, DJ-010, DJ-012: Last active sorts, the counts' month is in the hea
   // (changed on purpose, admin90: the owner's rule is a sort on every table header, so the table sorts every column itself, Last active by its time)
   assert.match(src, /\{ key: "active", header: "Last active", sortValue: \(u\) => \(u\.last_active \? Date\.parse\(u\.last_active\) : null\)/);
   assert.doesNotMatch(src, /sortable: (true|false)/);
-  assert.match(src, /header: `Experiments \(\$\{mon\}\)`/);
+  assert.match(src, /header: `Tests \(\$\{mon\}\)`/);
   assert.match(src, /header: `AI builds \(\$\{mon\}\)`/);
   assert.match(src, /api<AccountsView>\(`\/admin\/accounts/);
   assert.match(src, /Signed in, no profile/);
