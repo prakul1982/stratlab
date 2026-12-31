@@ -205,6 +205,8 @@ def main() -> None:
                         risk.update_drawdown(kite, store)
                         try:
                             risk.account_snapshot(kite, store)
+                            if (store.get("account_now") or {}).get("at") == datetime.now(IST).strftime("%Y-%m-%d %H:%M"):
+                                Forecast(kite, broker, store).free_margin()     # only on a reading taken just now
                             risk.outside_orders(kite, store)
                         except Exception as e:
                             store.log("account_failed", None, error=str(e))

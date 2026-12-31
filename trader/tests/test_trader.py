@@ -1288,3 +1288,15 @@ def test_the_live_account_value_counts_todays_profit_and_loss_once(today, shown,
     risk.account_snapshot(K(), store)
     now = store.get("account_now")
     assert (now["settled"], now["today"], now["value"]) == (105729, today, 105729 + today)
+
+
+@pytest.mark.parametrize("free,to", [(7937, None), (1500, 13), (-9000, 5), (-60000, 1)])
+def test_gold_is_cut_before_the_margin_runs_out(monkeypatch, free, to):
+    from trader.strategies import Forecast
+    monkeypatch.setattr(config, "LIVE", True)
+    store, cut = Store(None, "live"), []
+    monkeypatch.setattr(Forecast, "trim", lambda self, key, n: cut.append(n))
+    store.put("forecast_gold_jan", {"open": True, "qty": 18, "inst": {"tradingsymbol": "GOLDPETAL27JANFUT"}})
+    store.put("account_now", {"value": 101324, "free": free, "positions": [{"symbol": "GOLDPETAL27JANFUT", "ltp": 12539}]})
+    Forecast(None, RealBroker(), store).free_margin()
+    assert cut == ([] if to is None else [to])

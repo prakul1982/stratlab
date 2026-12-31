@@ -1479,6 +1479,24 @@ class Forecast:
         self.store.put(key, st)
         self.store.log("trimmed", key, bought=n, left=to, price=fill, pnl=pnl, risk=st["risk"])
 
+    def free_margin(self) -> None:
+        """Buy back lots of an open call when little margin is left: a shortfall lets Zerodha choose what it closes."""
+        acc = self.store.get("account_now") or {}
+        value, free = float(acc.get("value") or 0), float(acc.get("free") or 0)
+        if not config.LIVE or value <= 0 or free >= 0.02 * value:
+            return
+        for c in self.calls:
+            key = f"forecast_{c['id']}"
+            st = self.store.get(key) or {}
+            row = next((r for r in acc.get("positions") or [] if r.get("symbol") == (st.get("inst") or {}).get("tradingsymbol")), None)
+            if not st.get("open") or not row or int(st["qty"]) < 2:
+                continue
+            per_lot = 0.10 * float(row["ltp"]) * c["mult"]          # Gold Petal, 30 Dec 2026: 1,278 for a price of 12,446
+            to = max(1, int(st["qty"]) - math.ceil((0.07 * value - free) / per_lot))
+            self.store.log("ALERT_margin_low", key, free=free, account=value, lots=st["qty"], cut_to=to)
+            self.trim(key, to)
+            return
+
     def _close(self, c, key, st, now, why, pnl) -> None:
         pnl = round(pnl + float(st.get("booked") or 0), 2)
         st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
