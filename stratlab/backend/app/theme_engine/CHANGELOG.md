@@ -99,6 +99,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
   figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
   itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.
+- 2026-12-31, round 23, under the same versions: a company of the deck keeps its page to itself (two short ones no longer share one: IndiGo's figures stood unnamed under
+  "Revenue at GMR Airports").
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 
