@@ -2918,6 +2918,8 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
   .k-pagebar::before { border-top: 1px solid var(--line); }
   .k-pagebar[data-stuck]::before { border-top-color: transparent; }
 }
+/* a control reached with Tab stands clear of the phone's header and of its bar at the foot, which stood over it */
+@media (max-width: 900px) { main :is(a, button, input, select, textarea, summary) { scroll-margin-block: calc(var(--top-h) + var(--s2)) calc(var(--bar) + var(--s2)); } }
 /* a section gone to, or a control reached with Tab, stands clear of the bar and the header above it. (Not scroll-padding on the page: the bar
    itself would stand in it, and a focus on one of its tabs scrolled the page half a screen.) */
 .k-page:has(.k-pagebar) [id] { scroll-margin-top: calc(var(--top-h) + var(--bar-h) + var(--s4)); }
