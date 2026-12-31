@@ -94,6 +94,27 @@ test("every section of the deck is on the page once, and every box holds somethi
   expect(errors).toEqual([]);
 });
 
+test("printed, a theme is whole: every section of the deck and every box, the closed ones too", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = await open(page), { dive } = await theirs(page), ids: string[] = dive.docspec_web.sections.map((s: { id: string }) => s.id);
+  const names = await page.getByTestId("behind").locator("[data-row]").count();
+  expect(names).toBeGreaterThanOrEqual(10);
+  await expect(page.locator(".kb-printed")).toHaveCount(0);
+  await page.emulateMedia({ media: "print", reducedMotion: "reduce" });
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  const onPaper = page.getByTestId("behind").locator(".kb-printed");
+  await expect(onPaper).toHaveCount(names);
+  for (const part of await onPaper.all()) {
+    await expect(part).toBeVisible();
+    await expect.poll(async () => (await part.innerText()).replace(/\s+/g, " ").length, { timeout: 45_000 }).toBeGreaterThan(40);
+  }
+  for (const id of ids) await expect(page.locator(`[id="te-${id}"]`), id).not.toHaveCount(0, { timeout: 45_000 });
+  await expect(page.getByTestId("theme-made-of").locator(".kb-printed")).toHaveCount(dive.layers.length);        // the parts, each with its companies
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await expect(page.locator(".kb-printed")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("a link to a section opens the box it stands in and goes there", async ({ page }) => {
   test.setTimeout(150_000);
   await open(page, `${URL_}#te-claims`);

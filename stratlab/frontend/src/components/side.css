@@ -86,7 +86,7 @@
   .slim .side-title { font-size: 12px; line-height: 14px; }
   .slim .side-more { padding: 1px 0; white-space: nowrap; }
   .slim .side-more svg { display: none; }
-  .slim .side-note-wrap { padding: 8px 2px; font-size: 12px; text-align: center; }
+  .slim .side-note-wrap { padding: 8px 2px; font-size: 12px; text-align: center; } .slim .side-note-how { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }   /* "breadcrumb" is wider than the strip */
   /* a section's pages, beside the strip (Shell sets --fly: level with its icon, wholly on the screen) */
   .slim .side-fold { display: contents; }
   .slim .side-fold > .side-sub { position: fixed; z-index: 45; top: var(--fly, 8px); left: calc(var(--side) + 4px); width: 232px; max-height: calc(100vh - 16px); overflow-y: auto; padding: 8px;
