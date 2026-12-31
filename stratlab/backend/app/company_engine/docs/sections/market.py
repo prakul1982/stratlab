@@ -185,6 +185,11 @@ def peers(ctx: Ctx):
         # deck241 (the approved deck pictures): the circles take a page, titled by where the company stands among them; the table behind them
         # is a page of its own under the title this page had. The web page keeps its scatter, its table and that title together
         drawn = H.peers_drawn(m, sym, x, y, [p["symbol"] for p in pts if p["symbol"] != sym])
+        # ov r1 (Infosys: "is valued at 14.9x earnings" over circles of its P/B, too few peers with a figure for a word on where it stands): the circles are
+        # titled by the multiple they are drawn on, and the page's own title goes to the table, which has its figures
+        if not drawn and y != b and any(p.get("me") for p in pts):
+            drawn = H.first(m, [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:{y}"), " " + METRIC_WORDS.get(y, _label(y, ctx)) + " at the close of ",
+                                H.Ref("header:prices_as_of")])
         behind = head if drawn else [{"text": H.short_name(m, sym), "name": sym}, {"text": " and its peers, figure by figure"}]
         table = blocks[1]
         blocks[1] = table.model_copy(update={"meta": {**table.meta, "own_page": True, "headline_spans": behind or [{"text": "The company and its peers"}]}})
