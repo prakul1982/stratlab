@@ -26,6 +26,8 @@ export type Total = {
   sections?: Record<string, string> | null;
   /** as the return rounds them: total income (section 288A) and the tax on it (section 288B), DH-004 */
   rounded?: { income: number; tax: number } | null;
+  /** intraday and business losses of earlier years: what was brought in, used and is left (capital losses are the year's own list) */
+  brought_forward?: { fy: number; kind: "speculative" | "business"; amt: number; used: number; left: number; filed?: number }[];
 };
 /** The year being filed as one figure with the interest (Pro: it needs Tax tools' payments), DH-003. */
 export type Payable = { fy: number; locked: boolean; plan?: string; total?: number; due?: string; on?: string; past_due?: boolean; balance?: number; refund?: number; tds?: number; tcs?: number; advance?: number; self_assessment?: number;
@@ -102,6 +104,14 @@ export function lossLines(y: Year): Bucket[] {
   const line = (key: string, label: string, lost: number, left: number): Bucket => ({ key, label, rate: null, gains: -lost, after_setoff: -left, exempt: 0, taxable: 0, tax: 0, slab: true });
   return [...(y.losses?.st ? [line("loss_st", "Short-term losses this year", y.losses.st, y.carry_forward.st)] : []), ...(y.losses?.lt ? [line("loss_lt", "Long-term losses this year", y.losses.lt, y.carry_forward.lt)] : []),
     ...(y.brought_forward ?? []).map((p) => line(`bf_${p.fy}_${p.kind}`, `${p.kind === "st" ? "Short" : "Long"}-term loss brought forward from ${p.label}`, p.amt, p.left))];
+}
+
+/** Every loss brought into the year from earlier ones, capital, intraday and business alike, oldest first: an intraday loss used against the year's
+ *  profit was in the tax and in its steps, but not in the list of what was used and what is left. */
+export function lossesBrought(y: { brought_forward?: Year["brought_forward"]; total?: Pick<Total, "brought_forward"> | null }): { key: string; name: string; fy: number; amt: number; used: number; left: number }[] {
+  const names = { st: "Short-term loss", lt: "Long-term loss", speculative: "Intraday loss", business: "F&O, commodity and currency loss" };
+  return [...(y.brought_forward ?? []), ...(y.total?.brought_forward ?? [])].sort((a, b) => a.fy - b.fy)
+    .map((p) => ({ key: `${p.fy}-${p.kind}`, name: `${names[p.kind]}, FY ${p.fy}-${String((p.fy + 1) % 100).padStart(2, "0")}`, fy: p.fy, amt: p.amt, used: p.used, left: p.left }));
 }
 
 /** What the year's next payment is worked out from: Tax tools' own answer for the year (GET /money/advance-tax). */

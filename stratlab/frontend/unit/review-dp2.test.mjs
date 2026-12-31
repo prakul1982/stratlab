@@ -65,7 +65,17 @@ test("DP2-022, DP1-018: one limit wording, with the month's reset and what the n
   assert.match(offer.featureTag("basic", paid, { canUse: false }).why, /See the plans to upgrade\.$/);
   // the alerts page and the screens page use it; "see plans" is never in the words
   const alerts = read("src/pages/AlertsPage.tsx");
-  assert.match(alerts, /limitLine\(plan, "stock_alerts", `Your \$\{me\?\.plan_info\.name \?\? "plan"\} plan has \$\{page\.limit\} alert/);
+  // 31 Dec 2026: a holdings file past the plan's number said how many were left out and not which plan keeps more
+  assert.equal(L.leftOutLine("free", "Free", 30, ["TECHM"]), "Your Free plan keeps 30 stocks, so 1 was left out: TECHM. Basic gives 100.");
+  assert.equal(L.limitLine("basic", "family_members", "1 of 1 on your plan. Delete one to add another", "family members").text, "1 of 1 on your plan. Delete one to add another. Pro gives 4.");
+  assert.match(read("src/components/FamilyCard.tsx"), /limitLine\(planIdOf\(me\?\.plan\), "family_members"/);
+  assert.match(read("src/pages/HoldingsPage.tsx"), /leftOutLine\(planIdOf\(me\?\.plan\)/);
+  // (updated on purpose, 31 Dec 2026: the line is in the alert form's file, so the company page's pop-up says it before the form is filled, not after)
+  const form = read("src/components/AlertForm.tsx");
+  assert.match(alerts, /\{fullNote\s*\|\| <AlertForm/);
+  assert.match(form, /full \? "Your alerts are full" : symbol/);
+  assert.match(form, /\{full \|\| <AlertForm/);
+  assert.match(form, /limitLine\(planIdOf\(me\?\.plan\), "stock_alerts", `Your \$\{me\?\.plan_info\.name \?\? "plan"\} plan has \$\{page\.limit\} alert/);
   assert.doesNotMatch(alerts, /That's all your plan has|see plans for more/);
   assert.match(read("src/pages/Screens.tsx"), /limitLine\(planIdOf\(me\?\.plan\), "screens"/);
   assert.doesNotMatch(read("src/pages/Screens.tsx"), /or <Link className="link" to="\/plans">see plans<\/Link>/);

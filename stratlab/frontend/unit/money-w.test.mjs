@@ -62,6 +62,6 @@ test("MONEY-5: money forms say what is needed up front; funds at cost wait for a
   assert.match(read("src/pages/money/FundsPicture.tsx"), /testId="mf-no-nav">Counted at cost from your statement, and left out of the gain\.</);
   assert.match(read("src/components/HoldingsActions.tsx"), /value: inr\(data\.received_total\), [^\n]*estimated by record date`/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: a tile)
   const us = usTax();
-  assert.match(us, /The initial value is the lot's cost at Rule 115's rate/);
+  assert.match(us, /The initial value is the lot's cost at SBI's TT buying rate on the day you bought it/);
   assert.match(us, /FA_INCOME_FROM\[r\.income_from\]/);
 });

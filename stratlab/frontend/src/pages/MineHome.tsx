@@ -11,7 +11,8 @@ import { useMinute } from "../lib/clock";
 import { useLiveRefresh } from "../lib/liveRefresh";
 import { useMarketsLive } from "../lib/marketLive";
 import { moverDay, useComingUpAll, type Up } from "../lib/mine";
-import { cleanTiles, DEFAULT_TILES } from "../lib/mineTiles";
+import { homeRegion } from "../lib/homeMarket";
+import { cleanTiles, tilesFor } from "../lib/mineTiles";
 import type { AnyAlert } from "../lib/alerts";
 import { ownedParts } from "../lib/owned";
 import { fmtDate } from "../lib/format";
@@ -19,7 +20,7 @@ import { CARDS, DEFAULT_LAYOUT, cleanLayout, slotSpans, type CardId, type Layout
 import { usePersisted } from "../lib/persist";
 import { keepMovers, readKeptMovers } from "../lib/mineMovers";
 import { useAfterPaint } from "../lib/defer";
-import { researchApi, savedRegion, useWatchlist, type Quote, type Region } from "../lib/research";
+import { researchApi, useWatchlist, type Quote, type Region } from "../lib/research";
 import { greetingAt, greetingZone, hourIn } from "../lib/greeting";
 import type { LiveRow } from "../lib/types";
 import { Card, CardHead, Delta, EmptyState, ErrorState, ScrollList, Skeleton, Spark, usePhone } from "../components/kit";
@@ -51,7 +52,7 @@ import { useSaved } from "../lib/saved";
 const LAYOUT_KEY = "stratlab.mine.cards";
 
 // in India's time for someone who follows the Indian market, else their own (lib/greeting) (R5O-031)
-const zone = () => { let z: string | undefined; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* old browser */ } return greetingZone(savedRegion(), z); };
+const zone = () => { let z: string | undefined; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* old browser */ } return greetingZone(homeRegion(), z); };
 const greeting = () => greetingAt(hourIn(zone()));
 const ownZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } };
 // the day in India for someone who follows the Indian market says so when their own clock is elsewhere, beside the banner's
@@ -70,6 +71,7 @@ export function MineHome() {
   // the account's layout; this browser's copy (kept from before, and while the account loads) until one is saved there
   const [raw, setRaw] = usePersisted<Layout>(LAYOUT_KEY, DEFAULT_LAYOUT);
   const saved = me?.prefs?.mine;
+  const home = me?.prefs?.market ?? homeRegion();      // the market picked in Settings leads here too
   // a change not yet confirmed by the account (the page closed or reloaded while it was being sent) is this browser's to keep: it
   // wins over the account's older copy and is sent again, instead of the older layout coming back (e2e mine-home: four quick moves,
   // then a reload, showed the third)
@@ -108,18 +110,18 @@ export function MineHome() {
   // one line: when the market opens or closes. The next dates are the first rows of "Coming up" right below, so they are not said twice
   // (VR1-003: the heading line repeated the first two rows)
   const lede = useMemo(() => {
-    const m = markets.find((x) => x.id === "IN");
+    const m = markets.find((x) => x.id === home), who = home === "US" ? "US" : "Indian";
     const st = m && m.status !== "soon" ? marketState(m, new Date(now)) : null;     // the same minute the line counts from
     if (st && !st.offline) {
       const mins = st.change ? (st.change.getTime() - now) / 60000 : null;
-      if (st.open && mins !== null) return `Indian markets close in ${inWords(mins)}.`;
-      if (st.closedFor) return `Indian markets are closed ${st.closedFor === "weekend" ? "for the weekend" : "today for a holiday"}${mins !== null ? `, and open in ${inWords(mins)}` : ""}.`;
-      if (mins !== null) return `Indian markets open in ${inWords(mins)}.`;
+      if (st.open && mins !== null) return `${who} markets close in ${inWords(mins)}.`;
+      if (st.closedFor) return `${who} markets are closed ${st.closedFor === "weekend" ? "for the weekend" : "today for a holiday"}${mins !== null ? `, and open in ${inWords(mins)}` : ""}.`;
+      if (mins !== null) return `${who} markets open in ${inWords(mins)}.`;
     }
     return markets.length || slow ? "Your money, the markets and what is coming up, in one place." : "Reading the markets…";       // one line, as what follows
-  }, [markets, now, slow]);
+  }, [markets, now, slow, home]);
 
-  const change = (next: Layout) => { setRaw(next); sendLayout(next); }, tiles = useMemo(() => (layout.tiles ? cleanTiles(layout.tiles) : DEFAULT_TILES), [layout]);
+  const change = (next: Layout) => { setRaw(next); sendLayout(next); }, tiles = useMemo(() => (layout.tiles ? cleanTiles(layout.tiles) : tilesFor(home)), [layout, home]);
   const cardFor = (id: CardId) => ({
     networth: <NetWorthCard read={nw} />, pnl: <PnlCard {...holds} later={later} />, moved: <MovedCard h={holds.h} tall={!!holds.tall} />, alerts: <AlertsCard read={alerts} />, funds: <FundsCard />, paper: <PaperCard read={paper} />, markets: <MarketsCard later={later} tiles={tiles} onTiles={(t) => change({ ...layout, tiles: t })} />, coming: <ComingCard rows={coming} retry={comingAgain} />, watch: <WatchCard later={later} />,
     saved: <SavedList id="mine-saved" title="Saved searches and reads" />,

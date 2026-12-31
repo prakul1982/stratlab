@@ -25,6 +25,8 @@ import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindB
 import { SurvBadges } from "../components/Surveillance";
 import { EtfGapBadge } from "../components/EtfGap";
 import { Badge, Card, CardHead, CsvButton, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, Field, FormActions, FormGrid, PlanNote, Seg, Signed, Spark, StockPicker, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
+import { heldLine } from "../lib/fullBoxes";
+import { leftOutLine, planIdOf } from "../lib/lockText";
 import { PlanInline } from "../components/PlanInterest";
 import { zerodhaEmpty, type ZerodhaRead } from "../lib/zerodha";
 import { orList } from "../lib/brokers";
@@ -125,7 +127,7 @@ function HoldingsPageInner() {
   const tab = params.get("tab") === "xray" ? "xray" : "positions";
   const one = useOnePerson();
   const [box, setBox] = useInbox(tab === "positions" && one), [mail, setMail] = useState(false);      // the statement inbox, one part with Mutual funds and Settings
-  const { fail, notify, markets } = useApp();
+  const { fail, notify, markets, me } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [facts, setFacts] = useState<FactsReply | null>(null);
@@ -332,7 +334,7 @@ function HoldingsPageInner() {
     // a missing figure says why, so a dash is never a puzzle (R1-053)
     { key: "pnl", header: "Unrealised P&L", numeric: true, line: true, cell: (r) => (r.pnl == null
       ? <>–<span className="k-sub-line">{r.price == null ? "no price yet" : "no average price"}</span></>
-      : <><span className={tone(r.pnl)}>{money(r.pnl, cur(r), 0)}</span><span className="k-sub-line"><Signed value={r.pnl}>{pct(r.pnl_pct)}</Signed></span></>) },
+      : <><span className={tone(r.pnl)}>{r.pnl > 0 ? "+" : ""}{money(r.pnl, cur(r), 0)}</span><span className="k-sub-line"><Signed value={r.pnl}>{pct(r.pnl_pct)}</Signed></span></>) },
     // a price from another session (a US stock's last session, seen during India's) says which day its change is from
     // the column says whose move it is in a word (the totals above name the day), so the table still fits a laptop
     { key: "day", header: t?.session && t.session < istToday() ? "Last session" : "Today", numeric: true, cell: (r) => (r.day == null ? "–" : <><span className={tone(r.day)}>{money(r.day, cur(r), 0)}</span><span className="k-sub-line"><Signed value={r.day}>{pct(r.day_pct, 2)}</Signed></span>
@@ -428,7 +430,7 @@ function HoldingsPageInner() {
               </Disclosure>
             )}
             {result.over_limit.length > 0 && (
-              <p className="k-small">Your plan keeps {result.limit} stocks, so {result.over_limit.length} were left out: {result.over_limit.join(", ")}. <PlanInline /></p>
+              <p className="k-small">{leftOutLine(planIdOf(me?.plan), me?.plan_info.name ?? "", result.limit, result.over_limit)} <PlanInline /></p>
             )}
             {result.unmatched.length > 0 && <DataTable label="Lines that couldn't be matched" columns={unmatchedCols} rows={result.unmatched.map((u, i) => ({ ...u, i }))} rowKey={(u) => String(u.i)} />}
             {result.unmatched.length > 0 && <p className="k-note">Add any of these by hand (Add a stock) with its NSE symbol or BSE code.</p>}
@@ -607,7 +609,7 @@ function HoldingsPageInner() {
             <BehindPart label="By sector" tools={share.length > 1 && <Pick label="Sort" testId="h-sector-sort" value={secBy} fallback="" onChange={setSecBy} options={[{ value: "", label: "Largest first" }, ...SECTOR_WAYS.map(({ value, label }) => ({ value, label }))]} />}>
               {/* a fund's line is what it holds (DG-003), so a count is of holdings, not "stocks"; a line with no price is at cost */}
               <Rows label="Holdings by sector" scroll={share.length > 8 ? 640 : undefined} testId="h-sector-rows">{sortRows(share, SECTOR_WAYS, secBy).map((a) => { const i = share.indexOf(a), held = rows.filter((r) => r.sector === a.sector).map((r) => r.symbol); return (
-                <BoxRow key={a.sector} name={share.length > 1 ? <Link className="h-sec" to={`?sec=${encodeURIComponent(a.sector)}`}>{a.sector}</Link> : a.sector} value={inr(a.value)} under={a.pct == null ? undefined : `${a.pct}%`} below={<SplitBar thin label={a.sector} of={share.reduce((x, y) => x + y.value, 0)} parts={[{ id: a.sector, name: a.sector, value: a.value, tint: i < PARTS.length ? PARTS[i] : "grey" }]} />}>{held.length ? held.join(", ") : `${a.count} holding${a.count === 1 ? "" : "s"}`}</BoxRow>); })}</Rows>
+                <BoxRow key={a.sector} name={share.length > 1 ? <Link className="h-sec" to={`?sec=${encodeURIComponent(a.sector)}`}>{a.sector}</Link> : a.sector} value={inr(a.value)} under={a.pct == null ? undefined : `${a.pct}%`} below={<SplitBar thin label={a.sector} of={share.reduce((x, y) => x + y.value, 0)} parts={[{ id: a.sector, name: a.sector, value: a.value, tint: i < PARTS.length ? PARTS[i] : "grey" }]} />}>{held.length ? heldLine(held, 8, true) : `${a.count} holding${a.count === 1 ? "" : "s"}`}</BoxRow>); })}</Rows>
               <p className="k-note">Share of the current value{rows.some((r) => r.value == null) ? " (at cost where there's no price)" : ""}, by the exchange's sector for each company and by what each fund holds.</p>
             </BehindPart>) },
           dividendLines(actions.data) > 0 && { id: "holdings-dividends", open: "wide", name: "Dividends", count: dividendLines(actions.data), what: `${inr(actions.data!.ahead_total)} announced, ${inr(actions.data!.received_total)} in the last 12 months (estimated)`, csv: { name: "holdings dividends", columns: incomeCols, rows: income },

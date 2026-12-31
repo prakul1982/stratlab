@@ -488,7 +488,7 @@ function CompanyView() {
           // still being read with the rest of the page (the encyclopedia entry comes second): its place is held
           : c.lazy?.length ? <span className="co-what co-what-wait" aria-hidden="true" />
           // a company with no line says so in the line's own place: nothing moves when the page arrives, and no strip is left empty
-          : <span className="co-what co-what-wait" data-testid="co-what-none"> No short description is written yet. Its results and filings are below.</span>}</>}
+          : <span className="co-what co-what-wait" data-testid="co-what-none"> No short description is written yet. Its {c.quarters?.cols.length ? "results and filings" : "filings"} are below.</span>}</>}
           info="The share price, what the company reported and what it filed. Facts from its own reports and the market's prices, not advice." infoLabel="About this page" infoAtTitle="always" />
         {!phone && buttons}
         {!phone && badges}

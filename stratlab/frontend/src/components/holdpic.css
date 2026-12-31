@@ -8,7 +8,7 @@
 .hold-year { display: block; width: 92px; margin-inline-start: auto; }
 @media (max-width: 640px) { .hold-lines { min-height: 240px; } .hold-lines .viz-lines { min-height: 230px; } .hold-made { min-height: 4.5em; }
   .hold-side .viz-returns tbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; } .hold-side .viz-returns tr { display: grid; padding: 8px 0; } .hold-side .viz-returns :is(th, td) { padding: 0; border: 0; text-align: left; } .hold-side .viz-returns td { font-size: 15.5px; }
-  .hold-year { margin-inline-start: 0; }
+  .hold-year { margin-inline-start: 0; width: 56px; }   /* narrower than a laptop's: a long company name took six lines beside it, and a long symbol met the line (31 Dec 2026) */
   .hold-own .viz-controls > :nth-child(2) { order: 1; } }
 /* the title row's two boxes hold what stood on the page as cards: no card's edge inside a box */
 .hold-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; } .hold-box .k-card { padding: 0; border: 0; background: none; box-shadow: none; } .hold-box .k-card-title { font: 600 15px/1.4 var(--sans); }
@@ -28,6 +28,10 @@
 .hold-divs > .kb-months li { grid-template-rows: minmax(74px, 1fr) auto; } .hold-divs > .kb-months .kb-col { height: 100%; }   /* the months are as tall as the figures beside them */
 @media (max-width: 900px) { .hold-divs { grid-template-columns: minmax(0, 1fr); } }
 
+/* a laptop's row of buttons by their first word too, so the line under the title has room to stand in two lines, not three (31 Dec 2026) */
+@media (min-width: 901px) and (max-width: 1400px) {
+  .calm-head[data-page-name="My Holdings"] .pop-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .calm-head[data-page-name="My Holdings"] .pop-word { display: inline-block; } .calm-head[data-page-name="My Holdings"] .pop-word::first-letter { text-transform: uppercase; }
+}
 /* a phone's two rows over the picture (30 Dec 2026): the page's buttons by their first word, whose whole name a screen reader still says; then More filters beside Picture and List */
 @media (max-width: 640px) {
   .calm-head[data-page-name="My Holdings"] > .calm-actions { flex-wrap: nowrap; gap: 6px; } .calm-head[data-page-name="My Holdings"] .calm-actions :is(.k-seg button, .pop-btn) { padding-inline: 9px; font-size: 13.5px; } .calm-head[data-page-name="My Holdings"] .pop-btn > svg { display: none; }

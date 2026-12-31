@@ -45,7 +45,7 @@ export function cardFromExperiment(nb: Notebook, e: Experiment): CardData {
     [pct(s.buy_hold_ret), g ? "buy and hold, equal weight" : "buy and hold"],
   ];
   if (g) stats.push([`${g.members.filter((m) => m.pnl > 0).length} of ${g.members.length}`, "members profitable"]);
-  else if (unseen?.data && unseen.status !== "skip") stats.push([pct(unseenRet(unseen.data)), "on years it never saw"]);
+  else if (unseen?.data && unseen.status !== "skip") stats.push([pct(unseenRet(unseen.data)), "in the unseen part"]);
   stats.push([String(s.n), s.n === 1 ? "trade" : "trades"]);
   return {
     meta: `${nb.name} · ${where}`.toUpperCase(),

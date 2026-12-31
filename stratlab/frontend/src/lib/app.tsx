@@ -90,7 +90,7 @@ interface AppState {
 }
 
 type Prefs = { level?: Level; focus?: Focus; space?: SpaceView; /** My space's layout, on the account (DI-006) */ mine?: { order: string[]; hidden: string[] }; /** "Pick your broker" (lib/brokerGuide.ts) */ broker?: string;
-  /** Which companies the calendars and Invest home open on (lib/companyScope) */ companies?: "all" | "mine"; /** the market pages open on (lib/homeMarket) */ market?: "IN" | "US" };
+  /** Which companies the calendars and Invest home open on (lib/companyScope) */ companies?: "all" | "mine"; /** the market pages open on (lib/homeMarket) */ market?: "IN" | "US"; /** the pages pinned to My space's menu (lib/pins) */ pins?: string[] };
 
 const Ctx = createContext<AppState | null>(null);
 export const useApp = () => useContext(Ctx)!;

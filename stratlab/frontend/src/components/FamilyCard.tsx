@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { confirmMatches } from "../lib/account";
+import { limitLine, planIdOf } from "../lib/lockText";
 import { LIMITS } from "../lib/plans";
 import { keepMember, useFamily, type Family, type Member } from "../lib/member";
 import { Card, CardHead, Field, FormActions, FormGrid, Notice, TitleNote } from "./kit";
@@ -25,7 +26,7 @@ export function FamilyCard() {
   const full = !!family && family.members.length >= limit;
   return (
     <Card id="family" label="Family">
-      <CardHead title={<>Your family {family && limit > 0 && <TitleNote>{family.members.length} of {limit} on your plan{full ? ". Delete one to add another." : ""}</TitleNote>}</>} info="Keep a family member's holdings, mutual funds, net worth, money calendar and tax next to your own, each person's figures apart. Tax is always one person at a time, by PAN: it is never added up. Pick whose figures a page shows with the switcher at the top of it."
+      <CardHead title={<>Your family {family && limit > 0 && <TitleNote>{full ? limitLine(planIdOf(me?.plan), "family_members", `${family.members.length} of ${limit} on your plan. Delete one to add another`, "family members").text : `${family.members.length} of ${limit} on your plan`}</TitleNote>}</>} info="Keep a family member's holdings, mutual funds, net worth, money calendar and tax next to your own, each person's figures apart. Tax is always one person at a time, by PAN: it is never added up. Pick whose figures a page shows with the switcher at the top of it."
         actions={family && limit > 0 ? <button type="button" className="btn" disabled={full} aria-expanded={adding} onClick={() => setAdding(!adding)} data-testid="family-add">Add a family member</button> : undefined} />
       {limit <= 0 && (
         <Notice className="plan-note" label="Basic feature" actions={<Link className="btn sm" to="/plans">See plans</Link>}>

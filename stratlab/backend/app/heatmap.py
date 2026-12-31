@@ -37,7 +37,16 @@ KEY = "heatmap:rows:"                 # heatmap:rows:<region> = {"day", "at", "s
 LIVE_KEY = "heatmap:live:"            # heatmap:live:<region> = {"day", "time", "close", "at", "q": {symbol: [price, prev close, volume, high, low]}, "idx": {index: [price, prev close]}}
 LIVE_FRESH = 40 * 60                  # a session's prices older than this aren't shown as the day's (the breadth card's STALE_AFTER)
 PERIODS = ("1d", "1w", "1m", "3m", "ytd", "1y")
-PERIOD_DAYS = {"1w": 7, "1m": 30, "3m": 91, "1y": 365}      # calendar days back; a day and the year so far are worked out on their own
+PERIOD_MONTHS = {"1m": 1, "3m": 3, "1y": 12}      # calendar months back, a week 7 days; a day and the year so far are worked out on their own
+
+
+def period_start(last_day: date, p: str) -> date:
+    """The day a period's change is counted from: the same day so many calendar months back, the one rule a company's own page and the theme pages have
+    (theme_prices.months_back). 30 and 91 days here made one share's "3 months" −1.3% on the map, the lists and the screener beside −3.0% on its own page."""
+    from .intel.theme_prices import months_back
+    return last_day - timedelta(days=7) if p == "1w" else months_back(last_day, PERIOD_MONTHS[p])
+
+
 AVG_VOL = 20                          # sessions in the average the last day's volume is set against
 STALE_DAYS = 7                        # a stock whose last candle is this much older than the run's day is suspended: left out
 MAX_TILES = 600                       # tiles one answer carries: the largest by market value when a group has more
@@ -92,7 +101,7 @@ def _series(bars: list[dict], through: str | None) -> tuple[list[str], list[floa
 
 def changes(days: list[str], closes: list[float]) -> list[float | None]:
     """The change in percent to the last close over each of PERIODS: from the close before it (1d), from the last close on or before
-    the day 7, 30, 91 or 365 calendar days earlier, and from the last close of the year before (ytd). None where the closes don't
+    the day a week, or one, three or twelve calendar months, earlier (period_start), and from the last close of the year before (ytd). None where the closes don't
     reach back that far."""
     if len(days) < 2:
         return [None] * len(PERIODS)
@@ -111,7 +120,7 @@ def changes(days: list[str], closes: list[float]) -> list[float | None]:
         elif p == "ytd":
             out.append(since(f"{last_day.year - 1}-12-31"))
         else:
-            out.append(since((last_day - timedelta(days=PERIOD_DAYS[p])).isoformat()))
+            out.append(since(period_start(last_day, p).isoformat()))
     return out
 
 

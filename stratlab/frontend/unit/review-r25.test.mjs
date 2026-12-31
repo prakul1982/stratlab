@@ -80,3 +80,67 @@ test("R25-006: a chart note that would run past the plot ends at its right edge"
   assert.deepEqual(clampNote(220, 120, 40, 340), { x: 220, anchor: "start" });
   assert.match(read("src/components/chart/XYChart.tsx"), /clampNote\(sx\(X\[p\.split\]\) \+ 8/);
 });
+
+test("31 Dec 2026: no line runs through a tint's name, and the four checks keep their own heights once they stand under the table", () => {
+  assert.match(read("src/components/chart/XYChart.tsx"), /<line x1=\{sx\(X\[p\.split\]\)\}[^\n]*\.anchor === "start" \? 20 : 0\)/);
+  const lines = read("src/components/viz/Lines.tsx");
+  assert.ok(lines.indexOf("{say}</text>") > lines.indexOf('className="viz-grid"'), "the name is drawn over the scale's lines");
+  assert.match(read("src/components/viz/scatter.css"), /\.viz-shade > text \{ paint-order: stroke;/);
+  assert.match(read("src/components/pub/rules.css"), /@media \(max-width: 1000px\)[^\n]*\.pr-two > section > \.kb-rows \{ grid-auto-rows: auto; \}/);
+});
+
+test("31 Dec 2026: publishing says everything others will see, and its link opens the list the rule is on", () => {
+  const page = read("src/pages/ExperimentPage.tsx"), lib = read("src/pages/LibraryPage.tsx");
+  assert.match(page, /Other traders will see the notebook's name and the question it asks, these rules with their settings \(the starting capital too\)/);
+  // the library opens on StratLab's own rules: "View the library" after publishing showed a list without the person's rule on it
+  assert.match(page, /label: "View the library", run: \(\) => nav\("\/library\?whose=users&sort=new"\)/);
+  assert.match(lib, /value: "users"/); assert.match(lib, /value: "new"/);
+});
+
+test("31 Dec 2026: on a phone the chart page's buttons and an empty watchlist's boxes do not move when the prices or the list arrive", () => {
+  assert.match(read("src/pages/chart.css"), /@media \(max-width: 640px\) \{ \.chart-page \.chart-quote \{ min-width: calc\(100% - 134px\)/);
+  // the list picker stands there from the start: Set alert stood in its place until the lists came, and a finger met the picker instead
+  assert.match(read("src/pages/ChartPage.tsx"), /: <Pick label="Add to"[^\n]*\(lists\.lists \?\? \[\]\)\.map/);
+  assert.match(read("src/components/viz/addbox.css"), /\.viz-filters > \.viz-add \{ flex-basis: 160px; \}/);
+  assert.match(read("src/pages/WatchlistPage.tsx"), /!facts && left\.length > 1 && !now\.worst \? \{ label: endLabel\("Worst", "in a month", null, "in a month"\)/);
+  assert.match(read("src/pages/watchlist.css"), /\.watch-opening \{ min-height: 428px; padding-inline: 18px; \}/);
+});
+
+test("31 Dec 2026: a sector of a large account names its largest eight, and one share is one share", () => {
+  assert.match(read("src/pages/HoldingsPage.tsx"), /held\.length \? heldLine\(held, 8, true\) :/);
+  assert.match(read("src/components/HoldingsActions.tsx"), /share\$\{d\.qty === 1 \? "" : "s"\}`/);
+});
+
+test("31 Dec 2026: a company whose results are missing doesn't say they are below; a gain in the holdings list has its plus; a phone's year line leaves the name its room", () => {
+  assert.match(read("src/pages/Research.tsx"), /\? "results and filings" : "filings"\} are below\./);
+  assert.match(read("src/pages/HoldingsPage.tsx"), /\{r\.pnl > 0 \? "\+" : ""\}\{money\(r\.pnl, cur\(r\), 0\)\}/);
+  assert.match(read("src/components/holdpic.css"), /\.hold-year \{ margin-inline-start: 0; width: 56px; \}/);
+});
+
+test("31 Dec 2026: a holding with no price today says so in the picture, not that its buy price is missing", () => {
+  assert.match(read("src/components/HoldingsPicture.tsx"), /b\.rows\.every\(\(x\) => x\.price == null\) \? "No price yet" : view\.color === "gain" \? "No buy price"/);
+});
+
+test("31 Dec 2026: a small laptop (901 to 1180px) starts with the menu as its strip, so the pages have the room they are laid out for", () => {
+  const s = read("src/components/Shell.tsx");
+  assert.match(s, /usePersisted<boolean>\("stratlab\.side\.slim\.small", true\), small = useMedia\("\(min-width: 901px\) and \(max-width: 1180px\)"\)/);
+  assert.match(s, /\? adminSlim : small \? smallSlim : siteSlim;/);
+  assert.match(read("src/styles.css"), /\(max-width: 1180px\) \{ \.shell\.boot-shell \{ --side: 76px; \}/);
+});
+
+test("31 Dec 2026: a home's line of places starts where the home does on a wide screen, and a result's market value has its own width at 1024", () => {
+  assert.match(read("src/styles.css"), /\.page:has\(\.space-home\) > \.crumb-row \{ width: 100%; max-width: 1080px; margin-inline: auto; \}/);
+  assert.match(read("src/components/invest/resultDays.css"), /\(max-width: 1100px\) \{ \.rd \{ --cols: minmax\(0, 1fr\) 104px 82px/);
+});
+
+test("31 Dec 2026: the AIS part's name is said once: its card's title is a main one, which the part's own line takes over", () => {
+  assert.match(read("src/components/TaxesPaid.tsx"), /<CardHead title="Fill from your AIS or Form 26AS" info=/);
+  assert.match(read("src/styles.css"), /\.behind-part > \.tp-part \{ margin-top: 0; padding-top: 0; border-top: 0; \}/);
+  assert.match(read("src/styles.css"), /input:placeholder-shown \{ text-overflow: ellipsis; \}/);
+});
+
+test("31 Dec 2026: a box alone in a My space card takes the card's width on a phone, never half of it with its figure on two lines", () => {
+  assert.match(read("src/pages/minehome.css"), /\.kb-tile:last-child:not\(:first-child\) \{ grid-column: auto; \}/);
+  // and a card's one button on a phone is as tall as its line, so it never stands on the box under it
+  assert.doesNotMatch(read("src/styles.css"), /\.mine-slot \.k-card-head:has\(> \.k-card-actions > a:only-child\) > \.k-card-actions,/);
+});

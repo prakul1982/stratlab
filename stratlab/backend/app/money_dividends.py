@@ -494,7 +494,8 @@ ASSUMPTIONS = [
 ]
 EST_ASSUMPTIONS = [
     "Estimated: each dividend the company declared × the shares in My Holdings on its ex-date, worked back from "
-    "today's quantity through any bonus or split, assuming you bought or sold none in between. Upload your broker's "
+    "today's quantity through any bonus or split, assuming you bought or sold none in between. For a US stock with trades "
+    "entered in US stocks tax, the shares those trades held on the day. Upload your broker's "
     "dividend statement for the actual figures.",
 ]
 

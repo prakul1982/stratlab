@@ -92,8 +92,11 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
   const loc = useLocation();
   // (30 Dec 2026, picture 33) Admin has a menu of its own beside it, so there the site's menu starts as the strip, and what the person picks there is kept apart
   const siteSlim = usePersisted<boolean>("stratlab.side.slim", false), adminSlim = usePersisted<boolean>("stratlab.side.slim.admin", true);
-  const [slim, setSlim] = /^\/admin(\/|$)/.test(loc.pathname) ? adminSlim : siteSlim;
-  const wide = useWide();
+  // (31 Dec 2026) so does a small laptop or a tablet on its side: the menu with its names took 272 of 1,024px, and the pages, laid out by the
+  // window's width, put a name one letter a line beside it. What the person picks there is kept apart from a wide screen's too
+  const smallSlim = usePersisted<boolean>("stratlab.side.slim.small", true), small = useMedia("(min-width: 901px) and (max-width: 1180px)");
+  const [slim, setSlim] = /^\/admin(\/|$)/.test(loc.pathname) ? adminSlim : small ? smallSlim : siteSlim;
+  const wide = useMedia("(min-width: 901px)");
   const rail = slim && wide;
   const [fly, setFly] = useState<string | null>(null);      // the entry whose pages show beside the strip
   const [search, setSearch] = useState(false);
@@ -585,14 +588,13 @@ function DateTile() {
 }
 
 /** A window wide enough for the menu beside the page (over 900px); under it the menu is the phone's own page. */
-function useWide(): boolean {
-  const q = "(min-width: 901px)";
+function useMedia(q: string): boolean {
   const [on, setOn] = useState(() => window.matchMedia?.(q).matches ?? true);
   useEffect(() => {
     const m = window.matchMedia?.(q), f = () => setOn(!!m?.matches);
     m?.addEventListener("change", f);
     return () => m?.removeEventListener("change", f);
-  }, []);
+  }, [q]);
   return on;
 }
 

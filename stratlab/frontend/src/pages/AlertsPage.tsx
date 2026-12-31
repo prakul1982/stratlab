@@ -6,15 +6,14 @@ import { ago, fmtDate, istToday, pct, price } from "../lib/format";
 import { CHANNEL_NAME, CONDITIONS, alertsApi, reminderNext, type AlertsPage as Page, type AnyAlert, type StockAlert } from "../lib/alerts";
 import { ALERT_ALLOWED, ALERT_FILTERS, ALERT_MARKETS, ALERT_REPEATS, ALERT_SET, ALERT_SORTS, ALERT_VIEW, ALERT_WITHIN, KIND_NAMES, alertSortDown, closestOf, daysText, filterAlerts, goText, isNear, lineOf, noneOn, scansOn, most, nextAlertSort, sortAlerts,
   type AlertLine } from "../lib/alertPage";
-import { AlertForm } from "../components/AlertForm";
+import { AlertForm, useAlertsFull } from "../components/AlertForm";
 import { AlertPicture } from "../components/AlertPicture";
 import { Bell, Pencil, Trash } from "../components/Icons";
 import { Modal } from "../components/ui";
 import { LOCAL_TZ, dayIn, splitToday } from "../components/Earlier";
-import { Badge, Card, ConfirmDialog, CsvButton, DataTable, EmptyState, ErrorState, Notice, PlanNote, Skeleton, Spark, usePhone, type Column } from "../components/kit";
+import { Badge, Card, ConfirmDialog, CsvButton, DataTable, EmptyState, ErrorState, PlanNote, Skeleton, Spark, usePhone, type Column } from "../components/kit";
 import { BehindPart, CalmHead, ColumnPick, FilterBar, FindBox, HowMade, Pick, ViewControls, filterChips, shownColumns } from "../components/viz";
 import { TradeBoxes } from "../components/trade/TradeBoxes";
-import { limitLine, planIdOf } from "../lib/lockText";
 import { useAlertReads } from "../lib/alertReads";
 import { planOf } from "../lib/plans";
 import { ruleLine } from "../lib/ruleAlert";
@@ -60,9 +59,7 @@ export function AlertsPage() {
     try { setPage(await alertsApi.clearTriggered()); } catch (e) { fail(e); } finally { setBusy(null); }
   };
   const full = !!page && page.count >= page.limit;
-  // the one lock wording (DP2-022, DP1-018): the plan and its count, what the next plan gives; the note adds the price
-  const plan = planIdOf(me?.plan);
-  const limit = page ? limitLine(plan, "stock_alerts", `Your ${me?.plan_info.name ?? "plan"} plan has ${page.limit} alert${page.limit === 1 ? "" : "s"} on at a time. Delete one to add another`, "alerts") : null;
+  const fullNote = useAlertsFull(page);      // the one lock wording (DP2-022, DP1-018), the company page's own pop-up has it too
   const today = dayIn(new Date().toISOString(), LOCAL_TZ), known = levels && levels !== "failed" ? levels : null;
   // closest first can't be told before the prices: the rows wait for them (three seconds at the most) rather than change places under the pointer
   const [late, setLate] = useState(false);
@@ -165,7 +162,7 @@ export function AlertsPage() {
           <p className="k-note">{page.channels.length ? "At most a few messages an hour: alerts that fire faster wait and go out together."
             : page.email && !page.email_confirmed ? "Your email isn't confirmed, and no phone or Telegram is set up, so a fired alert is listed here and nowhere else. Confirm the address in Settings (Notifications) and alerts go to it."
             : "No phone, Telegram or confirmed email is set up, so a fired alert is listed here and nowhere else."}</p>
-          {full && limit && (limit.next ? <PlanNote plan={limit.next}>{limit.text}</PlanNote> : <Notice>{limit.text}</Notice>)}
+          {fullNote}
           {/* an account in its grace hears here, where it bites, what becomes of its alerts on the day its Free counts change (LIVE9B-026:
               said on Account only) */}
           {(() => {
@@ -215,9 +212,8 @@ export function AlertsPage() {
       {/* the new alert in a pop-up, like editing one, not a long block pushed into the page (DP2-023) */}
       {adding && page && (
         <Modal title={full ? "Your alerts are full" : "New alert"} onClose={() => setAdding(false)}>
-          {full && limit
-            ? (limit.next ? <PlanNote plan={limit.next}>{limit.text}</PlanNote> : <Notice>{limit.text}</Notice>)
-            : <AlertForm condition={cond} nowhere={!page.channels.length} link={false} onSaved={(r) => { setPage(r); setAdding(false); }} />}
+          {fullNote
+            || <AlertForm condition={cond} nowhere={!page.channels.length} link={false} onSaved={(r) => { setPage(r); setAdding(false); }} />}
         </Modal>
       )}
       {editing && (

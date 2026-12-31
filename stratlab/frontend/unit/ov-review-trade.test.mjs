@@ -67,6 +67,8 @@ test("a check has one name, one word for its result and a box of its own on ever
 test("two lists side by side end on one line, and a page waiting for its Run is as tall as its words", () => {
   assert.match(src("components/test/runpicture.css"), /\.rp-pair > \.kb-card > \.rp-steps \{ flex: 1; align-content: space-between; \}/);
   assert.ok(!/obt-wait \{ min-height: (3[5-9]|4)\d0?px/.test(src("components/test/optpicture.css")));
+  // 31 Dec 2026: its lines stood left of the middle they are centred on (each is held to 620px)
+  assert.match(src("components/test/optpicture.css"), /\.obt-wait > \.k-stack \{[^}]*align-items: center;/);
 });
 
 test("on a phone a note goes under its item, and the days a chart drew are a plain table with short headings", () => {
