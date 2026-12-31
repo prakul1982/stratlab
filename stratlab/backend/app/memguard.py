@@ -712,16 +712,18 @@ class _Scales:
 
 
 def _kept_by(fn) -> list:
-    """An lru_cache's answers, with what each was asked with (the collector's own view of it is the only one Python gives)."""
-    own, out = vars(fn), []
+    """An lru_cache's answers, each with what it was asked with (the collector's own view of it is the only one Python gives). Two and two: as one flat
+    list a sample of it held more questions than answers at some lengths, and 2.9 MB of answers were counted as 2.4 (31 Dec 2026)."""
+    own, flat, linked = vars(fn), [], []
     for x in gc.get_referents(fn):
         if x is own or isinstance(x, type) or x is own.get("__wrapped__"):
             continue
         if type(x) is dict and any(type(v).__name__ == "_lru_list_elem" for v in itertools.islice(x.values(), 1)):
-            out += (y for link in list(x.values()) for y in gc.get_referents(link) if not isinstance(y, type))      # (none before Python 3.12: they are in `fn`'s own)
+            linked += [tuple(y for y in gc.get_referents(link) if not isinstance(y, type)) for link in list(x.values())]      # (none before Python 3.12: they are in `fn`'s own)
         else:
-            out.append(x)
-    return out
+            flat.append(x)
+    n = 0 if any(linked) else 2 * fn.cache_info().currsize        # before 3.12: question, answer, question, answer ..., then the cache's own few
+    return [x for x in linked if x] + list(zip(flat[:n:2], flat[1:n:2])) + flat[n:]
 
 
 def _stores():
