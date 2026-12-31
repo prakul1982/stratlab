@@ -1,4 +1,4 @@
-"""Release 260: a quarter or twelve months worked out of a year and a part of it only where the company's reports state the two alike; the owners' profit;
+"""Release 261: a quarter or twelve months worked out of a year and a part of it only where the company's reports state the two alike; the owners' profit;
 the figures left out and what a page says of them. Every case is a filer's own figures, in millions."""
 import pytest
 

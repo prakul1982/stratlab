@@ -46,7 +46,7 @@ def test_1_a_bank_page_keeps_the_lines_its_revenue_is_made_of(name, nii, nonint,
 
 
 def test_1_an_ifrs_bank_and_an_insurer_say_their_own_lines():
-    f = sec_facts("bsbr")                     # Release 260, changed on purpose: the total income it filed, not two parts of it (test_r58_fixes)
+    f = sec_facts("bsbr")                     # Release 261, changed on purpose: the total income it filed, not two parts of it (test_r58_fixes)
     income = f["facts"]["ifrs-full"]
     income["OtherIncome"] = {"units": {"BRL": [{**income["FeeAndCommissionIncome"]["units"]["BRL"][-1], "val": 74996557000}]}}
     b = sec.build(f)["revenue_basis"]

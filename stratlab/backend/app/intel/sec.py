@@ -278,7 +278,7 @@ ACCOUNTS = ("ProfitLoss", "OperatingIncomeLoss", "EarningsPerShareBasic", "Earni
 
 
 def _owners_rows(facts: dict, rows: list[dict], unit: str) -> list[dict]:
-    """The shareholders' net profit as every report gave it, whichever of its lines carries it. Release 260:
+    """The shareholders' net profit as every report gave it, whichever of its lines carries it. Release 261:
     - not from the pay table of an amended annual report either, a report with no other line of the accounts (Newmark's 2021: $978 m before the other
       owners' share, for $751 m);
     - a report whose own line for the parent's part is another of the standard's (Right on Brands: its total profit is filed without the minus sign);
@@ -385,7 +385,7 @@ def split_adjusted(rows: list[dict], best: dict[str, tuple[str, float]], counts:
     share are on the old count (a 4:1 split made 2019's 8.00 against 2020's 2.20: -16.6% a year over five years where
     the true growth was 10%). A split shows as a report restating a year that an earlier one gave, by a split's ratio:
     a figure from a report filed before it is multiplied by that ratio; one from between the last report on the old
-    basis and the restating one, where the basis can't be told, is left out. `counts` (Release 260): the annual rows of the average share counts behind
+    basis and the restating one, where the basis can't be told, is left out. `counts` (Release 261): the annual rows of the average share counts behind
     them, which say what the restating was: their own ratio is the split's (CIMG's 1-for-20 read as 21 off a loss of cents), and a count given again
     unchanged says there was none, only a corrected profit (Atlantic American's 2024: -$0.23 a share, then -$0.09)."""
     seen: dict[str, set] = {}
@@ -458,7 +458,7 @@ def share_splits(facts: dict, per_share: list[dict]) -> list[tuple[str, str, flo
 
 
 def split_since_year(facts: dict, years: list[dict], per_share: list[dict], best: dict[str, tuple[str, float]], shares: bool = False) -> dict[str, tuple[str, float]]:
-    """Release 260 (Booking's page set a year of $165.57 a share over twelve months of $9.22, after its 25-for-1 split of 2026; Amphenol's $3.34 over $2.30):
+    """Release 261 (Booking's page set a year of $165.57 a share over twelve months of $9.22, after its 25-for-1 split of 2026; Amphenol's $3.34 over $2.30):
     a year's per-share figures (`shares`: share counts) on the newest count when a split came after the newest annual report and only the quarterly
     ones restate it, as split_adjusted has them once an annual report does. A year whose basis can't be told is left out. `years`: the annual rows."""
     newest = max((f.get("filed") or "" for f in years), default="")
@@ -674,7 +674,7 @@ def quarterly(facts: dict, concepts: tuple, unit: str = "USD", as_given: bool = 
     figure less the one before it, unless the quarter is reported on its own. First concept with a value wins.
     R211 (Costco: three quarters a year, none to August): a year of 12-week quarters has one of 16 or 17 weeks, so where a concept's own
     quarters show 12-week ones (TWELVE_WEEKS), a quarter may run to LONG_QUARTER days, and the year so far to 24 and 36 weeks.
-    Release 260: a quarter worked out of two runs of the year that the filings don't show to be stated alike is left out (statings), never taken from
+    Release 261: a quarter worked out of two runs of the year that the filings don't show to be stated alike is left out (statings), never taken from
     another concept. `as_given`: with those in, as the newest reports leave them: what a page shows is the same either way, or it is in doubt."""
     out: dict[str, float] = {}
     barred: set[str] = set()
@@ -739,7 +739,7 @@ def quarterly(facts: dict, concepts: tuple, unit: str = "USD", as_given: bool = 
 
 def trailing(facts: dict, concepts: tuple, unit: str = "USD", as_given: bool = False, its_year: bool = False) -> dict[str, float]:
     """{the end of the newest year so far: the twelve months to it} of the first concept that has them: the year before less its first months plus the
-    same months of this year, as the newest reports state each (Release 260: Mar 2026's four quarters added up mixed a business since sold in and out)."""
+    same months of this year, as the newest reports state each (Release 261: Mar 2026's four quarters added up mixed a business since sold in and out)."""
     out: dict[str, float] = {}
     barred: set[str] = set()
     for concept in concepts:
@@ -797,7 +797,7 @@ def stated_apart_note(gone: dict[str, list[str]]) -> str:
 
 
 def quarters_in_doubt(year: dict[str, float], quarter: dict[str, float], given: dict[str, float]) -> set[str]:
-    """Release 260: the ends of the quarters that aren't shown: those the filings leave in doubt (`given`: the same read with the figures in doubt in it),
+    """Release 261: the ends of the quarters that aren't shown: those the filings leave in doubt (`given`: the same read with the figures in doubt in it),
     and the last of a year whose four quarters don't come to it (a part of the year stated again since, or read from another line)."""
     out = {e for e in {*quarter, *given} if not _alike(quarter.get(e), given.get(e))}
     for end in [e for e in quarter if quarter[e] is not None and e not in out]:
@@ -825,7 +825,7 @@ def shown_quarters(facts: dict, unit: str = "USD") -> tuple[dict[str, float], di
 
 
 def twelve_months(ttm: dict[str, float], given: dict[str, float], quarter: dict[str, float], to: str | None, restated: bool) -> float | None:
-    """Release 260: the last twelve months to the newest quarter (`to`): as the year and the two years so far give them (`ttm`), checked against the last
+    """Release 261: the last twelve months to the newest quarter (`to`): as the year and the two years so far give them (`ttm`), checked against the last
     four quarters. Where the two differ, the first stands only if something of these years was stated again (the quarters are then as first given);
     with only one of them, it stands only when nothing is in doubt. None: not shown."""
     if to is None:
@@ -905,7 +905,7 @@ def revenue(facts: dict, kind: str, unit: str = "USD", two: set[str] | None = No
         out[end] = v
     for end in [*sector_below_nil(read), *(e for e, v in ifrs_lender_total(read).items() if v is None)]:
         out.pop(end, None)
-    # Release 260 (Lufax's 2024 printed as CNY 8,161 m, its platform's income, for the CNY 24,513 m of total income it filed; XP's fees for its whole):
+    # Release 261 (Lufax's 2024 printed as CNY 8,161 m, its platform's income, for the CNY 24,513 m of total income it filed; XP's fees for its whole):
     # a line called revenue under half of the total revenue and operating income is a part of it
     whole_named = {end: v for end, v in read(("RevenueAndOperatingIncome",)).items() if out.get(end, 0.0) > 0}
     if any(out[end] < WHOLE_HALF * v for end, v in whole_named.items()):
@@ -930,7 +930,7 @@ def revenue(facts: dict, kind: str, unit: str = "USD", two: set[str] | None = No
 
 
 def two_totals(facts: dict, unit: str, read, sums: dict[str, list[tuple[float, bool]]], out: dict[str, float]) -> set[str]:
-    """Release 260, the last word on sales: the periods whose figure is not the total revenue the company filed for them, where nothing it filed says why:
+    """Release 261, the last word on sales: the periods whose figure is not the total revenue the company filed for them, where nothing it filed says why:
     the statement's own sums don't come to the figure, nor is the difference the excise duty or a lender's interest or losses, nor the filed total a
     small part or a line of the notes. Neither is shown then: no figure is right by being the larger."""
     beside = [read((c,)) for c in EXCISE + BANK_INTEREST_COST + PROVISIONS]
@@ -977,7 +977,7 @@ def _in_round_numbers(facts: dict, concept: str, unit: str, end: str, v: float) 
 # it is at least that line, else that line, as filed: never a sum the filing doesn't state
 PRINCIPAL = ("OperatingLeaseLeaseIncome", "OperatingLeasesIncomeStatementLeaseRevenue", "RealEstateRevenueNet",
              "RegulatedAndUnregulatedOperatingRevenue")
-PRINCIPAL_RULE = 3               # the version of the rules a page's sales and profit are read by (stock_pages.revenue_part_due); 2: ov r43, sector_below_nil, insurer_total, lender_total; 3: Release 260, the total a company filed (whole_line), quarters only from figures stated alike (statings), the owners' profit
+PRINCIPAL_RULE = 3               # the version of the rules a page's sales and profit are read by (stock_pages.revenue_part_due); 2: ov r43, sector_below_nil, insurer_total, lender_total; 3: Release 261, the total a company filed (whole_line), quarters only from figures stated alike (statings), the owners' profit
 PART_SHARE = 0.10                # a top-line figure under this share of a principal line of its period is a part, total line or not
 
 
@@ -1017,11 +1017,11 @@ def sector_revenue(read) -> dict[str, float]:
     whole, made, before = read(BANK_NET_TOTAL), statement_total(read), read(("Revenues",))
     for end, v in whole.items():
         if end in out and end in cost and v < WHOLE_NEAR * (before.get(end, 0.0) - cost[end]):
-            # Release 260 (Atlanticus' 2025 printed as $557 m for $1,968 m, beside quarters on the other footing): a line called net of interest that
+            # Release 261 (Atlanticus' 2025 printed as $557 m for $1,968 m, beside quarters on the other footing): a line called net of interest that
             # takes far more off than the interest, its losses on the loans too, is not the revenue where the total is filed (Oportun's)
             del out[end]
             continue
-        # Release 260 (Mitsubishi UFJ's 2026 printed as ¥5,991 bn for ¥6,938 bn: the total of its segments, on another footing): not where the
+        # Release 261 (Mitsubishi UFJ's 2026 printed as ¥5,991 bn for ¥6,938 bn: the total of its segments, on another footing): not where the
         # income statement's own arithmetic comes to its two parts and not to that total, nor a figure in hundreds of millions beside parts given exactly
         if end in out and v > 0 and not (abs(v - out[end]) > CLEARLY * out[end] and (_rounded_to(v) >= 1e8 > _rounded_to(out[end])
                                                                                      or abs(made.get(end, 0.0) - out[end]) <= CLEARLY / 2 * out[end])):
@@ -1117,7 +1117,7 @@ LENDER_LEAST = 0.10              # net interest under this share of the revenue 
 
 
 def ifrs_lender_total(read) -> dict[str, float | None]:
-    """Release 260 (HSBC's 2025 printed as $48,137 m of revenue for the $68,274 m of total operating income it filed, UBS's as $35,659 m for $49,573 m,
+    """Release 261 (HSBC's 2025 printed as $48,137 m of revenue for the $68,274 m of total operating income it filed, UBS's as $35,659 m for $49,573 m,
     Santander's as €55,324 m for €58,670 m: the net interest and the net fees alone, without trading and the rest): {period end: a lender's total
     income as filed under IFRS}. A line counts as that total when it is near the two parts or above them and isn't the income before the interest paid
     (NatWest's "revenue" of £30,243 m). None: no line filed by a name of the standard is (Barclays', Mitsui Sumitomo's, KB's stand under names of
@@ -1351,7 +1351,7 @@ def statement_sums(read) -> dict[str, list[tuple[float, bool]]]:
     op, gross = read(OPERATING), read(GROSS_PROFIT)
     made = [op] + [read((c,)) for c in PRETAX]
     spent = [read((c,)) for c in dict.fromkeys(INSURER_COSTS + OPERATING_COSTS)]
-    # Release 260: ...and the profit before tax without the gains and losses outside the operations (Ares: $5,601 m of total revenues, printed as the
+    # Release 261: ...and the profit before tax without the gains and losses outside the operations (Ares: $5,601 m of total revenues, printed as the
     # $4,756 m of a note), and an operating profit with its operating costs and its cost of sales on two lines
     beside, running = read(("NonoperatingIncomeExpense",)), read(OPERATING_COSTS[:1])
     made += [{end: v - beside[end] for end, v in m.items() if end in beside} for m in made[1:]]
@@ -1759,7 +1759,7 @@ def _da_quarters(facts: dict, unit: str = "USD", kind: str = "quarter") -> dict[
         before = next((made[z][0] for z in reversed(years) if z < y and z in made), whole)
         got = [v for v in got if v > 0 and v >= QUARTER_WHOLE * min(whole, before) / n]          # (a year with a large acquisition late in it: Palo Alto's 2026)
         if got and all(c in x for c in cs) and got[0] == sum(x[c] for c in cs):
-            out[e] = got[0]                              # the year's own lines, all of them filed (Release 260: Starbucks' 432, its shops' part 401 beside it)
+            out[e] = got[0]                              # the year's own lines, all of them filed (Release 261: Starbucks' 432, its shops' part 401 beside it)
         elif got:
             out[e] = min(got, key=lambda v: abs(math.log(v / (whole / n))))
     return out
@@ -2030,7 +2030,7 @@ def owners_profit(read) -> dict[str, float]:
     for end, t in total.items():
         if end in out and out[end] != t:
             continue
-        # Release 260: the profit of the common shareholders and the preferred dividends come to the owners' part, which says whose the rest is: nobody's
+        # Release 261: the profit of the common shareholders and the preferred dividends come to the owners' part, which says whose the rest is: nobody's
         # (Truist's quarters of 2026, printed after its preferred dividends beside those of 2025 before them) or the other owners', given in one line
         # or several (Equity LifeStyle files its total as NetIncomeLoss too: $402 m for the $386 m that is its shareholders')
         others = [m[end] for m in (minority, *parts) if m.get(end)]
@@ -2112,7 +2112,7 @@ def eps_ttm(facts: dict, cur: str, year_end: str, year: dict, to: str | None = N
     "year"; None without either. The four quarters must run back to back and reach the latest year end or past it. `to`: the day the profit of the last
     twelve months runs to: four quarters that stop at the year before it are the year's (Cardlytics gives no total a share since)."""
     unit = f"{cur}/shares"
-    # Release 260: the four are the year's less its first months' plus this year's same months', as the profit beside it is, or they mix two statings:
+    # Release 261: the four are the year's less its first months' plus this year's same months', as the profit beside it is, or they mix two statings:
     # then that figure, and the latest year's where the filings leave it in doubt
     now, given = trailing(facts, EPS, unit), trailing(facts, EPS, unit, True)
     newest = max(given, default="")
@@ -2410,7 +2410,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     cur = currency(facts) or "USD"
     sic = str(subs.get("sic") or "")
     lender = sic[:2] in ("60", "61") or sic[:3] in ("620", "621", "622", "671")     # interest is a lender's cost of sales
-    # Release 260: a year, its quarters and the last twelve months are read by the same rules; the last two once more with the figures the filings
+    # Release 261: a year, its quarters and the last twelve months are read by the same rules; the last two once more with the figures the filings
     # leave in doubt, and what comes out otherwise is not shown
     _lines.of = (facts, {})
     try:

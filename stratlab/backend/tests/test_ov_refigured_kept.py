@@ -1,4 +1,4 @@
-"""Release 260: what was kept from figures that today's rules read otherwise (a theme's page, its dive, a passing build, a drawn deck) is never shown as current,
+"""Release 261: what was kept from figures that today's rules read otherwise (a theme's page, its dive, a passing build, a drawn deck) is never shown as current,
 not even for the seconds its new one takes: a page kept under earlier checks is otherwise shown at once (speed260)."""
 import pytest
 
@@ -19,7 +19,7 @@ def listed(monkeypatch):
 
 @pytest.fixture()
 def us(slow, monkeypatch):  # noqa: F811
-    """A US theme's page kept before Release 260 with a changed company in it; the new one takes as long as the gate is shut."""
+    """A US theme's page kept before Release 261 with a changed company in it; the new one takes as long as the gate is shut."""
     from app.theme_engine import serve
     new = {"on": False}
     monkeypatch.setattr(theme_routes, "dive_of", lambda *a, **k: {**DIVE, **({refigured.RULE_KEY: refigured.rule()} if new["on"] else {})})

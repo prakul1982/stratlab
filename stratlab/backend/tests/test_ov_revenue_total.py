@@ -1,4 +1,4 @@
-"""Release 260: the total of sales a US company filed is its sales, read against the income statement's own sums. Every case is a filer's own figures, in millions."""
+"""Release 261: the total of sales a US company filed is its sales, read against the income statement's own sums. Every case is a filer's own figures, in millions."""
 import pytest
 
 from app.intel import sec

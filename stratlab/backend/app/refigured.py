@@ -1,4 +1,4 @@
-"""Release 260: the US companies whose sales, net profit, margins or earnings a share are read otherwise under today's rules (intel/sec.PRINCIPAL_RULE) than under the
+"""Release 261: the US companies whose sales, net profit, margins or earnings a share are read otherwise under today's rules (intel/sec.PRINCIPAL_RULE) than under the
 rules their stored page was built with. Their filings were set against each other once, the whole US set over (data/us_refigured.json: symbol -> the lines
 that change, LINES). Until such a page is built again:
 - its changed lines are not shown (withheld), on the page or in anything that reads it: the screens, compare, a theme's figures. A blank is right; an old

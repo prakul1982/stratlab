@@ -185,7 +185,7 @@ def good_candidate(store, r: str, tid: str, new_key: str, words=None, gate=None,
             if got is not None:
                 model, summ = from_json(Model, got), ptr.get("graded") or {}
                 if refigured.outdated(r, summ.get(refigured.RULE_KEY), getattr(model, "companies", None) or [tid]):
-                    return None, None              # Release 260: it passed on figures today's rules read otherwise
+                    return None, None              # Release 261: it passed on figures today's rules read otherwise
                 if again and gates_v(summ) < _gates_now(subject):
                     summ = _again(store, r, tid, ptr["model_key"], model, words, gate, subject)
                 return {**summ, "id": "good", "model_key": ptr["model_key"]}, model

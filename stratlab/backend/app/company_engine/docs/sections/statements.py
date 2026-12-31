@@ -263,7 +263,7 @@ def quarters(ctx: Ctx):
     blocks = DR.lead(DR.quarters(ctx, labs, what), blocks)
     after = [q for q in ctx.quarters[ctx.quarters.index(labs[-1]) + 1:] if usable(ctx, f"q:profit@{q}")]
     if after:
-        # ov 260 (United Community Banks' newest quarter, a loss of $140 m, on no page: its revenue came to less than nothing): a newer quarter is never dropped in silence
+        # ov 261 (United Community Banks' newest quarter, a loss of $140 m, on no page: its revenue came to less than nothing): a newer quarter is never dropped in silence
         q = after[-1]
         blocks.append(S.words("quarters_after", [{"text": f"Net profit in the newer {q} {n} was "}, cell(ctx, f"q:profit@{q}"),
                                                  {"text": f". Its {what.lower()} is not shown" + (": the method page says why." if ctx.model.header.basis_note else ".")}], priority=1))

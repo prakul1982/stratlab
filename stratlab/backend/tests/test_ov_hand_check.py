@@ -1,4 +1,4 @@
-"""Release 260, found by setting 300 US companies' pages against the income statements they filed. Every case is a filer's own figures, in millions."""
+"""Release 261, found by setting 300 US companies' pages against the income statements they filed. Every case is a filer's own figures, in millions."""
 import pytest
 
 from app.company_engine.figures import us_long

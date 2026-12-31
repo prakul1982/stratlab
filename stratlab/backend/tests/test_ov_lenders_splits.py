@@ -1,4 +1,4 @@
-"""Release 260, found by the hand check of the 150 largest US companies against their filings: a bank's total income under IFRS, a net total of the segments,
+"""Release 261, found by the hand check of the 150 largest US companies against their filings: a bank's total income under IFRS, a net total of the segments,
 a utility's total line, and a year's earnings a share before a split that only the quarterly reports restate. Every case is a filer's own figures, in millions."""
 import pytest
 

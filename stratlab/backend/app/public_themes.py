@@ -422,7 +422,7 @@ def _dive(region: str, name: str, p: dict) -> dict:
         return {}
     dive = ((got or {}).get("value") or {}).get("dive")
     if refigured.old_dive(region, dive):
-        return {}                         # Release 260: of figures today's rules read otherwise: the page says its companies without them until it is made again
+        return {}                         # Release 261: of figures today's rules read otherwise: the page says its companies without them until it is made again
     if not isinstance(dive, dict):
         # r66e: none kept under today's versions yet (a version bump, the theme still to be checked again): the newest one kept
         try:

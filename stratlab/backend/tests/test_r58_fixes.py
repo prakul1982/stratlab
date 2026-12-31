@@ -28,7 +28,7 @@ def test_p01_a_bank_s_revenue_is_net_interest_income_plus_non_interest_income(na
 
 
 def test_p01_an_ifrs_bank_s_revenue_is_the_total_income_it_filed():
-    """Release 260, changed on purpose: net interest and net fees are parts of a bank's total income (HSBC's $48 bn of $68 bn). The total its own statement
+    """Release 261, changed on purpose: net interest and net fees are parts of a bank's total income (HSBC's $48 bn of $68 bn). The total its own statement
     gives stands (here under a tag named otherwise, left out of this cut of the facts); without one there is no revenue, never the sum of two parts."""
     f = facts("bsbr")["facts"]
     assert "2025-12-31" not in sec.revenue(f, "annual", unit="BRL")

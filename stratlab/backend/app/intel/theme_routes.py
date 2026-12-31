@@ -1602,7 +1602,7 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
     if not fresh:
         hit = computed.get(theme_library.FACTS, [region, sym])
         if hit is not None and isinstance(hit.get("value"), dict):
-            hit = {**hit, "value": refigured.withheld(hit["value"])}          # Release 260: never a figure today's rules read otherwise, till its page is built again
+            hit = {**hit, "value": refigured.withheld(hit["value"])}          # Release 261: never a figure today's rules read otherwise, till its page is built again
             # ex49 (R48, the outside review of the live R48 Chemicals deck: 4 net margins above EBITDA left out "pending lines" while the
             # company pages were being rebuilt to keep them, FACTS_VERSION 10): a piece kept from a page built before the current version is
             # taken again once its stored page has been rebuilt, so a theme reads the year's profit before tax, tax and other income as
@@ -2378,7 +2378,7 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
     if not refresh and not rebuild:
         kept = computed.get(theme_library.DIVE, key) or unkept_dive(key)
         if kept is not None and refigured.old_dive(r, (kept.get("value") or {}).get("dive")):
-            kept = None                        # Release 260: of figures today's rules read otherwise: worked out again now, never served meanwhile
+            kept = None                        # Release 261: of figures today's rules read otherwise: worked out again now, never served meanwhile
         if kept is not None and isinstance((kept.get("value") or {}).get("dive"), dict):
             # e80 (LIVE16A-003: dives "being worked out" for hours after the re-check): a company the dive was worked out for again and
             # still has the same mark (its page's revenue apart from the piece's, its rebuilt page's lines, its stored sector figure) is not
@@ -2979,7 +2979,7 @@ def check_kept_pages(pause: float | None = None, turn: float = 1800.0) -> int:
                 return n                     # busy all this time: the views look at them, and the next start tries again
             m = {"_library": name}
             tid = serve.theme_id(name, m)
-            if old_figures:                   # Release 260: a theme of companies whose figures are read otherwise now: made again, its page and the public one say it
+            if old_figures:                   # Release 261: a theme of companies whose figures are read otherwise now: made again, its page and the public one say it
                 n += 1
                 hit = theme_library.stored(r, name)
                 try:

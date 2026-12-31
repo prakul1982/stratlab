@@ -1,4 +1,4 @@
-"""Release 260 (Verizon's quarter to Dec 2025 printed with $2,776 m of net profit for $2,342 m, Kimberly-Clark's to Dec 2023 with $1,685 m of sales for
+"""Release 261 (Verizon's quarter to Dec 2025 printed with $2,776 m of net profit for $2,342 m, Kimberly-Clark's to Dec 2023 with $1,685 m of sales for
 $4,970 m): the quarter a filer never gives on its own, its last of the year and every one of its cash flows, is worked out of two figures it does give:
 the year (or the year so far) less the shorter run before it. So are the last twelve months: the year, less its first months, plus the same months of
 the year after. Both figures are stated again in later reports: without a business since sold, on a new accounting rule, after a mistake. The one less

@@ -418,7 +418,7 @@ def build_index(region: str, store: bool = True) -> dict:
     started = time.time()
     prefix = f"stocks:page:{region}:"
     rows, ages, empty, old = [], {}, set(), {}
-    again: dict[str, float] = {}                 # Release 260: pages whose figures today's rules read otherwise (refigured), by market value
+    again: dict[str, float] = {}                 # Release 261: pages whose figures today's rules read otherwise (refigured), by market value
     bought = deals.buys()["buys"] if region == "IN" else {}
     marks = stock_pages.due_marks(region)          # pages behind a results filing a theme saw (stock_pages.mark_due)
     shown, versions = [], []
@@ -447,7 +447,7 @@ def build_index(region: str, store: bool = True) -> dict:
         # r60b: a US financial filer's page built before its revenue's lines were kept is built again (once: the build keeps the key)
         due = due or (stock_pages.basis_missing(facts) and started - (ages[sym] or 0) >= stock_pages.FRESH)
         # e78: a US page whose revenue is below its net profit, built before the principal revenue line was read: built again (once)
-        # (Release 260: a company of refigured's list in its own turn below, a bounded number a run)
+        # (Release 261: a company of refigured's list in its own turn below, a bounded number a run)
         behind = stock_pages.revenue_part_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
         if behind and refigured.lines(facts):
             again[sym] = _num(facts.get("market_cap")) or 0.0

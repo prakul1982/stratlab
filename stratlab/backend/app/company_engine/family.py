@@ -425,7 +425,7 @@ def pick_us(inputs: dict) -> FamilyPick:
         return FamilyPick()
     basis = ((inputs.get("page_facts") or {}).get("revenue_basis") or {}).get("key") or ""
     if got[0] == "reits" and (basis == "interest_income" or basis.startswith("bank_")):
-        # ov 260 (Blackstone Mortgage Trust: "EBITDA margin 211.8%"): no words of its own stored, but what it is paid in is interest
+        # ov 261 (Blackstone Mortgage Trust: "EBITDA margin 211.8%"): no words of its own stored, but what it is paid in is interest
         got = "mortgage_reits", f"{got[1]}, and its revenue is interest on what it lends"
     return FamilyPick(family=got[0], evidence=[FamilyEvidence(kind="industry", text=got[1], source_ref=SourceRef(kind="page", ref=f"US:{sym}:industry"))])
 

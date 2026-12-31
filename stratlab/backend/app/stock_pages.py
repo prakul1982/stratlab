@@ -1793,7 +1793,7 @@ def revenue_part_due(f: dict | None) -> bool:
     from .intel.sec import PRINCIPAL_RULE
     if (f.get("rev_rule") or 0) >= PRINCIPAL_RULE:
         return False
-    if refigured.lines(f):                    # Release 260: one of the companies whose figures today's rules read otherwise
+    if refigured.lines(f):                    # Release 261: one of the companies whose figures today's rules read otherwise
         return True
     years = [y for y in f.get("years") or [] if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM"]
     if not years:
@@ -2925,7 +2925,7 @@ class Pages:
         # up) while the build finishes behind it, for the next view; anyone else (a job, a page with nothing stored) waits for it
         wait = BUILD_WAIT if stored and stored.get("facts") and db.in_request() else None
         if wait is not None and refigured.lines(stored["facts"]):
-            wait = REFIGURE_WAIT                  # Release 260: its figures are known to be read otherwise now: the build itself, when it takes a few seconds
+            wait = REFIGURE_WAIT                  # Release 261: its figures are known to be read otherwise now: the build itself, when it takes a few seconds
         if wait is not None and _crawler_visit.get():
             wait = 0                 # seo102: a crawler is served the stored copy at once, the build going on behind it
         try:
@@ -5486,7 +5486,7 @@ def _table(f: dict) -> str:
 
 
 def _why_blank(f: dict) -> str:
-    """Release 260: the reason a figure of the yearly or quarterly table is not shown, in the words the page keeps for it; "" for a page with none left out."""
+    """Release 261: the reason a figure of the yearly or quarterly table is not shown, in the words the page keeps for it; "" for a page with none left out."""
     said = f.get("currency_note") if any(f.get(k) for k in ("sales_below_nil", "sales_in_part", "sales_two_ways", "stated_apart", "scale_left_out", "refigured")) else None
     return f'<p class="small muted" data-why-blank>{e(str(said))}</p>' if said else ""
 

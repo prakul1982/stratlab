@@ -1,4 +1,4 @@
-"""Release 260: the pages of the US companies whose sales, profit or earnings a share today's rules read otherwise: never shown with the old figure, built
+"""Release 261: the pages of the US companies whose sales, profit or earnings a share today's rules read otherwise: never shown with the old figure, built
 again when opened, and the rest in turn, a bounded number a run, the largest and the stored themes' companies first."""
 import time
 
@@ -87,7 +87,7 @@ def test_the_list_names_lines_it_knows(monkeypatch):
 
 
 def test_a_public_page_says_why_a_figure_is_not_there():
-    """Release 260: Williams' page dropped its revenue rows with no word while it waited, and Ready Capital's quarters stood empty."""
+    """Release 261: Williams' page dropped its revenue rows with no word while it waited, and Ready Capital's quarters stood empty."""
     f = {"region": "US", "symbol": "WMB", "name": "Williams Companies, Inc.", "unit": "$ million", "years": [{"year": "Dec 2024", "sales": 9.0, "profit": 1019.0}, {"year": "Dec 2025", "sales": 9.4, "profit": 1052.0}]}
     held = refigured.withheld({**f, "rev_rule": 2})
     assert held["years"][0]["sales"] is None and refigured.NOTE.split("'")[0] in stock_pages._table(held)
