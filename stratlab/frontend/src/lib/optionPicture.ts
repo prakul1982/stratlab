@@ -1,7 +1,7 @@
 /* The options builder's picture (Release 241): the structure the person set up, priced on a kept chain, and its figures in words. The sums at expiry are lib/options'
  * own (payoff), so the picture, the summary and the backend agree. Pure, with unit tests. */
 import { curve, type ModelLeg } from "./greeks";
-import { fmtDate } from "./format";
+import { fmtDate, money } from "./format";
 import { exchangeStamp } from "./marketStamps";
 import { heldLegs, levelText, optMoney, payoff, STRUCTURES } from "./options";
 import type { OptChain, OptionStrategy, OptPreview } from "./types";
@@ -124,3 +124,11 @@ export const SHAPES: Record<string, string> = {
   long_straddle: "M2,4L20,24L38,4", bull_call_spread: "M2,22L14,22L26,6L38,6", bear_put_spread: "M2,6L14,6L26,22L38,22", buy_call: "M2,22L20,22L38,4", buy_put: "M2,4L20,22L38,22",
   sell_call: "M2,6L20,6L38,24", sell_put: "M2,24L20,6L38,6", custom: "M2,18L9,18L15,8L22,14L29,5L38,20",
 };
+
+/** The margin's figure and line, one wording for the picture's tile and the priced Summary: not asked before pricing, then the
+ * broker's figure, or that there was none to be had. */
+export function marginWords(asked: { margin: number | null; recorded?: boolean } | null): { value: string; note: string } {
+  if (!asked) return { value: "Not asked yet", note: "the broker's figure, asked when you price it" };
+  return asked.margin != null ? { value: money(asked.margin, "INR", 0), note: "the broker's figure" }
+    : { value: "Not available", note: asked.recorded ? "the broker's figure needs the live feed" : "the broker didn't give one; price it again" };
+}
