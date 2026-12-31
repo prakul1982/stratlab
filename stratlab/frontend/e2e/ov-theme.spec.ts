@@ -97,11 +97,12 @@ test("every section of the deck is on the page once, and every box holds somethi
 test("printed, a theme is whole: every section of the deck and every box, the closed ones too", async ({ page }) => {
   test.setTimeout(240_000);
   const errors = await open(page), { dive } = await theirs(page), ids: string[] = dive.docspec_web.sections.map((s: { id: string }) => s.id);
-  const names = await page.getByTestId("behind").locator("[data-row]").count();
+  // (the foot's "How these figures are made" is a link under the boxes, not a box: not checked here)
+  const names = await page.getByTestId("behind").locator(".kb-box[data-row]").count();
   expect(names).toBeGreaterThanOrEqual(10);
   await expect(page.locator(".kb-printed")).toHaveCount(0);
   // the box that stands open is printed where it stands, every closed one after it
-  const already = await page.getByTestId("behind").locator('[data-row][aria-expanded="true"]').count(), partOpen = await page.getByTestId("theme-made-of").locator('[aria-expanded="true"]').count();
+  const already = await page.getByTestId("behind").locator('.kb-box[aria-expanded="true"]').count(), partOpen = await page.getByTestId("theme-made-of").locator('.kb-box[aria-expanded="true"]').count();
   expect(already).toBeLessThanOrEqual(1);
   await page.emulateMedia({ media: "print", reducedMotion: "reduce" });
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));

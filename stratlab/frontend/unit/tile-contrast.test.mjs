@@ -56,3 +56,7 @@ test("on Filings, gold is a filing worth a closer look and red a red flag, where
   for (const theme of [LIGHT, DARK]) for (const t of ["t-gold-ink", "down", "t-red-ink"]) assert.ok(ratio(rgb(token(theme, t)), rgb(token(theme, "box"))) >= 4.5, t);
   for (const theme of [LIGHT, DARK]) for (const t of ["gold", "red", "orange", "blue", "green", "purple"]) if (theme.includes(`--t-${t}-ink:`)) assert.ok(ratio(rgb(token(theme, `t-${t}-ink`)), rgb(token(theme, `t-${t}`))) >= 4.5, `a tag's words on its own colour: ${t}`);
 });
+
+test("the plans' lines stand in one box, and on the landing page it doesn't share its name with the questions under it", () => {
+  assert.match(read("pages/Login.tsx"), /<Box title=\{top \? "Good to know" : "About the plans"[^}]*\} testId="plans-know">/);
+});

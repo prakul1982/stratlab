@@ -687,7 +687,7 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
         </div>
         <AllFeatures />
         {/* 30 Dec 2026: these lines stood loose under the cards; one outlined box holds them all, in the start-up frame too (scripts/seoPages.mjs) */}
-        <Box title="Good to know" testId="plans-know"><div className="lp-know">
+        <Box title={top ? "Good to know" : "About the plans" /* the landing page's questions, just under it, are "Good to know." */} testId="plans-know"><div className="lp-know">
         {/* on the landing page the line is under the hero (or, on a phone, in the footer) */}
         {top && <p className="small muted" data-testid="plans-trust">{TRUST_LINE} {DATA_LINE}</p>}
         {/* LIVE14B-007 / LIVE14A-012: the table promises Free "a sample deck to download": the signed-out /plans gives the link too */}
