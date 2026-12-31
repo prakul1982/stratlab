@@ -27,8 +27,11 @@ def of_spans(ctx: Ctx, ref: str, whole: str) -> list[dict]:
 
 
 def abroad_spans(ctx: Ctx) -> list[dict]:
-    """How many of the companies counted are listed in the US and based abroad, under their count ("14 based abroad"); [] when none is."""
-    return [S.ref_cell(ctx.model, "model:abroad"), {"text": " based abroad"}] if refs.abroad_counted(ctx.model) else []
+    """How many of the companies counted file with the SEC as foreign companies, under their count ("14 foreign filers"); [] when none does. ov r26 (US
+    Railroads: "2 based abroad" with Canadian Pacific Kansas City and Canadian National among the counted): the form a company files is what is known, never
+    where it is based: a company of Calgary or Dublin can file as an American one does."""
+    n = len(refs.abroad_counted(ctx.model))
+    return [S.ref_cell(ctx.model, "model:abroad"), {"text": " foreign filers" if n > 1 else " foreign filer"}] if n else []
 
 
 def kpi_tiles(ctx: Ctx, scope: str = "theme") -> list[dict]:

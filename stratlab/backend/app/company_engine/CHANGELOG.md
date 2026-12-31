@@ -93,6 +93,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   company's line drawn alone keeps its own colour.
 - 2026-12-31, round 25, under the same versions: two amounts that print the same are never set one above the other: the net profit is said once ("Net profit of ₹15 cr
   is above the operating profit (EBITDA)"), and the last check (adds_up) leaves such a line out.
+- 2026-12-31, round 26, under the same versions: a US company's papers are "filed with the SEC", and no shareholding pattern is claimed for it (docs/refs.filed_with);
+  an industry is named without "the ... industry" around a plural ("The industry's own measures: banks").
 - 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
   figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
   itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.

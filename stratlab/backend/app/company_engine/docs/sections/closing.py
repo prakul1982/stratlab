@@ -31,8 +31,8 @@ def method(ctx: Ctx):
     m = ctx.model
     # cfix191: each step's words held to three lines, so the definitions table fits beside the diagram on this page for every company
     # (four lines left a long-worded company's table, by a few hundredths of an inch, in the appendix and this page half empty: W6)
-    parts = [{"name": text("Stored filings"), "what": text("The statements, quarters, shareholding and filings as filed with the exchange, "
-                                                         "and the closing prices."), "products": []},
+    parts = [{"name": text("Stored filings"), "what": text(f"The statements, quarters{'' if m.header.region == 'US' else ', shareholding'} and filings as filed "
+                                                         f"with {R.filed_with(m.header.region)}, and the closing prices."), "products": []},
              {"name": text("One company model"), "what": text("Every figure read once with its source and period; every ratio and growth "
                                                             "rate worked out once."), "products": []},
              {"name": text("Checks"), "what": text("Figures reproduce their source; every printed number names its figure; facts, not "

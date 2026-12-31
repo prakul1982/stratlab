@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
+from .. import refs as R
 from ...figures.trades import INSIDERS
 from .base import CARDS_MIN, Ctx, cell, quoted, section, text, usable
 
@@ -77,7 +78,7 @@ def trades(ctx: Ctx):
         ctx.join("trades", ("ownership", "events"), S.table(
             "trades_table", "Trades filed over the window stored", [S.col("date", "Date"), S.col("who", "Who"), S.col("kind", "Kind"),
                                                                      S.col("side", "Side"), S.col("value", "Value", True)], rows,
-            "As filed with the exchange.", priority=2), "too few trades were filed over the window stored to fill a page of their own")
+            f"As filed with {R.filed_with(m.header.region)}.", priority=2), "too few trades were filed over the window stored to fill a page of their own")
         return None
     qs = [(i, q) for i, q in enumerate(m.ownership.trade_summary.by_quarter)
           if usable(ctx, f"tradeq:promoter_net_value@{i}") or usable(ctx, f"tradeq:insider_net_value@{i}")]
@@ -100,7 +101,7 @@ def trades(ctx: Ctx):
                                     "link": {"text": "Filing", "url": t.url} if str(t.url or "").startswith("http") else text("–")}))
     blocks.append(S.table("trades_table", "The largest trades, with links" if largest else "The trades, with links", [S.col("date", "Date"), S.col("who", "Who"), S.col("kind", "Kind"),
                           S.col("side", "Side"), S.col("value", "Value", True), S.col("after", "Holding after", True), S.col("link", "Source")],
-                          rows, "As filed with the exchange; the holding after is the party's stake once the trade settled, where filed.",
+                          rows, f"As filed with {R.filed_with(m.header.region)}; the holding after is the party's stake once the trade settled, where filed.",
                           priority=3, appendix=len(blocks) > 2))
     return section("trades", "trades", "Who is buying and selling", _headline(ctx, order), blocks)
 

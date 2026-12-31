@@ -940,7 +940,7 @@ def industry(cmp: Cmp):
                                "A line a company, a point a period, labelled by the month the period ends in, as each company reports it.",
                                excluded_note=note, span=6, min_h=2.4))
     fam = next(iter(fams)) if len(fams) == 1 else ""
-    title = f"The {L.family_word(fam, cmp.region)} industry's own measures" if fam else "Industry measures they share"
+    title = f"The industry's own measures: {L.family_word(fam, cmp.region)}" if fam else "Industry measures they share"
     k0 = shared[0]
     head = None
     for k in shared:
@@ -1279,8 +1279,9 @@ def method(cmp: Cmp, warning: str):
                                                                      S.col("basis", "Statements"), S.col("unit", "Amounts in"),
                                                                      S.col("years", "Figures to", True), S.col("prices", "Prices to", True),
                                                                      S.col("filing", "Latest filing", True)], rows,
-                          "Each company's statements as filed with the exchange, its quarterly shareholding pattern and its exchange "
-                          "closes, as stored on the dates named.", priority=2))
+                          ("Each company's statements as filed with the SEC and its exchange closes, as stored on the dates named." if cmp.region == "US" else
+                           "Each company's statements as filed with the exchange, its quarterly shareholding pattern and its exchange "
+                           "closes, as stored on the dates named."), priority=2))
     return S.section("method", "method", "Method and sources", [{"text": "How the figures were set side by side, and where each comes from"}],
                      blocks)
 

@@ -277,11 +277,11 @@ def parts(ctx: Ctx, items: list[dict], of: str, when: str) -> Block | None:
 
 
 # ---------- filings ----------
-def filings(items: list[dict]) -> Block | None:
+def filings(items: list[dict], filed_with: str = "the exchange") -> Block | None:
     rows = [{"on": i["on"], "date": i["date"], "name": i["name"], "text": i["kind"], "key": i.get("key", "")} for i in items if i.get("on")]
     if not rows:
         return None
-    return draw("dated_line", "drawn_events", rows, "Each mark is a filing with the exchange on its day, oldest at the left" + (
+    return draw("dated_line", "drawn_events", rows, f"Each mark is a filing with {filed_with} on its day, oldest at the left" + (
         "; results in orange." if any(r["key"] == "results" for r in rows) else "."), 3.0)
 
 

@@ -103,7 +103,7 @@ def risks(ctx: Ctx):
     moves = _moves(ctx)
     named = _risks(ctx)
     if not pts and len(moves) < 2 and not named:
-        ctx.omit("risks", "no closes, results-day moves or named risks are stored for the company yet")
+        ctx.omit("risks", "no past closes, results-day moves or named risks are stored for the company yet")
         return None
     blocks = []
     if pts:
@@ -176,13 +176,13 @@ def risks(ctx: Ctx):
             ctx.join("risks", ("events",), S.table(
                 "risks_named", "Risks the company names", [S.col("risk", "In its own documents"), S.col("src", "Where")], rows,
                 "Read by AI from the company's presentations and reports and checked against its own words; no figure is taken from these "
-                "lines.", priority=2), "no closes or results-day moves are stored for the company yet, and the risks named in its "
+                "lines.", priority=2), "no past closes or results-day moves are stored for the company yet, and the risks named in its "
                 "documents are too few to fill a page of their own")
             return None
         if not blocks:              # no closes or results-day moves: the risks it names lead, a card each, with where it names them
             blocks.append(lead)
             return section("risks", "risks", "What moves the stock", H.first(m, [H.Name(ctx.sym), " names its own risks in its "
-                                                                                  "documents; no closes are stored for it yet"]), blocks)
+                                                                                  "documents; no past closes are stored for it yet"]), blocks)
         blocks.append(S.table("risks_named", "Risks the company names", [S.col("risk", "In its own documents"), S.col("src", "Where")], rows,
                               "Read by AI from the company's presentations and reports and checked against its own words; no figure is "
                               "taken from these lines.", priority=2))

@@ -53,7 +53,7 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
         rows.append(_band("band:once", "Companies whose figures are in another's here, and in the totals once", "mark"))
         rows += once
     if (far := by_cap(ctx, abroad_counted(ctx.model))):        # counted, their Form 20-F or 40-F figures turned into dollars
-        rows.append(_band("band:abroad", "Companies counted that are based abroad and listed in the US", "mark"))
+        rows.append(_band("band:abroad", "Foreign filers: companies counted that file with the SEC as foreign companies", "mark"))
         rows += names_rows(ctx.model, "abroad", "Figures in dollars, from the annual report they file with the SEC", far, cols=("mark", "means"))
     if listed:                 # the companies listed with a part, not counted: by name, a line for each part and why (design round 1)
         rows.append(_band("band:listed", "Companies listed with a part but not counted: in no total, median or chart", "mark"))
