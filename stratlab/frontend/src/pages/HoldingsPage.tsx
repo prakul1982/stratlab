@@ -25,6 +25,7 @@ import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindB
 import { SurvBadges } from "../components/Surveillance";
 import { EtfGapBadge } from "../components/EtfGap";
 import { Badge, Card, CardHead, CsvButton, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, Field, FormActions, FormGrid, PlanNote, Seg, Signed, Spark, StockPicker, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
+import { leftOutLine, planIdOf } from "../lib/lockText";
 import { PlanInline } from "../components/PlanInterest";
 import { zerodhaEmpty, type ZerodhaRead } from "../lib/zerodha";
 import { orList } from "../lib/brokers";
@@ -125,7 +126,7 @@ function HoldingsPageInner() {
   const tab = params.get("tab") === "xray" ? "xray" : "positions";
   const one = useOnePerson();
   const [box, setBox] = useInbox(tab === "positions" && one), [mail, setMail] = useState(false);      // the statement inbox, one part with Mutual funds and Settings
-  const { fail, notify, markets } = useApp();
+  const { fail, notify, markets, me } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [facts, setFacts] = useState<FactsReply | null>(null);
@@ -428,7 +429,7 @@ function HoldingsPageInner() {
               </Disclosure>
             )}
             {result.over_limit.length > 0 && (
-              <p className="k-small">Your plan keeps {result.limit} stocks, so {result.over_limit.length} were left out: {result.over_limit.join(", ")}. <PlanInline /></p>
+              <p className="k-small">{leftOutLine(planIdOf(me?.plan), me?.plan_info.name ?? "", result.limit, result.over_limit)} <PlanInline /></p>
             )}
             {result.unmatched.length > 0 && <DataTable label="Lines that couldn't be matched" columns={unmatchedCols} rows={result.unmatched.map((u, i) => ({ ...u, i }))} rowKey={(u) => String(u.i)} />}
             {result.unmatched.length > 0 && <p className="k-note">Add any of these by hand (Add a stock) with its NSE symbol or BSE code.</p>}

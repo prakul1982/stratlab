@@ -30,6 +30,10 @@ export function limitLine(plan: PlanId, key: CountKey, used: string, what: strin
   return { text: `${used.replace(/\.$/, "")}.${monthly ? ` The count starts again on ${resetDay(now)}.` : ""}${more}`, next: n?.id ?? null };
 }
 
+/** What a file held past the plan's number, and the plan that keeps more: "Your Free plan keeps 30 stocks, so 5 were left out: A, B. Basic gives 100." */
+export const leftOutLine = (plan: PlanId, planName: string, limit: number, names: string[]): string =>
+  limitLine(plan, "holdings", `Your ${planName} plan keeps ${limit} stocks, so ${names.length} ${names.length === 1 ? "was" : "were"} left out: ${names.join(", ")}`, "stocks").text;
+
 /** The plan a person's limits are read from: the one their account runs on now (Pro during the launch offer). */
 export const planIdOf = (p: string | null | undefined): PlanId => (p === "basic" || p === "pro" ? p : "free");
 
