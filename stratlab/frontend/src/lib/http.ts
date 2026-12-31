@@ -57,7 +57,15 @@ async function readPublic<T = any>(path: string, signal?: AbortSignal, init?: Re
   }
   let r: Response;
   try {
-    r = await fetch(CFG.API_BASE + path, init ?? { headers: { Accept: "application/json" }, signal });
+    // speed260: a read that finds nobody is asked again quietly while a release changes the server over (lib/reach, loaded only then: the landing
+    // page's size); a post is sent once
+    const ask = (s?: AbortSignal) => fetch(CFG.API_BASE + path, init ?? { headers: { Accept: "application/json" }, signal: s });
+    const first = await ask(signal).catch((x) => { if (init || x?.name === "AbortError") throw x; return null; });
+    if (first && (init || first.status < 502 || first.status > 504)) r = first;
+    else {
+      const got = await (await import("./reach")).reach(ask, { limitMs: 90_000, signal });
+      r = got.r; got.read();
+    }
   } catch (x) {
     if ((x as Error)?.name === "AbortError") throw x;
     const e = new ApiError("Can't reach the StratLab server. Check your connection and try again.");

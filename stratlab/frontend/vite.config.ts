@@ -34,6 +34,8 @@ export default defineConfig({
         // the libraries every page needs get their own files: they rarely change, so browsers keep them across releases
         codeSplitting: {
           groups: [
+            // (speed260: how a read waits out a release, on its own: a visitor's page downloads it only when a read found nobody, and never the account's code with it)
+            { name: "reach", priority: 3, test: /src[\\/]lib[\\/]reach\.ts$/ },
             { name: "react", test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
             { name: "auth", test: /node_modules[\\/](@supabase|tslib)[\\/]/ },
             // small pieces nearly every page uses, in one file instead of many tiny ones

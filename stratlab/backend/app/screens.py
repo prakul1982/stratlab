@@ -648,8 +648,25 @@ def _still(region: str, read: str, twins: dict) -> dict | None:
     return hit[1]
 
 
+_index_reads: dict = {}          # market -> the lock one whole read of its index holds
+
+
 def _read_index(region: str) -> dict:
-    """The market's index read from storage into memory."""
+    """The market's index read from storage into memory. speed260: one read at a time: a theme's page asks for its companies, its figures and its
+    prices at once, and right after a start each of them read and parsed the same whole index beside the others; now the first does and the
+    others take what it read."""
+    asked = time.time()
+    with _mem_lock:
+        turn = _index_reads.setdefault(region, threading.RLock())
+    with turn:
+        with _mem_lock:
+            hit = _mem.get(region)
+        if hit and hit[0] > asked:               # read while this one waited
+            return hit[1]
+        return _read_index_now(region)
+
+
+def _read_index_now(region: str) -> dict:
     try:
         raw = db.get_setting(INDEX_KEY + region)
         read = hashlib.blake2b(str(raw or "").encode("utf-8", "replace"), digest_size=16).hexdigest()
