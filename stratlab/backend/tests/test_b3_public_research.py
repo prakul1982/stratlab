@@ -2,6 +2,7 @@
 data, noindex, turned off by its owner, counted by plan and throttled), public theme pages (/themes/<in|us>/<slug>: checked members
 only, reported figures only, indexed only when rich enough, in the sitemap), and embeddable charts (/embed/...: the only addresses
 another site may frame)."""
+import html
 import json
 import re
 from pathlib import Path
@@ -115,7 +116,7 @@ def test_theme_link_shows_layers_and_counts_then_its_owner_turns_it_off(w):
     assert c.get(f"/r/{token}").status_code == 200
     assert c.delete(f"/research/shares/{token}", headers=h("basic-token")).status_code == 200
     gone = c.get(f"/r/{token}")
-    assert gone.status_code == 404 and gone.headers["x-robots-tag"] == "noindex" and "isn't available" in gone.text
+    assert gone.status_code == 404 and gone.headers["x-robots-tag"] == "noindex" and "isn't available" in html.unescape(gone.text)
     rows = c.get("/research/shares", headers=h("basic-token")).json()
     assert rows["links"][0]["token"] == token and rows["links"][0]["on"] is False and rows["used"] == 1 and rows["limit"] == 30
 
