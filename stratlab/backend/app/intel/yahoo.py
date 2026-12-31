@@ -258,8 +258,7 @@ class Yahoo(Source):
         # (symbol, timeframe) -> (when the source answered, days, the chart): mem257, its candles by column (app/columns.py), and bounded in
         # bytes in the caches' one budget (500 companies' two years, as dicts, were over 100 MB outside it)
         self._recent = TTLCache(max_items=500, max_bytes=20 * 1024 * 1024)
-        self.bse_name = lambda code: None       # main.py's: a BSE scrip code -> its trading symbol
-        self._named: dict[str, str] = {}        # "508571.BO" -> the symbol the source has it under (only those found by name)
+        self._named = {}
 
     def check(self, r: httpx.Response):
         # a symbol the source has never heard of is answered 404: a wrong symbol, not a fault (RC1-004: Compare with "ZZZZ" said
@@ -267,6 +266,9 @@ class Yahoo(Source):
         if r.status_code == 404:
             raise NotFound(self.name, "No prices found for that symbol. Check it and try again.")
         super().check(r)
+
+    bse_name = staticmethod(lambda code: None)       # main.py sets it: a BSE scrip code -> its trading symbol
+    _named: dict[str, str] = {}                      # "508571.BO" -> the symbol the source has it under (only those found by name)
 
     def _history(self, symbol: str, params: dict, ttl: float, host: str = "") -> tuple[dict, float]:
         """(a symbol's price history as the source answers it, when it answered). ov257 (live, 28-31 Dec: no chart overnight for some fifty BSE
