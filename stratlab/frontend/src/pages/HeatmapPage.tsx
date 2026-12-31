@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
-import { bigMoney, fmtDate, pct, price } from "../lib/format";
+import { endLabel, bigMoney, fmtDate, pct, price } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { useApp } from "../lib/app";
 import { marketState } from "../lib/marketHours";
@@ -206,7 +206,7 @@ export function HeatmapPage() {
   const share = counts.up + counts.down + counts.flat;
   const figures = [!cos && index?.[pi] != null && { label: view!.index.name, value: pct(index[pi]!, 2), tone: toneOf(index[pi]!), note: overSaid },
     { label: "Rose", value: counts.up.toLocaleString("en-IN"), tone: "up" as const, note: `of ${share.toLocaleString("en-IN")}` }, { label: "Fell", value: counts.down.toLocaleString("en-IN"), tone: "down" as const, note: `${counts.flat.toLocaleString("en-IN")} unchanged` },
-    best && { label: "Best sector", value: pct(best.up.r, 1), tone: toneOf(+best.up.r.toFixed(1)), icon: "upload" as const, note: best.up.name }, best && { label: "Worst sector", value: pct(best.down.r, 1), tone: toneOf(+best.down.r.toFixed(1)), icon: "download" as const, note: best.down.name }].filter((x) => !!x);
+    best && { label: endLabel("Best", "sector", best.up.r, "of a sector", "move"), value: pct(best.up.r, 1), tone: toneOf(+best.up.r.toFixed(1)), icon: "upload" as const, note: best.up.name }, best && { label: endLabel("Worst", "sector", best.down.r, "of a sector", "move"), value: pct(best.down.r, 1), tone: toneOf(+best.down.r.toFixed(1)), icon: "download" as const, note: best.down.name }].filter((x) => !!x);
   const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: DEFAULTS[k] });
   const usual = region === "IN" ? "nifty500" : "sp500";
   const chips = filterChips([

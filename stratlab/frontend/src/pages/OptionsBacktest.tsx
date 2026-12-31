@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
-import { fmtDate, money, pct } from "../lib/format";
+import { endLabel, fmtDate, money, pct } from "../lib/format";
 import { moneyCompact } from "../lib/chartFormat";
 import { USD_INR_FALLBACK } from "../lib/currency";
 import { backtestTimesNote, blankOptions, legWords, limitWords, mergeDraft, OPTIONS_DRAFT } from "../lib/options";
@@ -115,7 +115,7 @@ function Parts({ r, f, set, structure }: { r: OptBtResult; f: OptView; set: (p: 
             { id: "net", k: "After costs", v: <><Rs v={st.net} signed />, {pct(st.ret)} of the {money(r.capital, "INR", 0)} set</> }, { id: "gross", k: "Before costs", v: <Rs v={st.gross} signed /> }, { id: "costs", k: "Costs paid", v: <Rs v={st.costs} /> },
             { id: "n", k: "Closed trades", v: `${st.n}${st.open ? `, ${st.open} still open` : ""}` }, { id: "win", k: "Made money", v: st.n ? `${st.win.toFixed(0)}%` : "–" }, { id: "avg", k: "Average trade", v: <Rs v={st.avg} signed /> },
             { id: "awin", k: "Average win", v: avg.win == null ? "–" : <Rs v={avg.win} signed /> }, { id: "aloss", k: "Average loss", v: avg.loss == null ? "–" : <Rs v={avg.loss} signed /> },
-            { id: "best", k: "Best trade", v: st.best == null ? "–" : <Rs v={st.best} signed /> }, { id: "worst", k: "Worst trade", v: st.worst == null ? "–" : <Rs v={st.worst} signed /> },
+            { id: "best", k: endLabel("Best", "trade", st.best, "in a trade"), v: st.best == null ? "–" : <Rs v={st.best} signed /> }, { id: "worst", k: endLabel("Worst", "trade", st.worst, "in a trade"), v: st.worst == null ? "–" : <Rs v={st.worst} signed /> },
             { id: "pf", k: "Won for each rupee lost", v: st.pf == null ? "–" : money(st.pf, "INR", 2) }, { id: "mdd", k: "Worst fall from a peak in the curve", v: pct(-st.mdd) }, { id: "held", k: "Days held, on average", v: st.avg_held == null ? "–" : st.avg_held.toFixed(1) },
             { id: "days", k: "Trading days read", v: `${r.range.days.toLocaleString("en-IN")}${r.missing_days ? `, ${r.missing_days} without a file` : ""}` }, ...skipped.map(([k, n]) => ({ id: `s-${k}`, k: `Entries left out: ${k}`, v: String(n) }))]} />
         </BehindPart>) },

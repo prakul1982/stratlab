@@ -5,7 +5,7 @@ import { useApp } from "../lib/app";
 import { alertsApi } from "../lib/alerts";
 import { checkCountsLine } from "../lib/checklistText";
 import { eyebrowOf } from "../lib/eyebrow";
-import { dateOnly, fall, fmtDate, istToday, marketTz, pct, price, quoteAt } from "../lib/format";
+import { endLabel, dateOnly, fall, fmtDate, istToday, marketTz, pct, price, quoteAt } from "../lib/format";
 import { quotesInBatches } from "../lib/investUi";
 import { importWithRetry } from "../lib/lazyRetry";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
@@ -250,8 +250,8 @@ export function WatchlistPage() {
         : facts && left.length === 0 ? <Card><EmptyState title="No company matches these filters" action={{ label: "Clear filters", onClick: clear }}>{all.length} {all.length === 1 ? "company is" : "companies are"} on this list; none meets every filter.</EmptyState></Card>
         : <><FigureTiles label="Where your list stands" testId="watch-tiles" cols={4} tiles={[
             { label: dayName, icon: "list", tint: "blue", testId: "watch-today", value: now.up + now.down + now.flat === 0 ? (quotes ? "–" : "…") : <><span className="k-up">{now.up} up</span>, <span className="k-down">{now.down} down</span></>, note: now.flat ? `${now.flat} unchanged` : "against the close before" },
-            { label: "Best in a month", icon: "upload", tint: "green", value: now.best ? now.best.r.name ?? now.best.r.symbol : facts ? "–" : "…", note: now.best && move(now.best.v) },
-            now.worst && { label: "Worst in a month", icon: "pulse", tint: "red", value: now.worst.r.name ?? now.worst.r.symbol, note: move(now.worst.v) },
+            { label: endLabel("Best", "in a month", now.best?.v, "in a month", "move"), icon: "upload", tint: "green", value: now.best ? now.best.r.name ?? now.best.r.symbol : facts ? "–" : "…", note: now.best && move(now.best.v) },
+            now.worst && { label: endLabel("Worst", "in a month", now.worst.v, "in a month", "move"), icon: "pulse", tint: "red", value: now.worst.r.name ?? now.worst.r.symbol, note: move(now.worst.v) },
             { label: "Next", icon: "calendar", tint: "gold", value: now.next ? many(now.next.n, "date", "dates") : facts ? "Nothing dated" : "…", note: now.next ? `on ${day(now.next.date)}` : facts && "no results day or ex-date announced" }]} />
           <WatchPicture rows={left} view={f} set={set} days={known?.days ?? []} region={region} wait={facts === null} failed={facts === "failed"} /></>}
       {left.length > 0 && <Card id="list" testId="watch-list-row">

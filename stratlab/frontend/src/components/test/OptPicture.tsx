@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import { fall, fmtDate, money, pct } from "../../lib/format";
+import { endLabel, fall, fmtDate, money, pct } from "../../lib/format";
 import { moneyCompact } from "../../lib/chartFormat";
 import { USD_INR_FALLBACK } from "../../lib/currency";
 import { HELP } from "../../lib/help";
@@ -28,7 +28,7 @@ export function OptPicture({ r, view: f, set, foot }: { r: OptBtResult; view: Op
     { label: "After costs", value: money(st.net, "INR", 0), tone: st.net > 0 ? "up" : st.net < 0 ? "down" : undefined, note: `${pct(st.ret)} of ${money(r.capital, "INR", 0)}, ${dollars(st.net)}` },
     { label: "Made money", value: st.n ? `${st.win.toFixed(0)}%` : "–", note: `${wins} of ${st.n} trade${st.n === 1 ? "" : "s"}${st.open ? `, ${st.open} still open` : ""}` },
     { label: "Average win", value: avg.win == null ? "–" : money(avg.win, "INR", 0), note: avg.loss == null ? "no trade lost" : `average loss ${money(Math.abs(avg.loss), "INR", 0)}` },
-    { label: "Worst expiry", value: worst ? money(worst.pnl, "INR", 0) : "–", tone: worst && worst.pnl < 0 ? "down" : undefined, note: worst ? fmtDate(worst.id) : undefined },
+    { label: endLabel("Worst", "expiry", worst?.pnl, "at an expiry"), value: worst ? money(worst.pnl, "INR", 0) : "–", tone: worst && worst.pnl < 0 ? "down" : undefined, note: worst ? fmtDate(worst.id) : undefined },
     { label: "Worst fall", value: fall(st.mdd), note: `${money(deep.rs, "INR", 0)} from its high` },
     { label: "Stopped out", value: String(stopped), note: `of ${st.n}` }];
   return (
