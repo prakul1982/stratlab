@@ -9,9 +9,19 @@ import { CONDITIONS, CONDITION_GROUP, CONDITION_GROUP_ORDER, EVENT_KINDS, MA_PER
 import { Bell } from "./Icons";
 import { Modal } from "./ui";
 import { CheckField, Field, FormActions, FormGrid, Notice, PlanNote, Select, StockPicker } from "./kit";
+import { limitLine, planIdOf } from "../lib/lockText";
 import { planOf } from "../lib/plans";
 import { type ApiError } from "../lib/api";
 import { numberProblem } from "../lib/validate";
+
+/** The plan's alerts are all on: what the pop-up says in the form's place, wherever it is opened. A company page's own let a person fill the whole
+ * form and refused it at the last press. Null while there is room. */
+export function useAlertsFull(page: Pick<AlertsPage, "count" | "limit"> | null): React.ReactNode {
+  const { me } = useApp();
+  if (!page || page.count < page.limit) return null;
+  const l = limitLine(planIdOf(me?.plan), "stock_alerts", `Your ${me?.plan_info.name ?? "plan"} plan has ${page.limit} alert${page.limit === 1 ? "" : "s"} on at a time. Delete one to add another`, "alerts");
+  return l.next ? <PlanNote plan={l.next}>{l.text}</PlanNote> : <Notice>{l.text}</Notice>;
+}
 
 type Saved = AlertsPage & { alert: StockAlert; note: string | null };
 
@@ -217,12 +227,12 @@ export function AlertDialog({ region, symbol, choices, condition, onClose }: {
 }) {
   // Release 225: a person with no phone, Telegram or confirmed email read "Alert set" and heard nothing when it fired; the Alerts page said
   // so, this pop-up didn't
-  const [nowhere, setNowhere] = useState(false);
-  useEffect(() => { let live = true; alertsApi.list().then((r) => { if (live) setNowhere(!r.channels?.length); }).catch(() => undefined); return () => { live = false; }; }, []);
+  const [page, setPage] = useState<AlertsPage | null>(null), nowhere = !!page && !page.channels?.length, full = useAlertsFull(page);
+  useEffect(() => { let live = true; alertsApi.list().then((r) => { if (live) setPage(r); }).catch(() => undefined); return () => { live = false; }; }, []);
   return (
-    <Modal title={symbol ? `Alert on ${symbol}` : "Set an alert"} onClose={onClose}>
+    <Modal title={full ? "Your alerts are full" : symbol ? `Alert on ${symbol}` : "Set an alert"} onClose={onClose}>
       <div className="k-stack">
-        <AlertForm nowhere={nowhere} region={region} symbol={symbol} choices={choices} condition={condition} onSaved={onClose} />
+        {full || <AlertForm nowhere={nowhere} region={region} symbol={symbol} choices={choices} condition={condition} onSaved={onClose} />}
         <p className="k-note">See and change all your alerts on the <Link className="link" to="/alerts">Alerts page</Link>.</p>
       </div>
     </Modal>

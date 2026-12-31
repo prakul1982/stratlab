@@ -57,8 +57,8 @@ function intentFor(q: string): Intent | null {
     return { title: here("/tax-report"), sub: "Short- and long-term capital gains by financial year, from your tradebooks", to: "/tax-report" };
   if (/my holdings|my portfolio|(import|upload) (my )?(holdings|portfolio)|holdings (file|csv)/i.test(t))
     return { title: "My Holdings", sub: "Your stocks from your broker's file: value, P&L, sectors and filings", to: "/holdings" };
-  if (/investor home|my watchlist|watchlist overview/i.test(t))
-    return { title: "Investor home", sub: "Every watchlist company: trend, sector, red flags, checklist", to: "/research/investor" };
+  if (/investor home|at a glance|my watchlist|watchlist overview/i.test(t))
+    return { title: "Watchlist at a glance", sub: "Every watchlist company: trend, sector, red flags, checklist", to: "/research/investor" };
   return null;
 }
 
@@ -366,7 +366,8 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
         <div className="palette-in">
           <Sparkle size={20} />
           <textarea ref={input} rows={Math.min(6, Math.max(1, q.split("\n").length))} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={key}
-            placeholder={typeof window !== "undefined" && window.matchMedia?.("(max-width: 640px)").matches ? "Search or ask anything" : `Try: ${example}`} aria-label="Search or ask anything" disabled={!!steps} />
+            placeholder={typeof window !== "undefined" && window.matchMedia?.("(max-width: 640px)").matches ? "Search or ask anything" : `Try: ${example}`} aria-label="Search or ask anything" disabled={!!steps}
+            aria-controls="palette-list" aria-autocomplete="list" aria-activedescendant={!steps && rows.some((g) => g.items.length) ? `palette-row-${sel}` : undefined} />
           <kbd className="small muted esc-hint">Esc</kbd>
           {/* a phone has no Esc key: a close button there instead (DI-004) */}
           <button type="button" className="icon-btn palette-x" aria-label="Close search" onClick={close}><Close size={18} /></button>
@@ -382,15 +383,15 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
             <span className="eyebrow">{answer.problem ? "Not done" : "Answer"}</span>{answer.title && <b>{answer.title}</b>}<p>{answer.text}</p>
             {!answer.problem && <span className="small muted">An explanation, not advice. Test any idea before trusting it.</span>}</div>
         )}
-        <div className="palette-list" ref={list} role="listbox" aria-label="Results" hidden={!!steps}>
+        <div className="palette-list" id="palette-list" ref={list} role="listbox" aria-label="Results" hidden={!!steps}>
           {rows.map((g) => (
-            <div key={g.group} className="palette-grp">
+            <div key={g.group} className="palette-grp" role="group" aria-label={g.group}>
               <div className="eyebrow palette-group">{g.group}</div>
               {g.items.map((r) => {
                 i += 1;
                 const n = i;
                 return (
-                  <button key={r.key} data-i={n} role="option" aria-selected={n === sel} className={`palette-row${n === sel ? " on" : ""}`}
+                  <button key={r.key} id={`palette-row-${n}`} data-i={n} role="option" aria-selected={n === sel} className={`palette-row${n === sel ? " on" : ""}`}
                     onMouseMove={(e) => { if (e.movementX || e.movementY) setSel(n); }} onClick={r.run}>  {/* only a mouse that moves picks a row: results that come up under a resting one keep the first, which Enter opens */}
                     <span className="palette-icon">{r.icon}</span>
                     <span className="palette-text"><b>{r.title}</b>{r.sub && <span className="small muted palette-sub">{r.sub}</span>}</span>

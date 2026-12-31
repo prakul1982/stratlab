@@ -275,3 +275,12 @@ def test_tax_paid_in_excess_is_set_against_the_late_fee():
     assert st["status"] == "to_pay" and st["amount"] == p["total"]
     p = M.payable(2025, {**s, "tds": 120000.0}, 100000.0, 1200000.0, [], date(2026, 10, 28), exempt=400000.0)
     assert p["total"] == 0 and p["refund"] == 15000
+
+
+def test_a_paisa_of_rounding_is_no_gain_in_march():
+    """Table F, 31 Dec 2026: sales of 288900, 77605.635 and 30000 against a year's total of 396505.64 put ₹0.01 under "16 Mar to 31 Mar",
+    a period with no sale, and the return's validation reads each period."""
+    p = I.spread([288900.0, 77605.632, 30000.0, 0.0, 0.0], 396505.64)
+    assert p[3:] == [0.0, 0.0] and round(sum(p), 2) == 396505.64
+    assert I.spread([100.0, 0.0, 0.0, 0.0, 50.0], 150.0) == [100.0, 0.0, 0.0, 0.0, 50.0]      # a gain that did arise then stays
+    assert I.spread([0.0] * 4 + [0.01], 0.01) == [0.0] * 4 + [0.01]

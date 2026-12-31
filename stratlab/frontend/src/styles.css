@@ -386,6 +386,8 @@ a.link { margin-inline: -2px; }
   .side-hide:hover, .side-show:hover { background: var(--side-hover); color: var(--ink); }
   .shell.slim { --side: 76px; }
 }
+/* a small laptop starts with the strip (Shell "small"), so the frame drawn before the app has its width too */
+@media (min-width: 901px) and (max-width: 1180px) { .shell.boot-shell { --side: 76px; } .boot-shell > .sidebar { overflow: hidden; } }
 @media (max-width: 900px) {
   /* a short page's spare height goes to the page, not the top bar; the analytics question, while it is asked, is the row between them */
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
@@ -465,7 +467,8 @@ td.num, .num { font-family: var(--sans); }
 .toast > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .toast button { flex: none; white-space: nowrap; background: var(--on-ink); color: var(--ink); border: 0; border-radius: 8px; min-height: 40px; padding: 0 14px; font-weight: 600; cursor: pointer; }
 /* on a phone the toast is as wide as the screen allows, up to 360px, so its words don't wrap into a narrow column */
-@media (max-width: 600px) { .toast { width: min(360px, calc(100vw - 32px)); } }
+/* on a phone a long message and its button share a line only when the message keeps 200px of it: a plan's refusal was a 118px column ten lines tall beside "Tell me when plans open" */
+@media (max-width: 600px) { .toast { width: min(360px, calc(100vw - 32px)); flex-wrap: wrap; } .toast > span { flex-basis: 200px; } }
 .banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: 12px; background: var(--orange-soft); color: var(--orange-ink); font-size: 14.5px; margin-bottom: 20px; }
 /* on a phone the data note keeps to its one fact: when Indian data comes back (R48-003: five lines above the page) */
 @media (max-width: 560px) { .banner { padding: 8px 12px; font-size: 13.5px; margin-bottom: 12px; } }
@@ -1606,7 +1609,6 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 /* owner (18 Nov, "center align everything properly"): a head that keeps its one control at the top beside a title that may wrap centres
    that control on the title's first line (a box the line's height, the control centred in it), not 2-7px above or below it */
 .space-home .k-card-head:has(> .k-card-actions > a.link:only-child) > .k-card-actions,
-.mine-slot .k-card-head:has(> .k-card-actions > a:only-child) > .k-card-actions,
 .k-chart-plain > .k-card-head > .k-card-actions { height: calc(var(--t-card) * 1.5); }
 .k-card-actions > .k-chipwrap { max-width: 100%; }
 .k-card-actions .btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
@@ -1640,6 +1642,8 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 /* a row of figures: each is label, number, note on a shared subgrid, so a label that wraps to two lines never pushes its
    number below its neighbours' */
 .k-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s4) var(--s5); }
+/* four of them where four don't fit (a tablet, a 1024 window): two rows of two, never three and one alone (ui-lint R9) */
+@media (min-width: 641px) and (max-width: 1100px) { .k-stats:where(:has(> :nth-child(4):last-child)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* VR2-020: the funds' cost and behaviour card holds seven figures: four across (4 + 3), not five (5 + 2, a second row of two) */
 .mf-stats .k-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* never 3 across: seven made 3 + 3 + 1 at 1280 (UI checker R9) */
 @media (min-width: 1000px) { .mf-stats .k-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -1766,6 +1770,7 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 @media (max-width: 640px) { .k-label-quiet { display: none; } }   /* VR3-007: the empty line that keeps a lone box level with its neighbours is not needed once the form is one column */
 .k-input { height: var(--ctl); width: 100%; padding: 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--field-line); background: var(--paper); font-size: var(--t-body); min-width: 0; }
 .k-input::placeholder { color: var(--muted); opacity: .8; }
+input:placeholder-shown { text-overflow: ellipsis; }   /* a hint longer than its box ends in dots, never in half a letter */
 .k-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue), 0 0 0 4px var(--blue-soft); }   /* (A11Y-001) a 2px blue edge: the box's own edge is now grey at 3:1, so the blue alone is a small change */
 /* a box for several lines: here, not in Trade's own file, so the feedback and "Report an error" pop-ups have it on every page (30 Dec 2026: they showed the browser's grey box) */
 .k-textarea { width: 100%; min-height: 130px; padding: 12px 14px; border-radius: var(--r-ctl); border: 1px solid var(--field-line); background: var(--paper); font-size: var(--t-label); line-height: 1.5; resize: vertical; }
@@ -2473,6 +2478,7 @@ main :is(:has(~ [data-held]), :has(~ * [data-held])) { overflow-anchor: none; }
    (ui-lint R17); on a phone they wrap onto the line under it */
 .crumb-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s3); row-gap: 6px; margin: 0 0 var(--s3); }
 .crumb-row:empty { display: none; }
+@media (min-width: 1361px) { .page:has(.space-home) > .crumb-row { width: 100%; max-width: 1080px; margin-inline: auto; } }   /* a home is narrower than the other pages: the line over it starts where it does */
 .crumb-row > .k-crumb { margin: 0; }
 .hub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 0 auto; }
 @media (max-width: 900px) { .hub-tabs { margin-left: 0; flex-basis: 100%; } }
@@ -2917,6 +2923,8 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
   .k-pagebar::before { border-top: 1px solid var(--line); }
   .k-pagebar[data-stuck]::before { border-top-color: transparent; }
 }
+/* a control reached with Tab stands clear of the phone's header and of its bar at the foot, which stood over it */
+@media (max-width: 900px) { main :is(a, button, input, select, textarea, summary) { scroll-margin-block: calc(var(--top-h) + var(--s2)) calc(var(--bar) + var(--s2)); } }
 /* a section gone to, or a control reached with Tab, stands clear of the bar and the header above it. (Not scroll-padding on the page: the bar
    itself would stand in it, and a focus on one of its tabs scrolled the page half a screen.) */
 .k-page:has(.k-pagebar) [id] { scroll-margin-top: calc(var(--top-h) + var(--bar-h) + var(--s4)); }
@@ -3448,6 +3456,12 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .k-tbl-wrap.k-fit .k-table th, .k-tbl-wrap.k-fit .k-table td { overflow-wrap: normal; word-break: normal; }
   .k-tbl-wrap.k-fit .k-table tbody th > a:first-child, .k-tbl-wrap.k-fit .k-table tbody th > b:first-child,
   .k-tbl-wrap.k-fit .k-table :is(button, .btn, .k-badge, .k-chip, .k-delta) { white-space: nowrap; }
+  /* still wider than its box (a 1024 window, Admin beside its menu): closer cells, slightly smaller words, and a row's name and its buttons on two lines */
+  .k-tbl-wrap.k-fit.k-tight.k-tight.k-tight.k-tight .k-table.k-table :is(th, td) { padding-inline: 4px; font-size: 13px; }
+  @media (max-width: 1100px) { .k-tbl-wrap.k-fit.k-tight.k-tight.k-tight.k-tight .k-table.k-table :is(th, td) { padding-inline: 3px; } }
+  .k-tbl-wrap.k-fit.k-tight.k-tight .k-table :is(tbody th > a:first-child, tbody th > b:first-child, thead button) { white-space: normal; text-align: inherit; }
+  .k-tbl-wrap.k-fit.k-tight.k-tight .k-table :is(td, th).k-wrap { min-width: 4.25rem; }
+  .k-tbl-wrap.k-fit.k-tight.k-tight .k-table td .btn { padding-inline: 6px; } .k-tbl-wrap.k-fit.k-tight .k-table td.k-act .k-row { gap: 4px; }
 }
 
 /* LIVE21B-012: the tax report's sales name a fund in full ("Parag Parikh Flexi Cap Fund - Direct Plan - Growth"): on a laptop two lines at most,
@@ -3618,7 +3632,7 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 .gt-next { background: var(--chip); border-radius: 12px; padding: 14px; }
 
 /* tax106: taxes paid and the filed return's losses (components/TaxesPaid.tsx, FiledReturn.tsx) */
-.tp-part { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.tp-part { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); } .behind-part > .tp-part { margin-top: 0; padding-top: 0; border-top: 0; }
 .k-input.tp-amount { width: 9rem; max-width: 100%; text-align: right; }
 
 /* feat112: inside the Android app (public/boot.js sets data-app) a link to the plans page is not shown where it sits in a page: the

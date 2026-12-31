@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { axisInrFor, fmtDate, money } from "../lib/format";
+import { axisInrFor, fmtDate } from "../lib/format";
 import { exchangeTime } from "../lib/marketStamps";
 import { IST } from "../lib/format";
 import { levelText, optMoney, STRUCTURES } from "../lib/options";
-import { BY_LOSS, legsLine, levelList, pictureSums, profitZone, reachedAt, SHAPES, structureTitle, structureWords, viewOf, VIEWS, type Pictured, type ViewId } from "../lib/optionPicture";
+import { BY_LOSS, legsLine, levelList, pictureSums, profitZone, reachedAt, SHAPES, structureTitle, structureWords, viewOf, VIEWS, type Pictured, type ViewId, marginWords } from "../lib/optionPicture";
 import { niceStep } from "../lib/scatter";
 import { TYPED } from "../lib/viewState";
 import type { OptionStrategy } from "../lib/types";
@@ -118,7 +118,7 @@ export function PayoffPicture({ p, name, view }: { p: Pictured; name: string; vi
 }
 
 /** The structure picked: its legs in a line, the picture, its figures and what to do next. */
-export function OptionPicture({ s, p, why, waiting, margin, view, actions }: { s: OptionStrategy; /** the structure priced, or null with `why` in words */ p: Pictured | null; why: string | null; waiting: boolean; margin: number | null;
+export function OptionPicture({ s, p, why, waiting, asked, view, actions }: { s: OptionStrategy; /** the structure priced, or null with `why` in words */ p: Pictured | null; why: string | null; waiting: boolean; /** what pricing it brought, or null before it is priced */ asked: { margin: number | null; recorded?: boolean } | null;
   view: OptView; actions: ReactNode }) {
   const f = useMemo(() => (p ? pictureSums(p) : null), [p]);
   const z = p && f ? profitZone(f, p.spot, p.tick) : null;
@@ -133,7 +133,7 @@ export function OptionPicture({ s, p, why, waiting, margin, view, actions }: { s
     { label: names[2], value: f.breakevens.length ? levelList(f.breakevens.map((b) => levelText(b, p.tick))) : "No price", note: `${f.breakevens.length === 1 ? `${off(f.breakevens[0])}; ` : ""}in profit ${z ? z.text : "nowhere"}` },
     { label: f.credit >= 0 ? "You collect at the start" : names[3], value: optMoney(Math.abs(f.credit)), note: `${pts < 10 ? pts.toFixed(2) : pts.toFixed(0)} points, ${p.units === 1 ? "one lot" : `${p.units} lots`} of ${p.lot}` },
     ...(p.move ? [{ label: names[4], value: `±${levelText(p.move, p.tick)} points`, note: "from the option prices, two times in three" }] : []),
-    { label: names[5], value: margin != null ? money(margin, "INR", 0) : "Not asked yet", note: margin != null ? "the broker's figure" : "the broker's figure, asked when you price it" },
+    { label: names[5], ...marginWords(asked) },
   ] : waiting ? names.map((label, i) => ({ label, value: i === 5 ? "Not asked yet" : "–", note: i === 5 ? "the broker's figure, asked when you price it" : i === 4 ? "from the option prices, two times in three" : "being read" })) : [];
   return (
     <Box title={<span data-testid="opt-picture-title">{structureTitle(s, p)}</span>} note={p ? legsLine(p) : undefined} label="What you make or lose at expiry" testId="opt-picture">

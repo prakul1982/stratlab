@@ -10,7 +10,7 @@ import { OPTIONS_STOP_DIALOG, STOP_DIALOG, trialLastDay } from "../../lib/paperT
 import { foSymbol } from "../../lib/foChanges";
 import { HELP } from "../../lib/help";
 import { sessionPath, upDown } from "../../lib/tradeUi";
-import { addUp, boxOf, daysOf, DRAW, drawing, gainText, holdRet, isOn, joinRows, KIND, LOOK, MARKET, PAPER_FILTERS, PAPER_VIEW, PERIOD, pickSessions, POSITION, RESULT, retOf, SINCE, VERSUS, type Overview, type PaperRow } from "../../lib/paperView";
+import { addUp, boxOf, dayMoves, DRAW, drawing, gainText, holdRet, isOn, joinRows, KIND, LOOK, MARKET, PAPER_FILTERS, PAPER_VIEW, PERIOD, pickSessions, POSITION, RESULT, retOf, SINCE, VERSUS, type Overview, type PaperRow } from "../../lib/paperView";
 import type { LiveRow } from "../../lib/types";
 import { TYPED, useViewState } from "../../lib/viewState";
 import { Plus } from "../Icons";
@@ -72,7 +72,7 @@ export function PaperList() {
   // the server's own totals are of every running session in a currency: they are the strip's when exactly those are shown
   const c = over?.currencies.find((x) => x.currency === cur) ?? null, running = (over?.sessions ?? []).filter((s) => s.currency === cur).map((s) => s.id);
   const same = c && running.length > 0 && mine.filter((r) => r.capital != null).length === running.length && running.every((id) => mine.some((r) => r.id === id)) ? c : null;
-  const drawn = useMemo(() => (whole && !whole.intraday ? daysOf(whole.at, whole.total, t.capital) : { worst: null, best: null, fall: null }), [whole, t.capital]);
+  const drawn = useMemo(() => dayMoves(mine, t.capital), [mine, t.capital]);
   const boxes = useMemo(() => [...rows].sort((a, b) => (retOf(b) ?? -1e9) - (retOf(a) ?? -1e9)).map((r) => ({ r, line: boxOf(r), ret: retOf(r), hold: holdRet(r) })), [rows]);
 
   const act = async (what: "stop" | "delete", r: PaperRow) => {

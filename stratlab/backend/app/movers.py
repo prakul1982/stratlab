@@ -288,10 +288,6 @@ def public_page(region: str) -> str:
     site = settings.PUBLIC_SITE_URL
     canonical = f"{site}/stocks/{r}/movers"
     crumbs, ld = sp._crumbs([("Companies", "/stocks"), (where, f"/stocks/{r}"), ("Market movers", f"/stocks/{r}/movers")])
-    try:
-        pages = sp.companies(region)
-    except Exception:
-        pages = {}
     day = _day(v["as_of"])
     group = v["universe_name"]
     body = [crumbs, f"<h1>{where} market movers</h1>"]
@@ -311,7 +307,7 @@ def public_page(region: str) -> str:
         name = sp.proper_name(row["n"]) if region == "US" else sp.tidy_in_name(row["n"])
         same = not name or name.replace(" ", "").upper() == row["s"].upper()       # a name that is only its symbol is said once
         label = e(row["s"]) if same else f'{e(name)} <span class="muted">{e(row["s"])}</span>'
-        return f'<a href="{e(sp.path(r, row["s"]))}">{label}</a>' if row["s"] in pages else label
+        return sp.linked(region, row["s"], label)
 
     for k in LISTS if not v["pending"] else ():
         lst = v["lists"][k]

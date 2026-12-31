@@ -25,9 +25,9 @@ export const ABOUT_BLOCKS: Block[] = [
       "Anyone signed in can report a figure that looks wrong from the figure itself; each report is checked and answered.",
     ] },
     { h: "Facts, not advice" },
-    { p: "StratLab shows facts for research and education. It gives no tips, price targets, ratings or quality scores, never ranks stocks or funds, and nothing on it is investment advice. Backtests and paper trading use past prices and simulated money: no real orders are ever placed, and past results don't predict future returns. Tax figures are estimates, and StratLab files no tax return." },
+    { p: "StratLab shows facts for research and education. It gives no tips, price targets, ratings or quality scores, never ranks stocks or funds, and nothing on it is investment advice. Backtests and paper trading use past prices and simulated money: StratLab never places a real order, and past results don't predict future returns. Tax figures are estimates, and StratLab files no tax return." },
     { h: "Who runs it" },
-    { p: "StratLab's terms are governed by the laws of India, its prices are in Indian rupees, and its privacy policy is written to meet India's Digital Personal Data Protection Act, 2023. The Free plan costs nothing; the Basic and Pro subscriptions pay for the service, and public pages and Free accounts may show Google ads to a visitor who allows them (see the [privacy policy](/privacy)). Basic and Pro have no ads." },
+    { p: "StratLab's terms are governed by the laws of India, its prices are set in Indian rupees, and its privacy policy is written to meet India's Digital Personal Data Protection Act, 2023. The Free plan costs nothing; the Basic and Pro subscriptions pay for the service, and public pages and Free accounts may show Google ads to a visitor who allows them (see the [privacy policy](/privacy)). Basic and Pro have no ads." },
     { ul: [
       "**Business:** {name}",
       { when: "address", text: "**Address:** {address}" },

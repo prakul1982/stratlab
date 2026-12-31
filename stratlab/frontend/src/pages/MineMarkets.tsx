@@ -8,7 +8,8 @@ import { useLiveRefresh } from "../lib/liveRefresh";
 import { marketState, usSettling } from "../lib/marketHours";
 import { useMarketsLive } from "../lib/marketLive";
 import { STRIP_MARKETS, moveOf, tileMarket, tileToday, tileWhen, useMarketStrip, type Series } from "../lib/mine";
-import { DEFAULT_TILES, MOST_TILES, TILES, TILE_GROUPS, goodPrice, moveTile, sameTiles, tileRows, type MarketTile, type TilePrefs } from "../lib/mineTiles";
+import { homeRegion } from "../lib/homeMarket";
+import { MOST_TILES, TILES, TILE_GROUPS, goodPrice, moveTile, sameTiles, tileRows, tilesFor, type MarketTile, type TilePrefs } from "../lib/mineTiles";
 import { Card, CardHead, Delta, Seg, Spark } from "../components/kit";
 import { evenRows } from "../components/kit/blocks";
 
@@ -124,7 +125,7 @@ function EditTiles({ tiles, onTiles, onDone }: { tiles: TilePrefs; onTiles: (t: 
         {!found.length && <p className="k-note">Nothing here is called that.</p>}
       </div>
       <div className="mine-custom-end"><p className="k-note">Kept with your account, so your phone and laptop match.</p>
-        <button type="button" className="btn quiet sm" disabled={sameTiles(tiles, DEFAULT_TILES)} onClick={() => onTiles(DEFAULT_TILES)}>Reset</button><button type="button" className="btn sm" onClick={onDone}>Done</button></div>
+        <button type="button" className="btn quiet sm" disabled={sameTiles(tiles, tilesFor(homeRegion()))} onClick={() => onTiles(tilesFor(homeRegion()))}>Reset</button><button type="button" className="btn sm" onClick={onDone}>Done</button></div>
     </div>
   );
 }

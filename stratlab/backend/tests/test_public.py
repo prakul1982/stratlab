@@ -141,3 +141,10 @@ def test_a_link_shared_before_shows_only_the_stats_the_page_shows(api, store):
     snap = api.get("/public/v/abcdef12").json()
     assert set(snap["stats"]) == {"ret", "buy_hold_ret", "buy_hold_matched_ret", "exposure", "dividends", "mdd", "buy_hold_mdd", "n"}          # pnl / ret would give the capital (changed on purpose, bt114 026: the matched hold line, exposure and dividends are shown too; Release 226: its worst fall)
     assert snap["group"]["members"] == [{"symbol": "A", "trades": 3, "win": 50, "buy_hold": 1}]
+
+
+def test_a_turned_off_link_opens_the_sites_own_page():
+    """31 Dec 2026: it was an unstyled line in the browser's own type, with no header, no menu and no way on but one link."""
+    page = public.gone_html()
+    assert "<title>Link not available · StratLab</title>" in page and page.count("This shared link isn&#x27;t available") + page.count("This shared link isn't available") == 1
+    assert "<header" in page and 'href="/library"' in page and 'content="noindex' in page

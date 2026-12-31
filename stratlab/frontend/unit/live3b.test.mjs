@@ -103,7 +103,12 @@ test("one rule for both 'Coming up' cards: holidays, India's data, the US's own 
     ev("rep", "holiday", "2027-01-26", "Exchange holiday")];
   const w = { today: "2027-01-10", nowHm: "10:00", end: "2027-02-09", weekEnd: "2027-01-17" };
   assert.deepEqual(comingMarketEvents(us, { ...w, region: "US" }).map((e) => [e.id, e.date, e.time]), [["mlk", "2027-01-18", null], ["fed", "2027-01-27", "14:00"]]);
-  const { inMarket } = await import("../src/lib/eventTime.ts");
+  const { inMarket, usClock } = await import("../src/lib/eventTime.ts");
+  // 31 Dec 2026: a Friday decision at 14:00 in New York is Saturday in India; its own Friday is a trading day there
+  const fed = { ...ev("fed", "us", "2026-11-21", "US Fed decision (FOMC)"), time: "00:30", us_date: "2026-11-20", us_time: "14:00", weekend: "Saturday", detail: "The FOMC meets 19 Nov to 20 Nov 2026. This day is a Saturday, so the exchanges are closed." };
+  assert.equal(usClock(fed).weekend, undefined);
+  assert.equal(usClock(fed).detail, "The FOMC meets 19 Nov to 20 Nov 2026.");
+  assert.equal(usClock({ ...fed, us_date: "2026-11-21" }).weekend, "Saturday");
   assert.deepEqual(us.filter((e) => inMarket(e, "IN")).map((e) => e.id), ["rep"]);
   assert.match(read("src/lib/mine.ts"), /comingMarketEvents\(ev\.events, \{ today, nowHm: istHm\(\), end, weekEnd: addDaysIso\(today, 7\) \}\)/);
 });

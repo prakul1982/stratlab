@@ -65,7 +65,17 @@ test("DP2-022, DP1-018: one limit wording, with the month's reset and what the n
   assert.match(offer.featureTag("basic", paid, { canUse: false }).why, /See the plans to upgrade\.$/);
   // the alerts page and the screens page use it; "see plans" is never in the words
   const alerts = read("src/pages/AlertsPage.tsx");
-  assert.match(alerts, /limitLine\(plan, "stock_alerts", `Your \$\{me\?\.plan_info\.name \?\? "plan"\} plan has \$\{page\.limit\} alert/);
+  // 31 Dec 2026: a holdings file past the plan's number said how many were left out and not which plan keeps more
+  assert.equal(L.leftOutLine("free", "Free", 30, ["TECHM"]), "Your Free plan keeps 30 stocks, so 1 was left out: TECHM. Basic gives 100.");
+  assert.equal(L.limitLine("basic", "family_members", "1 of 1 on your plan. Delete one to add another", "family members").text, "1 of 1 on your plan. Delete one to add another. Pro gives 4.");
+  assert.match(read("src/components/FamilyCard.tsx"), /limitLine\(planIdOf\(me\?\.plan\), "family_members"/);
+  assert.match(read("src/pages/HoldingsPage.tsx"), /leftOutLine\(planIdOf\(me\?\.plan\)/);
+  // (updated on purpose, 31 Dec 2026: the line is in the alert form's file, so the company page's pop-up says it before the form is filled, not after)
+  const form = read("src/components/AlertForm.tsx");
+  assert.match(alerts, /\{fullNote\s*\|\| <AlertForm/);
+  assert.match(form, /full \? "Your alerts are full" : symbol/);
+  assert.match(form, /\{full \|\| <AlertForm/);
+  assert.match(form, /limitLine\(planIdOf\(me\?\.plan\), "stock_alerts", `Your \$\{me\?\.plan_info\.name \?\? "plan"\} plan has \$\{page\.limit\} alert/);
   assert.doesNotMatch(alerts, /That's all your plan has|see plans for more/);
   assert.match(read("src/pages/Screens.tsx"), /limitLine\(planIdOf\(me\?\.plan\), "screens"/);
   assert.doesNotMatch(read("src/pages/Screens.tsx"), /or <Link className="link" to="\/plans">see plans<\/Link>/);
@@ -158,7 +168,7 @@ test("DP2-030: the daily report isn't shown ticked on Free; an empty email box s
   // (updated on purpose, the overhaul of 29 Dec 2026: a switch, off on a plan without the report as the tick was)
   assert.match(s, /on=\{canReport && daily\} disabled=\{!canReport\}/);      // (31 Dec: no longer off while it saves, as saves take turns)
   // (updated on purpose, site76 LIVE14B-014: the sign-in address needs confirming too, as the test button's line says)
-  assert.match(s, /hint=\{!alerts\.email\.trim\(\) && me\.email \? "Empty: alerts go to the email you sign in with, once it is confirmed\." : undefined\}/);
+  assert.match(s, /hint=\{!alerts\.email\.trim\(\) \? "Paper trade messages, the daily report, and scan, filing and holder alerts need an address here\. Left empty, price alerts, reminders and newsletters go to your sign-in email\." : undefined\}/);
   assert.match(s, /k-hint-line" data-testid="alert-where"/);
   const n = read("src/components/NewslettersCard.tsx");
   assert.match(n, /if \(plan\) \{ setAsked\(\{ key, plan \}\); return; \}/);

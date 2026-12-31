@@ -153,14 +153,9 @@ def url(token: str) -> str:
 
 def gone_html() -> str:
     """What an unknown or turned-off shared link (a verdict or a company card) opens: a notice and the way home, kept out of search."""
-    site = html.escape(settings.PUBLIC_SITE_URL)
-    return ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-            "<meta name=\"color-scheme\" content=\"light dark\"><meta name=\"robots\" content=\"noindex,nofollow\">"
-            f"<title>{page_title('Link not available')}</title></head>"
-            "<body style=\"font-family:system-ui,sans-serif;margin:0;padding:48px 16px;text-align:center\"><main>"
-            "<h1 style=\"font-size:22px\">This shared link isn't available</h1>"
-            "<p>This shared link isn't available. It may have been turned off.</p>"
-            f"<p><a href=\"{site}/\">Go to StratLab</a></p></main></body></html>")
+    from . import seo_kit          # the site's own page, header and foot, in the reader's light or dark: it was a bare line of the browser's own type (31 Dec 2026)
+    return seo_kit.missing("This shared link isn't available", "It may have been turned off.",
+                           [("/", "StratLab's home page"), ("/library", "The strategy library"), ("/stocks", "Companies")], tab="Link not available")
 
 
 GONE_HEADERS = {"Cache-Control": "no-cache", "X-Robots-Tag": "noindex"}

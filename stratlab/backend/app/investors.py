@@ -399,7 +399,7 @@ def _summary(got: dict) -> str:
         def one(r):
             d = r.get("pct_change")
             tail = "" if d is None or key in ("new", "exited") else f' <span class="{"chg-up" if d > 0 else "chg-down"}">{"▲" if d > 0 else "▼"} {abs(d):.2f} pts</span>'
-            return f'<a href="{e(stock_pages.path("IN", r["symbol"]))}">{e(r["company"])}</a>{tail}'
+            return f'{stock_pages.linked("IN", r["symbol"], e(r["company"]))}{tail}'
         lines += f'<li><strong>{label} ({len(rs)}):</strong> {", ".join(one(r) for r in rs)}</li>'
     if not lines:
         return ""
@@ -444,7 +444,7 @@ def render(person: dict, got: dict) -> str:
     rows = ""
     for r in got["rows"]:
         filed = str(r.get("filed") or "")[:10]
-        rows += (f'<tr><td data-v="{e(r["company"].lower())}"><a href="{e(stock_pages.path("IN", r["symbol"]))}">{e(r["company"])}</a> '
+        rows += (f'<tr><td data-v="{e(r["company"].lower())}">{stock_pages.linked("IN", r["symbol"], e(r["company"]))} '
                  f'<span class="muted small">{e(r["symbol"])}</span></td>'
                  f'<td data-v="{"" if r.get("pct") is None else r["pct"]}">{_pct(r.get("pct"))}</td>'
                  f'<td data-v="{"" if r.get("prev_pct") is None else r["prev_pct"]}">{_pct(r.get("prev_pct"))}</td>'

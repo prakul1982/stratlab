@@ -1,6 +1,6 @@
 import type { LiveRow } from "./types";
 import { inCustom, parseCustom } from "../components/viz/chips";
-import { money } from "./format";
+import { money, tzOf } from "./format";
 
 /* The paper trading page's sums (page 62): which sessions the filters leave, all of them added up day by day, and each one against simply holding its share.
  * Rupees and dollars are never added together. Pure, with unit tests. */
@@ -15,7 +15,7 @@ export interface PaperFacts {
 }
 export interface CurTotals {
   currency: string; sessions: number; capital: number; equity: number; pnl: number; today: number; open_value: number; worst_day: { date: string; pnl: number } | null; best_day: { date: string; pnl: number } | null;
-  max_drawdown_pct: number; deepest_fall?: { pnl: number; pct: number; date: string; intraday?: boolean; at?: string; day_close?: number | null; held?: boolean } | null; curve: { t: string; pnl: number }[];
+  max_drawdown_pct: number; deepest_fall?: { pnl: number; pct: number; date: string; intraday?: boolean; at?: string; /** the clock `at` is on: "IST", "ET", "UTC" */ zone?: string; day_close?: number | null; held?: boolean } | null; curve: { t: string; pnl: number }[];
   /** the market's latest trading day, and that session's result when today is not a trading day (a weekend, a holiday) */ session?: string; session_pnl?: number | null;
 }
 interface OverRow { id: string; name: string; kind: string; currency: string; open_value: number; today: number; pnl: number; capital: number; session_pnl?: number | null }
@@ -125,6 +125,14 @@ export function daysOf(days: string[], values: number[], start: number) {
   });
   return { worst, best, fall } as { worst: { date: string; pnl: number } | null; best: { date: string; pnl: number } | null; fall: { date: string; pnl: number; pct: number } | null };
 }
+/** Those of some sessions together, from the days each has been through. A first day counts too: its move is from the money the session started with (31 Dec 2026: a session 1.3%
+ * down since the morning read "Worst fall: none yet" beside it, as a line needs two days to be drawn by day). */
+export function dayMoves(rows: PaperRow[], start: number) {
+  const own = rows.filter((r) => r.capital != null), days = [...new Set(own.flatMap((r) => r.days.map((d) => d[0])))].sort(), each = own.map((r) => stepped(r.days, days, r.capital));
+  return daysOf(days, days.map((_, i) => each.reduce((n, v) => n + (v[i] ?? 0), 0)), start);
+}
+/** The clock some sessions' times are read by: their market's, when it is the same one; null when they are of several. */
+export const clockOf = (rows: Pick<PaperRow, "instrument">[]): string | null => { const z = new Set(rows.map((r) => tzOf(r.instrument))); return z.size === 1 ? [...z][0] : null; };
 /** One session's two lines for its small box: itself and the share held, over the same days, both in percent of the start. */
 export function boxOf(r: PaperRow): { at: string[]; own: number[]; hold: number[] | null } | null {
   const cap = r.capital;

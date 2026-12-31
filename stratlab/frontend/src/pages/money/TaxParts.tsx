@@ -6,7 +6,7 @@ import { UnitsCard } from "../../components/TaxUnits";
 import { UsTaxCard } from "../../components/UsTaxCard";
 import { dateOnly, inr, price, qty as qtyText, signTone } from "../../lib/format";
 import { fyLink } from "../../lib/fy";
-import { actSections, lossLines, rateText, type Bucket, type Lot, type Report, type Segment, type Year } from "../../lib/taxReport";
+import { actSections, lossesBrought, lossLines, rateText, type Bucket, type Lot, type Report, type Segment, type Year } from "../../lib/taxReport";
 import "./tax.css";
 
 /* What the boxes of "More about this year" hold on the tax report (30 Dec 2026): tiles, rows and tables with an icon beside each note, never loose text. */
@@ -80,10 +80,10 @@ export function ByRate({ y }: { y: Year }) {
 
 /** The losses brought into the year from earlier ones: each with what was used and what is left. */
 export function LossesUsed({ y }: { y: Year }) {
-  const rows = y.brought_forward ?? [];
+  const rows = lossesBrought(y);
   if (!rows.length) return null;
-  return <div className="tx-part">{rows.map((p) => <section key={`${p.fy}-${p.kind}`} className="tx-rate"><h3>{p.kind === "st" ? "Short" : "Long"}-term loss, {p.label}</h3>
-    <FigureLine label={`${p.kind === "st" ? "Short" : "Long"}-term loss of ${p.label}`} figures={[{ label: "Brought forward", value: inr(p.amt) }, { label: `Used in ${y.label}`, value: inr(p.used), tone: p.used > 0 ? "up" : undefined }, { label: "Left to carry forward", value: inr(p.left) }]} /></section>)}</div>;
+  return <div className="tx-part">{rows.map((p) => <section key={p.key} className="tx-rate"><h3>{p.name}</h3>
+    <FigureLine label={p.name} figures={[{ label: "Brought forward", value: inr(p.amt) }, { label: `Used in ${y.label}`, value: inr(p.used), tone: p.used > 0 ? "up" : undefined }, { label: "Left to carry forward", value: inr(p.left) }]} /></section>)}</div>;
 }
 
 /** The lots still open that are worth less than they cost. */

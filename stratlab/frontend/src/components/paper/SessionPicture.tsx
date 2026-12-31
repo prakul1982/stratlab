@@ -4,7 +4,7 @@ import { api } from "../../lib/api";
 import { endLabel, fmtDate, money, pct, when } from "../../lib/format";
 import { moneyCompact } from "../../lib/chartFormat";
 import { sessionPath } from "../../lib/tradeUi";
-import { dayNow, daysOf, drawing, gainText, holdRet, isOn, joinRows, PERIOD, type Overview, type PaperRow } from "../../lib/paperView";
+import { dayMoves, dayNow, drawing, gainText, holdRet, isOn, joinRows, PERIOD, type Overview, type PaperRow } from "../../lib/paperView";
 import type { LiveRow } from "../../lib/types";
 import type { Figure } from "../../lib/viz";
 import { TYPED, useViewState } from "../../lib/viewState";
@@ -32,7 +32,7 @@ export function usePaperFacts(): PaperSessions {
 /** How long a session has run and the worst fall of its day closes, for the tiles over its picture. */
 export function useDeepest(facts: PaperSessions, sid: string, capital: number) {
   const row = facts.rows?.find((r) => r.id === sid) ?? null;
-  return useMemo(() => { const d = row ? drawing([row]) : null; return { row, fall: d && !d.intraday ? daysOf(d.at, d.total, capital).fall : null }; }, [row, capital]);
+  return useMemo(() => ({ row, fall: row ? dayMoves([row], capital).fall : null }), [row, capital]);
 }
 
 /** What the session made today, as a tile, at the account's value now (`equity`): the market's last session, named with its day, while today has none; when it isn't running, why there is no figure. */
@@ -61,7 +61,7 @@ export function SessionPicture({ sid, facts, capital, curve, cur, tz, intraday, 
   // a few dollars of movement on $10,000 reads as one "$10k" label: whole amounts then
   const axis = (x: number) => (span < capital * 0.05 ? money(x, cur, 0) : moneyCompact(x, cur));
   const held = byDay && f.vs === "" ? byDay.held : null, h = row ? holdRet(row) : null;
-  const d = whole && !whole.intraday ? daysOf(whole.at, whole.total, capital) : null, on = (x: string) => fmtDate(x, { year: false });
+  const d = one.length ? dayMoves(one, capital) : null, on = (x: string) => fmtDate(x, { year: false });
   const strip: Figure[] = [...figures,
     ...(h != null ? [{ label: "Holding instead", value: pct(h, 2), tone: h > 0 ? "up" as const : h < 0 ? "down" as const : undefined, note: gainText(capital * h / 100, cur) }] : []),
     { label: endLabel("Best", "day", d?.best?.pnl, "in a day"), value: d?.best ? gainText(d.best.pnl, cur) : "–", tone: d?.best ? "up" : undefined, note: d?.best ? on(d.best.date) : "None yet" }, { label: endLabel("Worst", "day", d?.worst?.pnl, "in a day"), value: d?.worst ? money(d.worst.pnl, cur) : "–", tone: d?.worst ? "down" : undefined, note: d?.worst ? on(d.worst.date) : "None yet" },

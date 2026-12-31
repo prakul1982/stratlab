@@ -1,6 +1,6 @@
 import { CRORE, bigMoney, pctPlain } from "./format";
 import type { Region } from "./research";
-import type { DiveRow, Layer, Stat } from "./theme";
+import type { Dive, DiveRow, Layer, Stat } from "./theme";
 
 /** An amount in the dive's unit ("₹ crore" or "$ million") as the app writes money: ₹1.51 lakh cr, $2.4B. The one rule for big money
  * (bigMoney), as the company page, its public page, the screens and Compare write a market value (LIVE3-018: "₹11.4 lakh cr" here
@@ -114,6 +114,12 @@ export function countsLine(total: number, p: { base?: number; named?: number; ad
     ...(twice > 0 ? [`less ${n(twice)} listed twice under another symbol, counted once`] : [])];
   return `${n(total)} compan${total === 1 ? "y" : "ies"}: ${parts.join(", ")}.`;
 }
+/** speed260: whether a dive asked for again is the one on the page: the same but for the marks that it was being looked at. */
+export const sameDive = (was: Dive | null, now: Dive): boolean => {
+  if (!was?.checking || was.updating || now.updating) return false;
+  const bare = (d: Dive) => JSON.stringify({ ...d, checking: undefined });
+  return bare(was) === bare(now);
+};
 export const DIVE_UPDATING = "These figures are from the theme's last stored read; the new read is being worked out and takes their place here when it is done.";
 const WORK = /\b(?:provid\w*|produc(?:es|ers?|ing|ts?|tion)|manufactur\w*|makes?|making|makers?|sells?|selling|suppl(?:y|ies|ying|iers?)|designs?|designing|develop(?:s|ing|ers?)|operat(?:es|ing|ors?)|offers?|offering|distribut\w*|retail\w*|services?|servic(?:es|ing)|foundr(?:y|ies)|licens\w*|leases?|leasing|lend(?:s|ing|ers?)|insur\w*|earns?|revenues?|customers?|clients?|subscri\w*|platforms?|stores?|brands?|engag(?:ed|es)|build(?:s|ing|ers?)|construct\w*|mines?|mining|miners?|refin\w*|generat(?:es|ing|ors?)|transmi\w*|explor(?:es|ing|ation)|invest(?:s|ing|ments?)|manag(?:es|ing)|deliver\w*|software|hardware|solutions?|products?|systems?|equipment|devices?|vehicles?|drugs?|medicines?|banking|bank|loans?|chemicals?|steel|cement|power|electricity|specializ\w*|specialis\w*|focus(?:es|ed) on|helps?|enables?|protect\w*|secur(?:es|ing))\b/i;
 const FILING_TITLE = /^(?:annual|quarterly|current|interim|half[- ]yearly)\s+report\b|^(?:form\s+)?(?:10-[kq]|20-f|40-f|8-k|6-k|def\s*14a)\b|^(?:press release|investor presentation|board meeting|outcome of board meeting|shareholding pattern|financial results)\b/i;

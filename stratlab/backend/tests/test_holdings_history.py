@@ -95,3 +95,15 @@ def test_an_answer_is_kept_until_the_holdings_change():
     for n in range(H.KEPT + 5):
         H.answer(f"u-{n}", rows, None, [], lines_of, lambda g, s: {})
     assert len(H._cache) == H.KEPT
+
+
+def test_every_holding_a_plan_keeps_is_in_the_line():
+    """31 Dec 2026: an account of 199 stocks had its line and "Money put in" from the largest 100, and the page said the other 99 had no price."""
+    keep = closes.Keeper("2026-10-22")
+    rows = []
+    for i in range(300):
+        keep.add(f"S{i}", [{"t": d, "c": 10.0 + i} for d in DAYS])
+        rows.append(row(f"S{i}", 1, 10, 10 + i))
+    closes.save("IN", keep, "2026-10-22")
+    got = H.build(rows, None, [], closes.lines, lambda g, s: {})
+    assert len(got["stocks"]) == 300 and got["left_out"] == []

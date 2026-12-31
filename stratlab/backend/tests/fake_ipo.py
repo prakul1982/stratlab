@@ -117,12 +117,18 @@ class Calendar:
 class Edgar:
     def __init__(self, down: set | None = None):
         self.down, self.names, self.ciks, self.finals = down or set(), [], [], 0
+        self.registered: list = []                       # the S-1 and F-1 filings of the month (efts_hits' rows)
 
     def final_prospectuses(self, since, until):
         self.finals += 1
         if "edgar" in self.down:
             raise SourceError("The SEC", "The SEC isn't answering.", busy=True)
         return [h for h in S.efts_hits(file("edgar_424b4_30d.json")) if since.isoformat() <= h["date"] <= until.isoformat()]
+
+    def registrations(self, since, until):
+        if "edgar" in self.down:
+            raise SourceError("The SEC", "The SEC isn't answering.", busy=True)
+        return [h for h in self.registered if since.isoformat() <= h["date"] <= until.isoformat()]
 
     def filings(self, cik, ttl=0):
         self.ciks.append(cik)

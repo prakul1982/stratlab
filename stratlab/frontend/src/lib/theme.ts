@@ -53,6 +53,7 @@ export interface Dive extends V2Page {
   ebitda_whole?: boolean;
   /** a kept dive served while the newer one is read behind the page (LIVE10A-008) */
   updating?: boolean;
+  checking?: boolean;         // speed260: kept under an earlier release's checks, today's are looking at it behind the page: asked for again, quietly
   layers: Layer[]; chain: { rows: ChainRow[]; line: string | null; highest: string | null; lowest: string | null };
   subs: { name: string; detail: string; companies: SubCompany[] }[];
   placements?: { checked: boolean; pending: number; left_out: number; placed: number; unconfirmed?: number } | null;

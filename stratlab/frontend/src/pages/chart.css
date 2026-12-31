@@ -1,4 +1,6 @@
 /* The chart page (picture 105): the last price large beside the buttons, the day's change beside it, and three ways on under the chart. */
 .chart-quote { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-right: 6px; font-variant-numeric: tabular-nums; }
+/* on a phone the price holds its row from the start, so the buttons under it stay where they are when the price and the list picker arrive */
+@media (max-width: 640px) { .chart-page .chart-quote { min-width: calc(100% - 134px); margin-right: 0; } }
 .chart-px { font-size: 24px; font-weight: 600; line-height: 1.1; }
 .chart-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--s3); min-width: 0; }

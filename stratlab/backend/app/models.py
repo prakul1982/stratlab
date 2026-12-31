@@ -480,6 +480,8 @@ class PrefsReq(BaseModel):
     # which companies the calendars and Invest home open on: every company (the default) or only the person's own stocks (owner, 5 Nov)
     companies: Literal["all", "mine"] | None = None
     market: Literal["IN", "US"] | None = None              # Release 225: the market pages with both open on
+    # the pages pinned to My space's menu, in the order they were pinned: on the account, so a phone and a laptop show the same ones
+    pins: list[Annotated[str, Field(max_length=120, pattern=r"^/")]] | None = Field(None, max_length=60)
 
 
 class PlanInterestReq(BaseModel):

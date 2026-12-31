@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { ago, monthLong, safeHref } from "../../lib/format";
+import { ago, dateOnly, monthLong, safeHref } from "../../lib/format";
 import { Card, CardHead, DataTable, Disclosure, ErrorState, Light, Skeleton, type Column } from "../../components/kit";
 import { houseRows, unusedSheets, type FundsStatus, type HouseRow, type UnusedSheet } from "./funds";
 
@@ -47,7 +47,7 @@ export function FundHousesPanel() {
         actions={<button type="button" className="btn quiet sm" disabled={busy || running} onClick={() => void read()}>{running ? "Reading…" : "Read them now"}</button>} />
       {!v ? (bad ? <ErrorState title="The fund houses couldn't be read" action={{ label: "Try again", onClick: () => void load() }} /> : <Skeleton label="Reading the fund houses" lines={4} />) : <>
         <p className="k-small" data-testid="fund-lists">
-          AMFI's lists: {v.schemes.funds_in_table ? `${v.schemes.funds_in_table.toLocaleString("en-IN")} funds in its performance table${v.schemes.report ? ` of ${v.schemes.report}` : ""}` : "its performance table isn't read yet"}
+          AMFI's lists: {v.schemes.funds_in_table ? `${v.schemes.funds_in_table.toLocaleString("en-IN")} funds in its performance table${v.schemes.report ? ` of ${dateOnly(v.schemes.report)}` : ""}` : "its performance table isn't read yet"}
           {", "}{v.schemes.schemes_in_list ? `${v.schemes.schemes_in_list.toLocaleString("en-IN")} schemes in its scheme list` : "its scheme list isn't read yet"}.
           {(v.schemes.perf_error || v.schemes.master_error) && <span className="k-down"> Last problem: {v.schemes.perf_error ?? v.schemes.master_error}</span>}
         </p>

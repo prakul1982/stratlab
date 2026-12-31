@@ -39,6 +39,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from kiteconnect import exceptions as kite_exc
@@ -209,6 +210,8 @@ def warm_caches():
     steps = [("pulse", lambda: [(research_hub.indices_now(r, wait=0), research_hub.headlines_now(r, wait=0)) for r in ("IN", "US")]),
              ("stored company pages", db.warm_mirror),     # read whole once, here rather than on someone's page view
              ("company pages' lists", lambda: [stock_pages.load_lists(r) for r in ("IN", "US")]),      # peers, ranks, A to Z, themes
+             ("IPO lists", lambda: ipo.warm()),            # stored rows only: the first open after a restart waited for them (31 Dec 2026)
+             ("filings", lambda: redflags.warm()),
              ("company list", lambda: isin_list()),         # full names and ISINs, for search by name
              ("instruments", lambda: kite.ready() and kite.search("RELIANCE", False, 1)),
              ("option contracts", lambda: options_data.ready() and options_data.underlyings()),
@@ -401,7 +404,9 @@ _first_warm = threading.Event()
 
 def warm_first() -> None:
     began, said = time.monotonic(), []
-    for name, fn in (("instruments", lambda: kite.ready() and kite.search("RELIANCE", False, 1)), ("company names", lambda: isin_list())):
+    for name, fn in (("instruments", lambda: kite.ready() and kite.search("RELIANCE", False, 1)), ("company names", lambda: isin_list()),
+                     # speed260: both markets' index of companies: every theme, company page and screen reads it, and the first after a start waited for it
+                     ("companies", lambda: [screens.load_index(r) for r in ("IN", "US")])):
         t = time.monotonic()
         try:
             fn()
@@ -529,6 +534,11 @@ def _theme_recheck_start():
     theme_recheck.job.start()
 
 
+def _check_kept_start():
+    from .intel import theme_routes
+    theme_routes.start_checking_kept()
+
+
 def start_jobs():
     try:
         manager.resume()  # crypto sessions always; India ones once Kite is logged in
@@ -584,6 +594,7 @@ def start_jobs():
     _start("ai_providers.job", ai_providers.job.start)          # measures the AI models every 6 hours
     _start("memory-janitor", lambda: threading.Thread(target=memguard.janitor, daemon=True, name="memory-janitor").start())   # expired cache entries out, the heap trimmed (MEM-001)
     _start("auth-keys", lambda: threading.Thread(target=auth_warm_keys, daemon=True, name="auth-keys").start())   # auth141: sign-in keys read at start
+    _start("kept_pages", _check_kept_start)               # speed260: once a release that changed the checks: ends when every kept page was looked at
     _start("theme_recheck.job", _theme_recheck_start)     # r66e: every stored theme checked again after a version change, one at a time
     _start("social.job", social.job.start)           # social103: X and LinkedIn's daily theme post, once a day when switched on
     _start("autofix", lambda: threading.Thread(target=autofix.loop, daemon=True, name="autofix").start())   # self-healing: retries what failed, emails the owner only when that fails (owner, 4 Nov)
@@ -1112,6 +1123,20 @@ async def _http_error(request, exc):
     return await http_exception_handler(request, exc)
 
 
+PUBLIC_PAGES = ("/stocks", "/themes", "/investors", "/ipo", "/market", "/blog", "/embed", "/v/", "/c/", "/r/")      # the addresses vercel.json sends here
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _no_such_address(request, exc):
+    """An address no page answers, under the public pages: the site's own page saying so, with the ways on. Every other market or mistyped name there
+    ("/market/us", "/market/in/fii") was answered {"detail":"Not Found"} in the visitor's browser (31 Dec 2026). The app's own calls keep their answer."""
+    if exc.status_code == 404 and request.method in ("GET", "HEAD") and request.url.path.startswith(PUBLIC_PAGES) and "text/html" in request.headers.get("accept", ""):
+        return HTMLResponse(seo_kit.missing("No page at this address", "The address may be mistyped, or the page has moved.",
+                                            [("/stocks", "Companies"), ("/themes", "Themes"), ("/market/in", "Indian market data today"), ("/ipo/in", "IPOs in India"),
+                                             ("/blog", "The blog")]), status_code=404)
+    return await http_exception_handler(request, exc)
+
+
 @app.exception_handler(db.DatabaseUnavailable)
 def _database_unavailable(request, exc):
     """A database read for this request ran out of time (app/db.py): said in seconds, not a hang until the proxy's 502."""
@@ -1596,13 +1621,13 @@ def next_auto_login() -> str | None:
     return (auto_login.next_login(now) or auto_login_time(now + timedelta(days=1))).isoformat(timespec="minutes")
 
 
-PREF_KEYS = ("level", "focus", "space", "mine", "broker", "companies", "market")
-SAVED_ONLY = ("mine", "broker", "companies", "market")       # in the answer only once one was saved
+PREF_KEYS = ("level", "focus", "space", "mine", "broker", "companies", "market", "pins")
+SAVED_ONLY = ("mine", "broker", "companies", "market", "pins")       # in the answer only once one was saved
 
 
 def prefs_out(prefs: dict) -> dict:
     """The preferences the app reads; My space's layout, the broker picked and the companies choice only once one was saved."""
-    return {k: prefs.get(k) for k in PREF_KEYS if k not in SAVED_ONLY or prefs.get(k)}
+    return {k: prefs.get(k) for k in PREF_KEYS if k not in SAVED_ONLY or prefs.get(k) or (k == "pins" and prefs.get(k) is not None)}
 
 
 def prefs_of(uid: str) -> dict:
@@ -1674,11 +1699,11 @@ def set_prefs(req: PrefsReq, profile=Depends(current_profile)):
     in the menu: they only change defaults (what's expanded, what's suggested first, which menu shows), never what's
     allowed. `mine`: My space's cards in the person's order, kept on the account rather than one browser (DI-006). `companies`:
     which companies the calendars and Invest home open on, every company ("all", the default) or only the person's stocks ("mine"). `market`:
-    the market pages with both open on (Release 225)."""
+    the market pages with both open on (Release 225). `pins`: the pages pinned to My space's menu; the last one taken off leaves an empty list."""
     given = {k: getattr(req, k) for k in PREF_KEYS}
     if req.mine is not None:
         given["mine"] = req.mine.model_dump(exclude_none=True)
-    prefs = change_prefs(profile["id"], lambda cur: {**cur, **{k: v for k, v in given.items() if v}})
+    prefs = change_prefs(profile["id"], lambda cur: {**cur, **{k: v for k, v in given.items() if v or (k == "pins" and v is not None)}})
     return {"prefs": prefs_out(prefs)}
 
 
@@ -1976,7 +2001,7 @@ def send_email_confirmation(profile=Depends(current_profile)):
     """Email a link that confirms the address newsletters would go to."""
     to = alerts.newsletter_email(profile)
     if not to:
-        err(400, "no_email", "Add an email address in Account first.")
+        err(400, "no_email", "Add an email address in Settings, under Notifications, first.")
     if alerts.email_confirmed(profile):
         return {"confirmed": True, "sent_to": None}
     if not alerts.email_ready():

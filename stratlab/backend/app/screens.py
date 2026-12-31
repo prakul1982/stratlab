@@ -65,8 +65,8 @@ RANGES = {
                                                 "-10 means 10% below the high; 0 means at the high."),
     # Release 241 (the owner: "maximum level of filtering"): the size as an amount and the moves the heatmap already keeps for every listed stock
     "market_cap": ("Market value", "cap", "The share price times the shares, in ₹ crore for India and $ million for the US."),
-    "chg_1m": ("1-month price change", "%", "The last close against the close 30 days earlier." + (NO_MOVE := " A stock listed later than that, or with no recent closes, has none. A business split off in between isn't counted as a fall.")),
-    "chg_3m": ("3-month price change", "%", "The last close against the close 91 days earlier." + NO_MOVE),
+    "chg_1m": ("1-month price change", "%", "The last close against the close a month earlier." + (NO_MOVE := " A stock listed later than that, or with no recent closes, has none. A business split off in between isn't counted as a fall.")),
+    "chg_3m": ("3-month price change", "%", "The last close against the close three months earlier." + NO_MOVE),
     "chg_1y": ("1-year price change", "%", "The last close against the close a year earlier." + NO_MOVE),
     "vol_x": ("Volume against its average", "x", "The last day's shares traded as a multiple of the 20 sessions before it. 2 means twice as many."),
 }
@@ -636,8 +636,25 @@ def _still(region: str, read: str, twins: dict) -> dict | None:
     return hit[1]
 
 
+_index_reads: dict = {}          # market -> the lock one whole read of its index holds
+
+
 def _read_index(region: str) -> dict:
-    """The market's index read from storage into memory."""
+    """The market's index read from storage into memory. speed260: one read at a time: a theme's page asks for its companies, its figures and its
+    prices at once, and right after a start each of them read and parsed the same whole index beside the others; now the first does and the
+    others take what it read."""
+    asked = time.time()
+    with _mem_lock:
+        turn = _index_reads.setdefault(region, threading.RLock())
+    with turn:
+        with _mem_lock:
+            hit = _mem.get(region)
+        if hit and hit[0] > asked:               # read while this one waited
+            return hit[1]
+        return _read_index_now(region)
+
+
+def _read_index_now(region: str) -> dict:
     try:
         raw = db.get_setting(INDEX_KEY + region)
         read = hashlib.blake2b(str(raw or "").encode("utf-8", "replace"), digest_size=16).hexdigest()
@@ -1353,12 +1370,17 @@ class Indexer:
     FAST_GAP = 2.0                       # night and weekend: 30 builds a minute at most, under the ration of those hours (36)
     BUSY_STOP = 3                        # busy answers in a row before a market rests till the next run
     MIN_REST = 60.0                      # seconds between runs at least
+    # 31 Dec 2026: a mail to the owner said "IN DCL: Busy": one company's page whose source was busy stood as the whole job's failure, and
+    # stayed so through the runs that went well. A page not built is asked for again next run and only said in the job's log (`skipped`); the
+    # job has a problem when a market's figures can't be gathered, or when none of its due pages could be built for this many runs in a row
+    DRY_RUNS = 6
 
     def __init__(self, warm=None, every: float = 1800, warm_per_run: int = 20, gap: float = 12.0, night_per_run: int | None = None):
         self.warm, self.every, self.warm_per_run, self.gap = warm, every, warm_per_run, gap
         self.night_per_run = night_per_run
         self.saved: set[str] = set()          # Release 231: the markets whose index this process has saved at a run's start
-        self.status = {"last_run": None, "rows": {}, "warmed": 0, "last_error": None}
+        self.status = {"last_run": None, "rows": {}, "warmed": 0, "last_error": None, "skipped": []}
+        self.dry: dict[str, int] = {}         # region -> the runs in a row that built none of its due pages
 
     def pace(self, now: datetime | None = None) -> tuple[int, float]:
         """(pages built a run, seconds between them): more in India's night and all weekend, never more than fit in the half hour
@@ -1404,7 +1426,7 @@ class Indexer:
         return [(s, cos[s]) for s in (known + hollow + behind + rest + stale)[:n if n is not None else self.per_run()]]
 
     def run_once(self, sleep=time.sleep) -> dict:
-        warmed = 0
+        warmed, problem, skipped, built = 0, None, {}, set()
         due, failed = {}, set()
         for region in REGIONS:
             try:
@@ -1418,7 +1440,7 @@ class Indexer:
                 due[region] = list(self._due(region, index["_ages"], index.get("_empty"), index.get("_old"))) if self.warm else []
             except Exception as e:
                 failed.add(region)
-                self.status["last_error"] = f"{region}: {str(e)[:160]}"
+                problem = f"{region}: {str(e)[:160] or e.__class__.__name__}"
                 print("screens index failed:", region, str(e)[:160])
         # both markets' pages taken in turn, one at a time (owner, 15 Nov: "speed it up, finish by tonight"): each market's source
         # sees half the pace, and a busy source skips that page instead of ending the market's run (a run used to stop at the first
@@ -1437,9 +1459,10 @@ class Indexer:
                     with memguard.heavy("screens-index"):     # a page is built in its turn, not through the pause between pages
                         self.warm(region, sym, co)
                     warmed += 1
+                    built.add(region)
                     busy[region] = 0
                 except Exception as e:           # busy or down: this page next run
-                    self.status["last_error"] = f"{region} {sym}: {str(e)[:120] or e.__class__.__name__}"
+                    skipped.setdefault(region, []).append((sym, str(e)[:120] or "busy just then"))
                     busy[region] += 1
                     if busy[region] >= self.BUSY_STOP:
                         queues[region] = []
@@ -1451,9 +1474,15 @@ class Indexer:
                     index = build_index(region)
                 self.status["rows"][region] = len(index["rows"])
             except Exception as e:
-                self.status["last_error"] = f"{region}: {str(e)[:160]}"
+                problem = f"{region}: {str(e)[:160] or e.__class__.__name__}"
                 print("screens index failed:", region, str(e)[:160])
-        self.status.update(last_run=_now(), warmed=warmed)
+        for region in REGIONS:
+            none = region in skipped and region not in built
+            self.dry[region] = self.dry.get(region, 0) + 1 if none else 0
+            if none and self.dry[region] >= self.DRY_RUNS:
+                problem = problem or f"{region}: no company page could be built in the last {self.dry[region]} runs ({skipped[region][-1][1]})"
+        said = [f"{r}: {len(got)} page{'' if len(got) == 1 else 's'} left for the next run ({got[-1][0]}: {got[-1][1]})" for r, got in skipped.items()]
+        self.status.update(last_run=_now(), warmed=warmed, last_error=problem, skipped=said)
         return self.status
 
     def loop(self, clock=None, sleep=None, runs: int | None = None):

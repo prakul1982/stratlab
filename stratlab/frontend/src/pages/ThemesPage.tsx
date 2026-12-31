@@ -5,6 +5,7 @@ import { fmtDate, marketTz, writtenAt } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { THEME_IDEAS, researchApi, useRegion, type SectorAI } from "../lib/research";
 import { DIVE_UPDATING, mapStamp, olderNote, partWait, shortTheme, themeApi, type Business, type Dive, type LibraryTheme, type Listing, type NewsRow, type Prices, type ThemeYears } from "../lib/theme";
+import { sameDive } from "../lib/themeFormat";
 import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredStamp";
 import { RegionSwitch } from "../components/Research";
 import { ShareResearchButton } from "../components/ShareResearch";
@@ -156,8 +157,9 @@ export function ThemesPage() {
         diveTimer = setTimeout(() => getDive(false), Math.min(30, Math.max(3, Number(d.retry_after) || 8)) * 1000);
         return;
       }
-      setDive(d);
+      setDive((was) => sameDive(was, d) ? was : d);          // speed260: a page only looked at again ("checking") stays as it stands: nothing is drawn or asked again
       if (d.updating && ++diveTries <= DIVE_TRIES) diveTimer = setTimeout(() => getDive(false), DIVE_EVERY_MS);
+      else if (d.checking && ++diveTries <= DIVE_TRIES) diveTimer = setTimeout(() => getDive(false), DIVE_EVERY_MS);
     }).catch((e) => { if (live && !diveTries) setDiveError((e as Error).message); });
     getDive(again, first);
     setNewsBusy(true); themeApi.news(region, q).then((n) => {
@@ -263,7 +265,7 @@ export function ThemesPage() {
   return (
     <div className="k-page">
       {q ? (
-        <div className="theme-title" data-testid="theme-title">
+        <div className={show || error ? "theme-title" : "theme-title wait"} data-testid="theme-title">
           <CalmHead title={r && show ? r.sector || q : q} label="Theme" lede={show ? themeLine(dive, shownPrices) : undefined}
             info={show ? "The listed companies of this industry, part by part, from their own reports and the market's prices. Facts, not advice." : undefined} infoLabel="About this page">
             {/* the theme's own actions in one line: see it as a map (L4), share it, keep it, questions about it (feat207ask, only while the owner has it on) */}
@@ -361,7 +363,7 @@ function ThemeBox({ region, setRegion, text, setText, current, busy, items, idea
   const others = items.filter((i) => i.name.toLowerCase() !== current.trim().toLowerCase()).map((i) => ({ name: shortTheme(i.name), full: i.name }));
   const tries = [...others, ...ideas.map((t) => ({ name: t, full: t }))].slice(0, TRIES);
   return (
-    <Card className="theme-box">
+    <Card className={current && tries.length === 0 ? "theme-box wait" : "theme-box"}>
       <div className={current ? "theme-open" : "theme-section"}>
         <form className="theme-map" aria-label="Map a theme" onSubmit={(e) => { e.preventDefault(); if (text.trim()) return onGo(text); document.getElementById("theme-q")?.focus(); }}>
           <RegionSwitch region={region} setRegion={setRegion} />

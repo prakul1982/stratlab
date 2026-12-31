@@ -106,7 +106,12 @@ def dividend_parts(uid: str, fetch: bool = True) -> tuple[dict, list[dict], list
                 print("US dividends:", i["symbol"], str(e)[:120])
         p2, a2 = divs.estimate(us, us_acts, t, h["updated_at"], "US")
         paid, ahead = paid + p2, ahead + a2
-    rate = M.usd_inr() if us or any(r["cur"] == "USD" for r in stored["rows"]) else None
+    # a US stock whose trades are entered: the shares held on each ex-date come from them, as on US stocks tax and in the ITR export
+    from . import money_us_routes
+    traded, from_trades = money_us_routes.traded_dividends(uid, t)
+    if traded:
+        paid = [r for r in paid if not (r["cur"] == "USD" and r["sym"] in traded)] + from_trades
+    rate = M.usd_inr() if us or from_trades or any(r["cur"] == "USD" for r in stored["rows"]) else None
     return stored, paid, ahead, rate
 
 

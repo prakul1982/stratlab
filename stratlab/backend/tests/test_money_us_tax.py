@@ -157,9 +157,10 @@ def test_schedule_fa_peak_and_closing_per_lot():
     assert [(r["symbol"], r["lot"]) for r in fa["rows"]] == [("AAPL", 1), ("AAPL", 2)]       # OLD was sold out in 2024
     a, b = fa["rows"]
     rate = lambda s: fx_rates.rate(date.fromisoformat(s))
-    # MONEY-5: the initial value at Rule 115's rate (the last day of the month before the purchase), as the gains table's cost
-    assert a["acquired"] == "2024-06-10" and a["initial"] == pytest.approx(1001 * rate("2024-05-31"), abs=0.01)
-    assert a["initial_rate"]["on"] <= "2024-05-31" and a["initial_rate"]["event"] == "2024-06-10"
+    # the initial value at the purchase day's own rate (changed on purpose, 31 Dec 2026: Schedule FA takes "the date of investment"; it was Rule 115's
+    # month-end, which is the gain's rule, and the download's note said the purchase day all along)
+    assert a["acquired"] == "2024-06-10" and a["initial"] == pytest.approx(1001 * rate("2024-06-10"), abs=0.01)
+    assert a["initial_rate"]["on"] == "2024-06-10"
     assert a["peak_day"] == peak_day and a["peak"] == pytest.approx(6 * 300 * rate(peak_day), abs=0.01)   # 6 shares after March
     # the December sale took the first lot's last 6 shares and 2 of the second: both close the year at nothing
     assert a["closing"] == 0 and b["closing"] == 0 and a["closing_qty"] == 0
@@ -409,3 +410,20 @@ def test_the_tax_report_and_itr_say_when_splits_are_missing_or_a_sale_has_no_pur
     cg = next(t for t in c.get("/money/itr?fy=2025", headers=PRO).json()["tables"] if t["key"] == "cg")
     assert any(n == "US shares: " + warn for n in cg["notes"])
     assert R.us_warning([], {}) is None
+
+
+def test_a_years_us_dividends_are_the_same_in_tax_tools_as_on_us_stocks_tax(w):
+    """31 Dec 2026: Tax tools counted a US stock's dividends on today's holding (none held: ₹0) while US stocks tax and the ITR export counted the shares
+    the entered trades held on each ex-date, so the year's total tax was short of income the same site had worked out."""
+    c = w["client"]
+    add(c, PRO, "2022-03-15", "B", "MSFT", 10, 250, 1)
+    tools = lambda fy: (next(x for x in c.get("/money/dividends", headers=PRO).json()["years"] if x["fy"] == fy).get("us") or {"gross": 0})["gross"]
+    paid = {}
+    for y in c.get("/money/us-tax", headers=PRO).json()["years"]:
+        got = c.get(f"/money/us-tax?fy={y['fy']}", headers=PRO).json()
+        paid[y["fy"]] = next(x for x in got["years"] if x["fy"] == y["fy"])["dividends"]["inr"]
+    fy = next(k for k, v in paid.items() if v > 0)
+    assert all(tools(k) == pytest.approx(v, abs=1) for k, v in paid.items())
+    # more in My Holdings than in the trades: the trades are not the whole story, so the holding is counted
+    assert c.put("/holdings", headers=PRO, json={"items": [{"symbol": "MSFT", "qty": 100, "avg": 150, "market": "US"}]}).status_code == 200
+    assert tools(fy) > paid[fy] * 5

@@ -9,7 +9,7 @@ day, so that day's whole loss since the start, −₹2,11,285, read as one day's
 - its closed trades (the P&L after each one, from its start at its capital);
 - the closing equity it keeps for every day (`day_equity`, open positions at their marks), which wins for the days it has;
 - now, for today."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .kite_service import ist_date
 
@@ -37,6 +37,17 @@ def open_value(snap: dict) -> float:
                    for l in snap.get("legs") or [] if l.get("open"))
     acct = snap.get("account") or {}
     return (acct.get("qty") or 0) * (snap.get("last_price") or 0)
+
+
+def _clock(t: str) -> str:
+    """The clock a session's own time is written on, for the page to name beside it: a US session's candles are on New York's and a coin's on
+    UTC, and "10:05 IST" was said of both."""
+    try:
+        off = datetime.fromisoformat(t).utcoffset()
+    except ValueError:
+        off = None
+    return "IST" if off is None or off == timedelta(hours=5, minutes=30) else "UTC" if not off else "ET" if off in (timedelta(hours=-4), timedelta(hours=-5)) \
+        else datetime.fromisoformat(t).strftime("GMT%z")
 
 
 def _daily(curve: list[dict]) -> dict[str, float]:
@@ -212,7 +223,7 @@ def summary(snaps: list[dict], today: str | None = None) -> dict:
             "best_day": {"date": best[0], "pnl": best[1]} if best and best[1] > 0 else None,
             "max_drawdown_pct": round(fall["pct"] * 100, 2) if fall else 0.0,
             "deepest_fall": {"pnl": fall["pnl"], "pct": round(fall["pct"] * 100, 2), "date": fall["date"],
-                             **({"intraday": True, "at": fall["t"][11:16], "day_close": round(close, 2) if close is not None else None,
+                             **({"intraday": True, "at": fall["t"][11:16], "zone": _clock(fall["t"]), "day_close": round(close, 2) if close is not None else None,
                                  # the low held to the close: the day's P&L ended where the low left it, within a rupee (R85-007:
                                  # "−₹5,14,491 at the lowest point … the day closed at −₹5,14,491" for a low at 12:53)
                                  "held": close is not None and abs(close - fall["level"]) < 1.0} if intraday else {})} if fall else None,

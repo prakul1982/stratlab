@@ -166,7 +166,7 @@ export const TAX_SALARY_HINT = "Have a salary too? Add it above: the tax on thes
 /** Release 225 (P0-2): beside a file's result with no salary typed: the same file, worked out on top of it. */
 export const TAX_RESULT_SALARY = "Have a salary or other income this year? It changes the tax on these trades";
 /** tax165: under a live answer, before the full result (the full result has its own sign-up card). */
-export const TAX_INSTANT_SIGNUP_LINE = "Free account: the full-year schedule, reminders and ITR-ready sheets. 7 days of Pro free, no card.";
+export const TAX_INSTANT_SIGNUP_LINE = "Free account: an email before each due date. First 7 days: every tax tool too. No card.";
 export const TAX_FOCUS_EVENT = "tax_input_focus";
 export const TAX_ALIVE_EVENT = "tax_landing_alive";
 /** Seconds the page has been visible before TAX_ALIVE_EVENT is sent (once): a visit that stayed, told apart from one that bounced. */

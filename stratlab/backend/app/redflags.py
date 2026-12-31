@@ -141,6 +141,14 @@ class Months:
 flags, holds = Months(KEY), Months(HOLD_KEY)
 
 
+def warm(today: date | None = None) -> None:
+    """The months the filings page opens on (the last 90 days), read once after a restart, so the first person doesn't wait for them."""
+    today = today or datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    with db.reading():
+        for region in ("IN", "US"):
+            flags.between(region, today - timedelta(days=90), today)
+
+
 def forget():
     _mem.clear()
 

@@ -5,7 +5,7 @@ import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { aFile, ago, dateOnly, inr, price, qty as qtyText, signTone } from "../lib/format";
 import { fileLine } from "../lib/fileLine";
-import { Download, Trash, Upload, Wallet } from "../components/Icons";
+import { Download, Lock, Trash, Upload, Wallet } from "../components/Icons";
 import { track } from "../lib/analytics";
 import { InputsPanel } from "../components/TaxIncome";
 import { Card, CardHead, ConfirmDialog, DataTable, EmptyState, ErrorState, Notice, Seg, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
@@ -19,7 +19,7 @@ import { MemberScope } from "../components/MemberScope";
 import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns, useOpenRow } from "../components/viz";
 import { taxFigure } from "../lib/moneyHome";
 import { brokersIn, daysHeld, GAIN_SPEC, kindsIn, passes, sorted, TAX_DAYS, TAX_FILTERS, TAX_GAINS, TAX_GROUPS, TAX_SORTS, TAX_TERMS, TAX_TONES, TAX_VIEW, usable, type TaxLook } from "../lib/taxPicture";
-import { fundSalesLine, lossLines, notCounted, paidSaid, rateText, type Inputs, type Lot, type Report, type Sale, type Year } from "../lib/taxReport";
+import { fundSalesLine, lossesBrought, lossLines, notCounted, paidSaid, rateText, type Inputs, type Lot, type Report, type Sale, type Year } from "../lib/taxReport";
 import { TYPED, useViewState } from "../lib/viewState";
 import { GainsTaxed, useAdvanceYear, YourTax } from "./money/TaxYear";
 import { TaxSales } from "./money/TaxSales";
@@ -230,7 +230,7 @@ function TaxReportPageInner() {
     { key: "each", header: "Cost a share", numeric: true, cell: (r) => price(r.cost_each, "INR") },
     { key: "now", header: "Price now", numeric: true, cell: (r) => price(r.price, "INR") },
   ];
-  const rateRows = y ? [...y.buckets, ...lossLines(y)] : [], lotRows = (rep?.below_cost.rows ?? []).map((r, i) => ({ ...r, i })), usedLoss = (y?.brought_forward ?? []).reduce((n, p) => n + p.used, 0);
+  const rateRows = y ? [...y.buckets, ...lossLines(y)] : [], lotRows = (rep?.below_cost.rows ?? []).map((r, i) => ({ ...r, i })), usedLoss = (y ? lossesBrought(y) : []).reduce((n, p) => n + p.used, 0);
   const others = y ? [y.mutual_funds && `${y.mutual_funds.count} of funds`, y.units?.count && `${y.units.count} of ETFs`, y.us?.count && `${y.us.count} of US shares`].filter(Boolean).map(String) : [];
   const problemCols: Column<Problem & { i: number }>[] = [
     { key: "line", header: "Where", rowHeader: true, cell: (u) => fileLine(u.line) },
@@ -282,7 +282,7 @@ function TaxReportPageInner() {
         {(what?.both || !rep) && <Pick label="Regime" testId="tax-regime" value={what?.regime ?? "new"} fallback={y?.total.regime ?? "new"} options={[{ value: "new", label: "New" }, { value: "old", label: "Old" }]} disabled={!rep} onChange={(regime) => set({ regime: regime === y?.total.regime ? "" : regime })} />}
         {/* the report on screen is for everyone; what a Free account can't do is one link, not three dead buttons */}
         {/* (Release 251: the lock stays when there are no trades yet; going away once they were read, it pulled the page up) */}
-        {(has && y || !error && (!canExport || !rep && hold.head)) && (!canExport ? <Link className="viz-pick pop-btn" to="/plans" data-testid="tax-export-locked" title="The tax report's CSV and PDF downloads are on Basic. The report on screen stays free.">🔒 Downloads: on Basic</Link> : (
+        {(has && y || !error && (!canExport || !rep && hold.head)) && (!canExport ? <Link className="viz-pick pop-btn" to="/plans" data-testid="tax-export-locked" title="The tax report's CSV and PDF downloads are on Basic. The report on screen stays free."><Lock />Downloads: on Basic</Link> : (
           <PopButton label="Download the year" text="Download" icon={<Download size={16} />} testId="tax-download" disabled={!y} at={[saving, setSaving]}>
             <span className="k-small k-muted">{y?.label}: every sale with the year's figures, or a summary to print.</span>
             <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => download("xlsx")}><Download size={16} />{getting === "xlsx" ? "Making the Excel file…" : "Download Excel"}</button>
@@ -407,7 +407,7 @@ function TaxReportPageInner() {
               {!!rep.unit_notes?.length && <><h3 className="k-sub">ETFs, REITs, InvITs and gold bonds</h3>
                 <ul className="k-list muted" aria-label="ETF, REIT, InvIT and gold bond rules">{rep.unit_notes.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
               {has && <>
-                <p>Your trades are stored with your account only, used for this page, and never shared. Delete them at any time.</p>
+                <p>Your trades are stored with your account only, used only for your own pages (such as this one, Tax tools and X-ray), and never shared. Delete them at any time.</p>
                 <button type="button" className="btn danger k-btn-end" onClick={() => setAsking(true)}><Trash size={16} />Delete my tax data</button></>}
             </HowMade>) },
         ]} />)}

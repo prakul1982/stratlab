@@ -37,6 +37,9 @@ export const TILES: MarketTile[] = [
 export const TILE_GROUPS = [IN, WORLD, FX, METAL, FARM];
 export const MOST_TILES = 12;
 export const DEFAULT_TILES: TilePrefs = { ids: ["nifty", "sensex", "banknifty", "sp500", "nasdaq", "usdinr", "gold", "silver", "crude", "natgas", "copper", "aluminium"], over: "day", money: "INR" };
+/** The card's own twelve for a person whose market is the US (Settings, "Your market"; lib/homeMarket): American indices first and goods in dollars. My space led with NIFTY, SENSEX and gold in rupees for them. */
+export const US_TILES: TilePrefs = { ids: ["sp500", "nasdaq", "dow", "usvix", "nifty", "usdinr", ...DEFAULT_TILES.ids.slice(6)], over: "day", money: "USD" };
+export const tilesFor = (home: "IN" | "US"): TilePrefs => (home === "US" ? US_TILES : DEFAULT_TILES);
 
 /** The person's saved choice made safe: only tiles there are, each once, at most twelve; none saved, or none left, is the card's own twelve. */
 export function cleanTiles(raw: unknown): TilePrefs {

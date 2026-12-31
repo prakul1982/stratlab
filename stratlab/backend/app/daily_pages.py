@@ -52,7 +52,7 @@ def _company(sym: str) -> tuple[str, str]:
     name = sp.tidy_in_name((co or {}).get("name")) or sym
     same = name.replace(" ", "").upper() == sym.upper()
     label = e(sym) if same else f'{e(name)} <span class="muted">{e(sym)}</span>'
-    return (f'<a href="{e(sp.path("IN", sym))}">{label}</a>' if co else label, name.lower())
+    return sp.linked("IN", sym, label), name.lower()
 
 
 def path(slug: str) -> str:

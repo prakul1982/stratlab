@@ -1,6 +1,6 @@
 /* the watchlist page (WatchlistPage.tsx) and its picture */
 .watch-foot { display: flex; flex-wrap: wrap; gap: 4px var(--s4); align-items: baseline; justify-content: space-between; } .watch-foot .k-note { margin: 0; min-height: 1.5em; }
-.watch-none, .watch-opening { display: grid; align-content: center; min-height: 340px; } .watch-opening { min-height: 428px; } .watch-none { justify-items: center; }
+.watch-none, .watch-opening { display: grid; align-content: center; min-height: 340px; } .watch-opening { min-height: 428px; padding-inline: 18px; } .watch-none { justify-items: center; }
 .watch-table .watch-sym { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; } .watch-flags { display: contents; } .watch-sym .surv-badge { font-size: 12px; } .watch-n { color: var(--muted); font-size: 14px; font-weight: 400; }
 .watch-table .k-tbl-wrap { border: 0; border-radius: 0; background: none; } .watch-table { border: 1px solid var(--tile-line); border-radius: 12px; overflow: hidden; background: var(--tile); }
 .watch-acts { display: inline-flex; gap: 6px; } .watch-acts .btn { width: 34px; height: 34px; padding: 0; border-color: var(--tile-line); background: none; }
@@ -10,8 +10,10 @@
 .glance-cards .inv-even { gap: var(--s4); } .glance-cards .k-card { margin: 0; } .glance-cards .k-card > .btn { justify-self: start; align-self: flex-start; margin-top: auto; }   /* two cards side by side end level */
 .glance-checks { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; } .glance-checks > b { font-weight: 400; color: var(--muted); }
 .watch-name { display: inline-block; max-width: 230px; } .glance-cards .k-card-head > .k-card-actions { flex: 1 1 100%; }
-@media (min-width: 641px) { #list .k-table td .viz-range { width: 112px; } #list .k-table td :is(.viz-range + .k-sub-line, .k-sub-line) { white-space: nowrap; } #list .k-table :is(th, td) { padding-inline: 9px; } #list .k-table thead :is(th, button, span) { white-space: nowrap; } #list .hold-year { display: block; width: 64px; } }
-@container (max-width: 719px) { #list .k-table :is(th, td) { padding-inline: 6px; } #list .watch-name { max-width: 170px; } }
+@media (min-width: 641px) { #list .k-tbl-wrap:not(.k-tight) .k-table td .viz-range { width: 112px; } #list .k-tbl-wrap:not(.k-tight) .k-table td :is(.viz-range + .k-sub-line, .k-sub-line) { white-space: nowrap; } #list .k-tbl-wrap:not(.k-tight) .k-table :is(th, td) { padding-inline: 9px; } #list .k-tbl-wrap:not(.k-tight) .k-table thead :is(th, button, span) { white-space: nowrap; } #list .hold-year { display: block; width: 64px; } }
+@container (max-width: 719px) { #list .k-tbl-wrap:not(.k-tight) .k-table :is(th, td) { padding-inline: 6px; } #list .watch-name { max-width: 170px; } }
+/* the shared table's tight step (DataTable, a 1024 window) sets the widths from there on: the page's own kept the row's buttons past the edge (31 Dec 2026) */
+@media (min-width: 641px) { #list .k-tight .viz-range { width: 84px; } #list .k-tight .hold-year { display: block; width: 56px; } }
 @media (max-width: 640px) { .watch-name { max-width: 100%; } .watch-flags .surv-badge { max-width: none; overflow: visible; } .watch-acts .btn { min-width: 44px; min-height: 44px; } }
 /* a phone's rows keep the list's own padding inside its outline */
 @media (max-width: 640px) { .watch-table .k-tbl-wrap.stack.compact .k-table tbody tr { padding-inline: 12px 26px; } .calm-actions > [data-testid="watch-import-line"] > button, .calm-actions > [data-testid="watch-import-line"] ~ .btn { flex: 1 1 40%; } .watch-table .k-note { padding: 0 12px 10px; } }

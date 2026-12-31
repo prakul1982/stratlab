@@ -54,3 +54,14 @@ test("A11Y-2: a loading placeholder that has a name also has a role, so axe allo
     assert.match(tag, /role="img"/, `${f}: ${tag}`);
   }
 });
+
+test("31 Dec 2026: the search box tells a screen reader which result the arrows are on", () => {
+  const s = readFileSync(new URL("../src/components/SearchPalette.tsx", import.meta.url), "utf8");
+  assert.match(s, /aria-controls="palette-list"[^\n]*aria-activedescendant=\{/);
+  assert.match(s, /id=\{`palette-row-\$\{n\}`\} data-i=\{n\} role="option"/);
+  assert.match(s, /className="palette-grp" role="group" aria-label=\{g\.group\}/);
+});
+
+test("31 Dec 2026: on a phone a control reached with Tab is not left under the header or the bar at the foot (WCAG 2.4.11)", () => {
+  assert.match(read("src/styles.css"), /@media \(max-width: 900px\) \{ main :is\(a, button, input, select, textarea, summary\) \{ scroll-margin-block: calc\(var\(--top-h\) \+ var\(--s2\)\) calc\(var\(--bar\) \+ var\(--s2\)\); \} \}/);
+});

@@ -311,10 +311,10 @@ def crumbs(trail: list[tuple[str, str]]) -> tuple[str, dict]:
     return f'<p class="small muted" data-crumbs>{line}</p>', ld
 
 
-def missing(title: str, text: str, back: list[tuple[str, str]]) -> str:
+def missing(title: str, text: str, back: list[tuple[str, str]], tab: str | None = None) -> str:
     """A 404 page for an address with nothing to draw: said plainly, kept out of search results (no canonical), with the ways on."""
     body = (f"<h1>{e(title)}</h1><p class=\"lede\">{e(text)}</p>" + links(back, "Where to go instead"))
-    return page(title, text, settings.PUBLIC_SITE_URL + "/", body, robots="noindex,follow", sortable=False)
+    return page(tab or title, text, settings.PUBLIC_SITE_URL + "/", body, robots="noindex,follow", sortable=False)
 
 
 def headers(ttl: int) -> dict:

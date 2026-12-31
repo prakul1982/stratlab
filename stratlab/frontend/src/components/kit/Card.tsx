@@ -21,7 +21,7 @@ export function Card({ id, children, compact, label, testId, className }: { id?:
   );
 }
 
-/** A few quiet words after a card's title ("Newsletters  sent to your sign-in email"). The card's name, and the names built from it, leave them out: a count in them may change. */
+/** A few quiet words after a card's title ("Newsletters  by email, each as often as you choose"). The card's name, and the names built from it, leave them out: a count in them may change. */
 export const TitleNote = ({ children }: { children: ReactNode }) => <small className="k-title-note">{children}</small>;
 
 /** A title and its quiet words apart: the words stand after the heading, so on a phone they take a whole line under it and the (i) stays at the title's end. */

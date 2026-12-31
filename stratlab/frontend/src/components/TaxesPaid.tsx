@@ -247,7 +247,7 @@ function StatementRead({ fy, label, onUse }: { fy: number; label: string; onUse:
   const other = read && read.fy != null && read.fy !== fy;
   return (
     <section className="k-stack tp-part" aria-label="Read from your AIS or Form 26AS">
-      <CardHead title="Fill from your AIS or Form 26AS" level={3} info={STATEMENT_HELP} infoLabel="How to download the AIS or Form 26AS" />
+      <CardHead title="Fill from your AIS or Form 26AS" info={STATEMENT_HELP} infoLabel="How to download the AIS or Form 26AS" />
       <div className="k-row">
         <UploadButton quiet label="Upload AIS JSON or Form 26AS text" busy={busy} accept=".json,.txt,application/json,text/plain" ariaLabel="AIS JSON or Form 26AS text file" onFiles={pick} />
         <span className="k-note">Read on our server and dropped: only the figures you use are kept.</span>

@@ -74,7 +74,7 @@ test("the trial line is in the calculator card under its button; a live answer b
   await expect(page.getByTestId("tax-instant")).toContainText(/Due by .+: ₹[\d,]+/, { timeout: 15_000 });
   const go = page.getByTestId("tax-instant-signup");
   await expect(go).toHaveText("Continue with Google");
-  await expect(calc).toContainText("Free account: the full-year schedule, reminders and ITR-ready sheets. 7 days of Pro free, no card.");
+  await expect(calc).toContainText("Free account: an email before each due date. First 7 days: every tax tool too. No card.");
   expect(await shifts(page), "the page keeps still (the answer arrives after typing)").toBeLessThan(0.1);
   await page.getByTestId("tax-first-cta").click();
   await expect(page.getByTestId("tax-signup")).toBeVisible({ timeout: 15_000 });

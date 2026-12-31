@@ -199,6 +199,13 @@ collections are timed (GET /admin/memory `collections.all`, "whole collections s
 its deploy, read the stacks of the first two minutes: they name what is left, if anything.
 
 **Release 224** (branch rel224): the slow minute after a deploy. Its cause was not the collections (2.6 s in all, R223's log): the day's instrument list was
+- **Release 260, the outage at a release (31 Dec 2026, 18:39:23 to 18:39:37 UTC: 502):** the health check in `railway.json` was not in force for the service "stratlab": in each of
+  that day's three releases the host told the old process to stop 4 to 8 s after the new container started, ready or not (no volume is attached). The host stops reading `railway.json` on
+  1 Jan 2027, so the settings now stand in its dashboard (set 1 Jan, 2:00 am IST; they apply from the next release): "stratlab" health check `/health`, timeout 300, draining 30, overlap 10,
+  restart on failure, Dockerfile; "web" health check `/`, overlap 10, restart on failure. The start command is the Dockerfile's own CMD. Change them there, not in the file.
+  Two processes side by side: `app/leader.py`'s lease was tried with two real processes on one Postgres: a clean stop hands over in 0.1 s, a killed one at the lease's end, and at no
+  moment did both lead; live, 09:28 UTC on 31 Dec, the new one led 0.9 s after the old one had finished. It costs 0.25 to 0.4 GB for a minute. When neither answers, readers wait
+  quietly (`lib/reach.ts` AWAY_AFTER_MS, 27 s; the Caddyfile's `@away` page). **To check at the next release:** no 502 in the http log.
 - **Release 226 (24 Dec 2026):** notebooks and options (a verdict lists its rules and brings them back; tests between two dates, `start`/`end` on a run;
   buy and hold's worst fall), the screener's promoter holding, profit growth and five-year growth (`screens.RANGES`, `INDIA_RANGES`), "Value it yourself" for
   a bank on book value (`dcf_inputs` basis "book", `lib/dcf.ts` bookValue, the Excel sheet's own sum). Release 225 went live 22:28 UTC the same day.
