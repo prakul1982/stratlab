@@ -160,7 +160,7 @@ test("a word a beginner looks up is told in the search, and is on Help", async (
 
 test("back from a company, a list stands in the order and at the place it was left", async ({ page, isMobile }) => {
   test.skip(isMobile, "a phone sorts by its own select");
-  await open(page, "/invest/movers", "Every company");
+  await open(page, "/invest/movers", "Movers");
   const table = page.locator("main table").last(), first = () => table.locator("tbody tr").first().innerText();
   await table.scrollIntoViewIfNeeded();
   const was = await first();
