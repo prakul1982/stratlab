@@ -1,3 +1,4 @@
+import { Lock } from "./Icons";
 import { ReportScope } from "./kit/ReportFigure";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useOrder } from "../lib/kept";
@@ -246,14 +247,14 @@ export function ThemeDownloads({ r, dive, region, theme }: { r: SectorAI; dive: 
     <DownloadShelf label="Download this theme" testId="theme-downloads">
       <div className="dl-files">
       <BoxRow icon="book" tint="blue" name="Industry guide" actions={<>
-        {locked ? <Link className="btn quiet sm" to="/plans" title={deckLock()}>🔒 Guide: on Basic</Link> : <>
+        {locked ? <Link className="btn quiet sm" to="/plans" title={deckLock()}><Lock />Guide: on Basic</Link> : <>
           <DeckButton what="Industry guide" format="pdf" making={guiding === "pdf"} disabled={busy || !dive} onClick={() => guide("pdf")} title="How the industry works, in pictures: what it is, how its companies make money, its parts and largest companies, the numbers that matter and what moves it. Counted with this theme's slides as one deck" />
           {!pptxOff && <DeckButton what="Industry guide" format="pptx" making={guiding === "pptx"} disabled={busy || !dive} onClick={() => guide("pptx")} title="The industry guide as PowerPoint" />}</>}
       </>}>start here: how the industry works</BoxRow>
       <BoxRow icon="news" tint="purple" name="Theme slides" actions={<>
-        {locked ? <><Link className="btn quiet sm" to="/plans" title={deckLock()} data-testid="deck-locked">🔒 Slides: on Basic</Link><SampleDeckLink className="btn quiet sm" label="Sample deck" /></> : <>
+        {locked ? <><Link className="btn quiet sm" to="/plans" title={deckLock()} data-testid="deck-locked"><Lock />Slides: on Basic</Link><SampleDeckLink className="btn quiet sm" label="Sample deck" /></> : <>
           <DeckButton format="pdf" making={making === "pdf"} disabled={busy || !dive} onClick={() => deck("pdf")} title="The whole theme as slides in a PDF: the chain and each layer, every company with its figures, the tailwinds and risks with their sources, the news and the theme in numbers" />
-          {pptxOff ? <Link className="btn quiet sm" to="/plans" title={pptxLock()} data-testid="pptx-locked">🔒 PowerPoint<span className="sr-only">: on Basic</span></Link>
+          {pptxOff ? <Link className="btn quiet sm" to="/plans" title={pptxLock()} data-testid="pptx-locked"><Lock />PowerPoint<span className="sr-only">: on Basic</span></Link>
         : <DeckButton format="pptx" making={making === "pptx"} disabled={busy || !dive} onClick={() => deck("pptx")} title="The same slides as PowerPoint" />}</>}
       </>}>its companies, figures, news and risks</BoxRow>
       <BoxRow icon="bars" tint="green" name="Excel workbook" actions={<>

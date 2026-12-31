@@ -5,7 +5,7 @@ import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { aFile, ago, dateOnly, inr, price, qty as qtyText, signTone } from "../lib/format";
 import { fileLine } from "../lib/fileLine";
-import { Download, Trash, Upload, Wallet } from "../components/Icons";
+import { Download, Lock, Trash, Upload, Wallet } from "../components/Icons";
 import { track } from "../lib/analytics";
 import { InputsPanel } from "../components/TaxIncome";
 import { Card, CardHead, ConfirmDialog, DataTable, EmptyState, ErrorState, Notice, Seg, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
@@ -282,7 +282,7 @@ function TaxReportPageInner() {
         {(what?.both || !rep) && <Pick label="Regime" testId="tax-regime" value={what?.regime ?? "new"} fallback={y?.total.regime ?? "new"} options={[{ value: "new", label: "New" }, { value: "old", label: "Old" }]} disabled={!rep} onChange={(regime) => set({ regime: regime === y?.total.regime ? "" : regime })} />}
         {/* the report on screen is for everyone; what a Free account can't do is one link, not three dead buttons */}
         {/* (Release 251: the lock stays when there are no trades yet; going away once they were read, it pulled the page up) */}
-        {(has && y || !error && (!canExport || !rep && hold.head)) && (!canExport ? <Link className="viz-pick pop-btn" to="/plans" data-testid="tax-export-locked" title="The tax report's CSV and PDF downloads are on Basic. The report on screen stays free.">🔒 Downloads: on Basic</Link> : (
+        {(has && y || !error && (!canExport || !rep && hold.head)) && (!canExport ? <Link className="viz-pick pop-btn" to="/plans" data-testid="tax-export-locked" title="The tax report's CSV and PDF downloads are on Basic. The report on screen stays free."><Lock />Downloads: on Basic</Link> : (
           <PopButton label="Download the year" text="Download" icon={<Download size={16} />} testId="tax-download" disabled={!y} at={[saving, setSaving]}>
             <span className="k-small k-muted">{y?.label}: every sale with the year's figures, or a summary to print.</span>
             <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => download("xlsx")}><Download size={16} />{getting === "xlsx" ? "Making the Excel file…" : "Download Excel"}</button>
