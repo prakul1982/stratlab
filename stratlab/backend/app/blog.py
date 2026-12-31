@@ -16,6 +16,7 @@ import math
 import hashlib
 import re
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import unquote
 
 from . import db
 from .branding import public_text
@@ -31,6 +32,7 @@ MAX_PAGE = 50                           # a page past the 1,000th post isn't ser
 FEED_ITEMS = 30
 SITEMAP_ROWS = 5000
 HREF = re.compile(r"^/(?!/)[A-Za-z0-9_\-./?=&%#:+]{0,200}$")      # an address on this site, never another host
+COMPANY_HREF = re.compile(r"^/stocks/(in|us)/(?!(?:movers|browse|index)$)([A-Za-z0-9_\-.%]{1,40})$")       # a company's public page
 MAX_TEXT = 3000
 MAX_BLOCKS = 80
 MAX_ROWS = 150
@@ -341,6 +343,9 @@ def inline_html(v) -> str:
         if v.get("s") is not None:
             return f'<small class="sub">{_esc(v["s"])}</small>'
         href = str(v.get("href") or "")
+        co = COMPANY_HREF.match(href)              # a post stays for years; the company it names may have left the market since, or been renamed
+        if co:
+            href = company_path(co.group(1).upper(), unquote(co.group(2))) or ""
         return f'<a href="{_esc(href)}">{_esc(v.get("a"))}</a>' if HREF.match(href) else _esc(v.get("a"))
     return _esc(v)
 
@@ -490,11 +495,10 @@ def pct(x, dp: int = 2) -> str:
 
 
 def company_path(region: str, symbol: str) -> str | None:
-    """The public page of a listed company (/stocks/in/TCS), or None when the page doesn't exist (the symbol isn't listed)."""
+    """The public page of a listed company (/stocks/in/TCS), or None when the page doesn't exist (stock_pages.page_path)."""
     try:
         from . import stock_pages
-        hit = stock_pages.find(region, symbol)
-        return stock_pages.path(region, hit[0]) if hit else None
+        return stock_pages.page_path(region, symbol)
     except Exception:
         return None
 

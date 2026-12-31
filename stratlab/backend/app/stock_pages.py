@@ -511,6 +511,9 @@ def _rename_of(region: str, symbol: str) -> str | None:
         into = (MERGED.get(symbol) or {}).get("into_symbol") or Screener.RENAMED.get(symbol)
         if into:
             return into
+        row = (((_setting(RENAMED_IN_KEY) or {}).get("rows")) or {}).get(symbol)          # the exchange's own files name it (former_tickers)
+        if isinstance(row, dict) and row.get("to"):
+            return str(row["to"])
     if region == "US":
         hit = us_renamed(symbol)
         if hit:
@@ -564,10 +567,21 @@ def keep_us_tickers(names: dict, today: date | None = None) -> dict[str, int]:
 _REPORT_FILE = re.compile(r"/Archives/edgar/data/(\d+)/\d+/([a-z]{1,5})-20\d{6}\w*\.htm")
 
 
-def former_tickers(symbol: str, f: dict | None) -> dict[str, int]:
+_NSE_FILE = re.compile(r"nseindia\.\w+/corporate/([A-Z0-9&-]{2,20})_\d{14}_")
+RENAMED_IN_KEY = "stocks:renamed:IN"      # India's: {old symbol: {"to": the page symbol whose filings name it, "at"}}
+
+
+def former_tickers(symbol: str, f: dict | None, region: str = "US") -> dict[str, int | str]:
     """{former ticker: its registrant's SEC number} a page's own filings say: a company files its reports as "psky-20260630.htm", its ticker on
-    that day and the period, so SKYD's page still names PSKY after the old ticker's own page is gone."""
+    that day and the period, so SKYD's page still names PSKY after the old ticker's own page is gone. India the same: NSE keeps a filing as
+    "TAJGVK_12112026125342_UFR30092026.pdf", the symbol on that day, so KRISHNAGVK's page names TAJGVK: {former symbol: the page's symbol}."""
     out = {}
+    if region == "IN":
+        for x in (f or {}).get("filings") or []:
+            m = _NSE_FILE.search(str((x or {}).get("url") or "")) if isinstance(x, dict) else None
+            if m and m.group(1) != symbol.upper():
+                out[m.group(1)] = symbol.upper()
+        return out
     for x in (f or {}).get("filings") or []:
         m = _REPORT_FILE.search(str((x or {}).get("url") or "").lower().replace("/archives", "/Archives")) if isinstance(x, dict) else None
         if m and m.group(2).upper() != symbol.upper():
@@ -575,22 +589,54 @@ def former_tickers(symbol: str, f: dict | None) -> dict[str, int]:
     return out
 
 
-def keep_former_tickers(symbol: str, f: dict | None) -> None:
-    """A US page just built: the former tickers its filings name (former_tickers) kept with the renames, but for one the SEC's list gives to a
-    company today, or one kept already."""
+def keep_former_tickers(symbol: str, f: dict | None, region: str = "US") -> None:
+    """A page's facts: the former tickers its filings name (former_tickers) kept with the renames (keep_formers)."""
     try:
-        old = former_tickers(symbol, f)
-        if not old:
-            return
-        now, have = ((_setting(CIKS_KEY) or {}).get("rows")) or {}, dict(((_setting(RENAMED_KEY) or {}).get("rows")) or {})
-        new = {t: c for t, c in old.items() if t not in now and t not in have}
-        if new and now:
-            day = date.today().isoformat()
-            _put(RENAMED_KEY, {"at": datetime.now(timezone.utc).isoformat(), "rows": {**have, **{t: {"cik": c, "at": day} for t, c in new.items()}}})
-            for t in new:
-                _renames_memo.pop(t, None)
+        old = former_tickers(symbol, f, region)
     except Exception as ex:
-        print("stock pages: former tickers not kept:", symbol, str(ex)[:120])
+        print("stock pages: former tickers not read:", symbol, str(ex)[:120])
+        return
+    keep_formers(old, region)
+
+
+_formers_lock = threading.Lock()
+_formers_seen: set[tuple[str, str]] = set()        # the former tickers settled in this process (kept, or found to be listed), so a page that names one costs no read; bounded
+
+
+def keep_formers(old: dict, region: str = "US") -> bool:
+    """Former tickers (former_tickers) kept with the renames, in one write, but for one that a listed company has today, or one kept already.
+    Whether they were settled (False: the market's list isn't there to ask, or the storage failed)."""
+    if not old:
+        return True
+    try:
+        with _formers_lock:
+            key, name = (RENAMED_KEY, "cik") if region == "US" else (RENAMED_IN_KEY, "to")
+            have = dict(((_setting(key) or {}).get("rows")) or {})
+            now = (((_setting(CIKS_KEY) or {}).get("rows")) or {}) if region == "US" else {} if list_degraded(region) else companies(region)
+            if not now:
+                return False
+            new = {t: c for t, c in old.items() if t not in now and t not in have and (region == "US" or not find(region, t))}
+            if new:
+                day = date.today().isoformat()
+                rows = {**have, **{t: {name: c, "at": day} for t, c in new.items()}}
+                rows = dict(sorted(rows.items(), key=lambda kv: str((kv[1] or {}).get("at") or ""), reverse=True)[:RENAMED_MAX])
+                _put(key, {"at": datetime.now(timezone.utc).isoformat(), "rows": rows})
+                for t in new:
+                    _renames_memo.pop(t, None)
+        return True
+    except Exception as ex:
+        print("stock pages: former tickers not kept:", ",".join(list(old)[:5]), str(ex)[:120])
+        return False
+
+
+def note_formers(old: dict, region: str = "US") -> None:
+    """keep_formers for a page only served or gone through, not built (PSKY's address stayed a 404 until SKYD's page was next built, though
+    the stored page named it): the storage is asked once a ticker, not on every view."""
+    old = {t: c for t, c in old.items() if (region, t) not in _formers_seen}
+    if old and keep_formers(old, region):
+        if len(_formers_seen) + len(old) > 2 * RENAMED_MAX:
+            _formers_seen.clear()
+        _formers_seen.update((region, t) for t in old)
 
 
 def stored_cik(symbol: str) -> int | None:
@@ -634,7 +680,9 @@ def us_renamed(symbol: str) -> str | None:
 
 
 def rename_aliases(region: str) -> dict[str, list[str]]:
-    """{old ticker: [its page symbol now]} of the renames kept (US), for search to take a renamed ticker typed to the company now."""
+    """{old ticker: [its page symbol now]} of the renames kept, for search to take a renamed ticker typed to the company now."""
+    if region == "IN":
+        return {t: [str(r["to"])] for t, r in (((_setting(RENAMED_IN_KEY) or {}).get("rows")) or {}).items() if isinstance(r, dict) and r.get("to")}
     if region != "US" or not callable(us_page_of_cik):
         return {}
     out = {}
@@ -686,6 +734,30 @@ share_class_page = None          # (US ticker) -> the page symbol of the same co
 
 def path(region: str, symbol: str) -> str:
     return f"/stocks/{region.lower()}/{quote(symbol, safe='-.')}"
+
+
+def page_path(region: str, symbol: str) -> str | None:
+    """The address a public page may link a company to: its page, the page of the company it was renamed to or merged into, or None when it has
+    none (gone from the market, a trust, a symbol that names no company). The one rule for every public page's links, so none leads to a
+    404. While the market's list of companies can't be read, or was never read, the address stays (it answers "ask again" then, not 404)."""
+    s = (symbol or "").strip().upper()
+    if not s:
+        return None
+    try:
+        hit = find(region, s)
+        page = hit[0] if hit else renamed_to(region, s)
+        if page:
+            return None if page in no_page_symbols(region) else path(region, page)
+        return path(region, s) if list_degraded(region) or not companies(region) else None
+    except Exception as ex:
+        print("stock pages: link not checked:", region, s, str(ex)[:120])
+        return None
+
+
+def linked(region: str, symbol: str, label: str) -> str:
+    """`label` (HTML) linked to the company's public page, or as it is when there is none (page_path)."""
+    to = page_path(region, symbol)
+    return f'<a href="{e(to)}">{label}</a>' if to else label
 
 
 def not_a_company(region: str | None, symbol: str) -> str | None:
@@ -2708,6 +2780,8 @@ def no_page_symbols(region: str) -> set[str]:
     """The listed symbols whose address is a 404 because they name no company (_mark_thin's `no_page`), kept ten minutes: a public page that
     names one writes its name without a link (ESMR on the software theme and SWDR on the property trusts' sent Google to a 404)."""
     hit = _no_page_kept.get(region)
+    if callable(lists_may_load) and not lists_may_load():      # the minute the old container still runs: no list is read, the ones known here are used
+        return (hit[1] if hit else set()) | {s for r, s in _no_page if r == region}
     if not hit or time.time() - hit[0] > 600:
         try:
             got = {k.rsplit(":", 1)[1] for k, v in db.all_settings_with_prefix(f"stocks:thin:{region}:") if str(v).strip() == "2"}
@@ -2769,6 +2843,9 @@ class Pages:
             return True
 
     def _as_served(self, region: str, symbol: str, f: dict | None) -> dict | None:
+        """A stored page as it is served: its former tickers kept (a page kept in memory was noted when it was read), an older one brought in line."""
+        if f:
+            note_formers(former_tickers(symbol, f, region), region)
         if f and self.older and (f.get("v") or 1) < FACTS_VERSION:
             try:
                 return self.older(region, symbol, f)
@@ -2816,6 +2893,8 @@ class Pages:
             self.mem.set(key, stored.get("facts") or {}, 600)
             if not stored.get("facts"):
                 _mark_thin(region, symbol, True)       # a page stored before the sitemap kept track of these
+            else:
+                note_formers(former_tickers(symbol, stored["facts"], region), region)
             return stored.get("facts")
         with self.lock:
             if len(self.building) > 5000:          # mem100: one lock a company ever built, never let go: the idle ones go
@@ -2891,8 +2970,7 @@ class Pages:
             raise Busy() from None
         if got:
             got["symbol"] = symbol
-            if region == "US":
-                keep_former_tickers(symbol, got)
+            keep_former_tickers(symbol, got, region)
             if region == "US" and got.get("registrant") and got.get("name"):
                 # e77: a page that found its reporting registrant names it for the directory and the themes too
                 keep_reporting_names(region, {symbol: {"name": got["name"], "listed": got["registrant"]}})
@@ -2963,6 +3041,7 @@ class Pages:
             self.settled[region] = (day.isoformat(), {}, {})
         _, fine, waits = self.settled[region]
         held = rows.packed() if isinstance(rows, kept_texts.Pairs) else rows
+        formers: dict[str, set] = {}              # the former tickers the stored pages name, kept in one write below: no page is built for it
         with memguard.heavy("page-prices"):         # the pass goes through every stored page of the market, one after another
             for at_row, (key, kept) in enumerate(held):
                 if kept is not None and (fine.get(key) is kept or official and waits.get(key) is kept and official(key[len(prefix):], day.isoformat()) is None):
@@ -2971,6 +3050,9 @@ class Pages:
                 stored = db.json_value(raw, {}) if not isinstance(raw, dict) else raw
                 f = stored.get("facts") or {}
                 symbol = key[len(prefix):]
+                if f:
+                    for t, c in former_tickers(symbol, f, region).items():
+                        formers.setdefault(t, set()).add(c)
                 # a page read at today's close before the exchange's official close was known: that close now, with no read
                 # of prices (R7O-004)
                 if f and official and str(f.get("price_at") or "") == day.isoformat() and not f.get("price_official"):
@@ -2994,6 +3076,7 @@ class Pages:
                 # only the sort key and where the stored text is are kept: parsed, thousands of due pages were some 70 MB held for the few
                 # hundred a run reads (MEM-001), and as text some 130 (mem253); a page is unpacked and parsed again when its turn comes
                 due.append(((tries.get(symbol, 0), long_stale(stored), -(shown_cap(stored["facts"]) or 0)), symbol, at_row))
+        note_formers({t: next(iter(c)) for t, c in formers.items() if len(c) == 1}, region)        # (a name several companies' files share is no ticker)
         # the largest companies first, and a page the source had no newer close for at an earlier try after the rest; a
         # page whose own last close is weeks old (a suspended or delisted company) after those a close or two behind: the
         # tries start again at every deploy, and such pages took every pass (R90-002: "0 updated" for 17 hours, the pages
@@ -3923,7 +4006,7 @@ def _links(region: str, rows: list[tuple[str, str]]) -> str:
     # US names come from filings in capitals ("COSTCO WHOLESALE CORP /NEW"); Indian ones are kept as listed ("ITC Ltd",
     # whose acronyms title case would spoil)
     tidy = proper_name if region.lower() == "us" else (lambda n: n)
-    return "" if not rows else '<div class="links">' + "".join(f'<a href="{e(path(region, s))}">{e(n if n == s else f"{tidy(n)} ({s})")}</a>' for s, n in rows) + "</div>"
+    return "" if not rows else '<div class="links">' + "".join(f'<a href="{e(to)}">{e(n if n == s else f"{tidy(n)} ({s})")}</a>' for s, n in rows if (to := page_path(region, s))) + "</div>"
 
 
 # NAV3 (LIVE9A-019): the same list as the landing page's header and the app's public frame (PublicFrame.tsx PUBLIC_MENU) and index.html's
@@ -5432,7 +5515,7 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
         cap, pe = cells(_row_cap(region, r), r.get("pe"))
         if cap == "–":
             continue
-        lines.append((_num(_row_cap(region, r)) or 0, f'<a href="{e(path(region, sym))}">{e(tidy(nm))}</a> <span class="muted small">{e(sym)}</span>', f"<td>{cap}</td><td>{pe}</td>", False))
+        lines.append((_num(_row_cap(region, r)) or 0, f'{linked(region, sym, e(tidy(nm)))} <span class="muted small">{e(sym)}</span>', f"<td>{cap}</td><td>{pe}</td>", False))
         shown.add(sym)
         n += 1
         if n >= 6:

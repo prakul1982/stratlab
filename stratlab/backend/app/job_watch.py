@@ -270,7 +270,7 @@ LOOPS: tuple[Loop, ...] = (
     Loop("stock-list", ("stock-list",), "stock-list", quiet=DAILY, name="Lists of listed companies", schedule="Once a day; a failed read is asked again in an hour",
          again=lambda m: m.stock_list_pass()),
     Loop("screens-index", ("screens-index",), "screens-index", name="Company screens' figures", schedule="Every half hour", status=_st("screen_indexer"),
-         say=lambda st, m: [f"{r}: {n:,} companies" for r, n in (st.get("rows") or {}).items()] + [f"{st.get('warmed', 0)} pages read in the last run"]),
+         say=lambda st, m: [f"{r}: {n:,} companies" for r, n in (st.get("rows") or {}).items()] + [f"{st.get('warmed', 0)} pages read in the last run"] + list(st.get("skipped") or [])),
     Loop("rotation", ("rotation",), "rotation", name="Sector charts at the close", schedule="Every 5 minutes; a chart is made again once its market has closed"),
     Loop("market-audit", ("audit-in",), "market-audit", key="market-audit", name="Company check, India", schedule="One company at a time, all day", status=_audit("market_audit"),
          say=lambda st, m: [f"{st.get('rows', 0):,} companies checked"]),

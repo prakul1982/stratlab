@@ -202,3 +202,51 @@ def test_the_months_are_marked_a_slice_at_a_time_and_a_cut_run_goes_on_from_ther
     assert marked() == ["2026-10", "2026-09", "2026-08"] and set(seen) == {"2026-09", "2026-08"}            # the marked month is not read again
     seen.clear()
     assert redflags.reclassify_stored("IN", date(2026, 10, 28)) == 0 and seen == []
+
+
+# ---- 31 Dec: the first open after a restart, and the days whose closes are no longer kept ----
+def test_a_listing_day_no_longer_kept_is_asked_for_once(store):
+    kept, trips = store
+    now = datetime.now(timezone.utc)
+    ago = lambda n: (now.date() - timedelta(days=n)).isoformat()                            # noqa: E731
+    rows = [{"id": f"in-co{n}", "market": "IN", "symbol": f"CO{n}", "listing": ago(n + 30), "high": 100.0, "price": 100.0,
+             "perf": {"basis": "prices", "issue_price": 100.0, "listing_price": 105.0, "listed": ago(n + 30), "latest": 120.0, "latest_date": ago(2), "day_close": 109.0}} for n in range(60)]
+    kept[official_close.KEY + ago(2)] = json.dumps({"CO0": 121.0})
+    asked = []
+    for _ in range(2):
+        trips.clear()
+        with db.reading():
+            official_close.read_ahead(ipo.closes_wanted(rows, now))
+            assert ipo.official_perf(rows[0], rows[0]["perf"], now)["latest"] == 121.0
+        asked.append(sum(len(t) for t in trips if t[0].startswith(official_close.KEY)))
+    assert asked[0] >= 60 and asked[1] <= official_close.KEEP_DAYS + 3                      # the next open asks for the days that may still come
+    official_close._mem.pop(("gone", ago(40)))                                              # as save does when a day is stored after all
+    kept[official_close.KEY + ago(40)] = json.dumps({"CO10": 111.0})
+    assert official_close.stored(ago(40)) == {"CO10": 111.0}
+
+
+def test_the_first_open_after_a_restart_finds_both_pages_rows_read(store, monkeypatch):
+    kept, trips = store
+    today = datetime.now(timezone.utc).date()
+    day = (today - timedelta(days=3)).isoformat()
+    kept[ipo.ROWS_KEY + "IN"] = json.dumps({"rows": [{"id": "in-a", "market": "IN", "name": "A Limited", "symbol": "AAA", "listing": day, "open": day, "close": day, "price": 100.0,
+                                                     "perf": {"basis": "prices", "issue_price": 100.0, "listed": day, "latest": 101.0, "latest_date": day}}]})
+    kept[official_close.KEY + day] = json.dumps({"AAA": 102.0})
+    month = day[:7]
+    for region in ("IN", "US"):
+        kept[redflags.flags.key(region, month)] = json.dumps({"items": [{"id": "x", "at": f"{day}T10:00:00", "symbol": "TCS"}]})
+    ipo.warm()
+    redflags.warm(today)
+    trips.clear()
+    with db.reading():
+        assert official_close.stored(day) == {"AAA": 102.0}
+        for region in ("IN", "US"):
+            redflags.flags.between(region, today - timedelta(days=90), today)
+    assert trips == []
+
+
+def test_the_start_s_one_warm_up_reads_both_pages():
+    import inspect
+    from app import main
+    text = inspect.getsource(main.warm_caches)
+    assert "ipo.warm()" in text and "redflags.warm()" in text
