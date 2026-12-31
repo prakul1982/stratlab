@@ -45,7 +45,7 @@ test("DA-002: a clause the converter cannot read is named, never turned into a r
   assert.deepEqual(say(R.parseStrategyText("Buy when price is above the 200-day average").entry), ["Price gt SMA 200"]);
   assert.deepEqual(say(R.parseStrategyText("Short when the price falls below the lowest low of the last 20 days, with a 5% trailing stop").entry), ["Price xb 20-candle low"]);
   const src = read("src/components/IdeaComposer.tsx");
-  assert.match(src, /The simple converter couldn't read/);
+  assert.match(src, /unreadLine\(parsedUnread\)/);
   assert.match(src, /\.\.\.\(unreadNote \? \[unreadNote\] : \[\]\)/);          // it is a warning on the questions card
 });
 

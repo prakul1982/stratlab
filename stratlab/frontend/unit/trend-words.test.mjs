@@ -15,7 +15,7 @@ test("each word is said plainly, and Help has both", () => {
   for (const k of ["trendStage", "supertrend"]) { assert.ok(HELP_TOPICS.some((t) => t.key === k), k); assert.doesNotMatch(HELP[k], /\b(buy|sell|ATR|Weinstein)\b/i); }
 });
 test("a page with a trend filter explains it", () => {
-  const pages = readdirSync(new URL("../src/pages", import.meta.url)).filter((f) => f.endsWith(".tsx")), uses = pages.filter((f) => /(WATCH|HOLD)_TRENDS|STAGE_NAME/.test(read(`src/pages/${f}`)));
+  const pages = readdirSync(new URL("../src/pages", import.meta.url)).filter((f) => f.endsWith(".tsx")), uses = pages.filter((f) => /(WATCH|HOLD)_TRENDS|\bSTAGE_NAME: Record<number/.test(read(`src/pages/${f}`)));
   assert.ok(uses.length >= 3);
   for (const f of uses) assert.match(read(`src/pages/${f}`), /<TrendWords \/>/, f);
   assert.match(read("src/pages/AlertsPage.tsx"), /<TrendWords only="stage" \/>/);

@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
-import { blankStrategy, detectInstrument, detectTf, meaningful, nameFor, noRuleNote, parseStrategyText, proNames, questionFrom, riskForCurrency, ruleLines, ruleWarnings, usesPro, withDefaultExit } from "../lib/rules";
+import { blankStrategy, detectInstrument, detectTf, meaningful, nameFor, noRuleNote, parseStrategyText, proNames, questionFrom, riskForCurrency, ruleLines, unreadLine, ruleWarnings, usesPro, withDefaultExit } from "../lib/rules";
 import { listing } from "../lib/offer";
 import { usePlanPrice } from "../lib/currency";
 import { PlanActions } from "./PlanInterest";
@@ -134,7 +134,7 @@ export async function buildIdea(idea: string, market?: string, opts: { allIndica
       out = { ...out, entry: p.entry, exit: p.exit, entryJoin: "all", tf: out.tf ?? tf, instrument: out.instrument ?? inst, risk: { ...out.risk, ...p.risk }, mentioned, side: p.side };
     }
   }
-  const unreadNote = (parsedUnread.length ? `The simple converter couldn't read "${parsedUnread.slice(0, 2).join('"; "')}". Check the rules.` : "").slice(0, 280);
+  const unreadNote = unreadLine(parsedUnread);
   if (!out.entry?.length) {
     const r = noRuleNote(idea, out.notes);
     // a clause the converter couldn't read is the reason, not "your wording looks fine, it's on our side"
