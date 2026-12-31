@@ -80,6 +80,7 @@ test("company card: Pro downloads the links as a CSV; a US company's supplier", 
   const errors = await open(page, "/research/IN/RELIANCE?view=filings&open=customers-suppliers", "Reliance", load(info.project.name === "phone" ? 245 : 242));
   const card = page.locator("#customers-suppliers");
   await card.scrollIntoViewIfNeeded();
+  expect((await card.getByRole("button", { name: "Download CSV" }).innerText()).trim(), "the shared arrow alone").toBe("");
   const [file] = await Promise.all([page.waitForEvent("download"), card.getByRole("button", { name: "CSV" }).click()]);
   expect(file.suggestedFilename()).toBe("reliance-customers-suppliers.csv");
   await sane(page, errors, "#customers-suppliers");

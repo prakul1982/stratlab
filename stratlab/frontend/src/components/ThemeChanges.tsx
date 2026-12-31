@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DownloadNote, PlanNote, Working } from "./kit";
+import { CsvIcon, DownloadNote, PlanNote, Working } from "./kit";
 import { Download } from "./Icons";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -69,10 +69,9 @@ export function ThemeCsvButton({ region, theme, dive, locked: shown, onLock }: {
   };
   return (
     <>
-      <button type="button" className="btn quiet sm" disabled={making || !dive} onClick={go} aria-describedby={locked ? "theme-csv-lock" : undefined}
-        data-csv="theme companies" aria-label="CSV: every company in this theme" title="Every company in this theme as a CSV file, to open in a spreadsheet">
-        <Download size={16} />{making ? "Making…" : "CSV"}
-      </button>
+      {/* its word stays beside the arrow: it stands in a row of files, each named by its kind */}
+      <CsvIcon says="CSV: every company in this theme" title="Every company in this theme as a CSV file, to open in a spreadsheet" busy={making} disabled={!dive} onClick={go} aria-describedby={locked ? "theme-csv-lock" : undefined}
+        data-csv="theme companies">{making ? "Making…" : "CSV"}</CsvIcon>
       {locked && <DownloadNote words="csv lock"><div id="theme-csv-lock" className="theme-wb-lock" data-testid="theme-csv-lock"><PlanNote plan="basic">Downloading a theme's companies as a CSV is on the Basic plan; every company is listed on this page.</PlanNote></div></DownloadNote>}
     </>
   );

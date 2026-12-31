@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { fmtDate, safeHref } from "../lib/format";
 import { CSV_HEAD, GROUPS, csvRows, factsLine, inGroup, lockedText, type CompanyLink, type CompanyLinks } from "../lib/companyLinks";
-import { CardNote, EmptyState, ErrorState, PlanNote, Skeleton } from "./kit";
+import { CardNote, CsvIcon, EmptyState, ErrorState, PlanNote, Skeleton } from "./kit";
 import { BehindPart } from "./viz";
 import "./companylinks.css";
 
@@ -36,7 +36,7 @@ export function CompanyLinksPart({ region, symbol }: { region: "IN" | "US"; symb
   }, [region, symbol]);
 
   const csv = v?.csv && v.items.length > 0 ? (
-    <button className="btn quiet sm" onClick={() => import("../lib/csvDownload").then((m) => m.downloadCsv(`${symbol.toLowerCase()}-customers-suppliers.csv`, CSV_HEAD, csvRows(v.items)))}>CSV</button>
+    <CsvIcon says="Download CSV: customers and suppliers" onClick={() => import("../lib/csvDownload").then((m) => m.downloadCsv(`${symbol.toLowerCase()}-customers-suppliers.csv`, CSV_HEAD, csvRows(v.items)))} />
   ) : null;
   const groups = v ? GROUPS.map((g) => ({ ...g, rows: inGroup(v.items, g.id) })).filter((g) => g.rows.length) : [];
   return (

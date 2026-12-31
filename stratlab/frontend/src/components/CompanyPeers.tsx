@@ -5,7 +5,7 @@ import { useApp } from "../lib/app";
 import { download as saveFile } from "../lib/share";
 import { pct, pctPlain } from "../lib/format";
 import { capText, downloadPath, peText, sortPeers, wholeOnly, type PeerKey, type PeerRow, type Peers, type Region } from "../lib/companyTables";
-import { Card, CardHead, CardNote, DataTable, EmptyState, ErrorState, PlanNote, Select, Signed, Skeleton, usePhone, type Column } from "./kit";
+import { Card, CardHead, CardNote, CsvIcon, DataTable, EmptyState, ErrorState, PlanNote, Select, Signed, Skeleton, usePhone, type Column } from "./kit";
 import "./companyTables.css";
 
 /* Peers (lane c-f2): the companies of the same industry nearest in market value, with the company's own row in bold and the median of the
@@ -73,7 +73,7 @@ export function PeersCard({ region, symbol }: { region: Region; symbol: string }
       options={[{ value: "", label: "Nearest in value" }, ...cols.filter((c) => c.sortable).map((c) => ({ value: c.key, label: typeof c.header === "string" ? c.header : c.key }))]} />
     {sort && <button type="button" className="btn quiet sm" onClick={() => setSort((x) => (x ? { ...x, desc: !x.desc } : x))}>{sort.desc ? "High to low" : "Low to high"}</button>}
   </> : null;
-  const download = v.can_export ? <button type="button" className="btn quiet sm" disabled={getting} onClick={() => void csv()}>{getting ? "Preparing…" : "Download CSV"}</button> : null;
+  const download = v.can_export ? <CsvIcon says={getting ? "Preparing the CSV" : "Download CSV: the companies compared"} busy={getting} onClick={() => void csv()} /> : null;
   return (
     <Card>
       {head(phoneSort || download ? <>{phoneSort}{download}</> : undefined)}
