@@ -1,3 +1,4 @@
+import { sectorName } from "./sectorName";
 import { fits, parseCustom } from "../components/viz/chips";
 import { MARKS, scanNotes } from "./scanNotes";
 import type { Region } from "./research";
@@ -41,7 +42,7 @@ export function filterRows(rows: GridRow[], f: ScanPage): GridRow[] {
   const t = f.q.trim().toUpperCase();
   return rows.map((r) => ({ ...r, matches: held(r, f) })).filter((r) => {
     const n = Object.keys(r.matches).length;
-    return (!t || r.symbol.includes(t) || (r.name ?? "").toUpperCase().includes(t)) && (!f.sec || (r.sector || "Other") === f.sec)
+    return (!t || r.symbol.includes(t) || (r.name ?? "").toUpperCase().includes(t)) && (!f.sec || sectorName(r.sector) === f.sec)
       && (f.show === "all" ? true : f.scan ? !!r.matches[f.scan] && (f.show !== "two" || n > 1) : n > (f.show === "two" ? 1 : 0));
   });
 }

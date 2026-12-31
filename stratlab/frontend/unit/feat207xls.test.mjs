@@ -17,7 +17,8 @@ test("a company's files carry Excel model after its slides; on a plan without co
 
 test("the button asks for the company's workbook and waits through 202 with the kit's bar, saying what it waits for", () => {
   const s = read("src/components/CompanyWorkbookButton.tsx");
-  assert.match(s, /\/research\/deep\/\$\{encodeURIComponent\(symbol\)\}\/workbook\$\{region === "US" \? "\?region=US" : ""\}/);
+  assert.match(s, /const path = workbookPath\(region, symbol, typed \?\? ownFigures\(window\.location\.search\)\)/);      // the address itself: unit/rx-dcfown.test.mjs
+  assert.match(read("src/lib/workbookPath.ts"), /\/research\/deep\/\$\{encodeURIComponent\(symbol\)\}\/workbook/);
   assert.match(s, /deckWhenReady\(\(\) => api<Response>\(path, \{ raw: true \}\)/);
   assert.match(s, /setPreparing\(`Preparing \$\{name\}'s Excel model: building its figures`\)/);
   assert.match(s, /\{preparing && <Working small label=\{preparing\} \/>\}/);

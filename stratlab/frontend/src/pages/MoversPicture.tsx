@@ -1,3 +1,4 @@
+import { sectorName } from "../lib/sectorName";
 import { IconSquare } from "../components/kit/blocks";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { bigMoney, pct, price } from "../lib/format";
@@ -53,7 +54,7 @@ export function MoversPicture({ rows, of, date, region, ccy, unit, p, names, ove
     return <Facts name={<>{r.s} <span className="k-muted">{r.n}</span></>} rows={[
       ["Price", price(r.px, ccy)], ...names.map((k, i): [string, string] => [k, pct(r.r[i], i ? 1 : 2)]),
       ["Volume against its average", r.vx == null ? "–" : `${r.vx.toFixed(1)}×`], ["Value traded", r.tv == null ? "–" : bigMoney(r.tv, ccy)], ["Market value", r.cap == null ? "–" : bigMoney(r.cap * unit, ccy)],
-      ...(r.hi != null ? [["52-week high", price(r.hi, ccy)] as [string, string]] : []), ...(r.lo != null ? [["52-week low", price(r.lo, ccy)] as [string, string]] : []), ["Sector", r.sec ?? "–"]]} />;
+      ...(r.hi != null ? [["52-week high", price(r.hi, ccy)] as [string, string]] : []), ...(r.lo != null ? [["52-week low", price(r.lo, ccy)] as [string, string]] : []), ["Sector", sectorName(r.sec)]]} />;
   }, [byId, ccy, unit, names.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const ranked = useMemo(() => [...(rows ?? [])].filter((r) => r.r[p]).sort((a, b) => b.r[p]! - a.r[p]!), [rows, p]);
   const rose = ranked.filter((r) => r.r[p]! > 0).slice(0, 6), fell = [...ranked].reverse().filter((r) => r.r[p]! < 0).slice(0, 6);

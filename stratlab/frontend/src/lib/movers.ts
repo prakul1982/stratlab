@@ -1,5 +1,6 @@
 /* Market movers, kept apart from the page so it can be tested on its own (unit/movers.test.mjs): what the server sends, each list's name
  * and the figure it is sorted by, and a row's figures in words. Facts only: a list is sorted by a figure, nothing more. */
+import { sectorName } from "./sectorName";
 import { fits, parseCustom } from "../components/viz/chips";
 
 /** One stock in a list: `cap` its market value in the market's unit (₹ crore, $ million); `chg` the day's change in percent; `vol` the
@@ -64,7 +65,7 @@ export interface MoverFilter { sectors: string[]; /** market value, in the marke
 export function filterMovers(rows: EveryRow[], f: MoverFilter): EveryRow[] {
   const q = f.q.trim().toLowerCase(), secs = new Set(f.sectors), off = (d: number | null) => (d == null ? null : Math.abs(d));
   return rows.filter((r) => {
-    if (secs.size && !secs.has(r.sec ?? "Other")) return false;
+    if (secs.size && !secs.has(sectorName(r.sec))) return false;
     if (q && !r.s.toLowerCase().startsWith(q) && !r.n.toLowerCase().includes(q)) return false;
     if (!fits(f.min, r.cap) || !moved(f.mv, r.r[f.p])) return false;
     if (f.vol === "under" ? !(r.vx != null && r.vx < 1) : f.vol === "1" ? !(r.vx != null && r.vx > 1) : !fits(f.vol, r.vx)) return false;

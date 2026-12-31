@@ -1,3 +1,4 @@
+import { sectorName } from "../lib/sectorName";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TrendWords } from "../components/TrendWords";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -100,7 +101,7 @@ export function ScanPage() {
   const cols = useMemo(() => rows.filter((r) => f.show === "all" || Object.keys(r.matches).length).map((r): GridCol => ({ id: r.symbol, short: r.symbol, name: r.name && r.name !== r.symbol ? `${r.name} (${r.symbol})` : r.symbol, href: `/research/${region}/${encodeURIComponent(r.symbol)}`,
     on: Object.fromEntries(Object.keys(r.matches).map((id) => [id, dotTone(r, id, f.col)])),
     facts: [...Object.entries(r.matches).map(([id, m]) => `${nameOf(id)}, ${fmtDate(m[1], { year: false })}`), ...(Object.keys(r.matches).length ? [] : ["Meets none of the rules"]), `${money(r, r.price)}${r.chg == null ? "" : `, ${pct(r.chg, 2)} on the day`}`] })), [rows, f.col, f.show, region]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sectors = useMemo(() => { const c = new Map<string, number>(); for (const r of all.rows) c.set(r.sector || "Other", (c.get(r.sector || "Other") ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }, [all]);
+  const sectors = useMemo(() => { const c = new Map<string, number>(); for (const r of all.rows) c.set(sectorName(r.sector), (c.get(sectorName(r.sector)) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }, [all]);
 
   const RULE = [{ value: "", label: "All eight" }, ...scans.map((s) => ({ value: s.id, label: s.name })), { value: OWN, label: "Your own rules" }], SEC = [{ value: "", label: "Any" }, ...sectors.map(([s, c]) => ({ value: s, label: `${s} ${c}` }))];
   const GROUP = (sets?.sets ?? []).filter((s) => usable(s) || s.id === group).map((s) => ({ value: s.id, label: `${s.name}, ${s.count || "not read yet"}` }));
@@ -146,7 +147,7 @@ export function ScanPage() {
     { key: "sp", header: "Supertrend", tight: false, csv: (r) => (r.st_up == null ? null : r.st_up ? "Up" : "Down"), sortValue: (r) => (r.st_up == null ? null : (r.st_up ? 1 : -1) * (r.st_days ?? 0)), cell: (r) => (r.st_up == null ? "–" : <>{r.st_up ? "Up" : "Down"}{r.st_days != null && <span className="k-sub-line">for {days(r.st_days)}</span>}</>) },
     { key: "sg", header: "Signal", csv: (r) => (r.signal ? SIGNAL[r.signal][1] : null), sortValue: (r) => r.signal ?? null, cell: (r) => (r.signal ? <Badge tone={SIGNAL[r.signal][0]} dot={false}>{SIGNAL[r.signal][2]}</Badge> : <span className="k-muted">–</span>) },
     { key: "d", header: "The numbers", wrap: true, sortable: false, csv: (r) => Object.entries(r.matches).map(([id, m]) => `${nameOf(id)}: ${m[2]}`).join("; "), cell: (r) => (picked ? r.matches[picked]?.[2] : ids.filter((id) => r.matches[id]).map((id) => r.matches[id][2]).join("; ")) || "–" },
-    { key: "sec", header: "Sector", wrap: true, csv: (r) => r.industry ?? r.sector ?? null, sortValue: (r) => r.industry ?? r.sector ?? null, cell: (r) => r.industry ?? r.sector ?? "–" },
+    { key: "sec", header: "Sector", wrap: true, csv: (r) => sectorName(r.industry, r.sector), sortValue: (r) => sectorName(r.industry, r.sector), cell: (r) => sectorName(r.industry, r.sector) },
     { key: "cap", header: "Market value", numeric: true, csvHeader: region === "US" ? "Market value ($ million)" : "Market value (₹ cr)", csv: (r) => r.market_cap ?? null, sortValue: (r) => r.market_cap ?? null, cell: (r) => (r.market_cap == null ? "–" : screenCap(r.market_cap, region)) },
   ];
   // one rule picked: its own figures come in and the general ones wait in "Columns"

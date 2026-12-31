@@ -1,3 +1,4 @@
+import { sectorName } from "../lib/sectorName";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useOrder } from "../lib/kept";
 import { Link, useSearchParams } from "react-router-dom";
@@ -83,7 +84,7 @@ export function MoversPage() {
   // the period: one of the six every row carries, or the reader's own two days, whose moves the server works out from the stored daily closes
   const per = locked ? "1d" : v.p, p = placeOf(per), names = periodNames(per), mine = useOwnMoves(region, per);
   const every = useMemo(() => { const rows = everyOf(view); return rows && p === OWN ? (mine.wait ? null : rows.map((r) => ({ ...r, r: [...r.r, mine.moves?.stocks[r.s] ?? null] }))) : rows; }, [view, p, mine.wait, mine.moves]);
-  const sectors = useMemo(() => [...new Set((every ?? []).map((r) => r.sec ?? "Other"))].sort(), [every]);
+  const sectors = useMemo(() => [...new Set((every ?? []).map((r) => sectorName(r.sec)))].sort(), [every]);
   const picked = useMemo(() => v.sec.split("|").filter((s) => sectors.includes(s)), [v.sec, sectors]);
   // the rows the filters leave: what the picture draws, the figures count and the lists hold
   const kept = useMemo(() => every && (locked ? every : filterMovers(every, { sectors: picked, min: minCap, mv: v.mv, vol: v.vol, wk, hi, lo, q: v.q, p })), [every, locked, picked, minCap, v.mv, v.vol, wk, hi, lo, v.q, p]);
@@ -105,7 +106,7 @@ export function MoversPage() {
     ({ key, header, numeric: true, cell: (r) => { const x = get(r); return x == null ? "–" : say(x); }, get, csv: get, csvHeader });
   const own52 = list === "highs" || list === "lows";
   const all: Col[] = [
-    { key: "sec", header: "Sector", wrap: true, phone: false, cell: (r) => (r as EveryRow).sec ?? "–", get: (r) => (r as EveryRow).sec ?? null, csv: (r) => (r as EveryRow).sec ?? null },
+    { key: "sec", header: "Sector", wrap: true, phone: false, cell: (r) => sectorName((r as EveryRow).sec), get: (r) => sectorName((r as EveryRow).sec), csv: (r) => sectorName((r as EveryRow).sec) },
     figure("px", pxHead, (r) => r.px, (x) => price(x, ccy), `${pxHead} (${ccy})`),
     ...names.map((_, i) => change(i)),
     figure("vx", "Volume vs average", (r) => r.vx, times, "Volume vs 20-session average (×)"),

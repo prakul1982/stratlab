@@ -6,7 +6,7 @@ import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { fillsLine, liveLimitLine, STOP_IS_FINAL, trialStartLine } from "../lib/paperText";
 import { currencySymbol, dateOnly, money, pct, periodName, TF_NAME } from "../lib/format";
-import { followNames, isAutoNotebookName, rebuiltGaps, rebuiltRisk, riskForCurrency, stopChosen, stopIsDefault, stopUnset, usesPro } from "../lib/rules";
+import { followNames, isAutoNotebookName, rebuiltGaps, rebuiltRisk, riskForCurrency, stopChosen, stopIsDefault, stopUnset, usesPro, wordsNow } from "../lib/rules";
 import { runCopy, runTime, setupOf, setupOfRun, tradesCount, type Setup } from "../lib/notebookText";
 import { isCurrentSetup } from "../lib/compare";
 import { runLabel } from "../lib/runView";
@@ -369,7 +369,7 @@ function NotebookView() {
     try {
       // the group a notebook tests on goes with its rules, so an import sets up the same group (R11C-013)
       const r = await api<Response>("/export/strategy", { method: "POST", raw: true,
-        body: { strategy: { ...s, name: nb.name }, instrument: group ? null : inst?.id ?? null, ...(group ? { group } : {}) } });
+        body: { strategy: { ...s, name: nb.name, text: wordsNow(s, group ? [group.name] : [inst?.symbol, inst?.name]) }, instrument: group ? null : inst?.id ?? null, ...(group ? { group } : {}) } });
       download(await r.blob(), (nb.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "") || "strategy") + ".json");
     } catch (e) { fail(e); }
   };

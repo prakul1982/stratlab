@@ -518,6 +518,13 @@ export function unplacedNumbers(text: string, s: Strategy, names: (string | null
   return [...seen];
 }
 
+/** The words an exported strategy carries: the reader's own while every number they give is one the rules hold, else the rules as they stand now, in words ("Buy when RSI 14
+ * is below 40"). The file said "RSI 14 is below 35" over a rule of 40. `names`: what the notebook tests on, whose own numbers don't count. */
+export function wordsNow(s: Strategy, names: (string | null | undefined)[] = []): string {
+  const words = s.text ?? "";
+  return !words.trim() || !unplacedNumbers(words, s, names).length ? words : `${ruleLines(s, ["sl"]).join(". ")}.`;
+}
+
 /** What a sentence itself says about the questions the notebook asks ("Stop loss 3%", "No stop loss", "daily candles", a
  * sell rule): a question it answered is never asked, and a default never overwrites it (R11C-005). */
 export function statedIn(text: string | undefined | null): string[] {
