@@ -458,16 +458,18 @@ def with_filed_ratios(region: str, c: dict) -> dict:
     out, year = c, f"Year to {years[-1].get('year')}"
     stale = stock_pages.figures_stale(f)
 
-    def put(label: str, value, note: str, group: str, unit: str = "x", keep: bool = False):
+    def put(label: str, value, note: str, group: str, unit: str = "x", keep: bool = False, period: str | None = None):
         nonlocal out
         if value is not None and not stale:
             out = _put_metric(out, label, value, note, group, unit)
+            if period:                         # the figure's own: a year's return on equity was still marked "Last 12 months", the market data's
+                out = {**out, "metrics": [{**g, "items": [{**i, "period": period} if i["label"] == label else i for i in g["items"]]} for g in out["metrics"]]}
         elif not keep:
             out = _drop_metric(out, label)
     if not f.get("no_interest"):               # (with none in its latest annual report the page says so: with_filed_results)
         cover = num(f.get("interest_cover"))
-        put("Interest coverage", round(cover, 1) if cover else None, f"{year}: profit before tax and interest over the interest, {YEARLY}", "Financial health")
-    put("ROE", stock_pages.shown_roe(f), f"{year}: net profit over the average of the two year-ends' equity, {YEARLY}", "Profitability", "%")
+        put("Interest coverage", round(cover, 1) if cover else None, f"{year}: profit before tax and interest over the interest, {YEARLY}", "Financial health", period=year)
+    put("ROE", stock_pages.shown_roe(f), f"{year}: net profit over the average of the two year-ends' equity, {YEARLY}", "Profitability", "%", period=year)
     g = f.get("growth") or {}
     lender = bool(f.get("bank") or c.get("bank"))
     what = "revenue net of interest paid" if lender else "revenue"
