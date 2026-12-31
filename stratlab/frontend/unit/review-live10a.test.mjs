@@ -80,7 +80,7 @@ test("LIVE10A-030/041: Movers says the market is open beside the last close, and
 
 test("LIVE10A-023: a Settings change says Saved or that it couldn't save, and an unset choice says so", () => {
   const app = read("src/lib/app.tsx");
-  assert.match(app, /try \{ await sent; return true; \} catch \(e\) \{ if \(!quiet\) fail\(e\); return false; \}/);
+  assert.match(app, /try \{ await prefsLine\.current!\.send\([^\n]*; return true; \} catch \(e\) \{ if \(!quiet\) fail\(e\); return false; \}/);
   const page = read("src/pages/SettingsPage.tsx");
   assert.match(page, /data-testid="prefs-saved">\{saved === "saving" \? "Saving…" : saved === "saved" \? "Saved" : "Couldn't save the change\. Pick it again to retry\."\}/);
   assert.equal((page.match(/"Not set yet: pick one\."/g) || []).length, 2);

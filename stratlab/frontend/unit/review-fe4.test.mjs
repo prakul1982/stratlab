@@ -69,7 +69,7 @@ test("company page links are labelled by the kind of page, with no provider's na
 test("the watchlist is never saved over a list that was not read", () => {
   const src = read("src/lib/research.ts");
   // a save reads the saved list first (or refuses), and a toggle works from that list, never from a null one
-  assert.match(src, /try \{ cur = await loadWatch\(\); \} catch \{ throw new Error\(WATCH_UNREAD\); \}/);
+  assert.match(src, /try \{ await loadWatch\(\); \} catch \{ throw new Error\(WATCH_UNREAD\); \}/); // (changed on purpose, 31 Dec: whole saves take turns, lib/saves.ts; how they do is checked in unit/saves.test.mjs and e2e/ov-saves.spec.ts)
   assert.match(src, /const toggle = async \(item: WatchItem, want: boolean\): Promise<boolean> => \{\s*let changed = false;\s*await save\(\(cur\) =>/);
   assert.doesNotMatch(src, /\(items \?\? \[\]\)/);
   assert.match(src, /return \{ items, has, toggle, save, failed: failed && items === null, retry:/);

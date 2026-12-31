@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
+import { turns } from "./saves";
 
 /* follow211: the companies a person follows by email (backend app/follow_mail.py). One answer kept for the page: the button on a company and
  * the list in Settings read and change the same copy. */
@@ -35,13 +36,16 @@ export const isFollowed = (f: Follows | null, region: string, symbol: string): F
 let kept: Follows | null = null;
 const listeners = new Set<(f: Follows | null) => void>();
 const put = (f: Follows) => { kept = f; listeners.forEach((l) => l(f)); return f; };
+/** Each change answers with the whole list: they go one after another, and only the newest one's answer is shown (lib/saves.ts). */
+const line = turns();
+const answer = async (ask: () => Promise<Follows>) => { const f = await line.send(ask); return line.due() ? f : put(f); };
 
 export function useFollows() {
   const [follows, setFollows] = useState<Follows | null>(kept);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     setFailed(false);
-    try { const f = await api<Follows>("/me/follows"); if (Array.isArray(f?.items)) put(f); } catch { setFailed(true); }
+    try { const f = await api<Follows>("/me/follows"); if (Array.isArray(f?.items) && !line.due()) put(f); } catch { setFailed(true); }
   }, []);
   useEffect(() => {
     listeners.add(setFollows);
@@ -50,8 +54,8 @@ export function useFollows() {
   }, [load]);
   return {
     follows, failed, load,
-    follow: async (region: string, symbol: string) => put(await api<Follows>("/me/follows", { method: "POST", body: { region, symbol } })),
-    unfollow: async (region: string, symbol: string) => put(await api<Follows>(`/me/follows/${region}/${encodeURIComponent(symbol)}`, { method: "DELETE" })),
-    pause: async (paused: boolean) => put(await api<Follows>("/me/follows", { method: "PUT", body: { paused } })),
+    follow: async (region: string, symbol: string) => answer(() => api<Follows>("/me/follows", { method: "POST", body: { region, symbol } })),
+    unfollow: async (region: string, symbol: string) => answer(() => api<Follows>(`/me/follows/${region}/${encodeURIComponent(symbol)}`, { method: "DELETE" })),
+    pause: async (paused: boolean) => answer(() => api<Follows>("/me/follows", { method: "PUT", body: { paused } })),
   };
 }

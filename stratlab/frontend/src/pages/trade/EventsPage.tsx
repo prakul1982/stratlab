@@ -9,6 +9,7 @@ import { Calendar, type CalEvent, Card, CardHead, CheckField, ChipBar, ChipSet, 
 import { BoxRow, Rows } from "../../components/kit/blocks";
 import "./trade.css";
 import "./events.css";
+import { useKept } from "../../lib/useKept";
 
 /* /trade/events: the market events calendar. RBI policy (the MPC), India's CPI, IIP and GDP releases, the US Fed and the
  * US CPI and jobs reports, index changes, F&O expiries and exchange holidays on a month calendar (a dot for each kind of
@@ -34,7 +35,7 @@ function Detail({ e }: { e: MarketEvent }) {
   );
 }
 
-function RemindCard({ v, onSave }: { v: EventsView; onSave: (p: Partial<EvPrefs>) => void }) {
+function RemindCard({ v, onSave }: { v: EventsView; onSave: (p: Partial<EvPrefs> | ((now: EvPrefs) => Partial<EvPrefs>)) => void }) {
   const p = v.prefs;
   const kinds = Object.keys(v.kinds) as EvKind[];
   // a kind with nothing on the calendar says so (DC-016: "Budget and government" with no event, no Union Budget yet)
@@ -55,7 +56,7 @@ function RemindCard({ v, onSave }: { v: EventsView; onSave: (p: Partial<EvPrefs>
           {/* a kind with no event on the calendar is not offered as a chip that can never fire (RC2A-040); it is named below, and a pick already
               saved for it stays saved */}
           <ChipSet label="Kinds of event" options={kinds.filter((k) => !none(k)).map((k) => ({ value: k, label: v.kinds[k] }))} on={p.kinds}
-            onToggle={(k) => onSave({ kinds: p.kinds.includes(k as EvKind) ? p.kinds.filter((x) => x !== k) : [...p.kinds, k as EvKind] })} />
+            onToggle={(k) => onSave((now) => ({ kinds: now.kinds.includes(k as EvKind) ? now.kinds.filter((x) => x !== k) : [...now.kinds, k as EvKind] }))} />
           {kinds.some(none) && <p className="k-note" data-testid="ev-empty-kinds">Nothing is on the calendar yet for {kinds.filter(none).map((k) => v.kinds[k]).join(", ")}; it can be picked once there is.</p>}
         </div>
         <div className="k-stack">
@@ -209,14 +210,9 @@ export function EventsPage({ top, eyebrow = "Trade · Calendar" }: { top?: React
     return ahead.filter((e) => !isWeekly(e) || firsts.has(e));
   }, [v]);
 
-  const save = async (p: Partial<EvPrefs>) => {
-    if (!v) return;
-    const next = { ...v.prefs, ...p };
-    try {
-      const got = await api<EvPrefs>("/trade/events/prefs", { method: "PUT", body: { remind: next.remind, kinds: next.kinds, days: next.days, money_calendar: next.money_calendar } });
-      setV({ ...v, prefs: got });
-    } catch (e) { fail(e); }
-  };
+  // all four go in every save: each is made on the last change, and the saves take turns
+  const change = useKept(v?.prefs, (p) => api<EvPrefs>("/trade/events/prefs", { method: "PUT", body: { remind: p.remind, kinds: p.kinds, days: p.days, money_calendar: p.money_calendar } }), (prefs) => setV((cur) => (cur ? { ...cur, prefs } : cur)));
+  const save = (p: Partial<EvPrefs> | ((now: EvPrefs) => Partial<EvPrefs>)) => { change((now) => ({ ...now, ...(typeof p === "function" ? p(now) : p) })).catch(fail); };
 
   return (
     <div className="k-page ev-page">

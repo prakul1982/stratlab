@@ -14,6 +14,7 @@ import { IpoPicture } from "../components/viz/IpoPicture";
 import { IPO_FILTERS, IPO_VIEW, LEAST, PRICES, SIZE_BANDS, SIZE_IN, askOf, ipoHeadline, keepIpo } from "../lib/ipoView";
 import { TYPED, useViewState } from "../lib/viewState";
 import "./ipo.css";
+import { useKept } from "../lib/useKept";
 
 /* /invest/ipos: India's and the US's public offerings in their stages. India: upcoming, open for bidding, closed and awaiting
  * listing, recently listed; the issues' offer documents filed with SEBI that have no dates yet sit under Upcoming. US: expected to
@@ -216,7 +217,7 @@ const filedColumns = (m: Market): Column<IpoRow>[] => [{ key: "name", header: "C
   ...(m === "US" ? [{ key: "s", header: "Offer size", numeric: true, sortable: true, sortValue: (r: IpoRow) => r.size ?? null, cell: (r: IpoRow) => sizeText(r) } as Column<IpoRow>] : [])];
 
 /** The IPO alert's settings, in the box under its button. */
-function AlertSettings({ p, onSave, sme }: { p: AlertPrefs; onSave: (n: Partial<AlertPrefs>) => void; sme: number }) {
+function AlertSettings({ p, onSave, sme }: { p: AlertPrefs; onSave: (n: Partial<AlertPrefs> | ((now: AlertPrefs) => Partial<AlertPrefs>)) => void; sme: number }) {
   const names = p.event_names;
   return (
     <div className="ipo-alerts" data-testid="ipo-alerts">
@@ -228,9 +229,9 @@ function AlertSettings({ p, onSave, sme }: { p: AlertPrefs; onSave: (n: Partial<
       {p.allowed && p.on && !p.channels.length && <p className="k-callout k-small" role="status" data-testid="ipo-no-channel">Alerts are on, but there is nowhere to send them yet: add a phone, Telegram or a confirmed email in <Link className="link" to="/settings#notifications">Settings</Link>.</p>}
       <div className="ipo-alert-sets">
         <ChipSet disabled={!p.allowed} label="Which events" options={EVENT_ORDER.map((e) => ({ value: e, label: names[e] ?? e }))} on={p.events}
-          onToggle={(e) => p.allowed && onSave({ events: p.events.includes(e as EventKind) ? p.events.filter((x) => x !== e) : [...p.events, e as EventKind] })} />
+          onToggle={(e) => p.allowed && onSave((now) => ({ events: now.events.includes(e as EventKind) ? now.events.filter((x) => x !== e) : [...now.events, e as EventKind] }))} />
         <ChipSet disabled={!p.allowed} label="Which markets" options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} on={p.markets}
-          onToggle={(m) => p.allowed && onSave({ markets: p.markets.includes(m as Market) ? p.markets.filter((x) => x !== m) : [...p.markets, m as Market] })} />
+          onToggle={(m) => p.allowed && onSave((now) => ({ markets: now.markets.includes(m as Market) ? now.markets.filter((x) => x !== m) : [...now.markets, m as Market] }))} />
       </div>
       <CheckField checked={p.sme} disabled={!p.allowed} onChange={(sme) => onSave({ sme })} label="Include SME issues (India)" />
       {p.allowed && !p.sme && sme > 0 && <p className="k-note" data-testid="ipo-sme-note">{sme} SME issue{sme === 1 ? " is" : "s are"} open or coming up. SME issues are left out of the alerts unless you tick the box above.</p>}
@@ -292,14 +293,9 @@ export function IposPage() {
   // one stamp on the page (LIVE2-023): the bids' reading while an issue is open (they move through the day), the list's reading else
   const liveBids = !!d && d.counts.open > 0 && !!d.bids_read;
   const pick = (m: Market) => { const p = new URLSearchParams(params); p.set("m", m); p.delete("t"); setParams(p, { replace: true }); };
-  const save = async (n: Partial<AlertPrefs>) => {
-    if (!d) return;
-    const next = { ...d.prefs, ...n };
-    try {
-      const got = await ipoApi.saveAlerts({ on: next.on, events: next.events, markets: next.markets, sme: next.sme });
-      setD({ ...d, prefs: got });
-    } catch (e) { fail(e); }
-  };
+  // every save carries all of them: each is made on the last change, and the saves take turns
+  const change = useKept(d?.prefs, ({ on, events, markets, sme }) => ipoApi.saveAlerts({ on, events, markets, sme }), (prefs) => setD((cur) => (cur ? { ...cur, prefs } : cur)));
+  const save = (n: Partial<AlertPrefs> | ((now: AlertPrefs) => Partial<AlertPrefs>)) => { change((now) => ({ ...now, ...(typeof n === "function" ? n(now) : n) })).catch(fail); };
 
   const sizes = [{ value: "all", label: "Any" }, ...SIZE_BANDS[market].map(({ value, label }) => ({ value, label }))], places = [{ value: "all", label: "Any" }, ...exchanges.map((e) => ({ value: e, label: e }))];
   const money = market === "US" ? "$" : "₹", india = market === "IN", unit = SIZE_IN[market].unit, off = (k: (typeof IPO_FILTERS)[number]) => () => set({ [k]: IPO_VIEW[k] });

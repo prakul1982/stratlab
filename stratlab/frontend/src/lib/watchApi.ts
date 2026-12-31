@@ -1,16 +1,19 @@
 /* Market Watch's calls to the server (MW-1) and the page's one live client. Account code: the public half never imports it. */
 import { api } from "./api";
+import { watchTurns } from "./research";
 import { LiveClient, type Transport } from "./watchLive";
 import type { WatchItem, WatchLimits, WatchList, WatchQuote } from "./watch";
 
 export interface WatchAnswer { lists: WatchList[]; limits: WatchLimits }
 
 export const getLists = () => api<WatchAnswer>("/watch/lists");
-export const createList = (name: string) => api<WatchAnswer>("/watch/lists", { method: "POST", body: { name } });
-export const renameList = (id: string, name: string) => api<WatchAnswer>(`/watch/lists/${encodeURIComponent(id)}`, { method: "PATCH", body: { name } });
-export const deleteList = (id: string) => api<WatchAnswer>(`/watch/lists/${encodeURIComponent(id)}`, { method: "DELETE" });
-export const putItems = (id: string, items: WatchItem[]) => api<WatchAnswer>(`/watch/lists/${encodeURIComponent(id)}/items`, { method: "PUT", body: { items } });
-export const putOrder = (ids: string[]) => api<WatchAnswer>("/watch/order", { method: "PUT", body: { ids } });
+// each change answers with every list, so they go one after another, the Research watchlist's own saves among them (it is the first list)
+const change = (path: string, method: string, body?: object) => watchTurns.send(() => api<WatchAnswer>(path, { method, ...(body ? { body } : {}) }));
+export const createList = (name: string) => change("/watch/lists", "POST", { name });
+export const renameList = (id: string, name: string) => change(`/watch/lists/${encodeURIComponent(id)}`, "PATCH", { name });
+export const deleteList = (id: string) => change(`/watch/lists/${encodeURIComponent(id)}`, "DELETE");
+export const putItems = (id: string, items: WatchItem[]) => change(`/watch/lists/${encodeURIComponent(id)}/items`, "PUT", { items });
+export const putOrder = (ids: string[]) => change("/watch/order", "PUT", { ids });
 
 const ids = (keys: string[]) => encodeURIComponent(keys.join(","));
 

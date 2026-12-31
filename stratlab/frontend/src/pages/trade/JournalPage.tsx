@@ -24,6 +24,7 @@ import "./trade.css";
 import "./journal.css";
 import "../../components/test/runpicture.css";
 import { PlanActions } from "../../components/PlanInterest";
+import { turns } from "../../lib/saves";
 
 /* The real-trade journal (Trade space): import a tradebook or tax P&L, see every round trip with its charges, keep a
  * note on each, and see the running result with every trade under it, the stats and the backtest verdict's honesty checks run on the real trades. Each market (India,
@@ -171,9 +172,10 @@ export function JournalPage() {
       .then(() => notify("Your journal is deleted.")).catch(fail).finally(() => setBusy(false));
   };
 
+  const line = useMemo(turns, []);          // the settings go whole: two picks in a row take turns, and the newest one's journal is shown
   const showOnly = async (show: Show) => {
     if (!j || show === j.show) return;
-    try { adopt(await api<Journal>("/trade/journal/settings", { method: "PUT", body: { ...j.settings, show } })); } catch (e) { fail(e); }
+    try { const x = await line.send(() => api<Journal>("/trade/journal/settings", { method: "PUT", body: { ...j.settings, show } })); if (!line.due()) adopt(x); } catch (e) { fail(e); }
   };
 
   const has = !!j && j.total > 0, bar = j ? has : hinted;

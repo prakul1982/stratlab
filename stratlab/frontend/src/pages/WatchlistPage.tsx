@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -10,11 +10,11 @@ import { quotesInBatches } from "../lib/investUi";
 import { importWithRetry } from "../lib/lazyRetry";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
 import { marketState } from "../lib/marketHours";
-import { REGION_NAME, researchApi, screenCap, SETTLING, settlingNow, useRegion, useWatchlist, watchNote, type Quote, type Region, type WatchItem } from "../lib/research";
+import { REGION_NAME, researchApi, screenCap, SETTLING, settlingNow, useRegion, useWatchlist, watchNote, watchTurns, type Quote, type Region, type WatchItem } from "../lib/research";
 import { resultsFor } from "../lib/mineLayout";
 import { useViewState } from "../lib/viewState";
 import { labelOf, type WatchItem as ListItem, type WatchList } from "../lib/watch";
-import { getLists, putItems } from "../lib/watchApi";
+import { getLists, putItems, type WatchAnswer } from "../lib/watchApi";
 import { FILE_LOCK } from "../lib/watchImport";
 import { aheadKind, datesAhead, filterWatch, isDown, nextOrder, placeIn, priceOf, rowOf, sessionOf, sortWatch, standing, WATCH_ALLOWED, WATCH_FILINGS, WATCH_FILTERS, WATCH_NEXT, WATCH_SORTS, WATCH_TRENDS, WATCH_VIEW, type WatchFacts, type WatchRow } from "../lib/watchPage";
 import { AlertButton, AlertDialog } from "../components/AlertForm";
@@ -107,11 +107,17 @@ export function WatchlistPage() {
   const left = useMemo(() => sortWatch(facts ? filterWatch(all, us ? { ...f, fil: "" } : f, today) : all, f.sort), [all, facts, f, us, today]);
 
   const listItem = (symbol: string, name?: string | null): ListItem => ({ id: `${region}:${symbol}`, market: region, symbol, name: name?.slice(0, 120) || symbol, kind: "stock" });
-  const put = useCallback((l: WatchList, next: ListItem[]) => putItems(l.id, next).then((a) => setOthers(a.lists.filter((x) => !x.default))), []);
+  // every change is made on the list as it is on the screen, shown at once and saved in turn (lib/saves.ts); a refused one brings the server's lists back
+  const others$ = useRef(others); others$.current = others;
+  const put = useCallback(async (l: WatchList, change: (xs: ListItem[]) => ListItem[]) => {
+    const next = change(others$.current?.find((x) => x.id === l.id)?.items ?? l.items), take = (a: WatchAnswer) => { if (!watchTurns.due()) setOthers(others$.current = a.lists.filter((x) => !x.default)); };
+    setOthers(others$.current = (others$.current ?? []).map((x) => (x.id === l.id ? { ...x, items: next } : x)));
+    try { take(await putItems(l.id, next)); } catch (e) { if (!watchTurns.due()) void getLists().then(take, () => undefined); throw e; }
+  }, []);
   const add = (symbol: string, r: Region, name?: string) => {
     if (other) {
       if (other.items.some((i) => i.id === `${r}:${symbol}`)) { notify(`${symbol} is already on ${other.name}.`); return; }
-      put(other, [...other.items, listItem(symbol, name)]).then(() => notify(`${symbol} added to ${other.name}.`)).catch(fail);
+      put(other, (xs) => (xs.some((i) => i.id === `${region}:${symbol}`) ? xs : [...xs, listItem(symbol, name)])).then(() => notify(`${symbol} added to ${other.name}.`)).catch(fail);
       return;
     }
     if (has(r, symbol)) { notify(watchNote(symbol, true, false)); return; }
@@ -120,8 +126,9 @@ export function WatchlistPage() {
   // a removal takes effect at once, with Undo in its message: it puts the company back where it was (DD-025)
   const remove = (symbol: string) => {
     if (other) {
-      const before = other.items;
-      put(other, before.filter((i) => i.id !== `${region}:${symbol}`)).then(() => notify(`${symbol} removed from ${other.name}.`, { label: "Undo", run: () => { put(other, before).then(() => notify(`${symbol} is back on ${other.name}.`)).catch(fail); } })).catch(fail);
+      const at = other.items.findIndex((i) => i.id === `${region}:${symbol}`), it = other.items[at];
+      if (!it) return;
+      put(other, (xs) => xs.filter((i) => i.id !== it.id)).then(() => notify(`${symbol} removed from ${other.name}.`, { label: "Undo", run: () => { put(other, (xs) => (xs.some((i) => i.id === it.id) ? xs : [...xs.slice(0, at), it, ...xs.slice(at)])).then(() => notify(`${symbol} is back on ${other.name}.`)).catch(fail); } })).catch(fail);
       return;
     }
     const w = (items ?? []).find((x) => x.region === region && x.symbol === symbol);

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "./api";
 import { SETTLING, focusParam } from "./researchFormat";
+import { keeper, turns } from "./saves";
 
 export type Region = "IN" | "US";
 export const REGION_NAME: Record<Region, string> = { IN: "India", US: "United States" };
@@ -363,24 +364,28 @@ export function useRegion(fallback?: Region): [Region, (r: Region, edit?: (p: UR
 }
 
 /* ---------- watchlist, shared across pages ---------- */
-let watchCache: WatchItem[] | null = null;
-let watchLoad: Promise<WatchItem[]> | null = null;
 const watchSubs = new Set<(w: WatchItem[]) => void>();
+const watchHear = new Set<() => void>();
+/** Every save of the watchlist and of Market Watch's lists, whose first one it is: one after another (lib/saves.ts). */
+export const watchTurns = turns();
+const watch = keeper<WatchItem[]>({ line: watchTurns, put: (items) => api("/research/watchlist", { method: "PUT", body: { items } }).then(() => undefined), show: (v) => watchSubs.forEach((f) => f(v ?? [])) });
+let watchLoad: Promise<WatchItem[]> | null = null;
 
 /** Reads the saved list once (a second caller waits for the same read). A failed read rejects and leaves the cache empty,
  * so nothing is ever saved over a list that was not read. */
 function loadWatch(): Promise<WatchItem[]> {
-  if (watchCache) return Promise.resolve(watchCache);
+  const has = watch.now();
+  if (has) return Promise.resolve(has);
   watchLoad ??= api<{ items: WatchItem[] }>("/research/watchlist")
-    .then((r) => { watchCache = r.items; watchSubs.forEach((f) => f(r.items)); return r.items; })
+    .then((r) => { watch.read(r.items); return watch.now() ?? r.items; })
     .finally(() => { watchLoad = null; });
   return watchLoad;
 }
 
 /* Market Watch's first list is this list (MWR1-007). Each side keeps its own copy for the life of the page, and a change that
  * is saved from a stale copy replaces the other side's: a stock added in the panel was lost when another was starred on a
- * company page, and the reverse. So a save here is announced, and Market Watch hands its copy over when it changes. */
-const watchHear = new Set<() => void>();
+ * company page, and the reverse. So a save here is announced, and Market Watch hands its copy over when it changes; an older
+ * copy never comes in while a save is on its way (keeper.read). */
 /** `fn` is called after a change of the watchlist is saved from the Research pages; returns how to stop listening. */
 export function onWatchlistSaved(fn: () => void): () => void {
   watchHear.add(fn);
@@ -389,9 +394,8 @@ export function onWatchlistSaved(fn: () => void): () => void {
 /** The stocks and ETFs of the first Market Watch list as this list's copy, when it differs from it. */
 export function adoptWatchlist(items: WatchItem[]): void {
   const key = (xs: WatchItem[]) => xs.map((i) => `${i.region}:${i.symbol}`).join(",");
-  if (watchCache && key(watchCache) === key(items)) return;
-  watchCache = items;
-  watchSubs.forEach((f) => f(items));
+  const cur = watch.now();
+  if (!cur || key(cur) !== key(items)) watch.read(items);
 }
 
 /** What an add / remove / save says when the saved list could not be read first. */
@@ -413,26 +417,21 @@ export function watchNote(symbol: string, want: boolean, changed: boolean): stri
 }
 
 export function useWatchlist() {
-  const [items, setItems] = useState<WatchItem[] | null>(watchCache);
+  const [items, setItems] = useState<WatchItem[] | null>(watch.now());
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   useEffect(() => {
     watchSubs.add(setItems);
     let live = true;
-    if (!watchCache) { setFailed(false); loadWatch().then(() => live && setFailed(false)).catch(() => live && setFailed(true)); }
+    if (!watch.now()) { setFailed(false); loadWatch().then(() => live && setFailed(false)).catch(() => live && setFailed(true)); }
     return () => { live = false; watchSubs.delete(setItems); };
   }, [tries]);
   /** Never saves while the saved list is unread: a failed first read would otherwise turn one press of Watch into a
    * one-company list that replaces the whole watchlist. The list is read first, or the change is refused. */
   const save = useCallback(async (next: WatchItem[] | ((cur: WatchItem[]) => WatchItem[])) => {
-    let cur: WatchItem[];
-    try { cur = await loadWatch(); } catch { throw new Error(WATCH_UNREAD); }
-    const list = typeof next === "function" ? next(cur) : next;
-    if (list === cur) return;                     // nothing to change: no save
-    const prev = watchCache;
-    watchCache = list; watchSubs.forEach((f) => f(list));
-    try { await api("/research/watchlist", { method: "PUT", body: { items: list } }); watchHear.forEach((f) => f()); }
-    catch (e) { watchCache = prev; watchSubs.forEach((f) => f(prev ?? [])); throw e; }
+    try { await loadWatch(); } catch { throw new Error(WATCH_UNREAD); }
+    // announced once the newest save is answered: what is read then holds them all
+    try { await watch.set(typeof next === "function" ? next : () => next); } finally { if (!watchTurns.due()) watchHear.forEach((f) => f()); }
   }, []);
   const has = (r: Region, s: string) => !!items?.some((i) => i.region === r && i.symbol === s);
   /** Adds (`want` true) or removes a company, as the reader asked, on the list as read: a press of "Watch" on a list not

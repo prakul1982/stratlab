@@ -156,7 +156,7 @@ test("DP2-023, DP1-023, DP2-024: plain 'Sent by', no address printed, a far leve
 test("DP2-030: the daily report isn't shown ticked on Free; an empty email box says where alerts go; Daily explains itself", () => {
   const s = read("src/components/AlertSettings.tsx");
   // (updated on purpose, the overhaul of 29 Dec 2026: a switch, off on a plan without the report as the tick was)
-  assert.match(s, /on=\{canReport && daily\} disabled=\{!canReport \|\|/);
+  assert.match(s, /on=\{canReport && daily\} disabled=\{!canReport\}/);      // (31 Dec: no longer off while it saves, as saves take turns)
   // (updated on purpose, site76 LIVE14B-014: the sign-in address needs confirming too, as the test button's line says)
   assert.match(s, /hint=\{!alerts\.email\.trim\(\) && me\.email \? "Empty: alerts go to the email you sign in with, once it is confirmed\." : undefined\}/);
   assert.match(s, /k-hint-line" data-testid="alert-where"/);
