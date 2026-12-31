@@ -7,14 +7,16 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (1 Jan, 4:20 am IST; read this first after a restart)
+## Where it stands (1 Jan, 5:15 am IST; read this first after a restart)
 - LIVE since 4:11 am IST: PR 617 (Release 260), main 5d0df3b09: reviews 2 and 3, data gaps, texts, first opens. The switch had no 502 (69 asks through it, none unanswered): the health
   check, draining 30 and overlap 10 now stand in Railway's dashboard, not in railway.json (which the host stops reading on 1 Jan 2027). US semiconductors' first open: 2.2 s (was 12). The IPO
   list's first open is still 4 s. PSKY and TAJGVK redirect only after their page is opened or the next daily price pass.
-- NEXT, Release 261 = PR 618, branch claude/us-figures-261 (worktree ov-eng): US sales, net profit, EPS from each filing's own totals; frozen 53e7d7d28, main merged in bc4093b64. 300 hand
-  checked: 213 wrong before, none known after; 2,453 companies change, shown "–" until rebuilt (opened first, else 40 an hour by day, 120 at night). Practice run, then a strict run, then merge.
-  Live check after: ALLY, KMB, SPGI, VZ, KREF, LADR, CINF, WMB, CFFN, BXMT; a US theme; the Screener. Only then may the owner share US pages.
-- Round 44 (Release 262), not started: cash flow, capex, interest, depreciation (12-month margin blank for AMD, COP, RF, AAL, SOLS, AXS, GATX, GGAL), share counts; half-yearly filers, changed
+- LIVE since 4:59 am IST: PR 618 (Release 261), main 0e565d9a3: US sales, net profit, EPS from each filing's own totals. No unanswered ask at the switch, no 5xx. Checked live: 37 companies' sales
+  and net profit and 26 companies' yearly EPS are the checked figures (LANV live already reads its 2025 report). US semiconductors was made again in 2 minutes ("preparing" meanwhile). 2,453
+  companies' pages are made again when opened, else 40 an hour by day, 120 at night: about two days; "-" until then.
+- NOW: round 44 on branch claude/engine-262 (worktree ov-eng). Two more for it, seen in the live log: US aerospace's "Capital goods: their own measures" left out (N10, a rupee order book in US
+  text); US semiconductors' "Chip equipment" part left out (N3 "ends on a joining word: on", from the credit "The line on").
+- Round 44 (Release 262), its list: cash flow, capex, interest, depreciation (12-month margin blank for AMD, COP, RF, AAL, SOLS, AXS, GATX, GGAL), share counts; half-yearly filers, changed
   year-ends; a wider EPS guard; LION March 2023; India against filed totals (negative sales at Garnet and Lasa); the standing check and its cost; known-issues lines naming the P0; "$2.72 tn"
   against "$2.72T"; rounding under $10 m; margin titles naming an older year. Then reading rounds until two in a row are clean. Whole-set results and scripts: /tmp/hold/ov/r1.
 - Review 4 (whole site) still to do: the last one was partial. Its open small ones: stock futures list at 768; 3 + 1 tiles on filings and Admin memory at 1024; group pages' title 40px low;
