@@ -9,7 +9,7 @@ import "./formula.css";
 import { CalmHead, PictureWait, PopButton } from "../components/viz";
 import { Star, Trash } from "../components/Icons";
 import {
-  Card, CardHead, CheckField, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, Field, Notice, PlanNote, Select, Skeleton,
+  Card, CardHead, CheckField, ConfirmDialog, CsvButton, DataTable, Disclosure, EmptyState, ErrorState, Field, Notice, PlanNote, Select, Skeleton,
   type Column,
 } from "../components/kit";
 
@@ -241,6 +241,7 @@ export function FormulaScreen({ region, switches, view = "formula" }: { region: 
 
       <Card label="Companies that match the formula">
         <CardHead title={out ? `${out.total.toLocaleString("en-IN")} compan${out.total === 1 ? "y matches" : "ies match"}` : busy ? "Checking…" : "Companies that match"}
+          actions={out && out.rows.length > 0 && csvOn && <CsvButton name="formula screen" label="Companies that match the formula" columns={columns} rows={out.rows} />}
           sub={out ? <>{out.formula}</> : undefined} />
         {out?.uses_prices && (
           <p className="k-note" data-testid="formula-prices">Price indicators are worked out after each close{out.prices_as_of ? <>, as of the {fmtDate(out.prices_as_of)} close ({marketTz(region)})</> : ""}, for {out.priced.toLocaleString("en-IN")} stocks in {REGION_NAME[region]}.</p>
@@ -248,8 +249,7 @@ export function FormulaScreen({ region, switches, view = "formula" }: { region: 
         {busy && !out && <Skeleton label="Finding the companies" lines={6} />}
         {out && out.total === 0 && <EmptyState title="No company meets the formula.">Try loosening one condition{prices && prices.stocks === 0 ? "; the price indicators are worked out after the next close" : ""}.</EmptyState>}
         {out && out.rows.length > 0 && (
-          <DataTable label="Companies that match the formula" rows={out.rows} rowKey={(x) => x.symbol} stack columns={columns}
-            csv={csvOn ? { name: "formula screen" } : undefined} />
+          <DataTable label="Companies that match the formula" rows={out.rows} rowKey={(x) => x.symbol} stack columns={columns} />
         )}
         {out && out.total > out.rows.length && <p className="k-note">The first {out.rows.length} by market value; {out.total.toLocaleString("en-IN")} match in all. Add a condition to narrow it.</p>}
         {out && out.rows.length > 0 && !csvOn && <p className="k-small k-muted" data-testid="formula-csv-lock">The results as a CSV are on the {saved?.alerts_plan ?? "Basic"} plan.</p>}
