@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { saysAny } from "./chips";
 import type { PickOption } from "./FilterBar";
 
 /** Several choices at once from one drop-down that looks like the others in its row: "Sectors: All", "Sectors: Banks", "Sectors: 3". `on` empty means all of them.
@@ -28,10 +29,10 @@ export function PickMany({ label, all = "All", options, on, onChange, disabled, 
   const said = whole ? `${picked.length} of ${options.length}` : !picked.length ? all : picked.length === 1 ? picked[0].label : String(picked.length);
   const toggle = (v: string) => onChange(on.includes(v) ? on.filter((x) => x !== v) : options.map((o) => o.value).filter((x) => x === v || on.includes(x)));
   const mark = <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-  if (disabled) return <span className="viz-pick" data-off="" data-testid={testId}><span className="viz-pick-k">{label}</span><span className="viz-pick-v">{all}</span>{mark}</span>;
+  if (disabled) return <span className="viz-pick" data-any={saysAny(all)} data-off="" data-testid={testId}><span className="viz-pick-k">{label}</span><span className="viz-pick-v">{all}</span>{mark}</span>;
   return (
     <details ref={box} className="viz-many" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)} data-testid={testId}>
-      <summary className="viz-pick" data-on={!whole && picked.length ? "" : undefined} aria-label={`${label}: ${said}`}>
+      <summary className="viz-pick" data-any={saysAny(said)} data-on={!whole && picked.length ? "" : undefined} aria-label={`${label}: ${said}`}>
         <span className="viz-pick-k">{label}</span><span className="viz-pick-v">{said}</span>
         {mark}
       </summary>

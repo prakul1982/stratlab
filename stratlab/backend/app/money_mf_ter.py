@@ -339,9 +339,36 @@ def _load():
     with _lock:
         if _mem["latest"] is None:
             _mem["latest"] = latest if isinstance(latest, dict) and isinstance(latest.get("s"), dict) else {"at": 0, "parts": [], "s": {}}
-            _mem["hist"] = hist if isinstance(hist, dict) else {}
+            _mem["hist"] = _Hist(hist if isinstance(hist, dict) else {})
             _mem["months"] = months if isinstance(months, dict) else {}
             _mem["index"] = None
+
+
+class _Hist:
+    """ov257: each scheme's history kept as the text it is stored as, and read out of it when a fund's page asks: some forty megabytes of dates
+    and numbers as lists, a few as text."""
+
+    def __init__(self, hist: dict):
+        self._d = {k: json.dumps(v, separators=(",", ":")) for k, v in hist.items()}
+
+    def get(self, name, default=None):
+        text = self._d.get(name)
+        return default if text is None else json.loads(text)
+
+    def __getitem__(self, name) -> dict:
+        return json.loads(self._d[name])
+
+    def __setitem__(self, name, h: dict):
+        self._d[name] = json.dumps(h, separators=(",", ":"))
+
+    def __len__(self) -> int:
+        return len(self._d)
+
+    def __contains__(self, name) -> bool:
+        return name in self._d
+
+    def stored(self) -> str:
+        return "{" + ",".join(f"{json.dumps(k)}:{v}" for k, v in self._d.items()) + "}"
 
 
 def _squash(points: list) -> list:
@@ -374,22 +401,26 @@ def ingest(parsed: dict):
                     was = dict(zip(old_parts, v[side] or []))
                     v[side] = [was.get(p) for p in parts]
         latest["parts"] = parts
+        opened: dict = {}
         for r in parsed["rows"]:
             cur = latest["s"].get(r["name"])
             if cur is None or r["date"] >= cur[0]:
                 latest["s"][r["name"]] = [r["date"], r["category"], r["type"],
                                           [r["reg"].get(p) for p in parts] if r["reg"] else None,
                                           [r["dir"].get(p) for p in parts] if r["dir"] else None]
-            h = hist.setdefault(r["name"], {"t": [], "c": []})
+            h = opened.get(r["name"]) or opened.setdefault(r["name"], hist.get(r["name"]) or {"t": [], "c": []})
             h["t"] = _squash(h["t"] + [[r["date"], r["reg"].get("total"), r["dir"].get("total")]])
             if r["category"]:
                 h["c"] = _squash(h["c"] + [[r["date"], r["category"]]])
+        for name, h in opened.items():
+            hist[name] = h
         _mem["index"] = None
 
 
 def _save():
     with _lock:
-        latest, hist, months = (json.dumps(_mem[k], separators=(",", ":")) for k in ("latest", "hist", "months"))
+        latest, months = (json.dumps(_mem[k], separators=(",", ":")) for k in ("latest", "months"))
+        hist = _mem["hist"].stored()
     try:
         db.set_setting(LATEST_KEY, latest)
         db.set_setting(HIST_KEY, hist)
@@ -684,7 +715,7 @@ def costs(uid: str, plan: str) -> dict:
     w = mf.worked(data)
     h = mf.holdings(data, w, mf.today_ist())
     with _lock:
-        hist = _mem["hist"] or {}
+        hist = _mem["hist"] if _mem["hist"] is not None else {}
     rows, unmatched = [], []
     for r in h["schemes"]:
         if (r["units"] or 0) <= mf.EPS:

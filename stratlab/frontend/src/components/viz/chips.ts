@@ -110,3 +110,6 @@ export function customHolds({ kind, unit, min, max }: CustomSpec): string {
   const say = (v: number | string) => (typeof v === "string" ? showDay(v) : withUnit(v, kind === "days" ? unit ?? "days" : unit));
   return min != null && max != null ? `Anything from ${say(min)} to ${say(max)}.` : min != null ? `${say(min)} or ${kind === "dates" ? "later" : "more"}.` : max != null ? `Up to ${say(max)}.` : "";
 }
+
+/** A drop-down that leaves nothing out ("All", "Any"): in a row with no room for it only its name shows (evenRow). */
+export const saysAny = (said?: string): "" | undefined => (/^(All|Any)$/.test(said ?? "") ? "" : undefined);

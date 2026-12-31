@@ -92,10 +92,6 @@ def _osa1(a: str, b: str) -> bool:
     return a[i:] == b[i + 1:]
 
 
-def _deletes(w: str) -> set[str]:
-    return {w[:i] + w[i + 1:] for i in range(len(w))}
-
-
 class NameIndex:
     """An index over `rows` (any dicts). `symbol(row)` and `name(row)` say what each is; `names(row)` gives other
     names to match (the exchange's full name beside the broker's short one); `codes(row)` other exact identifiers
@@ -137,11 +133,6 @@ class NameIndex:
         self._name_sorted = sorted({(n, i) for n, ids in named.items() for i in ids})
         self._alias_sorted = sorted({(a, i) for a, ids in self._alias.items() for i in ids})
         self._vocab = sorted(postings)
-        self._del: dict[str, list[str]] = {}
-        for w in self._vocab:
-            if len(w) >= 4:
-                for d in _deletes(w):
-                    self._del.setdefault(d, []).append(w)
 
     # ---------- the pieces ----------
     def _prefix(self, sorted_pairs, p: str):
@@ -168,12 +159,11 @@ class NameIndex:
         letter)."""
         if len(w) < 4:
             return set()
-        cands = set(self._del.get(w, ()))
-        for d in _deletes(w):
-            if d in self._postings:
-                cands.add(d)
-            cands.update(self._del.get(d, ()))
-        return {c for c in cands if c[0] == w[0] and (len(w) > 4 or len(c) == 4) and len(c) >= 4 and _osa1(w, c)}
+        # mem257: every word less one of its letters was kept for this (some hundred thousand entries a market, half of the index's memory);
+        # the words with the same first letter are a slice of the sorted list, and one typo changes the length by one at most
+        lens = (4,) if len(w) == 4 else range(max(4, len(w) - 1), len(w) + 2)
+        lo, hi = bisect_left(self._vocab, w[0]), bisect_left(self._vocab, chr(ord(w[0]) + 1))
+        return {c for c in self._vocab[lo:hi] if len(c) in lens and _osa1(w, c)}
 
     # ---------- search ----------
     def search(self, q: str, limit: int = 25, keep=None) -> list[tuple[int, dict]]:
