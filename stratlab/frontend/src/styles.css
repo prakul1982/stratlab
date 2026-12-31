@@ -3460,8 +3460,8 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .k-tbl-wrap.k-fit.k-tight.k-tight.k-tight.k-tight .k-table.k-table :is(th, td) { padding-inline: 4px; font-size: 13px; }
   @media (max-width: 1100px) { .k-tbl-wrap.k-fit.k-tight.k-tight.k-tight.k-tight .k-table.k-table :is(th, td) { padding-inline: 3px; } }
   .k-tbl-wrap.k-fit.k-tight.k-tight .k-table :is(tbody th > a:first-child, tbody th > b:first-child, thead button) { white-space: normal; text-align: inherit; }
-  .k-tbl-wrap.k-fit.k-tight.k-tight .k-table :is(td, th).k-wrap { min-width: 5rem; }
-  .k-tbl-wrap.k-fit.k-tight .k-table td.k-act .btn { padding-inline: 8px; }
+  .k-tbl-wrap.k-fit.k-tight.k-tight .k-table :is(td, th).k-wrap { min-width: 4.25rem; }
+  .k-tbl-wrap.k-fit.k-tight.k-tight .k-table td .btn { padding-inline: 6px; } .k-tbl-wrap.k-fit.k-tight .k-table td.k-act .k-row { gap: 4px; }
 }
 
 /* LIVE21B-012: the tax report's sales name a fund in full ("Parag Parikh Flexi Cap Fund - Direct Plan - Growth"): on a laptop two lines at most,
