@@ -739,7 +739,7 @@ def path(region: str, symbol: str) -> str:
 def page_path(region: str, symbol: str) -> str | None:
     """The address a public page may link a company to: its page, the page of the company it was renamed to or merged into, or None when it has
     none (gone from the market, a trust, a symbol that names no company). The one rule for every public page's links, so none leads to a
-    404. While a list of companies can't be read the address stays (it answers "ask again" then, not 404)."""
+    404. While the market's list of companies can't be read, or was never read, the address stays (it answers "ask again" then, not 404)."""
     s = (symbol or "").strip().upper()
     if not s:
         return None
@@ -748,7 +748,7 @@ def page_path(region: str, symbol: str) -> str | None:
         page = hit[0] if hit else renamed_to(region, s)
         if page:
             return None if page in no_page_symbols(region) else path(region, page)
-        return path(region, s) if list_degraded(region) else None
+        return path(region, s) if list_degraded(region) or not companies(region) else None
     except Exception as ex:
         print("stock pages: link not checked:", region, s, str(ex)[:120])
         return None
@@ -2780,6 +2780,8 @@ def no_page_symbols(region: str) -> set[str]:
     """The listed symbols whose address is a 404 because they name no company (_mark_thin's `no_page`), kept ten minutes: a public page that
     names one writes its name without a link (ESMR on the software theme and SWDR on the property trusts' sent Google to a 404)."""
     hit = _no_page_kept.get(region)
+    if callable(lists_may_load) and not lists_may_load():      # the minute the old container still runs: no list is read, the ones known here are used
+        return (hit[1] if hit else set()) | {s for r, s in _no_page if r == region}
     if not hit or time.time() - hit[0] > 600:
         try:
             got = {k.rsplit(":", 1)[1] for k, v in db.all_settings_with_prefix(f"stocks:thin:{region}:") if str(v).strip() == "2"}

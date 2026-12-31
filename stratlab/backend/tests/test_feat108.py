@@ -68,8 +68,13 @@ def test_the_list_is_individuals_in_the_most_companies(w):
     assert not any(n in json.dumps(rows) for n in ("Some Fund", "HUF", "Meena", "Solo"))
 
 
-def test_the_pages_canonical_breadcrumbs_structured_data_etag_and_sitemap(w):
+def test_the_pages_canonical_breadcrumbs_structured_data_etag_and_sitemap(w, monkeypatch):
     F.seed(also={"RELIANCE": "SAFARI"})
+    # 31 Dec 2026: a holding links to its company's page only when there is one, so the two are on this world's list of companies as they are live
+    from app import stock_pages
+    listed = stock_pages.companies
+    more = {s: {"name": s, "sym": s, "bse": None} for s in ("XPROINDIA", "SAFARI")}
+    monkeypatch.setattr(stock_pages, "companies", lambda region: stock_pages.Listed({**listed(region), **more}) if region == "IN" else listed(region))
     c = w["client"]
     r = c.get("/investors/in")
     assert r.status_code == 200 and r.headers["etag"].startswith('W/"') and "script-src 'self'" in r.headers["content-security-policy"]
