@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { bigMoney, fmtDate, pct, price } from "../lib/format";
 import { groupFor } from "../lib/breadthPick";
-import { dayLine, type Tile } from "../lib/heatmap";
+import { dayLine, groupOnOneLine, type Tile } from "../lib/heatmap";
 import { fullOf, overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf } from "../lib/periods";
 import { useTilesOver } from "../lib/ownPeriod";
 import type { Region } from "../lib/research";
@@ -169,7 +169,7 @@ function Row({ r, p, off, end, size, biggest, region, ccy, unit, say, spans, ful
   }, [r, ccy, unit, spans.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <li className="sr-row" data-testid="sr-row">
-      <span className="sr-name"><button type="button" onClick={onPick} title={only ? "Show every row again" : `Only ${r.name}`}>{r.name}</button><small>{r.tiles.length} {r.tiles.length === 1 ? "company" : "companies"}{r.with ? `, ${r.rose} rose` : ""}</small></span>
+      <span className="sr-name"><button type="button" onClick={onPick} title={only ? "Show every row again" : `Only ${r.name}`} aria-label={r.name}>{groupOnOneLine(r.name)}</button><small>{r.tiles.length} {r.tiles.length === 1 ? "company" : "companies"}{r.with ? `, ${r.rose} rose` : ""}</small></span>
       <Plot className="sr-swarm" draw={draw} tip={tip} reach={5} label={`${r.name}: ${r.tiles.length} companies, ${r.rose} rose. The middle one ${say(mid, 1)}.`} />
       <span className="sr-cells">{r.mid.map((m, i) => <span key={i} className={m == null || !m ? "sr-cell" : `sr-cell ${m > 0 ? "up" : "down"} s${heat(m, fulls[i])}`} data-on={i === p ? "" : undefined}><small>{SHORT(spans[i], i)}</small>{say(m, 1)}</span>)}</span>
     </li>

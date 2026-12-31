@@ -231,3 +231,11 @@ test("facts only: no advice words and no data source's name on the page", () => 
   assert.ok(!/\b(buy|sell|hold|accumulate|avoid|cheap|expensive|bullish|bearish|should|recommend)\b/i.test(quoted), quoted.match(/\b(buy|sell|hold|accumulate|avoid|cheap|expensive|bullish|bearish|should|recommend)\b/i)?.[0]);
   assert.ok(!/kite|zerodha|yahoo|screener\.in|finnhub|edgar|nseindia/i.test(text));
 });
+
+test("a sector's long name goes by its short one where its row has one line, and every other name stays whole", async () => {
+  const { groupOnOneLine } = await import("../src/lib/heatmap.ts");
+  assert.equal(groupOnOneLine("Fast Moving Consumer Goods"), "FMCG");
+  assert.equal(groupOnOneLine("Automobile and Auto Components"), "Autos");
+  assert.equal(groupOnOneLine("Financial Services"), "Financial Services");
+  assert.equal(groupOnOneLine("A long name with no short one"), "A long name with no short one");
+});
