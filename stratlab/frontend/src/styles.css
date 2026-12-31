@@ -2142,7 +2142,7 @@ th:first-child .k-th-hit { left: 0; right: -10px; } th:last-child .k-th-hit { ri
 }
 .k-seg button { min-width: max-content; }
 .k-form.k-form-trio > .k-field > .k-seg button { padding-inline: 10px; }   /* three choices in a third of a form stay on one line */
-.k-seg[data-stack] { width: 100%; }
+.k-seg[data-stack] { width: 100%; } .k-seg[data-stack="0"] button { flex: 1 1 auto; padding-inline: 6px; font-size: 13px; }
 .k-seg[data-stack="1"] { display: flex; flex-direction: column; }
 .k-seg[data-stack="2"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .k-upload { cursor: pointer; }

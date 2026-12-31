@@ -6,6 +6,7 @@ errors kept from before the 9 Oct restart were exactly that, on GET /me, /tax, /
 /admin/overview. Every long-lived HTTP client on a read path uses RetryReads, so such a read is sent once more, on a
 new connection. A write is sent again only when it never left (the connection couldn't be opened): nothing is ever
 saved twice."""
+import ssl
 import time
 
 import httpx
@@ -65,7 +66,19 @@ class RetryReads(httpx.BaseTransport):
         self.inner.close()
 
 
+_ctx: ssl.SSLContext | None = None
+
+
+def ssl_context() -> ssl.SSLContext:
+    """mem257: the one set of trusted certificates every long-lived client checks against. Each client read its own copy of the same list (1.3 MB
+    and some 20 ms each); a context may be shared by any number of clients that ask for the same protocols (HTTP/1.1 here)."""
+    global _ctx
+    if _ctx is None:
+        _ctx = httpx.create_ssl_context()
+    return _ctx
+
+
 def real_transport() -> httpx.BaseTransport:
     """The transport for a client that talks to the network: HTTP/1.1 connections with a short keep-alive, and the retry."""
-    return RetryReads(httpx.HTTPTransport(http2=False, limits=httpx.Limits(
+    return RetryReads(httpx.HTTPTransport(verify=ssl_context(), http2=False, limits=httpx.Limits(
         max_connections=40, max_keepalive_connections=20, keepalive_expiry=KEEPALIVE_EXPIRY)))

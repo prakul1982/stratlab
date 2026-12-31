@@ -16,6 +16,8 @@ import "./resultDays.css";
 export interface DayReads { quotes: Record<string, { price?: number | null; change_pct?: number | null } | null | undefined>; moves: Record<string, MovesAnswer | null>; implied: Record<string, Implied | null>; /** option prices can be read now */ options: boolean; /** no row has a usual move: no column for it */ bare: boolean }
 const muted = (t: ReactNode) => <span className="k-muted">{t}</span>;
 const share = (v: number) => <Signed value={v}>{pct(v)}</Signed>;
+/** The heads stand on one line at every width (31 Dec 2026: three of them took two at 1280): the names a phone's rows use, the whole of each said on hover and read out. */
+const HEADS: [string, string?][] = [["Company"], ["Market value"], ["Price"], ["Sales", "Sales, latest quarter"], ["Profit", "Profit, latest quarter"], ["Usual move", "Usual move on the day"]];
 const cols = (bare: boolean): CSSProperties => ({ "--usual": bare ? "0px" : "minmax(150px, 1.1fr)", "--usual-s": bare ? "0px" : "108px" } as CSSProperties);
 
 /** The companies by their day (picture 60): one head for every day, a box a day with its date beside it, those still ahead first. A row opens to what the shares did on the company's
@@ -26,7 +28,7 @@ export function ResultDays({ days, today, region, mine, reads, busy, onNear }: {
   const grown = (r: ResultRow, v: number | null | undefined) => (r.q?.unreported ? muted(r.out ? "not read yet" : "not reported") : v == null ? muted("no figure") : share(v));
   return (
     <div className="rd" role="table" aria-label="Results by date" style={cols(bare)} data-testid="results-by-date">
-      <div className="rd-head" role="row"><span role="columnheader">Company</span><span role="columnheader">Market value</span><span role="columnheader">Price</span><span role="columnheader">Sales, latest quarter</span><span role="columnheader">Profit, latest quarter</span>{!bare && <span role="columnheader">Usual move on the day</span>}<span role="columnheader"><span className="sr-only">Details</span></span></div>
+      <div className="rd-head" role="row">{HEADS.slice(0, bare ? -1 : undefined).map(([name, whole]) => <span key={name} role="columnheader" title={whole} aria-label={whole}>{name}</span>)}<span role="columnheader"><span className="sr-only">Details</span></span></div>
       {days.map((d) => (
         <section key={d.date} className="rd-day" role="rowgroup" aria-label={resultDay(d.date)} data-testid="results-date">
           <DateTile date={d.date} tint={d.date < today ? "grey" : DATED.result} />

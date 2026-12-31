@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from . import sector_members, universes
+from .columns import Columns
 from .intel.net import TTLCache
 from .scan import _pool
 
@@ -298,12 +299,12 @@ def load_daily(registry):
         key = (iid, days)
         hit = _cache.get(key)
         if hit is not None:
-            return hit
+            return list(hit)
         prov, inst = registry.resolve(iid)
         if not prov or not inst:
             raise LookupError("not found")
         bars = prov.history(inst, "1d", days)
-        _cache.set(key, bars, 1800)
+        _cache.set(key, Columns.of(bars), 1800)         # ov257: ten years of a sector's days by column, not a dict a day
         return bars
     return load
 

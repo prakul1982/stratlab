@@ -261,9 +261,12 @@ class KiteService:
         self._idx_of: list | None = None
         self._names_of: tuple | None = None
         self._names_idx: dict = {}
-        from .intel.net import SizedDict
-        self._cache = SizedDict(max_items=300, max_bytes=96 * 1024 * 1024)   # candles: bounded, the market audit reads every company
-        self._tails: dict[tuple, tuple[float, list[dict]]] = {}   # (token, tf) -> the newest candles seen, so no answer ends before them
+        from .intel.net import SizedDict, TTLCache
+        # mem257: candles are kept by column (app/columns.py), some 70 bytes each, and given as the dicts they were: as dicts they took some
+        # 480, and the newest ones seen of each company sat outside every limit (up to 200 MB once the market audit had been round)
+        self._cache = SizedDict(max_items=300, max_bytes=24 * 1024 * 1024)   # bounded, the market audit reads every company
+        # (token, tf, continuous) -> (when, the newest candles seen), so no answer ends before them
+        self._tails = TTLCache(max_items=2000, max_bytes=12 * 1024 * 1024)
         self.login_state: str | None = None
         self.session_close: dict[int, str] = {}   # token -> "HH:MM" IST when its segment closes (commodity and currency futures)
 
@@ -766,7 +769,7 @@ class KiteService:
         if hit and time.time() - hit[0] < ttl and not (tf == "1d" and hit[0] < out_at <= time.time()) \
                 and not (open_at and hit[0] < open_at <= time.time()) \
                 and not (lagging and time.time() - hit[0] >= self.BEHIND_RETRY):      # read before today's open: no today bar
-            return self._official_days(token, tf, self._with_tail(token, tf, hit[1], continuous=continuous))
+            return self._official_days(token, tf, self._with_tail(token, tf, list(hit[1]), continuous=continuous))
         start = now - timedelta(days=days)
         out, frm = [], start
         while frm < now:
@@ -791,7 +794,7 @@ class KiteService:
             self._note_sessions(dedup)
         if not store:
             return self._official_days(token, tf, dedup)
-        self._cache[key] = (time.time(), dedup)
+        self._cache[key] = (time.time(), Columns.of(dedup))
         if len(self._cache) > 300:
             self._cache.pop(next(iter(self._cache)))
         return self._official_days(token, tf, dedup)
@@ -961,7 +964,8 @@ class KiteService:
         cut = (now - timedelta(days=days)).date().isoformat()
         return best[0], [b for b in best[1] if str(b["t"])[:10] > cut]
 
-    TAIL = 200        # candles kept per token and timeframe: a day and more of 5-minute candles
+    TAIL = 200        # candles kept per token and timeframe: a day and more of 5-minute candles...
+    TAIL_DAYS = 30    # ...and of daily ones, six weeks: a tail counts for half a day
     TAIL_FOR = 12 * 3600   # ...and for how long they count
 
     def _with_tail(self, token, tf: str, bars: list[dict], note: bool = False, continuous: bool = False) -> list[dict]:
@@ -977,9 +981,8 @@ class KiteService:
             last = str(bars[-1]["t"])
             bars = [*bars, *(b for b in tail if str(b["t"]) > last)]
         if note and bars and (not tail or str(bars[-1]["t"]) >= str(tail[-1]["t"])):
-            if len(self._tails) > 2000:
-                self._tails.clear()
-            self._tails[key] = (time.time(), [dict(b) for b in bars[-self.TAIL:]])
+            newest = bars[-(self.TAIL_DAYS if tf == "1d" else self.TAIL):]
+            self._tails.set(key, (time.time(), Columns.of([dict(b) for b in newest], least=8)), self.TAIL_FOR)
         return bars
 
     @staticmethod

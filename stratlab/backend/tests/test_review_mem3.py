@@ -78,14 +78,22 @@ def test_a_page_with_a_rupee_sign_is_counted_at_the_two_bytes_a_character_it_tak
 
 
 def test_a_source_counts_the_page_it_holds_not_the_bytes_that_came():
-    page = "<p>" + "₹ 1,400 " * 20_000 + "</p>"            # 3 bytes a rupee sign on the wire, two in memory (and 1 for the rest)
-    s = net.Source("http://x.test", transport=httpx.MockTransport(lambda r: httpx.Response(200, content=page.encode("utf-8"))))
-    assert s.fetch("/p", kind="text") == page
-    assert s.cache.bytes >= sys.getsizeof(page)
-    emoji = "<p>" + "ok 😀 " * 20_000 + "</p>"             # four bytes a character in memory once there is one in it
+    def held(source):                                       # what the entry really takes, whichever form it is kept in
+        (_, value, counted, _), = source.cache._d.values()
+        assert source.cache.bytes == counted
+        return sys.getsizeof(value.z) if isinstance(value, net.Packed) else sys.getsizeof(value)
+    short = "<p>" + "₹ 1,400 " * 500 + "</p>"              # 3 bytes a rupee sign on the wire, two in memory (and 1 for the rest)
+    s = net.Source("http://x.test", transport=httpx.MockTransport(lambda r: httpx.Response(200, content=short.encode("utf-8"))))
+    assert s.fetch("/p", kind="text") == short
+    assert s.cache.bytes >= sys.getsizeof(short) == held(s)
+    emoji = "<p>" + "ok 😀 " * 700 + "</p>"                # four bytes a character in memory once there is one in it
     s2 = net.Source("http://x.test", transport=httpx.MockTransport(lambda r: httpx.Response(200, content=emoji.encode("utf-8"))))
     s2.fetch("/e", kind="text")
     assert s2.cache.bytes >= 4 * len(emoji)
+    long = "".join(f"<p>₹ {i * 7919 % 100_003}</p>" for i in range(20_000))         # mem257: a long page is kept packed, and counted as that
+    s3 = net.Source("http://x.test", transport=httpx.MockTransport(lambda r: httpx.Response(200, content=long.encode("utf-8"))))
+    assert s3.fetch("/l", kind="text") == long == s3.fetch("/l", kind="text")
+    assert held(s3) <= s3.cache.bytes < len(long.encode("utf-8")) / 2
 
 
 def test_the_caches_are_listed_by_name_largest_first(monkeypatch):
