@@ -107,5 +107,10 @@ export const test = base.extend<{ moment: "open" | "closed"; api: string; testCl
       });
     }
     await use(context);
+    // a page may still be asking when its test ends, and a spec that passes the request on (route.fetch) and changes the answer is then cut off
+    // half-way: "context has been closed", a failure of a test whose every check passed (31 Dec, heatmap.spec.ts). The routes come off here, before
+    // the context closes, for every spec; what they were still answering no longer counts
+    for (const page of context.pages()) await page.unrouteAll({ behavior: "ignoreErrors" });
+    await context.unrouteAll({ behavior: "ignoreErrors" });
   },
 });

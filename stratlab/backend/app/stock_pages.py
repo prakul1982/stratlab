@@ -3694,7 +3694,7 @@ footer.site p{max-width:72ch;margin:0 0 8px}footer.site nav{display:flex;flex-wr
 .bhs-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:8px 0}.bhs-top h2{margin:0}.bhs-all{border:1px solid var(--press);border-radius:10px;background:none;color:var(--ink);font:600 14px/1 var(--sans);min-height:44px;padding:0 16px;cursor:pointer}.bhs-all[hidden]{display:none}.bhs-all:hover{background:var(--card)}
 .bh-file{float:right;width:44px;height:44px;margin:-8px -8px 0 8px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);border-radius:8px}.bh-file[hidden]{display:none}.bh-file:hover{color:var(--blue)}
 @media (max-width:900px){.co .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.co .stat{grid-column:auto}.co .stat:last-child:nth-child(odd){grid-column:1/-1}}
-@media (max-width:640px){.co .stat{padding:11px 12px;gap:0 10px}.co .stat .kb-ic{--z:32px!important;grid-row:1}.co .stat>:is(b,small):not(.kb-ic){grid-column:1/-1}.co .stat>span:not(.kb-ic){align-self:center}.co .stat b,.co .stat.long b{font-size:clamp(12px,3.8vw,16px);margin-top:4px}.co .stat.long b{white-space:nowrap}.co .tiles{gap:10px}.co-go .ctas{width:100%}.co-go .btn{width:100%}
+@media (max-width:640px){.co .stat{padding:11px 12px;gap:0 10px}.co .stat .kb-ic{--z:32px!important;grid-row:1}.co .stat>:is(b,small):not(.kb-ic){grid-column:1/-1}.co .stat>span:not(.kb-ic){align-self:center}.co .stat b{font-size:clamp(12px,3.8vw,16px);margin-top:4px}.co .stat.long b{font-size:clamp(12px,3.5vw,16px);margin-top:4px;white-space:nowrap}.co .tiles{gap:10px}.co-go .ctas{width:100%}.co-go .btn{width:100%}
 .peers td.pb,.peers th.pb{display:none}
 .qb{grid-auto-flow:row;gap:6px}.qb li{display:grid;grid-template-columns:52px minmax(0,1fr) 60px;gap:10px;font-size:13px}.qb-x{order:0}.qb-t{order:1;height:16px;justify-content:flex-start}.qb-t i{width:var(--v);height:100%;border-radius:0 4px 4px 0}.qb-v{order:2;text-align:right}}
 /* every tile of a row keeps its name, its figure and its line on the same three lines, whichever has the longer words */
@@ -4045,6 +4045,8 @@ def letters_up(name: str) -> str:
         if re.search(r"[a-z][A-Z]", inner.get(up, "")):          # "Nextera Energy", "Metlife": the capital inside a word, as the US list writes it
             return inner[up]
         return up if m.start() and (re.fullmatch(r"II|III|IV|VI|VII|VIII|IX", up) or up == "AI" and m.end() == len(name)) else w
+    name = re.sub(r"(?<=[A-Za-z]{2})- (?=[A-Z][a-z])", "-", name)          # "Unified Data- Tech Solutions": one word, filed with a space in it
+    name = re.sub(r"(?<![A-Za-z.])((?:[A-Z]\.)+)(?=[A-Z][a-z]{2})", r"\1 ", name)          # "A.K.Capital Services": a founder's initials, then the word
     # (and the letters beside a number: "L3harris", "1ST Source", "8X8")
     name = re.sub(r"\b([A-Z]\d)([a-z]{4,})\b", lambda m: m.group(1) + m.group(2).capitalize(), re.sub(r"\b(\d+)(ST|ND|RD|TH|X\d+)\b", lambda m: m.group(1) + m.group(2).lower(), name))
     return re.sub(r"(?<![\w'’.&/-])[A-Z][a-z]{1,16}(?![\w'’&/]|-\w)", one, name)

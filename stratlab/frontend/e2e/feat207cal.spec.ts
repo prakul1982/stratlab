@@ -160,6 +160,15 @@ test("exit survey: deleting the account is not held up; the page that says it is
   expect(errors.filter((e) => !/401|403|sign/i.test(e))).toEqual([]);
 });
 
+/** To another page inside the app, waited for until that page is drawn. The clock is moved by hand here: moved as soon as the address changed, it
+ * ran before Plans had started counting, and the 13 seconds were nobody's (31 Dec). */
+async function goTo(page: Page, path: "/plans" | "/account") {
+  await page.evaluate((p) => { history.pushState(null, "", p); dispatchEvent(new PopStateEvent("popstate")); }, path);
+  await expect(page).toHaveURL(new RegExp(`${path}$`));
+  await expect(page.locator("main").getByRole("heading", { level: 1, name: path === "/plans" ? /^(your )?plans?$/i : "Account" })).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));      // its effects have run
+}
+
 test("exit survey: a Free account that looks at Plans for a while and leaves is asked once; not again on this device for 30 days", async ({ page, request }, info) => {
   const phone = info.project.name === "phone";
   const u = who(3, phone, info.repeatEachIndex);
@@ -170,15 +179,13 @@ test("exit survey: a Free account that looks at Plans for a while and leaves is 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   // a quick look and away: not asked
   await page.clock.fastForward(4_000);
-  await page.evaluate(() => { history.pushState(null, "", "/account"); dispatchEvent(new PopStateEvent("popstate")); });
-  await expect(page).toHaveURL(/\/account$/);
+  await goTo(page, "/account");
   await page.clock.fastForward(1_000);
   await expect(page.getByTestId("exit-survey-card")).toHaveCount(0);
   // back on Plans for 13 seconds, then away: asked, in a card that doesn't move the page
-  await page.evaluate(() => { history.pushState(null, "", "/plans"); dispatchEvent(new PopStateEvent("popstate")); });
-  await expect(page).toHaveURL(/\/plans$/);
+  await goTo(page, "/plans");
   await page.clock.fastForward(13_000);
-  await page.evaluate(() => { history.pushState(null, "", "/account"); dispatchEvent(new PopStateEvent("popstate")); });
+  await goTo(page, "/account");
   const card = page.getByTestId("exit-survey-card");
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(card).toContainText("What stopped you?");
@@ -192,9 +199,9 @@ test("exit survey: a Free account that looks at Plans for a while and leaves is 
   // the device remembers: Plans again for a long look, and away: not asked
   const mark = await page.evaluate(() => localStorage.getItem("stratlab.exitAsk.plans"));
   expect(Number(mark)).toBeGreaterThan(0);
-  await page.evaluate(() => { history.pushState(null, "", "/plans"); dispatchEvent(new PopStateEvent("popstate")); });
+  await goTo(page, "/plans");
   await page.clock.fastForward(20_000);
-  await page.evaluate(() => { history.pushState(null, "", "/account"); dispatchEvent(new PopStateEvent("popstate")); });
+  await goTo(page, "/account");
   await page.clock.fastForward(1_000);
   await expect(page.getByTestId("exit-survey-card")).toHaveCount(0);
   await noSideScroll(page);

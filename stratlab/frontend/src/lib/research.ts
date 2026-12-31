@@ -431,7 +431,8 @@ export function useWatchlist() {
   const save = useCallback(async (next: WatchItem[] | ((cur: WatchItem[]) => WatchItem[])) => {
     try { await loadWatch(); } catch { throw new Error(WATCH_UNREAD); }
     // announced once the newest save is answered: what is read then holds them all
-    try { await watch.set(typeof next === "function" ? next : () => next); } finally { if (!watchTurns.due()) watchHear.forEach((f) => f()); }
+    let did = true;
+    try { did = await watch.set(typeof next === "function" ? next : () => next); } finally { if (did && !watchTurns.due()) watchHear.forEach((f) => f()); }
   }, []);
   const has = (r: Region, s: string) => !!items?.some((i) => i.region === r && i.symbol === s);
   /** Adds (`want` true) or removes a company, as the reader asked, on the list as read: a press of "Watch" on a list not

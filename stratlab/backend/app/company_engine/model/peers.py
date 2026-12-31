@@ -110,6 +110,9 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
     for k in ("ebitda_margin", "net_margin"):       # ov252 (Camp4 beside Altimmune: "−2,297.1%"): the company's own rule for its peers too
         if k in figs and no_margin(figs[k].value):
             figs[k] = figs[k].model_copy(update={"state": "not_meaningful", "value": None})
+        elif k in figs and figs[k].state == "not_meaningful" and (figs[k].value or 0) < 0:
+            # ov r1 (MeiraGTx: its own −114.8% beside a median of 0.3%, every peer that lost more than its sales left out as n.m.): the same bound for both
+            figs[k] = figs[k].model_copy(update={"state": "ok"})
     return PeerMember(symbol=sym, name=name, family=family, figures=figs,
                       source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None))
 

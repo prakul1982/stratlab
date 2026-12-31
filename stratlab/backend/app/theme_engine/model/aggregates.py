@@ -42,10 +42,18 @@ def _split(values: dict[str, FigureValue | None]) -> tuple[dict[str, float], lis
     return ok, out
 
 
+def _two(v: float) -> float:
+    """Two decimals, unless they would print another figure at one: ov r1 (IRB Infrastructure: a peer's 12.8467 printed "12.8x" and the median that is that peer's
+    "12.9x", rounded once to 12.85 and once more)."""
+    from ..docs.fmt import _half_up
+    r = round(v, 2)
+    return r if _half_up(r, 1) == _half_up(v, 1) else round(v, 6)
+
+
 def _pct(xs: list[float], q: float) -> float:
     k = (len(xs) - 1) * q
     lo = int(k)
-    return round(xs[lo] + (xs[min(lo + 1, len(xs) - 1)] - xs[lo]) * (k - lo), 2)
+    return _two(xs[lo] + (xs[min(lo + 1, len(xs) - 1)] - xs[lo]) * (k - lo))
 
 
 def median(scope: str, metric: str, values: dict[str, FigureValue | None], unit: str = "") -> Aggregate:
@@ -53,10 +61,10 @@ def median(scope: str, metric: str, values: dict[str, FigureValue | None], unit:
     xs = sorted(ok.values())
     extra = {}
     if xs:
-        extra = {"min": round(xs[0], 2), "max": round(xs[-1], 2)}
+        extra = {"min": _two(xs[0]), "max": _two(xs[-1])}
         if len(xs) >= PCT_MIN:
             extra.update({"p10": _pct(xs, 0.10), "p90": _pct(xs, 0.90)})
-    return Aggregate(id=agg_id(scope, metric, "median"), metric=metric, method="median", value=round(_median(xs), 2) if xs else None,
+    return Aggregate(id=agg_id(scope, metric, "median"), metric=metric, method="median", value=_two(_median(xs)) if xs else None,
                      n=len(xs), of=len(values), members=sorted(ok), excluded=out, scope=scope, unit=unit or _unit(values), extra=extra)
 
 
@@ -232,6 +240,18 @@ def fiscal_year(label: str) -> int | None:
     return (n - 7) // 12 if n else None
 
 
+def year_heads(labels: dict[int, dict[str, int]]) -> dict[int, str]:
+    """ov r1 (US Telecom's workbook: columns "Jun 2023, Jun 2024, Jun 2025, Dec 2025, Sep 2026", each the commonest label of its own column): {fiscal year:
+    its column's name}, the years named by the one month most labels of all of them end in; a year no company closed in that month by its commonest label."""
+    months: dict[str, int] = {}
+    for d in labels.values():
+        for lab, n in d.items():
+            months[lab.split(" ")[0]] = months.get(lab.split(" ")[0], 0) + n
+    most = max(sorted(months), key=lambda k: months[k]) if months else ""
+    pick = lambda d: max(sorted(d), key=lambda t: d[t])          # noqa: E731
+    return {y: pick({t: n for t, n in d.items() if t.split(" ")[0] == most} or d) for y, d in labels.items()}
+
+
 def same_companies(by: dict[str, dict[str, object]]) -> tuple[list[str], list[tuple[int, str]], dict[str, dict[int, object]]]:
     """(members, [(fiscal year, label)], {member: {fiscal year: value}}) of a same-companies series (design round 2): the latest fiscal
     years, as many as at least WINDOW_COVER of the members report every one of (from five down to two), and the members that do; a year's
@@ -256,7 +276,7 @@ def same_companies(by: dict[str, dict[str, object]]) -> tuple[list[str], list[tu
                 continue
             mem = sorted(s for s, d in at.items() if all(y in d for y in win))
             if len(mem) >= need:
-                return mem, [(k, max(sorted(labs[k]), key=lambda lab: labs[k][lab])) for k in win], at
+                return mem, sorted(year_heads({k: labs[k] for k in win}).items()), at
     return [], [], {}
 
 

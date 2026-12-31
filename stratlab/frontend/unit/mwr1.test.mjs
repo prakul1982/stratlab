@@ -118,7 +118,8 @@ test("a change on either side is handed to the other, so a stale copy never repl
   const research = read("src/lib/research.ts");
   assert.match(research, /export function onWatchlistSaved/);
   assert.match(research, /export function adoptWatchlist/);
-  assert.match(research, /try \{ await watch\.set\([^\n]*finally \{ if \(!watchTurns\.due\(\)\) watchHear\.forEach/);        // announced only once the newest save is answered // (changed on purpose, 31 Dec: whole saves take turns, lib/saves.ts; how they do is checked in unit/saves.test.mjs and e2e/ov-saves.spec.ts)
+  assert.match(research, /try \{ did = await watch\.set\([^\n]*finally \{ if \(did && !watchTurns\.due\(\)\) watchHear\.forEach/);        // announced only once the newest save is answered // (changed on purpose, 31 Dec: whole saves take turns, lib/saves.ts; how they do is checked in unit/saves.test.mjs and e2e/ov-saves.spec.ts)
+  assert.match(read("src/lib/saves.ts"), /read: \(v\) => \{ if \(now !== null && line\.due\(\)\) return;/);                      // and an older copy never comes in while one is on its way
   const w = read("src/components/watch/useWatch.ts");
   assert.match(w, /onWatchlistSaved\(\(\) => \{ void reload\(\); \}\)/);                          // a star on a company page: the lists are read again
   assert.match(w, /adoptWatchlist\(first\.items\.filter/);                                         // a change in the panel: the Research copy follows

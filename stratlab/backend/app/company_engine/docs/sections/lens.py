@@ -21,6 +21,7 @@ from ...narrative import headlines as H
 from ....data_rules import NOT_FOUND, NOT_FOUND_IN
 from .. import drawn as DR
 from .base import Ctx, cell, raw, section, text, usable
+from .segments import says_share
 
 TILES_MOST = 6
 TILES_WITH_LINES = 4
@@ -43,7 +44,7 @@ STATUS = {"not_disclosed": NOT_DISCLOSED, "not_read_yet": "Not found yet", "sour
 # depth210 (the owner: "Not stored yet" is our word, not a reader's): what the page says before the names of the measures with no figure
 LINE = {**{k: v for k, v in STATUS.items() if k != ON_SPLIT}, "not_disclosed": NOT_FOUND_IN[0].upper() + NOT_FOUND_IN[1:], "not_read_yet": "Not found in the documents read so far"}
 SHORT = {"not_disclosed": "not in what we have read", "not_read_yet": "not in the documents read so far", "source_unavailable": "does not apply here",
-         "not_filed_in_market": "not filed in this market", ON_SPLIT: "a share of revenue, on the Segments page"}
+         "not_filed_in_market": "not filed in this market", ON_SPLIT: "on the Segments page"}
 FALLBACK = {"not_disclosed": "looked for in the company's stored filings and documents, not found",
             "not_read_yet": "none of the documents that state it has been read yet", "source_unavailable": "does not apply to the company",
             "not_filed_in_market": "not filed in this market"}
@@ -166,7 +167,7 @@ def measures(ctx: Ctx) -> list[dict]:
         m["median"] = bool(m["median_ref"])
         m["gap"] = (k.gap if k and k.gap in STATUS else "not_disclosed") if not m["shown"] else None
         m["why"] = reason(k, m["gap"]) if not m["shown"] else ""
-        if not m["shown"] and _of_the_split(k) and not any(o.get("id") == "segments" for o in ctx.omitted):
+        if not m["shown"] and (_of_the_split(k) or says_share(ctx, m["name"])) and not any(o.get("id") == "segments" for o in ctx.omitted):
             m["gap"], m["why"] = ON_SPLIT, SHORT[ON_SPLIT]
         m["held"] = bool(k and not m["shown"] and ("held by the collector" in _flag(k) or _flag(k).startswith("F7:")))
     return out
@@ -286,7 +287,7 @@ HISTORY_WORDS = {0: "No", 1: "One", 2: "Two"}
 NOT_DRAWN = ", so none of them is drawn over time here; "        # (rel247: the drawn cards show the periods held)
 
 
-def history_note(ms: list[dict]) -> str:
+def history_note(ms: list[dict], which: str = "these measures") -> str:
     """hist201: with no measure over LINE_MIN periods or more, a plain sentence that the history fills as quarters are read (how many
     periods the deepest measure holds, in words: no digit that is not a figure, C1), the note line under the page's tiles or table (never a
     block of its own: the TCS fixture's industry page left a page of it alone), never a line drawn from too few points; "" when a measure
@@ -296,7 +297,7 @@ def history_note(ms: list[dict]) -> str:
         return ""
     # web205 (owner: "'One period of these measures is stored so far…' shows while a chart with several periods is drawn"): the note says
     # only what this block holds, the latest period of each measure, and that none of these is drawn over time here
-    return (f" {HISTORY_WORDS.get(most, 'One')} period{'' if most == 1 else 's'} of these measures {'has' if most == 1 else 'have'} been read so far"
+    return (f" {HISTORY_WORDS.get(most, 'One')} period{'' if most == 1 else 's'} of {which} {'has' if most == 1 else 'have'} been read so far"
             f"{NOT_DRAWN}the history fills as quarters are read.")
 
 

@@ -58,18 +58,19 @@ test("a landing address with a section is drawn at it from the first frame, not 
   for (const [path, section] of [["/features/", "#trade"], ["/pricing/", "#pricing"], ["/faq/", "#faq"]] as const) {
     const page = await context.newPage();            // a page of its own: init scripts and routes stay with it
     const errors = await quiet(page);
-    // the first frames the landing page is on screen: where is its section?
+    // the first frames the landing page is on screen: where is its section? (31 Dec 2026: the start-up frame wears the page's own class now, marked
+    // data-boot, and holds the opening words only; the page itself is what must never be drawn at its top and then moved)
     await page.addInitScript((sel) => {
       const w = window as unknown as { __frames: { y: number; top: number | null }[] };
       w.__frames = [];
       const look = () => {
-        if (document.querySelector(".lp")) w.__frames.push({ y: window.scrollY, top: document.querySelector(sel)?.getBoundingClientRect().top ?? null });
+        if (document.querySelector(".lp:not([data-boot])")) w.__frames.push({ y: window.scrollY, top: document.querySelector(sel)?.getBoundingClientRect().top ?? null });
         if (w.__frames.length < 40) requestAnimationFrame(look);
       };
       requestAnimationFrame(look);
     }, section);
     await page.goto(path);
-    await expect(page.locator(".lp")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".lp:not([data-boot])")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator(section)).toBeInViewport();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __frames: unknown[] }).__frames.length)).toBeGreaterThan(3);
     const frames = await page.evaluate(() => (window as unknown as { __frames: { y: number; top: number | null }[] }).__frames);
