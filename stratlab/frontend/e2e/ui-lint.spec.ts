@@ -70,6 +70,7 @@ export const RULES: Record<string, string> = {
   R31: "Switch not filled (owner, 24 Dec): a switch whose choices sit off its middle, the space over and under them (or beside them) differing by > 2px",
   R32: "A button twice (owner, 26 Dec): two buttons with the same words on one page that aren't one per row of a list, or two filled buttons in one card, form or page head",
   R33: "Off its box's middle (owner, 30 Dec): an icon, date tile or button > 2px off the middle of the words beside it, or the lot off the middle of its box; a button's words off its middle; tiles side by side whose figures or notes stand on different lines",
+  R34: "Small words (review, 31 Dec): a word or a figure drawn under 12px, on the page or in a picture",
 };
 
 interface Row extends Violation { page: string; label: string; width: number; theme: string; shot?: string; allowed?: string }
@@ -388,6 +389,10 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   expect(await fire(btn33("0 12px")), "R33 a button's words in its middle").not.toContain("R33"); expect(await fire(btn33("8px 12px 0")), "R33 a button's words 4px low").toContain("R33");
   const tiles33 = (pad: number) => `<div class="kb-tiles" style="display:grid;grid-template-columns:1fr 1fr;width:500px">${[0, pad].map((p) => `<div class="kb-tile" style="border:1px solid #888;line-height:20px"><div class="kb-k">Name</div><div class="kb-v" style="margin-top:${p}px">12%</div><div class="kb-d">note</div></div>`).join("")}</div>`;
   expect(await fire(tiles33(0)), "R33 tiles on the same lines").not.toContain("R33"); expect(await fire(tiles33(4)), "R33 a figure 4px lower").toContain("R33");
+  // R34 (review, 31 Dec): words at 11.5px, in a picture drawn at half its size, and in a tile only the eye reads; 12px and a lone symbol are fine
+  for (const [n, h] of Object.entries({ "11.5px": '<p style="font-size:11.5px">Sales</p>', "a scaled picture": '<svg viewBox="0 0 200 100" width="100" height="50"><text x="10" y="50" font-size="16">Sales</text></svg>', "a hidden tile": '<span aria-hidden="true" style="font-size:10px">TCS</span>' }))
+    expect(await fire(h), `R34 ${n}`).toContain("R34");
+  expect(await fire('<p style="font-size:12px">Sales</p><svg viewBox="0 0 200 100" width="200" height="100"><text x="10" y="50" font-size="12">Sales</text></svg><span style="font-size:9px">▾</span>'), "R34 12px").not.toContain("R34");
   // R28: a head whose title has its note under it: the controls at the block's middle
   const note28 = (top: number) => `<div class="k-card-head" style="display:flex;width:500px"><div class="k-card-titlerow" style="width:200px;height:46px"><h2 class="k-card-title" style="margin:0;font-size:17px;line-height:26px">Each sale</h2><span>2 sales</span></div><div class="k-card-actions" style="margin-top:${top}px;height:44px"><button class="btn" style="height:44px">CSV</button></div></div>`;
   expect(await fire(note28(1)), "R28 controls at the words' middle").not.toContain("R28"); expect(await fire(note28(12)), "R28 controls under it").toContain("R28");

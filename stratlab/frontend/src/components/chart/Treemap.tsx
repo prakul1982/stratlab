@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { watchSize } from "../../lib/resize";
 import { groupWords, HEAD, HEAD_TOUCH, layout, legend, matches, step, stepClass, tileWords, type ColorBy, type GroupBy, type Over, type Placed, type SizeBy, type Tile } from "../../lib/heatmap";
@@ -76,6 +76,9 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
     const r = box.current?.getBoundingClientRect();
     if (r) setHover({ p, x: e.clientX - r.left, y: e.clientY - r.top });
   };
+  // a small tile says its symbol alone, so a finger's first press opens the tile's card with every figure, and a second goes to its page, as on every other picture
+  const touch = useRef(false), first = useRef(false);
+  const down = (p: Placed) => (e: PointerEvent) => { touch.current = e.pointerType === "touch"; first.current = touch.current && hover?.p.tile.s !== p.tile.s; if (touch.current) move(p)(e); };
   const tipLeft = hover ? Math.max(0, Math.min(width - TIP_W, hover.x + 14 + TIP_W > width ? hover.x - TIP_W - 10 : hover.x + 14)) : 0;
   const tipUp = !!hover && hover.y > height * 0.55;
   return (
@@ -94,12 +97,13 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
             const cls = stepClass(step(p.value, color, period), color);
             const text = figure(p.value);
             const { px, fig, vert, split, clip } = tileWords(p.tile.s, text, w, h, textWidth);
-            const scale = (px === 15 ? " lg" : px === 10 ? " sm" : px === 9 ? " xs" : "") + (vert ? " vert" : "");
+            const scale = (px === 15 ? " lg" : "") + (vert ? " vert" : "");
             const off = searching && !matches(p.tile, query);
             return (
               <Link key={p.tile.s} to={href(p.tile)} tabIndex={-1} className={`hm-tile ${cls}${scale}${off ? " off" : searching ? " hit" : ""}`}
                 style={{ left: p.box.x + GAP / 2, top: p.box.y + GAP / 2, width: w, height: h }}
-                aria-label={`${p.tile.n}, ${text}`} onMouseEnter={move(p)} onMouseMove={move(p)}>
+                aria-label={`${p.tile.n}, ${text}`} onMouseEnter={move(p)} onMouseMove={move(p)}
+                onPointerDown={down(p)} onClick={(e) => { if (first.current) { e.preventDefault(); first.current = false; } }}>
                 {/* the link's name says both in words; the tile's own letters are the picture */}
                 {px > 0 && <span className={split ? "hm-sym two" : clip ? "hm-sym clip" : "hm-sym"} aria-hidden="true">{split ? <>{p.tile.s.slice(0, split)}<wbr />{p.tile.s.slice(split)}</> : p.tile.s}</span>}
                 {fig && <span className="hm-fig" aria-hidden="true">{text}</span>}
@@ -110,7 +114,7 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
       ))}
       {hover && (
         <div className={`hm-tip${tipUp ? " up" : ""}`} aria-hidden="true" style={{ left: tipLeft, top: tipUp ? undefined : hover.y + 16, bottom: tipUp ? height - hover.y + 10 : undefined, width: TIP_W }}>
-          {tip(hover.p)}
+          {tip(hover.p)}{touch.current && <span className="viz-tip-go">Press it again for its page</span>}
         </div>
       )}
     </div>

@@ -14,11 +14,11 @@ export interface SpreadItem extends Dot {
 export interface SpreadRow { id: string; name: string; note?: string; height: number; /** the row's own middle, a white line across it */ mid?: number | null }
 const FOOT = 26, GUTTER = 132, HEAD = 40;
 
-/** The words inside a circle and how large they can be; under 10.5 they aren't written. */
+/** The words inside a circle and how large they can be; under 12 they aren't written there: the name stands beside the circle, or in its card. */
 function inside(p: { short?: string; r: number }) {
   const words = p.short ?? "", one = words ? Math.min(13.5, (p.r * 2 - 7) / words.length / 0.6) : 0;
   // a name of two words too long for its circle goes on two lines
-  const pair = one < 10.5 && p.r > 18 ? words.split(" ") : [], two = pair.length === 2 ? Math.min(13.5, (p.r * 1.8 - 6) / Math.max(...pair.map((w) => w.length)) / 0.6) : 0;
+  const pair = one < 12 && p.r > 18 ? words.split(" ") : [], two = pair.length === 2 ? Math.min(13.5, (p.r * 1.8 - 6) / Math.max(...pair.map((w) => w.length)) / 0.6) : 0;
   return { words, one, pair, two, size: Math.max(one, two) };
 }
 
@@ -47,8 +47,8 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
   // what is written on the picture before any name: the words of the line across it
   const line = useMemo<Taken[]>(() => { if (!mark?.text) return []; const x = left + X(mark.at), back = X(mark.at) > cw * 0.6, long = mark.text.length * 8; return [back ? { a: x - 8 - long, b: x, t: 0, e: 15 } : { a: x, b: x + 8 + long, t: 0, e: 15 }]; }, [mark?.text, mark?.at, left, cw]); // eslint-disable-line react-hooks/exhaustive-deps
   // a name beside a circle, unless the circle itself already carries it
-  const calls = useMemo(() => placeCalls(put.map((p) => (p.call && p.call === p.short && inside(p).size >= 10.5 ? { ...p, call: undefined } : p)), w, deep, undefined, line), [put, w, deep, line]);
-  const tags = useMemo(() => (items.some((d) => d.tag) ? lanes.flatMap((r) => tagsBeside(put.filter((p) => !rows || p.row === r.id).map((p) => ({ id: p.id, x: p.x, y: p.y, r: p.r, tag: inside(p).size >= 10.5 ? undefined : p.tag })),
+  const calls = useMemo(() => placeCalls(put.map((p) => (p.call && p.call === p.short && inside(p).size >= 12 ? { ...p, call: undefined } : p)), w, deep, undefined, line), [put, w, deep, line]);
+  const tags = useMemo(() => (items.some((d) => d.tag) ? lanes.flatMap((r) => tagsBeside(put.filter((p) => !rows || p.row === r.id).map((p) => ({ id: p.id, x: p.x, y: p.y, r: p.r, tag: inside(p).size >= 12 ? undefined : p.tag })),
     { left, right: w, top: r.top - 1, bottom: r.top + r.height, lines: r.mid != null ? [left + X(r.mid)] : [] }, undefined, undefined, [...line, ...calls.map(({ item, x, y }) => ({ a: x - item.call!.length * 4.1, b: x + item.call!.length * 4.1, t: y - 11, e: y + 3 }))])) : []), [put, items, lanes, rows, left, w, calls, line]); // eslint-disable-line react-hooks/exhaustive-deps
   const hit = put.find((p) => p.id === on) ?? null;
   const enter = (id: string) => (e: PointerEvent) => { if (e.pointerType === "mouse") setOn(id); };
@@ -76,7 +76,7 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
                 onClick={() => { if (p.href && was.current) nav(p.href); }}>
                 <circle cx={p.x} cy={p.y} r={p.r} />
                 {p.r < 9 && <circle className="viz-spread-touch" cx={p.x} cy={p.y} r={Math.min(9, p.r + 3)} />}
-                {size >= 10.5 && (two > one ? pair : [words]).map((w, i, all) => (
+                {size >= 12 && (two > one ? pair : [words]).map((w, i, all) => (
                   <text key={i} className="in" x={p.x} y={p.y + size * (0.34 + (i - (all.length - 1) / 2) * 1.15)} textAnchor="middle" style={{ fontSize: size }}>{w}</text>))}
               </g>
             );

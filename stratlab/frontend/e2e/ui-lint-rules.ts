@@ -79,6 +79,9 @@
 //   R33 off its box's middle                 a box with an icon square, a date tile or buttons beside its words: two of them on one line whose middles
 //                                            are > 2px apart, or the lot > 2px off the box's own middle; a button's words or icon > 2px off its middle;
 //                                            tiles side by side whose names, figures or notes stand on different lines
+// Review, 31 Dec ("no words or figures under 12px on any page"):
+//   R34 small words                          a word or a figure drawn under 12px, on the page or in a picture (an SVG's own scaling counted); what only
+//                                            the eye gets (aria-hidden: a heatmap tile's words) counts too
 export interface Violation { rule: string; element: string; key: string; detail: string }
 export interface LintOpts { phone: boolean; mark: boolean }
 export interface PageFrame { h1Top: number; h1Left: number; right: number }
@@ -909,6 +912,20 @@ export function lintPage(opts: LintOpts): LintResult {
     }
   }
 
+  // ---- R34 small words -------------------------------------------------------------------------------------------------------------
+  {
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      const e = t.parentElement, said = (t.textContent ?? "").trim();
+      if (!e || !/[\p{L}\p{N}]/u.test(said) || e.closest("script, style, noscript, [hidden], .sr-only, .lc-aria") || closedDetails(e)) continue;
+      const svg = e instanceof SVGElement ? (e as SVGGraphicsElement).getScreenCTM?.() : null, size = px(S(e).fontSize) * (svg ? Math.hypot(svg.a, svg.b) : 1);
+      if (size >= 11.95) continue;
+      const r = R(e), s = S(e);
+      if (r.width < 2 || r.height < 2 || r.right <= 0 || r.left >= vw || s.visibility === "hidden" || Number(s.opacity) === 0) continue;
+      add("R34", e, `"${said.slice(0, 24)}" is drawn at ${Math.round(size * 10) / 10}px`);
+    }
+  }
+
   // ---- R19 wrapped badge (G8) ----------------------------------------------------------------------------------------------------
   for (const b of all) {
     if (b.matches("button, [role=button], a.btn, .k-chip, [role=radio], [role=tab], .info-btn, .chip-x, input, select, textarea, option, table, td, th, tr") || !shown(b)) continue;
@@ -1248,7 +1265,7 @@ export function lintPage(opts: LintOpts): LintResult {
     if (counts[f.rule] <= 25) violations.push({ rule: f.rule, element: f.el === document.body ? "body" : labelOf(f.el), key: f.el === document.body ? "body" : keyOf(f.el), detail: f.detail });
   }
   if (opts.mark) {
-    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00", R31: "#00a8ff", R32: "#c0ca33", R33: "#0a84ff" };
+    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00", R31: "#00a8ff", R32: "#c0ca33", R33: "#0a84ff", R34: "#ff66c4" };
     const st = document.createElement("style");
     st.textContent = Object.entries(colour).map(([r, c]) => `[data-uilint~="${r}"]{outline:3px solid ${c} !important;outline-offset:-2px !important}`).join("\n");
     document.head.appendChild(st);
