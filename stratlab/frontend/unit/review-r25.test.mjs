@@ -127,3 +127,14 @@ test("31 Dec 2026: a small laptop (901 to 1180px) starts with the menu as its st
   assert.match(s, /\? adminSlim : small \? smallSlim : siteSlim;/);
   assert.match(read("src/styles.css"), /\(max-width: 1180px\) \{ \.shell\.boot-shell \{ --side: 76px; \}/);
 });
+
+test("31 Dec 2026: a home's line of places starts where the home does on a wide screen, and a result's market value has its own width at 1024", () => {
+  assert.match(read("src/styles.css"), /\.page:has\(\.space-home\) > \.crumb-row \{ width: 100%; max-width: 1080px; margin-inline: auto; \}/);
+  assert.match(read("src/components/invest/resultDays.css"), /\(max-width: 1100px\) \{ \.rd \{ --cols: minmax\(0, 1fr\) 104px 82px/);
+});
+
+test("31 Dec 2026: the AIS part's name is said once: its card's title is a main one, which the part's own line takes over", () => {
+  assert.match(read("src/components/TaxesPaid.tsx"), /<CardHead title="Fill from your AIS or Form 26AS" info=/);
+  assert.match(read("src/styles.css"), /\.behind-part > \.tp-part \{ margin-top: 0; padding-top: 0; border-top: 0; \}/);
+  assert.match(read("src/styles.css"), /input:placeholder-shown \{ text-overflow: ellipsis; \}/);
+});
