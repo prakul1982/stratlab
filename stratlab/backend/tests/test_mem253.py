@@ -412,6 +412,18 @@ def test_what_an_object_and_an_lru_cache_hold_is_counted_too(monkeypatch, kite):
     assert "memguard._mem253_kite._raw" in got and whole["all_mb"] >= 2.5
 
 
+def test_an_lru_caches_answers_are_counted_the_same_at_every_length():
+    """Fails without the pairs: a sample of questions and answers in one flat list is a fifth to a half off at some lengths (GitHub, 31 Dec: 2.4 MB of 2.9)."""
+    from functools import lru_cache
+    for n in range(100, 420, 7):
+        @lru_cache(maxsize=1000)
+        def made(i):
+            return f"{i:010000d}"
+        for i in range(n):
+            made(i)
+        assert memguard._Scales().weigh(memguard._kept_by(made)) == pytest.approx(n * 10_049, rel=0.05), n
+
+
 def test_the_sizes_are_counted_quickly_and_let_the_site_through(monkeypatch):
     big = {i: {"k": i, "rows": [{"a": j * 0.5, "b": str(j)} for j in range(20)]} for i in range(20_000)}
     monkeypatch.setattr(memguard, "_mem253_big", big, raising=False)
