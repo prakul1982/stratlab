@@ -118,3 +118,19 @@ test("a shared company link shows its price as it was set, and the next company 
   await page.goto("/research/IN/INFY");
   await expect(pick("Period")).toHaveValue("1Y");
 });
+
+test("the index's own line steps over the row of strikes it stands among", async ({ page }) => {
+  await open(page, "/trade/positioning", "Where the NIFTY options are");
+  const cut = await page.getByTestId("strikes-picture").evaluate((e) => {
+    const [a, b] = (e.querySelector("path.viz-mark")!.getAttribute("d")!.match(/V([\d.]+)M[\d.]+,([\d.]+)/) ?? []).slice(1).map(Number);
+    return [...e.querySelectorAll("g > text")].every((t) => { const y = Number(t.getAttribute("y")); return y - 11 >= a && y <= b; });
+  });
+  expect(cut).toBe(true);
+});
+
+test("on a phone Columns and Sort share a line where both fit", async ({ page, viewport }) => {
+  test.skip(!small(viewport!.width), "a phone's layout");
+  await open(page, "/research/corporate-actions", "Coming up");
+  const bar = page.locator(".behind-bar", { hasText: "Coming up" }), a = await bar.locator(".viz-many").first().boundingBox(), b = await bar.locator(".k-sort-by").first().boundingBox();
+  expect(Math.abs(a!.y - b!.y)).toBeLessThan(6);
+});
