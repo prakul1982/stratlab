@@ -99,3 +99,6 @@ export function saidOnce(rows: GridRow[]): { rows: GridRow[]; notes: string[] } 
   const words = new Map(keys.map(([r, id], i) => [`${r.symbol} ${id}`, MARKS.reduce((t, m) => t.replace(m, ""), said.details[i] ?? "")]));
   return { rows: rows.map((r) => ({ ...r, matches: Object.fromEntries(Object.entries(r.matches).map(([id, m]) => [id, [m[0], m[1], words.get(`${r.symbol} ${id}`) ?? m[2]] as Match])) })), notes: said.notes };
 }
+/** The rules a daily alert can watch: the ready-made ones, then the scans the person keeps for the market shown, said to be theirs. */
+export const alertScans = (made: { id: string; name: string }[], own: { id: string; name: string }[] | undefined): { id: string; name: string }[] =>
+  [...made.map(({ id, name }) => ({ id, name })), ...(own ?? []).filter((x) => !made.some((s) => s.id === x.id)).map((x) => ({ id: x.id, name: `${x.name}, your own` }))];

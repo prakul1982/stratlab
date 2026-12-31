@@ -126,3 +126,52 @@ def test_a_rule_alert_tells_the_day_a_stock_starts_to_match_and_not_again(client
     job = scan.Alerts(main.markets, notify=lambda p, s, t, url: sent.append((s, t, url)), can_alert=lambda p: True)
     job.tick(datetime(2026, 10, 1, 20, 55, tzinfo=timezone.utc))
     assert len(sent) == 1 and sent[0][0] == "StratLab: trend scan matches" and "AAA" in sent[0][1] and "Stage 2 + Supertrend" not in sent[0][1] and sent[0][2] == "/research/scan"
+
+
+CROSS = {"l": {"t": "price"}, "op": "xa", "r": {"t": "sma", "p": 20}}
+
+
+def test_a_kept_scan_of_ones_own_alerts_as_a_ready_made_rule_does(client, monkeypatch):
+    from datetime import datetime, timezone
+    from app import db, main
+    from app import scan_presets as P
+    pro = {"id": "u1", "plan": "pro", "_plan": "pro"}
+    main.app.dependency_overrides[main.current_profile] = lambda: pro
+    keep = lambda name, region="US": client.put("/research/scan/custom", json={"name": name, "region": region, "rules": [CROSS], "within": 5}).json()["items"][-1]["id"]  # noqa: E731
+    mine, india = keep("Back over its 20-day"), keep("India one", "IN")
+    put = lambda rule, on=True: client.put("/research/scan/alerts", json={"on": on, "rule": rule})  # noqa: E731
+    assert put("c-not-kept").status_code == 404, "only a scan the account keeps can be stored"
+    assert put(mine).json()["alert_rules"] == [mine] and put("golden_cross").json()["alert_rules"] == ["golden_cross", mine]
+    assert put(india).status_code == 200
+    sets = client.get("/research/scan/sets?region=US").json()
+    assert sets["own"] == [{"id": mine, "name": "Back over its 20-day"}], "the market's own scans only"
+    assert client.get("/alerts").json()["scans"][:2] == [{"id": "golden_cross", "name": P.BY_ID["golden_cross"]["name"]}, {"id": mine, "name": "Back over its 20-day"}]
+    # the day's run: crossed today; crossed the day before (told then); never
+    base = [100.0] * 100
+    series = {"AAA": bars(base + [90.0] * 5 + [110.0]), "BBB": bars(base + [90.0] * 4 + [110.0, 111.0]), "CCC": bars(base + [90.0] * 6)}
+    monkeypatch.setattr(scan, "_bars", lambda registry, iid: series[iid.split(":")[1]])
+    monkeypatch.setattr(scan, "session_day", lambda market, now=None: None)
+    client.kv["watchlist:u1"] = json.dumps({"items": [{"region": "US", "symbol": s} for s in series]})
+    monkeypatch.setattr(db, "settings_with_prefix", lambda p, limit=1000: [v for k, v in client.kv.items() if k.startswith(p)])
+    monkeypatch.setattr(db, "get_profile", lambda uid: {"id": uid})
+    monkeypatch.setattr("app.data.calendar.is_trading_day", lambda m, d: True)
+    sent, ok = [], [False]
+    run = lambda day: scan.Alerts(main.markets, notify=lambda p, s, t, url: sent.append((s, t, url)), can_alert=lambda p: ok[0]).tick(datetime(2026, 10, day, 20, 55, tzinfo=timezone.utc))  # noqa: E731
+    run(1)
+    assert sent == [], "a plan without scans, or no way to reach the person: nothing goes"
+    ok[0] = True
+    run(2)
+    assert len(sent) == 1 and sent[0][0] == "StratLab: trend scan matches" and sent[0][2] == "/research/scan"
+    assert "Back over its 20-day on your US watchlist: AAA. Your rules: " in sent[0][1] and "not advice" in sent[0][1]
+    assert "BBB" not in sent[0][1] and "India one" not in sent[0][1]
+    # deleting the scan ends its alert, and turning one off leaves the others
+    client.delete(f"/research/scan/custom/{mine}")
+    assert scan.alert_rules("u1") == ["golden_cross", india] and mine not in client.kv["scanalert:u1"]
+    assert put("golden_cross", False).json()["alert_rules"] == [india]
+
+
+def test_one_kept_scan_that_cannot_be_worked_out_leaves_the_others(client):
+    from app import scan_presets as P
+    client.kv["scancustom:u1"] = json.dumps([{"id": "c1", "name": "Old", "region": "US", "rules": [{"l": {"t": "gone"}, "op": "gt", "r": {"t": "num", "n": 1}}], "within": 1},
+                                             {"id": "c2", "name": "Good", "region": "US", "rules": [CROSS], "within": 1}])
+    assert [x["id"] for x in P.own_rules("u1", "US", ["c1", "c2"])] == ["c2"] and P.own_rules("u1", "IN", ["c2"]) == []

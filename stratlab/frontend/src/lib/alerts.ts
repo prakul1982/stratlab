@@ -22,6 +22,8 @@ export type AnyAlert = StockAlert | RuleAlert;
 export interface AlertsPage {
   active: AnyAlert[]; triggered: AnyAlert[]; limit: number; count: number; channels: string[];
   email: string | null; email_confirmed: boolean;
+  /** the trend scan's daily alerts that are on: set on that page, and not part of the count above */
+  scans?: { id: string; name: string }[];
 }
 export interface AlertBody {
   region: Region; symbol: string; kind: AlertKind; op: AlertOp; value: number | null; period: number | null; repeat: boolean; note: string | null;

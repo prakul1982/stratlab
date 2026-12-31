@@ -2,7 +2,7 @@ import { parseCustom } from "../components/viz/chips";
 import { rsi } from "../charts/price/indicators";
 import { dayIn, pct, price } from "./format";
 import { TYPED } from "./viewState";
-import type { AnyAlert } from "./alerts";
+import type { AlertsPage, AnyAlert } from "./alerts";
 
 /* The Alerts page (/alerts, Release 246): how far each price has to move before its alert fires, worked out the way the check does it (backend stock_alerts.evaluate), and the
  * page's filters, order and groups. Pure rules, tested in unit/alerts56.test.mjs. */
@@ -144,3 +144,8 @@ export function closestOf(rows: AlertLine[]): { symbol: string; go: string } | n
 
 /** What a level is, in the fewest words ("200-day", "4% down"). */
 export const whatShort = (what: string | null): string => (what ? what.replace(" average", "").replace(" on the day", "") : "");
+
+/** What a page says when no alert on one share is on (`none`): a trend scan's alert may still be, and then "No alerts on" would be untrue. */
+export const noneOn = (scans: AlertsPage["scans"], none: string): string => (scans?.length ? "No alert on a single share" : none);
+/** The trend scan alerts that are on, by name: "Golden cross (50/200) and 1 more". */
+export const scansOn = (scans: AlertsPage["scans"], show = 3): string => (scans ?? []).slice(0, show).map((s) => s.name).join(", ") + ((scans?.length ?? 0) > show ? ` and ${scans!.length - show} more` : "");

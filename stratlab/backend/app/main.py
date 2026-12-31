@@ -2737,7 +2737,7 @@ def scan_sets(region: str = "IN", profile=Depends(current_profile)):
     return {"sets": [{"id": "watchlist", "name": "Your watchlist", "count": len(scan.watchlist_members(profile["id"], region))}]
             + [{"id": p["id"], "name": p["name"], "count": p["count"], "as_of": p.get("as_of")} for p in universes.presets(region)] + big,
             "alerts": scan.alert_on(profile["id"]), "alert_rules": scan.alert_rules(profile["id"]), "channels": stock_alerts.channels(profile), "template": scan.ST_S2, "fresh_days": scan.FRESH,
-            "scans": scan_presets.listing(),
+            "scans": scan_presets.listing(), "own": [{"id": x["id"], "name": x["name"]} for x in scan_presets.saved(profile["id"]) if x.get("region") == region],
             "rotation_sets": [{"id": k, "name": v["name"]} for k, v in rotation.index_sets(region).items()]}
 
 
@@ -2761,6 +2761,8 @@ def scan_custom_save(req: CustomScanReq, profile=Depends(current_profile)):
 @app.delete("/research/scan/custom/{sid}")
 def scan_custom_delete(sid: str, profile=Depends(current_profile)):
     need(profile, "scans", "Trend scans")
+    if sid in scan.alert_rules(profile["id"]) and sid not in scan_presets.BY_ID:
+        scan.set_alert(profile["id"], False, sid)          # its alert goes with it
     return {"items": scan_presets.remove_custom(profile["id"], sid), "limit": scan_presets.CUSTOM_SAVED}
 
 
@@ -3171,7 +3173,8 @@ def sector_rotation(region: str = "IN", set: str = "sectors", interval: str = "w
 def scan_alerts(req: ScanAlertReq, profile=Depends(current_profile)):
     if req.on:
         need(profile, "scans", "ST S2 watchlist alerts")
-    if req.rule not in scan_presets.BY_ID:
+    # a ready-made rule, or a scan the person keeps on the account (its own limit, scan_presets.CUSTOM_SAVED)
+    if req.rule not in scan_presets.BY_ID and not any(x["id"] == req.rule for x in scan_presets.saved(profile["id"])):
         err(404, "not_found", "That scan isn't available.")
     scan.set_alert(profile["id"], req.on, req.rule)
     # where the alert would go, so the page can say when nothing is set up to reach the person (DE-008)
@@ -3194,7 +3197,8 @@ def alerts_page(profile) -> dict:
     to = alerts.newsletter_email(profile)
     return {"active": [alert_view(a) for a in active], "triggered": [alert_view(a) for a in done],
             "limit": stock_alert_limit(profile), "count": len(active), "channels": stock_alerts.channels(profile),
-            "email": to, "email_confirmed": bool(to) and alerts.email_confirmed(profile)}
+            "email": to, "email_confirmed": bool(to) and alerts.email_confirmed(profile),
+            "scans": scan.alert_names(profile["id"])}          # the trend scan's daily alerts: set on that page, not counted here
 
 
 def alert_seed(region: str, sym: str) -> dict | None:

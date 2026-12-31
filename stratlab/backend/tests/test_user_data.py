@@ -153,6 +153,12 @@ def test_erase_takes_down_share_links_and_library_entries(w):
 
 
 # ---------- every per-user store (newsletters, screens, reminders, MCP, invites, sessions, profile alert fields) ----------
+def kept_scans(uid: str) -> list[str]:
+    """What a person keeps of the scans: the ones of their own, their formula screens, and the stocks the daily alert told them about."""
+    from app import formula_screen, scan, scan_presets
+    return [scan_presets.SAVED_KEY + uid, formula_screen.KEY + uid, f"{scan.TOLD_KEY}{uid}:IN", f"{scan.TOLD_KEY}{uid}:US"]
+
+
 def seed_more(uid: str):
     from app import company_cards, invite_rewards, market_events, mcp_keys, newsletter_prefs, plans, screens
     from app.connect import kite_user
@@ -160,6 +166,8 @@ def seed_more(uid: str):
     db.set_setting(screens.KEY + uid, json.dumps({"uid": uid, "items": [{"id": "s"}]}))
     db.set_setting(market_events.USER_KEY + uid, json.dumps({"remind": True}))
     db.set_setting(alerts.ALERT_OFF + uid, "1")
+    for key in kept_scans(uid):
+        db.set_setting(key, json.dumps([{"id": "c1", "name": "Mine"}]))
     db.set_setting(lifecycle.SEEN + uid, "2026-10-01")
     db.set_setting("watchlist:" + uid, json.dumps({"items": [{"symbol": "TCS"}]}))
     token, _ = mcp_keys.create(uid, "Claude", True)
@@ -192,7 +200,7 @@ def more_keys(uid: str) -> list[str]:
             lifecycle.SEEN + uid, "watchlist:" + uid, mcp_keys.KEY_USER + uid, mcp_keys.KEY_LOG + uid,
             mcp_keys.KEY_INDEX + "stale-" + uid, f"ref:user:{uid}", f"ref:code:CODE-{uid}", f"ref:by:{uid}",
             f"ref:joined:{uid}", invite_rewards.DAYS + uid, plans.FREE_KEY + uid, f"cards:user:{uid}",
-            f"cardtok:{uid}:IN:TCS", f"card:cardTok{uid[-3:]}", kite_user.PENDING + "p-" + uid]
+            f"cardtok:{uid}:IN:TCS", f"card:cardTok{uid[-3:]}", kite_user.PENDING + "p-" + uid, *kept_scans(uid)]
 
 
 def test_erase_reaches_every_per_user_store(w):
@@ -234,7 +242,7 @@ def test_export_has_sessions_assistant_referrals_usage_and_no_secrets(w):
     assert out["usage"] == {"backtest": 1}
     assert out["watchlist"]["watchlist"]["items"][0]["symbol"] == "TCS"
     assert out["preferences"]["newsletters"] == {"uid": ME}
-    assert {"screens:user", "mktevents:user"} <= set(out["alerts"])
+    assert {"screens:user", "mktevents:user", "scancustom", "fscreens:user"} <= set(out["alerts"])
     assert out["free_basic"]["freebasic"]["banked"] == 30
     text = json.dumps(out)
     from app import mcp_keys

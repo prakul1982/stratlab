@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import type { AnyAlert } from "../lib/alerts";
-import { levelText, lineOf, sortAlerts, whatShort, type AlertLine } from "../lib/alertPage";
+import type { AlertsPage, AnyAlert } from "../lib/alerts";
+import { levelText, lineOf, noneOn, scansOn, sortAlerts, whatShort, type AlertLine } from "../lib/alertPage";
 import { useAlertReads } from "../lib/alertReads";
 import { fmtDate, inr, pct, price } from "../lib/format";
 import { rateOf } from "../lib/holdingsPicture";
@@ -41,11 +41,11 @@ export function MovedCard({ h, tall }: { h: Holdings | null | "failed"; tall: bo
 }
 
 /** The alerts whose price is closest to its level, as the Alerts page orders them. */
-export function AlertsCard({ read: [page, , again] }: { read: ReturnType<typeof useCardRead<{ active: AnyAlert[]; count: number }>> }) {
+export function AlertsCard({ read: [page, , again] }: { read: ReturnType<typeof useCardRead<{ active: AnyAlert[]; count: number; scans?: AlertsPage["scans"] }>> }) {
   const active = page && page !== "failed" ? page.active : null, { levels, quotes, wait } = useAlertReads(active), phone = usePhone();
   if (page === null) return <Card testId="mine-alerts"><Skeleton label="Reading your alerts" lines={4} /></Card>;
   if (page === "failed") return <CardFailed testId="mine-alerts" title="Alerts closest to going off" what="Your alerts" retry={again} />;
-  if (!page.count) return <NothingYet testId="mine-alerts" icon="bell" tint="orange" name="No alert is on" to="/alerts" action="Set an alert">Set one and the ones closest to their level show here.</NothingYet>;
+  if (!page.count) return <NothingYet testId="mine-alerts" icon="bell" tint="orange" name={noneOn(page.scans, "No alert is on")} to="/alerts" action="Set an alert">{`${page.scans?.length ? `Your trend scan alerts are on: ${scansOn(page.scans)}. ` : ""}Set one and the ones closest to their level show here.`}</NothingYet>;
   const known = levels && levels !== "failed" ? levels : null;
   const near = sortAlerts((active ?? []).map((a) => lineOf(a, known, quotes?.[`${a.region}:${a.symbol}`])), "near").filter((r) => r.go != null && !r.past).slice(0, 4);
   const says = (r: AlertLine) => `${r.what ? `${phone ? whatShort(r.what) : r.what}, ` : r.a.kind === "price" ? (r.a.op === "above" ? "over " : "under ") : ""}${levelText(r)}`;

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { ago, fmtDate, pct, price } from "../lib/format";
 import { CHANNEL_NAME, CONDITIONS, alertsApi, type AlertsPage as Page, type AnyAlert, type StockAlert } from "../lib/alerts";
-import { ALERT_ALLOWED, ALERT_FILTERS, ALERT_MARKETS, ALERT_REPEATS, ALERT_SET, ALERT_SORTS, ALERT_VIEW, ALERT_WITHIN, KIND_NAMES, alertSortDown, closestOf, daysText, filterAlerts, goText, isNear, lineOf, most, nextAlertSort, sortAlerts,
+import { ALERT_ALLOWED, ALERT_FILTERS, ALERT_MARKETS, ALERT_REPEATS, ALERT_SET, ALERT_SORTS, ALERT_VIEW, ALERT_WITHIN, KIND_NAMES, alertSortDown, closestOf, daysText, filterAlerts, goText, isNear, lineOf, noneOn, scansOn, most, nextAlertSort, sortAlerts,
   type AlertLine } from "../lib/alertPage";
 import { AlertForm } from "../components/AlertForm";
 import { AlertPicture } from "../components/AlertPicture";
@@ -24,7 +24,7 @@ import "../components/holdpic.css";
 import "./alerts.css";
 import { Figures } from "../components/invest/Figures";
 import { AlertRows, FiredRows, KindBoxes } from "../components/invest/AlertRows";
-import { Box, EmptyBox } from "../components/kit/blocks";
+import { Box, EmptyBox, SlimRow } from "../components/kit/blocks";
 import { useEvenPairs } from "../lib/evenPairs";
 
 const EXTRA = ["days", "note", "set", "sent"];
@@ -150,11 +150,12 @@ export function AlertsPage() {
             { label: "Fired today", value: String(firedNow), note: firedNow ? fired.today.map((a) => a.symbol).slice(0, 3).join(", ") : fired.earlier.length ? `${fired.earlier.length} before today` : "none before today", icon: "check", tint: "green" },
             { label: "Sent by", value: page.channels.length ? sentBy[0].toUpperCase() + sentBy.slice(1) : "This page only", note: page.channels.length ? "change it in Settings" : "nothing else is set up", icon: "mail", tint: "grey" }]} />}
           {page.active.length === 0
-            ? <EmptyState title="No alerts on">Set one with New alert, or with Set alert on any company page or your watchlist. For your own buy and sell rules, use Alert me in a notebook.</EmptyState>
+            ? <EmptyState title={noneOn(page.scans, "No alerts on")}>Set one with New alert, or with Set alert on any company page or your watchlist. For your own buy and sell rules, use Alert me in a notebook.</EmptyState>
             : left.length === 0 ? <EmptyState title="No alert meets these filters" action={{ label: "Clear filters", onClick: wipe }}>{page.active.length} {page.active.length === 1 ? "alert is" : "alerts are"} on; none meets every filter{f.q ? `, and no alert on matches "${f.q.trim()}"` : ""}.</EmptyState>
             : <div className="viz-part"><div className="viz-headline"><h2>Alerts that are on</h2><span className="k-note">{left.length}</span>
               <ViewControls label="The order"><Pick label="Sort" value={f.sort} fallback="near" options={sorts} onChange={(sort) => set({ sort })} testId="alert-sort" /></ViewControls></div>
               <AlertRows rows={left} near={near} wait={wait} held={held} words={words} acts={acts} /></div>}
+          {!!page.scans?.length && <SlimRow testId="alerts-scans" icon="pulse" tint="orange" name={`${page.scans.length} trend scan alert${page.scans.length === 1 ? " is" : "s are"} on`} actions={<Link className="btn quiet sm" to="/research/scan">Open the trend scan</Link>}>{scansOn(page.scans)}: after each close, for your watchlist, outside the count above</SlimRow>}
           {/* one sentence row, not two stats beside a three-line note with the settings link alone under them (VR1-130); where a
               fired alert goes, in plain words (DP2-023, DP1-023: "Sent by: Nowhere yet") */}
           <div className="viz-part alert-foot">
