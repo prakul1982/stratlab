@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from .... import half_years
 from ....data_rules import NOT_FOUND_IN, OTHER_INCOME
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
@@ -339,7 +340,7 @@ def appendix(ctx: Ctx):
         rows = [S.row(f, {"line": text(lab), **{f"q{i}": safe(ctx, f"q:{f}@{q}") if usable(ctx, f"q:{f}@{q}") else {"text": "–"}
                                                 for i, q in enumerate(qs)}})
                 for lab, f in lines if any(usable(ctx, f"q:{f}@{q}") for q in qs)]
-        blocks.append(S.table("app:quarters", "Every quarter stored", [S.col("line", "Line")] + [S.col(f"q{i}", q, True) for i, q in enumerate(qs)],
+        blocks.append(S.table("app:quarters", f"Every {half_years.word(m.quarterly.months)} stored", [S.col("line", "Line")] + [S.col(f"q{i}", q, True) for i, q in enumerate(qs)],
                               rows, statements.whose(ctx), appendix=True, priority=3))
     if not blocks:
         return None

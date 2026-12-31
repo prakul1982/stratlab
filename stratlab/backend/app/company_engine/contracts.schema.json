@@ -5710,6 +5710,11 @@
       "title": "Basis",
       "type": "string"
      },
+     "months": {
+      "default": 3,
+      "title": "Months",
+      "type": "integer"
+     },
      "quarters": {
       "default": [],
       "items": {
@@ -8109,6 +8114,7 @@
     "$ref": "#/$defs/Quarterly",
     "default": {
      "basis": "consolidated",
+     "months": 3,
      "quarters": [],
      "seasonality": {
       "shares": {},
@@ -13700,6 +13706,11 @@
     ],
     "title": "Basis",
     "type": "string"
+   },
+   "months": {
+    "default": 3,
+    "title": "Months",
+    "type": "integer"
    },
    "quarters": {
     "default": [],

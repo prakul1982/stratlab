@@ -86,7 +86,7 @@ def narrative_checks(model, spec: dict, kind: str = DOC) -> list[Finding]:
             if re.search(rf"(?<![\w&]){re.escape(old)}(?![\w&])", t):
                 out.append(_f("N2", "P0", where, f"former name of {model.header.symbol}: {old}"))
         if w := T.placeholder(t):
-            out.append(_f("N3", "P0", where, w))
+            out.append(_f("N3", "P0", where, w + T.last_words(t)))
         # R211 ("Moody's Ratings upgraded its rating of the company..." read as opening in lower case): a figure or a name left out of the front
         # of a sentence leaves the space behind it, and what follows it opens nothing
         if grammar and (w := T.grammar(f"X{t}" if t[:1] == " " else t, "")):

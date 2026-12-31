@@ -209,6 +209,7 @@ class Quarterly(Contract):
     source: SourceRef | None = None                    # phase 1 (additive)
     quarters: list[CompanyQuarter] = Field(default=[], max_length=13)
     seasonality: Seasonality = Seasonality()
+    months: int = 3                                    # ov r32: 6 where the company files its results by half-years (app/half_years.py)
 
 
 class Ratios(Contract):

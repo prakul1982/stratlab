@@ -162,8 +162,9 @@ def name_cell(ctx: Ctx, sym: str) -> dict:
 def quoted(t: str, src: str = "filing") -> dict:
     """Another's words printed as they are (a filing's title, a holder's name): never read for a figure of ours (theme spec PROPER).
     sweep198: words the store kept cut, with an ellipsis at their end, are printed to their last whole clause (uncut)."""
-    from ...words import rejoined, uncut
-    return {"text": rejoined(uncut(str(t or ""))), "outlet": src}
+    from ...words import rejoined, uncut, whole_end
+    t = uncut(str(t or ""))
+    return {"text": rejoined(whole_end(t) if src == "filing" else t), "outlet": src}
 
 
 def cell_words(t: str | None) -> str:

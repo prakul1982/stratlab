@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from statistics import median
 
+from .... import half_years
 from ....theme_engine.contracts import DocSection
 from .. import per100
 from .base import Ctx
@@ -41,8 +42,8 @@ def quarters(ctx: Ctx) -> list[str]:
     if ctx.lender or ctx.insurer:
         return []
     qs = [q for q in ctx.model.quarterly.quarters if q.state == "ok"]
-    last4 = {q.label for q in qs[-4:]}
-    return [x for x in _lifted([(q.label, q.other_income, q.profit) for q in qs]) if x in last4]
+    year = {q.label for q in qs[-(12 // ctx.model.quarterly.months):]}
+    return [x for x in _lifted([(q.label, q.other_income, q.profit) for q in qs]) if x in year]
 
 
 def years(ctx: Ctx) -> list[str]:
@@ -65,7 +66,8 @@ def note(ctx: Ctx, kind: str) -> str | None:
     if kind in QUARTER_PAGES:
         labs = quarters(ctx)[-2:]
         what = "that profit is in the last twelve months' earnings behind the P/E" if kind != "quarters" else "part of that profit is from outside its business"
-        return f"Other income in the {_and(labs)} quarter{'s' if len(labs) > 1 else ''} was far above its other quarters': {what}." if labs else None
+        n = ctx.model.quarterly.months
+        return f"Other income in {half_years.the(n, *labs)} was far above its other {half_years.word(n)}s': {what}." if labs else None
     if kind in YEAR_PAGES:
         labs = [x for x in years(ctx)[-2:] if kind != "business" or x == ctx.Y]          # ov r1 (Hindustan Unilever's coins: "it keeps ₹23.36"): the account's page is of one year
         those = "those years'" if len(labs) > 1 else "that year's"

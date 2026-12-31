@@ -115,6 +115,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   SMRs: "BWX Technologies is an American company, that supplies nuclear components").
 - 2026-12-31, round 31, under the same versions: a company's borrowings filed at a thousand times their amount are left out of its part's medians, with the ROCE worked out on
   them (Solitron Devices).
+- 2026-12-31, round 32, under the same versions: a cover with a median P/E says the day of its prices; each theme's medians are kept with their companies and the day of their
+  prices, and one that moves more than 5% between two makings is listed for Admin with what changed (median_watch); an Indian company's half-year is not added to, or counted among,
+  the others' quarters (app/half_years.py); words in a cell of a scorecard wrap; a choice of an older version keeps what refused the new build, with codes and places.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

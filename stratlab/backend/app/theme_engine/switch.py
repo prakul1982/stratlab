@@ -545,7 +545,7 @@ def known_issues_list(env: dict | None = None) -> dict:
             continue
         r, _, tid = k.partition(":")
         mode = resolve(r, tid, env, cfg, st)[0]
-        line = {"region": r, "theme_id": tid, "theme": rec.get("theme") or tid, "mode": mode, "served": sv.get("served"), "why": sv.get("why"),
+        line = {"region": r, "theme_id": tid, "theme": rec.get("theme") or tid, "mode": mode, "served": sv.get("served"), "why": sv.get("why"), "refused": sv.get("refused") or "",
                 "urgent": bool(sv.get("urgent")), "known_issues": int(sv.get("known_issues") or 0), "grade": sv.get("grade"),
                 "score": sv.get("score"), "at": sv.get("at"), "candidates": sv.get("candidates") or []}
         if not sv.get("would"):

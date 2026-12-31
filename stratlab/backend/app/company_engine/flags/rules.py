@@ -437,7 +437,7 @@ def _c_exceptional(rule, model, **_):
                 f = _fact("exceptional_recurring.count", {"k": len(hit), "n": len(qs), "end": last.label}, src)
             return Result(_fv("exceptional_quarters", len(hit), "count", f"{len(qs)} quarters to {last.label}", last.period_end, last.source_ref),
                           Period(label=last.label, end=last.period_end), [f])
-    qs = [q for q in model.quarterly.quarters if q.period_end][-n_of:]
+    qs = [q for q in model.quarterly.quarters if q.period_end and model.quarterly.months == 3][-n_of:]          # (a rule of quarters: ov r32)
     if len(qs) < 4 or all(q.exceptional is None for q in qs):
         return None
     hit = [q.label for q in qs if q.exceptional not in (None, 0)]

@@ -164,3 +164,71 @@ def test_it_has_its_row_in_admin_and_its_place_in_the_idle_turn(kept):
     N.tick(NIGHT, store=1, rows=_rows(), looker=lambda x, store: {**OK, "n": 1, "codes": ["F10"]} if x["id"] == "t0" else OK)
     row = N.admin_row()
     assert row["id"] == "engine-nightly" and row["state"] == "warn" and "theme 0 (IN): F10" in row["error"]
+
+
+def test_an_older_version_served_says_what_refused_the_new_one(kept, capsys):
+    """Gold miners and JK Paper (30 Dec): "against the new build F (58, 2 P0)", and nowhere in the log or in Admin which two."""
+    from app.theme_engine import best
+    bad = {"id": "new", "model_key": "sha256:" + "a" * 64, "grade": "F", "score": 58, "counts": {"P0": 6}, "findings": [
+        {"code": "N3", "severity": "P0", "subject": f"company:flags.table.rows[{i}]", "message": "ends on a joining word: at (“… of the scheme to be held at”) " + "x" * 300} for i in range(6)]}
+    good = {"id": "good", "model_key": "sha256:good", "grade": "B", "score": 88, "counts": {"P0": 0}, "findings": []}
+    pick = best.choose([bad, good])
+    dec = best.decision([bad, good], pick, "good", "v2", False, good)
+    assert "N3 company:flags.table.rows[0]: ends on a joining word: at (“… of the scheme to be held at”)" in dec["refused"] and "; 2 more" in dec["refused"] and len(dec["refused"]) < 1200
+    assert best.decision([bad | {"counts": {"P0": 0}, "findings": []}, good], pick, "new", "v2", False, good)["refused"] == ""
+    row = {"kind": "company", "region": "IN", "id": "JKPAPER", "name": "JK Paper", "key": "sha256:good", "served": "good", "since": "2026-12-24T00:00:00+00:00", "why": dec["why"]}
+    N.old_ones([{**row, "refused": dec["refused"]}], NIGHT)
+    said = capsys.readouterr().out
+    assert "an older version is served since 2026-12-24" in said and "The new build: N3 company:flags.table.rows[0]" in said
+    assert "The new build: N3" in engine_watch.rows()[0]["words"]
+
+
+def test_a_choice_made_before_the_reasons_were_kept_reads_them_from_the_kept_grade(kept, capsys):
+    from app.theme_engine import best
+    key = "sha256:" + "b" * 64
+
+    class Store:
+        def get(self, stage, k):
+            assert stage == best.STAGE and k == best._memo_key("US", "gold-miner", "theme")
+            return {"items": [{"model_key": key, "graded": {"counts": {"P0": 1}, "findings": [{"code": "F4", "severity": "P0", "subject": "CLF", "message": "a unit is missing"}]}}]}
+    row = {"kind": "theme", "region": "US", "id": "gold-miner", "name": "Gold miners", "key": "k", "served": "good", "since": "2026-12-26T00:00:00+00:00", "why": "w", "new": key[:40]}
+    N.old_ones([row], NIGHT, Store())
+    assert "The new build: F4 CLF: a unit is missing" in capsys.readouterr().out
+    N.old_ones([{**row, "id": "other"}], NIGHT, object())          # a store that can't be read: the line without them
+    assert "an older version is served" in capsys.readouterr().out
+
+
+def test_the_same_version_refused_for_another_reason_keeps_its_day(monkeypatch):
+    from app.theme_engine import best
+    d = {}
+
+    class Switch:
+        STATE = "s"
+        states = staticmethod(lambda: d)
+        _change = staticmethod(lambda _k, fn: fn(d))
+    monkeypatch.setattr(best, "_switch", lambda subject: Switch)
+    one = {"served": "good", "model_key": "g", "score": 88, "at": "2026-12-24", "refused": "F4 a"}
+    best.record("IN", "X", one, "X")
+    best.record("IN", "X", {**one, "at": "2026-12-31", "refused": "C5 b"}, "X")
+    assert d["IN:X"]["serve"]["at"] == "2026-12-24" and d["IN:X"]["serve"]["refused"] == "C5 b"
+    best.record("IN", "X", {**one, "at": "2026-12-31", "served": "new", "refused": ""}, "X")
+    assert d["IN:X"]["serve"]["at"] == "2026-12-31"
+
+
+def test_a_page_left_out_names_its_block_its_row_and_the_words(kept, capsys):
+    """Vedanta (31 Dec): "Z0 company:flags: N3 ends on a joining word: at", with neither the row nor the line."""
+    from app import engine_door as D
+    from app.company_engine import serve
+    from app.theme_engine.contracts import Finding
+    docs = {"company_web": {"sections": [{"id": s, "title": "What most investors miss" if s == "flags" else s, "blocks": []} for s in ("cover", "flags", "a", "b", "c", "d", "e", "f", "g", "h")]}}
+
+    def check(ds):
+        if any(s["id"] == "flags" for s in ds["company_web"]["sections"]):
+            return [Finding(code="N3", severity="P0", subject="company_web:flags.flags_table.rows[2].does.spans", message="ends on a joining word: at (“… of the equity shareholders to be held at”)")]
+        return []
+    got = D.cleared(docs, check)
+    left = got.left["company_web"]
+    assert left[0]["why"] == "N3 at flags.flags_table.rows[2].does.spans: ends on a joining word: at (“… of the equity shareholders to be held at”)"
+    serve._left_out("IN", "VEDL", "Vedanta", "web page", left)
+    said = capsys.readouterr().out
+    assert "flags.flags_table.rows[2]" in said and "to be held at”" in said

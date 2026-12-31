@@ -402,7 +402,7 @@ def narrative(spec: DocSpec, model: ThemeModel) -> list[Finding]:
         if w := T.former_name(text, model):
             out.append(_f("N2", "P0", where, w))
         if w := T.placeholder(text):
-            out.append(_f("N3", "P0", where, w))
+            out.append(_f("N3", "P0", where, w + T.last_words(text)))
         if grammar and (w := T.grammar(text, model.header.name)):
             out.append(_f("N4", "P1", where, w))
     for s in spec.sections:

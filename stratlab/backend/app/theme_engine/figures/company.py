@@ -41,7 +41,7 @@ def company_figures(region: str, symbol: str, piece: Piece, family: str = "", se
     wc = working_capital.us_fallback(wc, parts["us"]) if region == "US" else wc
     history = {**parts["history"], **working_capital.history(piece.facts, src, lend)}
     return CompanyFigures(symbol=symbol, region=region, piece_hash=piece.hash, fx=parts["fx"], figures=figs, history=history,
-                          quarters=quarters.quarters_of(piece.facts, rate), working_capital=wc,
+                          quarters=quarters.quarters_of(piece.facts, rate, region), working_capital=wc,
                           lender=lender, insurer=parts["insurer"], us=parts["us"], ops=Ops(family=family or ""),
                           close=Close(price=row.get("price"), date=str(row.get("price_at") or "")[:10] or None),
                           legacy_row=_jsonable(row))

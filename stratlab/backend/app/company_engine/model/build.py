@@ -141,7 +141,7 @@ def _gaps(*parts: list[DataGap]) -> list[DataGap]:
 def with_filed(qs: Quarterly, filed: ResultsFiled) -> Quarterly:
     """The quarters with the exceptional item and other income the results filings state, on the quarters' own basis and period end,
     where the quarter has none (never replacing a stated figure)."""
-    by = {q.period_end: q for q in filed.quarters if q.basis == qs.basis}
+    by = {q.period_end: q for q in filed.quarters if q.basis == qs.basis and q.months == qs.months}
     out = []
     for q in qs.quarters:
         f = by.get(q.period_end)
