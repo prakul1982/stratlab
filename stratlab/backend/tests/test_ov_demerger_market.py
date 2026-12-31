@@ -298,3 +298,84 @@ def test_a_day_nothing_traded_only_carries_the_old_price_on():
     assert out[i]["c"] == pytest.approx(28.4) and out[0]["c"] == pytest.approx(28.4) and out[i + 1]["o"] == 28.4
     never = [*late[:i + 1], *[{**b, "o": 1.0, "l": 1.0} if k == 0 else b for k, b in enumerate(late[i + 1:])]]
     assert D.level("IN", "VERANDA", never)[0]["v"] > 0                                    # cut: the idle candle at the old price goes too
+
+
+# ---------- the dividend yield (31 Dec 2026) ----------
+def _paid(sym, *rows, region="IN"):
+    return [{"region": region, "symbol": sym, "kind": "dividend", "ex_date": d, "amount": a, "sub": "interim" if region == "IN" else None} for d, a in rows]
+
+
+def _file(prices, asked=None):
+    head = "TckrSymb,SctySrs,PrvsClsgPric,OpnPric,HghPric,LwPric,ClsPric,LastPric,TtlTradgVol\n"
+
+    class F:
+        def text(self, url, want=".csv"):
+            (asked if asked is not None else []).append(url)
+            ymd = url.split("_0_0_0_")[1][:8]
+            return head + "".join(f"{s},EQ,{p},{o},{o},{o},{o},{o},10\n" for (s, d), (p, o) in prices.items() if d.replace("-", "") == ymd)
+    return F()
+
+
+def test_the_exchanges_two_prices_are_read_once_for_each_recent_demerger_and_kept(stored):
+    asked = []
+    files = _file({(s, v[0]): (v[1], v[2]) for s, v in REAL.items() if s != "VERANDA"}, asked)
+    today = date(2026, 12, 31)
+    n = D.read_prices(files, today)
+    recent = {s for s, v in REAL.items() if v[0] > "2025-11-26"}
+    assert n == len(recent) == len(asked)
+    assert D.kept("VEDL", "2026-04-30") == pytest.approx(289.5 / 773.6)
+    assert D.kept("VERANDA", "2026-10-06") is None                                        # not in the file (another symbol that day): unknown for good
+    assert D.read_prices(files, today) == 0 and len(asked) == n                           # never asked again
+    D.forget()
+    assert D.kept("VEDL", "2026-04-30") == pytest.approx(289.5 / 773.6)                   # from what is stored
+    assert D.read_prices(_file({}), today, most=1) == 0
+
+
+def test_a_dividend_of_the_whole_company_counts_at_the_part_that_stayed():
+    from app import dividends as V
+    rows = _paid("VEDL", ("2026-03-27", 11.0), ("2026-10-14", 5.0))
+    unread = V.shown(stock_pages.dividend_list(rows, restate=True), 300.0, "2026-12-30")
+    assert unread["div_yield"] == round(5 / 300 * 100, 2) and unread["div_parted_out"] == 1        # its share isn't known: left out, and said
+    assert V.parted_words(unread).startswith("Dividends from before 30 Apr 2026") and "left out" in V.parted_words(unread)
+    D.read_prices(_file({("VEDL", "2026-04-30"): (773.6, 289.5)}), date(2026, 12, 31))
+    got = V.shown(stock_pages.dividend_list(rows, restate=True), 300.0, "2026-12-30")
+    assert got["div_yield"] == round((5 + 11 * 289.5 / 773.6) / 300 * 100, 2) and got["div_parted"] == "2026-04-30" and not got["div_parted_out"]
+    assert "counted at the part that stayed" in V.parted_words(got)
+    before = V.shown(stock_pages.dividend_list(rows, restate=True), 773.6, "2026-04-29")
+    assert before["div_yield"] == round(11 / 773.6 * 100, 2) and not V.parted_words(before)         # at a close before the split the whole of it counts
+    later = V.shown(stock_pages.dividend_list(rows, restate=True), 300.0, "2027-06-01")
+    assert later["div_yield"] == round(5 / 300 * 100, 2) and not V.parted_words(later)              # a year on there is nothing to say
+    only = V.shown(stock_pages.dividend_list(_paid("VERANDA", ("2026-08-01", 2.0)), restate=True), 30.0, "2026-12-30")
+    assert only["div_yield"] is None and "left out" in V.parted_words(only)                         # nothing left to count is no figure, not 0%
+
+
+def test_a_company_without_a_demerger_and_a_us_spin_off_keep_their_yield(monkeypatch):
+    from app import dividends as V
+    tcs = _paid("TCS", ("2026-01-17", 11.0), ("2026-07-16", 12.0))
+    assert all("parted" not in p for p in stock_pages.dividend_list(tcs, restate=True))
+    assert V.shown(stock_pages.dividend_list(tcs, restate=True), 3000.0, "2026-12-30")["div_yield"] == round(23 / 3000 * 100, 2)
+    # International Paper, 7 Dec 2026: the price source has its $0.463 a quarter at $0.4141 already, so nothing is taken off twice
+    ip = _paid("IP", ("2026-02-23", 0.414132), ("2026-05-22", 0.414132), ("2026-08-14", 0.414132), ("2026-11-16", 0.414132), region="US")
+    act = {"region": "US", "symbol": "IP", "kind": "demerger", "ex_date": "2026-12-07", "sub": "adj1118:1000", "label": "Price adjusted"}
+    got = V.shown(stock_pages.dividend_list([*ip, act]), 38.0, "2026-12-30")
+    assert got["div_yield"] == round(4 * 0.414132 / 38 * 100, 2) and got["div_parted"] == "2026-12-07" and "counted at the part" in V.parted_words(got)
+
+
+def test_every_page_with_a_yield_says_how_the_old_dividends_count():
+    from app.intel.company import with_dividend_yield
+    D.read_prices(_file({("VEDL", "2026-04-30"): (773.6, 289.5)}), date(2026, 12, 31))
+    rows = _paid("VEDL", ("2026-03-27", 11.0), ("2026-10-14", 5.0))
+    page = {"region": "IN", "symbol": "VEDL", "quote": {"price": 300.0}, "summary": {"div_yield": 9.0},
+            "metrics": [{"title": "Valuation", "items": [{"label": "Div yield", "value": 9.0, "kind": "%"}]}]}
+    out = with_dividend_yield(page, rows, "2026-12-30", listed=True)
+    item = out["metrics"][0]["items"][0]
+    want = round((5 + 11 * 289.5 / 773.6) / 300 * 100, 2)
+    assert item["value"] == want == out["summary"]["div_yield"] and "30 Apr 2026" in item["note"]
+    none = with_dividend_yield(page, [], "2026-12-30")["metrics"][0]["items"][0]
+    assert none["value"] is None and "whole company's dividends" in none["note"]                    # the source's own figure isn't today's company's
+    f = {"region": "IN", "price": 300.0, "price_at": "2026-12-30", "div_yield": 5.33, "div_rule": 2}
+    kept = stock_pages.with_regular_yield("IN", "VEDL", f, rows)                                    # a page stored before the rule is put right as it is served
+    assert kept["div_yield"] == want and kept["div_parted"] == "2026-04-30"
+    assert stock_pages.with_regular_yield("IN", "TCS", f, rows) is f
+    said = dict(stock_pages._stats({**kept, "years": []}))["Dividend yield"]                       # the public page, and its dividends page
+    assert said.startswith(f"{want:.2f}%") and "30 Apr 2026" in said

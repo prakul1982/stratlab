@@ -206,6 +206,7 @@ def dividends_page(symbol: str, co: dict, f: dict, acts: list[dict], have: list[
             ("Latest dividend", f"{K.inr(past[0]['amount'])} a share, ex-date {K.day(past[0]['ex_date'])}" if past else ""),
             ("Next ex-date", f"{K.day(ahead[0]['ex_date'])}: {K.inr(ahead[0]['amount'])} a share" if ahead else ""),
             ("Special dividends, not in the yield", sp.div_rules.apart_words(f)),
+            ("Dividends before the split", sp.div_rules.parted_words(f)),
             ("Dividend yield", sp._pct(sp.shown_yield(f)) + (f" at the close of {K.day(f.get('price_at'))}" if f.get("price_at") else "") if sp.shown_yield(f) is not None else "")]
     body.append(K.facts_list(figs))
     body.append("<h2>Dividend history</h2>" + K.table(f"{name} dividends", [("Ex-date", "l"), ("Record date", ""), ("Type", ""), ("Amount a share", "")], rows))
@@ -226,7 +227,8 @@ def dividends_page(symbol: str, co: dict, f: dict, acts: list[dict], have: list[
                       "Shares bought on or after the ex-date don't get it."))
     if sp.shown_yield(f) is not None:
         items.append((f"What is {name}'s dividend yield?", f"{sp._pct(sp.shown_yield(f))} at the close of {K.day(f.get('price_at'))}: the regular dividends with an ex-date "
-                      "in the year to that close, over the close." + (f" It leaves out {apart}." if (apart := sp.div_rules.apart_words(f)) else "")))
+                      "in the year to that close, over the close." + (f" It leaves out {apart}." if (apart := sp.div_rules.apart_words(f)) else "")
+                      + (f" {parted}." if (parted := sp.div_rules.parted_words(f)) else "")))
     title = f"{name} ({symbol}) dividend history: ex-dates and amounts"
     desc = (f"{name} dividends: {len(divs)} stored, the latest {K.inr(divs[0]['amount'])} a share with ex-date {K.day(divs[0]['ex_date'])}"
             + (f"; dividend yield {sp._pct(sp.shown_yield(f))}" if sp.shown_yield(f) is not None else "") + ". Ex-dates, record dates and amounts.")

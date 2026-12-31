@@ -559,6 +559,12 @@ def at_live_price(s: dict, live: float | None, symbol: str | None = None, since=
     return out
 
 
+def _no_yield(c: dict, why: str) -> dict:
+    """The page without a dividend yield, and why."""
+    out = {**c, "metrics": [{**g, "items": [{**i, "value": None, "note": why} if i["label"] == "Div yield" else i for i in g["items"]]} for g in c.get("metrics") or []]}
+    return {**out, "summary": {**out["summary"], "div_yield": None}} if isinstance(out.get("summary"), dict) else out
+
+
 def with_dividend_yield(c: dict, divs: list[dict], today: str, listed: bool = False) -> dict:
     """The page's dividend yield: the regular dividends a share with an ex-date in the last twelve months (the corporate actions on the same page)
     over the price, by the one rule (app/dividends.py); a special dividend is left out and shown apart, with its amount and day, and the payout
@@ -573,6 +579,9 @@ def with_dividend_yield(c: dict, divs: list[dict], today: str, listed: bool = Fa
     year = rules.year(dividend_list(divs, restate=india), today)
     if year is None:
         return c
+    parted = rules.parted_words(None, year)
+    if not year["count"] and parted:             # every payment of the year was the whole company's: no yield of today's company to show
+        return _no_yield(c, parted)
     has = lambda label: any(i["label"] == label for g in c.get("metrics") or [] for i in g["items"])       # noqa: E731
     if not year["count"] and listed and price and india:
         out = _set_metric(c, "Div yield", 0.0, "No dividend with an ex-date in the last 12 months")
@@ -582,6 +591,11 @@ def with_dividend_yield(c: dict, divs: list[dict], today: str, listed: bool = Fa
     if not year["count"] or not price:
         what = "From the last reported year's dividends, special ones included" if india else "From the company's stated yearly dividend"
         note = what if has("Div yield") else None
+        from .. import demergers
+        left = [a["ex_date"] for a in demergers.since("IN", str(c.get("symbol") or ""), (date.fromisoformat(today[:10]) - timedelta(days=365)).isoformat(), today[:10])
+                if demergers.named(a)] if india and note else None
+        if left:                                 # the source's figure is of the whole company's dividends
+            return _no_yield(c, f"Not shown: a business was split off on {rules.day_words(left[-1])}, and the source's figure counts the whole company's dividends")
         if note and not india:
             # acc126 (LIVE22 A N-16: WBHC "0.00%, the company's stated yearly dividend" beside "$1.35 a share in the last 12 months" in its Corporate
             # actions card): a stated 0 with no dividend list behind it is not a fact; a yield is only shown from the payments listed
@@ -602,6 +616,8 @@ def with_dividend_yield(c: dict, divs: list[dict], today: str, listed: bool = Fa
     year_ago = (date.fromisoformat(today[:10]) - timedelta(days=365)).isoformat()
     if any(d.get("converted") for d in divs or [] if d.get("kind") == "dividend" and year_ago < str(d.get("ex_date")) <= today):
         note += "; payments missing from the US listing's history are converted from the home listing's at that day's rate"
+    if parted:
+        note += f". {parted}"
     out = _set_metric(c, "Div yield", y, note)
     eps = num(next((i.get("value") for g in c.get("metrics") or [] for i in g["items"] if i["label"] == "EPS TTM"), None))
     if has("Payout ratio"):

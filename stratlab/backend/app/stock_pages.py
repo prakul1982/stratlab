@@ -955,9 +955,25 @@ def dividend_list(rows, restate: bool = False) -> list[dict]:
         day, amt = str(d.get("date") or d.get("ex_date") or "")[:10], _num(d.get("amount"))
         if day and amt and amt > 0:
             from .corp_actions import is_special
-            out.append({"date": day, "amount": amt / restated_by(later, day), **({"special": True} if is_special(d) else {}),
+            parted = _parted_after(rows, d, day)
+            out.append({"date": day, "amount": amt / restated_by(later, day), **({"parted": parted} if parted else {}), **({"special": True} if is_special(d) else {}),
                         **({"named": True} if d.get("region") == "IN" or d.get("sub") in ("interim", "final") else {})})
     return out
+
+
+def _parted_after(rows, d: dict, day: str) -> list[list]:
+    """[[ex-date, the part of the price that stayed with the company, or None when that isn't known]] of each business split off after a dividend,
+    for the one rule (dividends.of_today). India: the exchange's list, and the company's own. A US history is in today's terms already (1.0)."""
+    from . import demergers
+    region, sym = d.get("region"), str(d.get("symbol") or "").upper()
+    if region not in ("IN", "US") or not sym:
+        return []
+    acts = {a["ex_date"]: a for a in demergers.known(region, sym)}
+    acts.update({str(a["ex_date"])[:10]: a for a in rows or [] if isinstance(a, dict) and a.get("kind") == "demerger" and a.get("ex_date")})
+    if region == "US":
+        return [[ex, 1.0] for ex in sorted(acts) if ex > day and (demergers.ratio_of(acts[ex]) or 0) > 1.03]
+    # (a price history's own dividends may be stepped its own way: not known)
+    return [[ex, demergers.kept(sym, ex) if d.get("ex_date") else None] for ex in sorted(acts) if ex > day and demergers.named(acts[ex])]
 
 
 def special_in_year(dividends: list[dict], as_of: str | None) -> float | None:
@@ -1321,16 +1337,19 @@ def dividend_yield(dividends: list[dict], price, as_of: str | None) -> float | N
     return got["div_yield"] if got else None
 
 
-DIV_KEYS = ("div_yield", "div_special", "div_special_at", "div_special_n", "div_rule")
+DIV_KEYS = ("div_yield", "div_special", "div_special_at", "div_special_n", "div_parted", "div_parted_out", "div_rule")
 
 
 def with_regular_yield(region: str, symbol: str, f: dict | None, rows=None) -> dict | None:
     """A stored page's facts with their dividend yield worked out by today's rule from the company's stored dividends list, when the page was
     built before the rule or shows a special dividend (which leaves the 12 months in time); no source is read, nothing is built. Unchanged
     without a stored list. `rows`: the list, when the caller has it."""
-    if not isinstance(f, dict) or _num(f.get("price")) is None or not f.get("price_at") or _num(f.get("div_yield")) is None:
+    if not isinstance(f, dict) or _num(f.get("price")) is None or not f.get("price_at") or (_num(f.get("div_yield")) is None and not f.get("div_parted_out")):
         return f
-    if (f.get("div_rule") or 0) >= div_rules.RULE and not f.get("div_special"):
+    from . import demergers
+    at = div_rules._day(f["price_at"])
+    if (f.get("div_rule") or 0) >= div_rules.RULE and not f.get("div_special") and not f.get("div_parted") and not (
+            at and demergers.since(region, symbol, (at - timedelta(days=365)).isoformat(), at.isoformat())):
         return f
     try:
         from . import corp_actions
@@ -1339,7 +1358,7 @@ def with_regular_yield(region: str, symbol: str, f: dict | None, rows=None) -> d
         return f
     divs = dividend_list(rows, restate=region == "IN")
     got = div_rules.shown(divs, f["price"], f["price_at"]) if divs else None
-    return {**f, **got} if got else f
+    return {**{k: v for k, v in f.items() if k not in ("div_parted", "div_parted_out")}, **got} if got else f
 
 
 def _latest_sales(f: dict):
@@ -4643,7 +4662,8 @@ def _stats(f: dict) -> list[tuple[str, str]]:
     if not f.get("bank"):
         out += [(f"EBITDA margin{of_year}", year(_pct(f.get("opm"), whole))), (f"Debt to equity{debt_when(f)}", year(ratio_text(f.get("debt_equity"))))]
     out += [(f"Net margin{of_year}", year(_pct(f.get("net_margin")))),
-            ("Dividend yield", ("n/a" if dy is None else (_fmt(dy, 2, "%") if dy else "none") + (f"; {apart} is apart" if (apart := div_rules.apart_words(f)) else "")))]
+            ("Dividend yield", ("n/a" if dy is None else (_fmt(dy, 2, "%") if dy else "none") + (f"; {apart} is apart" if (apart := div_rules.apart_words(f)) else "")
+                               + (f". {parted}" if (parted := div_rules.parted_words(f)) else "")))]
     return [(k, _true_minus(v)) for k, v in out if v != "–"]
 
 

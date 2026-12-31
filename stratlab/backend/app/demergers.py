@@ -39,6 +39,8 @@ from datetime import date, datetime, timedelta, timezone
 from . import db
 
 KEY = "corpact:demergers:IN"      # {"<year>": {"at": ISO time read, "rows": [demerger rows]}}
+PRICES = "corpact:demergers:IN:prices"     # {"<symbol>|<ex-date>": [the close before, the day's first price], or 0: not in the exchange's file}
+PRICES_DAYS, PRICES_RUN = 400, 12  # of the demergers a year's dividends can stand before; files read in one evening
 FRESH = 20 * 3600                 # this year's list is read again after this long
 SETTLED_DAYS = 20                 # a past year read this long after it ended is final
 RETRY = 15 * 60                   # after a failed read, how long the stored list is used without asking again
@@ -50,7 +52,7 @@ APART = 1.35                      # ...a close more than this many times the pri
 SCHEME_FALL = 0.95                # a "scheme of arrangement" that doesn't say demerger counts as one only with a fall this big
 SAME = 0.02                       # intraday candles' own gap this near the daily one's takes the daily factor
 _lock = threading.Lock()
-_mem: dict = {"years": None, "by": {}, "failed": 0.0, "busy": False, "down": 0.0, "cal": {}, "seen": {}}
+_mem: dict = {"years": None, "by": {}, "failed": 0.0, "busy": False, "down": 0.0, "cal": {}, "seen": {}, "prices": None}
 _src: dict = {"fn": None}
 _asis: ContextVar[bool] = ContextVar("prices_as_sent", default=False)
 CAL_FOR = 600                     # seconds the calendar's own demergers (the ones just gone ex) are held in memory
@@ -66,7 +68,7 @@ def setup(sources_fn=None, force: bool = False) -> None:
 
 
 def forget() -> None:
-    _mem.update(years=None, by={}, failed=0.0, busy=False, down=0.0, cal={}, seen={})
+    _mem.update(years=None, by={}, failed=0.0, busy=False, down=0.0, cal={}, seen={}, prices=None)
 
 
 def sources() -> dict | None:
@@ -137,6 +139,55 @@ def read_years(first: int, last: int, src: dict | None, today: date | None = Non
                 except Exception as e:
                     print("demergers: not kept:", str(e)[:120])
         return all(str(y) in _years() for y in want)
+
+
+def kept(symbol: str, ex: str) -> float | None:
+    """The part of an Indian company's price that stayed with it when a business was split off on `ex`: that day's first price over the close before
+    it, both from the exchange's daily file as kept (`read_prices`). None when they aren't kept or make no sense."""
+    if _mem["prices"] is None:
+        try:
+            _mem["prices"] = db.json_value(db.get_setting(PRICES), {})
+        except Exception as e:
+            print("demergers: the stored prices:", type(e).__name__, str(e)[:120])
+            return None
+    got = _mem["prices"].get(f"{symbol.upper()}|{ex}")
+    if not isinstance(got, list) or len(got) != 2 or not all(isinstance(x, (int, float)) and x > 0 for x in got):
+        return None
+    part = got[1] / got[0]
+    return min(part, 1.0) if LOW <= part <= HIGH else None
+
+
+def read_prices(files, today: date | None = None, most: int = PRICES_RUN) -> int:
+    """The exchange's daily file of the ex-date of each demerger of the last PRICES_DAYS days that isn't kept yet, `most` a run: the close before
+    and the day's first price, kept for good. A company not in it (it has another symbol now) is kept as unknown."""
+    today = today or datetime.now(timezone.utc).date()
+    kept("", "")
+    if _mem["prices"] is None or files is None:
+        return 0
+    from . import exchange_days
+    since_, due = (today - timedelta(days=PRICES_DAYS)).isoformat(), {}
+    for s, rows in (_years() and _mem["by"] or {}).items():
+        for r in rows:
+            if since_ < r["ex_date"] < today.isoformat() and named(r) and f"{s.upper()}|{r['ex_date']}" not in _mem["prices"]:
+                due.setdefault(r["ex_date"], []).append(s.upper())
+    got = {}
+    for ex in sorted(due, reverse=True)[:most]:
+        try:
+            text = files.text(exchange_days.CASH_BHAV.format(ymd=ex.replace("-", "")))
+            if text is None:
+                continue                         # not published, or not given: asked for again the next evening
+            day = exchange_days.cash_rows(text)
+        except Exception as e:                   # what is kept stands
+            print("demergers: prices of", ex, type(e).__name__, str(e)[:120])
+            break
+        for s in due[ex]:
+            r = day.get(s) or {}
+            got[f"{s}|{ex}"] = [r["prev"], r["open"]] if r.get("prev") and r.get("open") else 0
+    if got:
+        fresh = {**_mem["prices"], **got}
+        db.set_setting(PRICES, json.dumps(fresh, separators=(",", ":")))
+        _mem["prices"] = fresh
+    return len(got)
 
 
 def _short(r: dict) -> dict:
@@ -515,6 +566,9 @@ def refresh_for_run(region: str) -> None:
     try:
         y = datetime.now(timezone.utc).year
         read_years(y - 10, y, sources())
+        from . import official_close
+        files = official_close._src.get("files")
+        read_prices(files() if files else None)
     except Exception as e:                       # what is stored stands
         print("demergers: before the run:", str(e)[:120])
 

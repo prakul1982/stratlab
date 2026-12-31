@@ -4016,11 +4016,11 @@ def deep_view(sym: str, base: dict) -> dict:
               else page_dividends("IN", sym, snap.get("price"), as_of, {"sym": sym, "bse": None}))
     except Exception:
         dy = {}
-    snap = {**snap, "div_yield": dy.get("div_yield"), "div_apart": dividends.apart_words({**dy, "currency": "USD" if us else "INR"}) or None}
+    snap = {**snap, "div_yield": dy.get("div_yield"), "div_apart": dividends.apart_words({**dy, "currency": "USD" if us else "INR"}) or None, "div_parted": dividends.parted_words(dy) or None}
     return {"symbol": sym, "region": "US" if us else "IN", "currency": "USD" if us else "INR", "source_url": p.get("url"),
             "reporting_currency": p.get("currency") or ("USD" if us else "INR"),
             "name": (stock_pages.proper_name(p.get("name"), sym) if us else p.get("name")) or sym, "about": (p.get("about") or "")[:1200], "numbers": nums,
-            "snapshot": {**{k: snap.get(k) for k in ("market_cap_cr", "price", "pe", "pe_why", "pb", "roce", "roe", "debt_equity", "div_yield", "div_apart")},
+            "snapshot": {**{k: snap.get(k) for k in ("market_cap_cr", "price", "pe", "pe_why", "pb", "roce", "roe", "debt_equity", "div_yield", "div_apart", "div_parted")},
                          "cap_note": stock_pages.CAP_UNAVAILABLE if snap.get("cap_problem") else None},
             "industry_measures": industry.measures(p, sym),
             "valuation": industry.valuation(p, snap, industry.classify(p, nums, sym)["group"], industry.measures(p, sym)["key"]),
@@ -6290,7 +6290,7 @@ def india_page_dividends(sym: str, co: dict, fetch: bool = True, listed: bool | 
         return None
     try:
         # a price history names no kind; in India a payment is special only by the exchange's word, never by its size
-        return stock_pages.dividend_list([{**d, "region": "IN"} for d in research_hub.yahoo.events(yahoo_in_symbol(sym, co), 800)["dividends"]])
+        return stock_pages.dividend_list([{**d, "region": "IN", "symbol": sym} for d in research_hub.yahoo.events(yahoo_in_symbol(sym, co), 800)["dividends"]])
     except Exception:
         return None
 
