@@ -27,3 +27,14 @@ def test_a_longer_screen_backtest_is_offered_on_a_plan_that_reaches_it(plan, yea
     said = str(e.value)
     assert plans.named_plan(said) == want, said
     assert said.startswith(f"Your plan tests the last {limits['years']} years.") and ("Basic goes" in said) == (want == "basic")
+
+
+# ---------- a paper session's lowest point is said on its own market's clock ----------
+@pytest.mark.parametrize("off,zone", [("+05:30", "IST"), ("-04:00", "ET"), ("-05:00", "ET"), ("+00:00", "UTC")])
+def test_the_lowest_point_of_the_day_names_the_clock_its_time_is_on(off, zone):
+    from app import risk
+    trades = [[f"2026-10-15T10:05:00{off}", -500.0], [f"2026-10-15T14:00:00{off}", 400.0]]
+    snap = {"id": "a", "name": "a", "instrument": {"currency": "USD" if zone != "IST" else "INR", "market": "IN" if zone == "IST" else "US"},
+            "account": {"capital": 10000, "equity": 9900, "realised": -100.0, "trades": 2}, "closed": trades, "equity_curve": [], "started_at": f"2026-10-15T09:30:00{off}"}
+    f = risk.summary([snap], today="2026-10-16")["currencies"][0]["deepest_fall"]
+    assert (f["at"], f["zone"]) == ("10:05", zone)
