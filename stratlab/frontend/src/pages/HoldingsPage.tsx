@@ -25,6 +25,7 @@ import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindB
 import { SurvBadges } from "../components/Surveillance";
 import { EtfGapBadge } from "../components/EtfGap";
 import { Badge, Card, CardHead, CsvButton, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, Field, FormActions, FormGrid, PlanNote, Seg, Signed, Spark, StockPicker, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
+import { heldLine } from "../lib/fullBoxes";
 import { leftOutLine, planIdOf } from "../lib/lockText";
 import { PlanInline } from "../components/PlanInterest";
 import { zerodhaEmpty, type ZerodhaRead } from "../lib/zerodha";
@@ -608,7 +609,7 @@ function HoldingsPageInner() {
             <BehindPart label="By sector" tools={share.length > 1 && <Pick label="Sort" testId="h-sector-sort" value={secBy} fallback="" onChange={setSecBy} options={[{ value: "", label: "Largest first" }, ...SECTOR_WAYS.map(({ value, label }) => ({ value, label }))]} />}>
               {/* a fund's line is what it holds (DG-003), so a count is of holdings, not "stocks"; a line with no price is at cost */}
               <Rows label="Holdings by sector" scroll={share.length > 8 ? 640 : undefined} testId="h-sector-rows">{sortRows(share, SECTOR_WAYS, secBy).map((a) => { const i = share.indexOf(a), held = rows.filter((r) => r.sector === a.sector).map((r) => r.symbol); return (
-                <BoxRow key={a.sector} name={share.length > 1 ? <Link className="h-sec" to={`?sec=${encodeURIComponent(a.sector)}`}>{a.sector}</Link> : a.sector} value={inr(a.value)} under={a.pct == null ? undefined : `${a.pct}%`} below={<SplitBar thin label={a.sector} of={share.reduce((x, y) => x + y.value, 0)} parts={[{ id: a.sector, name: a.sector, value: a.value, tint: i < PARTS.length ? PARTS[i] : "grey" }]} />}>{held.length ? held.join(", ") : `${a.count} holding${a.count === 1 ? "" : "s"}`}</BoxRow>); })}</Rows>
+                <BoxRow key={a.sector} name={share.length > 1 ? <Link className="h-sec" to={`?sec=${encodeURIComponent(a.sector)}`}>{a.sector}</Link> : a.sector} value={inr(a.value)} under={a.pct == null ? undefined : `${a.pct}%`} below={<SplitBar thin label={a.sector} of={share.reduce((x, y) => x + y.value, 0)} parts={[{ id: a.sector, name: a.sector, value: a.value, tint: i < PARTS.length ? PARTS[i] : "grey" }]} />}>{held.length ? heldLine(held, 8, true) : `${a.count} holding${a.count === 1 ? "" : "s"}`}</BoxRow>); })}</Rows>
               <p className="k-note">Share of the current value{rows.some((r) => r.value == null) ? " (at cost where there's no price)" : ""}, by the exchange's sector for each company and by what each fund holds.</p>
             </BehindPart>) },
           dividendLines(actions.data) > 0 && { id: "holdings-dividends", open: "wide", name: "Dividends", count: dividendLines(actions.data), what: `${inr(actions.data!.ahead_total)} announced, ${inr(actions.data!.received_total)} in the last 12 months (estimated)`, csv: { name: "holdings dividends", columns: incomeCols, rows: income },

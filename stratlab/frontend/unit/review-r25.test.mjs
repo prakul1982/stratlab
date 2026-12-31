@@ -105,3 +105,8 @@ test("31 Dec 2026: on a phone the chart page's buttons and an empty watchlist's 
   assert.match(read("src/pages/WatchlistPage.tsx"), /!facts && left\.length > 1 && !now\.worst \? \{ label: "Worst in a month"/);
   assert.match(read("src/pages/watchlist.css"), /\.watch-opening \{ min-height: 428px; padding-inline: 18px; \}/);
 });
+
+test("31 Dec 2026: a sector of a large account names its largest eight, and one share is one share", () => {
+  assert.match(read("src/pages/HoldingsPage.tsx"), /held\.length \? heldLine\(held, 8, true\) :/);
+  assert.match(read("src/components/HoldingsActions.tsx"), /share\$\{d\.qty === 1 \? "" : "s"\}`/);
+});

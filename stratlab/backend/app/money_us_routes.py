@@ -216,7 +216,7 @@ def us_warning(missing: list[str], short: dict[str, float]) -> str | None:
         out.append(f"The split history of {', '.join(sorted(missing))} couldn't be read, so {'its' if len(missing) == 1 else 'their'} "
                    f"sales are matched without splits; check them against your broker's statement.")
     if short:
-        out.append("Sold with no purchase in your US trades: " + ", ".join(f"{k} ({v:g} shares)" for k, v in sorted(short.items()))
+        out.append("Sold with no purchase in your US trades: " + ", ".join(f"{k} ({v:g} share{'' if v == 1 else 's'})" for k, v in sorted(short.items()))
                    + ". That part isn't counted; add the purchases.")
     return " ".join(out) or None
 

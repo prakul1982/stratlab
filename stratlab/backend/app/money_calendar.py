@@ -302,7 +302,7 @@ def _action_events(a: dict, item: dict | None, frm: date, to: date, qty: float |
         q = float(item.get("qty") or 0) if qty is None else qty
         total = q * float(a["amount"])
         moved = qty is not None and abs(q - float(item.get("qty") or 0)) > 1e-9
-        shares = f" On {q:,.0f} shares{' (counting the bonus or split before it)' if moved else ''}." if q == int(q) else f" On {q:,.4f} shares."
+        shares = f" On {q:,.0f} share{'' if q == 1 else 's'}{' (counting the bonus or split before it)' if moved else ''}." if q == int(q) else f" On {q:,.4f} shares."
     url = f"/research/IN/{sym}"
     ex, rec = _day(a.get("ex_date")), _day(a.get("record_date"))
     what = a.get("text") or a.get("label") or a.get("kind")

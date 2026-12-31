@@ -17,7 +17,8 @@ from collections import OrderedDict
 from . import demergers
 from .xray import MATCH, series_of
 
-MOST = 100                       # the largest holdings drawn
+MOST = 600                       # the holdings drawn, largest first: every one a plan keeps (300, and a family's together). At 100, an account of 199 had
+                                 # its line and "Money put in" from half of them, and the page said the others had no price (31 Dec 2026)
 CHARTS = 12                      # of those, how many may read a price chart when the stored closes don't have them
 INDEX = {"IN": [("nifty50", "NIFTY 50"), ("nifty500", "NIFTY 500")], "US": [("sp500", "S&P 500")]}
 KEEP, KEPT = 600.0, 32           # an answer is reused for ten minutes, at most 32 of them
