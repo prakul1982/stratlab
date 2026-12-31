@@ -13,6 +13,8 @@ Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the
 - Next: PR 615 (`claude/pages-258`, worktree /home/user/ov-h), head 6dbcae69a, strict run started 3:33 pm. Memory halved in the same local test (718 to 338 MB),
   135 features walked through, slow-load faults, new front page of the repository. Merge once green, then read the memory and the "held by" line live.
 - After it: engine round 30 on (until two clean rounds in a row, `ov-eng`); the whole-site review as a beginner and as an expert (`ov-t`); held work; clean-up last.
+- Daily deck check, 31 Dec 3:55 pm IST: no theme served with known issues. New: VEDL's company page leaves out "What most investors miss" (a line ends on
+  "at"). Still served old: JKPAPER (24 Dec), US gold-miner (26 Dec). All three are in engine round 30.
 - The evening run rewrites closes; themes holding VEDL, TRIVENI, VERANDA and BHAGYANGR are worked out again by the site's own re-check.
 - Releases go as soon as the full run is clean, any hour but 7:30 to 8:30 am IST (owner, 30 Dec). Three agents at a time.
 - Railway: the limit stays 25 (owner, 31 Dec): 21.93 at 3:25 pm IST; about 25 to 25.9 expected at the reset (4 Jan 4:55 pm IST). Read it morning and evening,
