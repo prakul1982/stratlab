@@ -10,7 +10,7 @@ from ... import half_years
 from ...theme_engine.contracts import Block
 from ...theme_engine.docs import spec as S
 from . import refs as R
-from .sections.base import Ctx, cell, quoted, raw, text, top_line, us_line, usable
+from .sections.base import Ctx, cell, quoted, raw, stated, text, top_line, us_line, usable
 
 COINS_MOST = 400
 HOLDERS_MOST = 8
@@ -60,6 +60,13 @@ def row(ctx: Ctx, ref: str | None):
     return cell(ctx, ref) if ref and usable(ctx, ref) else None
 
 
+def change(ctx: Ctx, ref: str):
+    """A change written under its column, n.m. where it says nothing. ov r37 (Nimbus Projects: ₹218 cr against ₹0.8 cr, with nothing under it and "–", "not
+    stored", in the table): blank only where the period before isn't held."""
+    c = stated(ctx, ref)
+    return c if c["text"] != "–" else None
+
+
 def draw(kind: str, bid: str, rows: list[dict], how: str, min_h: float, **meta) -> Block:
     return S.visual(kind, bid, "", {"rows": rows, **{k: v for k, v in meta.items() if v}}, how, min_h=min_h)
 
@@ -97,7 +104,7 @@ def years(ctx: Ctx, labels: list[str], what: str) -> Block | None:
 def quarters(ctx: Ctx, labels: list[str], what: str) -> Block | None:
     """The web page's own chart says whose profit it is (statements.whose): a sentence is said once a section."""
     n = half_years.word(ctx.model.quarterly.months)
-    rows = [{"label": q, "top": cell(ctx, f"q:sales@{q}"), "mid": row(ctx, f"q:sales_yoy@{q}"), "low": row(ctx, f"q:profit@{q}")} for q in labels]
+    rows = [{"label": q, "top": cell(ctx, f"q:sales@{q}"), "mid": change(ctx, f"q:sales_yoy@{q}"), "low": row(ctx, f"q:profit@{q}")} for q in labels]
     some = any(r["low"] for r in rows)
     lost = any((raw(ctx, f"q:profit@{q}") or 0) < 0 for q in labels)
     return draw("ground", "drawn_quarters", rows, (f"A column is a {n}'s {what.lower()}, by its last month" + (

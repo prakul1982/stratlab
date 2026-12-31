@@ -3,6 +3,7 @@ a renderer; a figure inside the range but unusual is flagged for review (F4, P1)
 lens family."""
 from __future__ import annotations
 
+from ...deepdive import TINY_BASE
 from ..contracts import FigureValue
 
 # key: (low, high): outside -> state "not_meaningful". None for an open end.
@@ -21,6 +22,10 @@ FAMILY_BOUNDS: dict[str, dict] = {
 }
 # F4 (P1): unusual but possible; flagged, kept
 UNUSUAL = {"roce": 100.0, "roe": 100.0}
+# ov r36 (B2Gold: sales "+289.8%" a year over five years, 900 times a first year of $3 m): the yearly rate from which a growth says more of its first year than
+# of the business (deepdive.tiny_base, read from the rate alone). A company deck prints it n.m. (its own and its peers'); a theme's median, which no one
+# size moves, still counts it (left out, the fastest growers would pull it down) and its row says so
+GROWTH = {f"sales_{n}y": max(100.0, (TINY_BASE ** (1 / n) - 1) * 100) for n in (3, 5)}
 MULTIPLES = ("pe", "pb", "ev_ebitda")
 MARGIN_JUMP = 15.0                      # points a margin moved in a year that is flagged (F4)
 SHOWN = ("ok", "not_meaningful")        # the states of an EBITDA margin a row prints as its figure (a held one is not printed: "–")
@@ -28,6 +33,11 @@ SHOWN = ("ok", "not_meaningful")        # the states of an EBITDA margin a row p
 
 def bounds_for(family: str) -> dict:
     return {**DEFAULT_BOUNDS, **FAMILY_BOUNDS.get(family or "", {})}
+
+
+def from_a_tiny_base(key: str, value: float | None) -> bool:
+    """Whether a sales growth (sales_3y, sales_5y, a year) starts from next to nothing."""
+    return key in GROWTH and value is not None and value >= GROWTH[key]
 
 
 def outside(key: str, value: float | None, family: str = "") -> bool:
@@ -105,12 +115,14 @@ LABEL = {"ebitda": "EBITDA margin", "net": "net margin", "roce": "ROCE", "roe": 
 
 def anomalies(figs: dict[str, FigureValue], family: str = "", history: dict | None = None) -> dict[str, list[tuple[str, str]]]:
     """F4's anomalies among the figures the theme counts ("ok"), each as (its F4 flag, the short note said of it): a ROCE or ROE
-    beyond ±100%, a net margin above the EBITDA margin its row shows, a margin that moved more than MARGIN_JUMP points from the year before
+    beyond ±100%, a growth from a tiny first year, a net margin above the EBITDA margin its row shows, a margin that moved more than MARGIN_JUMP points from the year before
     (_jump). gates/figures.f4 reads the same anomalies and fires when one reaches print without its mark and note."""
     out: dict[str, list[tuple[str, str]]] = {}
     for k, fv in figs.items():
         if fv.state == "ok" and k in UNUSUAL and fv.value is not None and abs(fv.value) > UNUSUAL[k]:
             out.setdefault(k, []).append((f"F4: {k} beyond ±{UNUSUAL[k]:g}%", f"{LABEL[k]} beyond ±{UNUSUAL[k]:g}%"))
+        if fv.state == "ok" and from_a_tiny_base(k, fv.value):
+            out.setdefault(k, []).append((f"F4: {k} from a tiny base", "grown from a tiny first year"))
     e, n = figs.get("ebitda"), figs.get("net")
     if e and n and e.state in SHOWN and n.state == "ok" and e.value is not None and n.value is not None and n.value > e.value:
         verified = "verified against its own filed figures" in n.flags

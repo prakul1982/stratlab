@@ -7727,6 +7727,11 @@
        }
       ],
       "default": null
+     },
+     "pe_on": {
+      "default": "",
+      "title": "Pe On",
+      "type": "string"
      }
     },
     "title": "Valuation",
@@ -8277,7 +8282,8 @@
      "ev_ebitda": null,
      "history": {},
      "pb": null,
-     "pe": null
+     "pe": null,
+     "pe_on": ""
     }
    }
   },
@@ -18454,6 +18460,11 @@
      }
     ],
     "default": null
+   },
+   "pe_on": {
+    "default": "",
+    "title": "Pe On",
+    "type": "string"
    }
   },
   "title": "Valuation",

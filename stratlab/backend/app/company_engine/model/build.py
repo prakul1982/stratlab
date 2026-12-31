@@ -117,6 +117,25 @@ def _valuation(fig, lender: bool) -> tuple[Valuation, list[DataGap]]:
     return Valuation(close=Close(price=fig.close.price, date=fig.close.date), **vals), gaps
 
 
+PE_NEAR = 0.1            # a P/E and the market value over a profit this close are of one profit
+
+
+def pe_on(inputs: dict) -> str:
+    """"ttm" where the page says today's P/E is on the last twelve months' earnings, or, a page that doesn't say, where the market value over that
+    profit gives it and over the full year's doesn't; else ""."""
+    from ... import stock_pages
+    f = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
+    said = stock_pages.pe_period(f)[0]
+    if said:
+        return said if said == "ttm" else ""
+    year = next((y for y in reversed(f.get("years") or []) if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM"), {})
+    pe, cap, ttm, full = (x if isinstance(x, (int, float)) and x > 0 else None for x in (f.get("pe"), f.get("market_cap"), f.get("profit_ttm"), year.get("profit")))
+    if not (pe and cap and ttm and full):
+        return ""
+    off = [abs(cap / p / pe - 1) for p in (ttm, full)]
+    return "ttm" if off[0] <= PE_NEAR < off[1] else ""
+
+
 def _row(readers: Readers | None, sym: str) -> dict | None:
     if readers is None or not callable(readers.business):
         return None
@@ -214,6 +233,7 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     price, g_pr = P.price(inputs)
     valuation, g_vh = VAL.history_and_assumes(valuation, inputs, price.closes_month_end, st, qs.quarters, ratios, peers, fp.family, lender,
                                               lens.valuation_basis, newest)
+    valuation = valuation.model_copy(update={"pe_on": pe_on(inputs)})
     # phase 2: every measure over its stored periods with the family's median in each, and a lender's or insurer's own inputs
     peer_in = S.peer_inputs(peers.members, fp.family, readers.peer_sector, peer_facts, region) if readers else {}
     lens = S.with_history(lens, inputs, row, st, ratios, valuation, fye, peer_in, lender, work, other)

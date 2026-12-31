@@ -49,8 +49,7 @@ def items(model, lender: bool = False) -> list[dict]:
                                                                                           " against a net loss of "), " over five years"]]),
         ("debt", [] if lender else [_with_peer(["Debt was ", Ref(f"co:{sym}:debt_equity"), " equity at the end of ", Y], "debt_equity", model)]),
         ("holding", [["Promoters held ", Ref(f"hold:{HQ}@promoter"), " of the shares in ", HQ]] if HQ else []),
-        ("quarter", [["Sales in ", half_years.the(model.quarterly.months, Q), " were ", Ref(f"q:sales@{Q}"), ", ", Ref(f"q:sales_yoy@{Q}"), " on a year before"]]
-                    if Q else []),
+        ("quarter", H.quarter_change(model, ["Sales in ", half_years.the(model.quarterly.months, Q), " were "], Q) if Q else []),
     ]
     out = []
     for key, wordings in cands:

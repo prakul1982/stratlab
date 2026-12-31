@@ -451,7 +451,8 @@ def build_index(region: str, store: bool = True) -> dict:
         # an Indian page whose range and trend still count a business split off within the year as a fall (demergers.level): built again (once)
         due = due or (stock_pages.level_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
         # Release 236: a page built before today's rules for EBITDA (US) and capex (India): built again (once), behind the pages with stale numbers
-        rule = not due and stock_pages.figure_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
+        # round 38: and a US page whose P/B is on the year's book value, built before it was the newest quarter's
+        rule = not due and (stock_pages.figure_rule_due(facts) or stock_pages.book_rule_due(facts)) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
         # Release 230: a business of some size with a price and no market value (McDonald's, SBI Cards)
         # after the pages behind their company's report, before every other
         gap = rule or not due and stock_pages.cap_gap_due(facts, started - (ages[sym] or 0))

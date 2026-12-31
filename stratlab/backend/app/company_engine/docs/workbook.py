@@ -58,7 +58,6 @@ from .sections.base import DISCLAIMER, Ctx
 VERSION = 5                        # part of the kept file's key (serve.v2_workbook): raised when what a workbook holds or looks like changes
 YEARS_MAX = 11                     # ten years of change and the year before the first (the model keeps eleven: figures/long.YEARS_KEPT)
 QUARTERS_MAX = 13
-GAPS_MOST = 8                      # the data gaps the cover lists
 OUR_WORDS = ("long piece", "build's inputs", "were parsed")      # a gap told in the store's own words says nothing to a reader: not on the cover
 BOOK_FAMILIES = ("banks", "nbfc", "insurance", "life_insurance", "mortgage_insurance")
 # a band's basis ends with where its closes came from (model/valuation.band): the feeds are not named in print, so that part is left out
@@ -557,13 +556,13 @@ class _Builder:
         row = self.part(sh, row, "Worked out", last)
         first = row
         if "sales" in at and "profit" in at:
-            worked("Net margin", lambda i: _div_f(S("profit", i), S("sales", i), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales; n.m. where sales are nil or below.")
+            worked("Net margin", lambda i: _div_f(S("profit", i), S("sales", i), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales; n.m. " + NO_MARGIN)
         for field, label in (("sales", "Revenue" if self.lender else "Sales"), ("profit", "Net profit")):
             if field not in at:
                 continue
             back = lambda q: ends.get(_months_back(q.period_end, 12)) if q.period_end else None  # noqa: E731
             worked(f"{label}, change on the year", lambda i, field=field: None if (j := back(qs[i])) is None else _yoy_f(S(field, i), S(field, j)),
-                   f"Against the {word} ending twelve months before; blank where that one is not stored; n.m. from a loss or nil.")
+                   f"Against the {word} ending twelve months before; blank where that one is not stored; n.m. from a loss or nil, or beyond 1,000%.")
         if row == first:
             self._drop(sh, first - 1)
             row = first - 1
@@ -588,7 +587,7 @@ class _Builder:
                 return row
             return end
         grow = "Revenue" if self.lender else "Sales"
-        since = "Over the year before's, less one; n.m. from a loss or nil; blank where the year before is not stored."
+        since = "Over the year before's, less one; n.m. from a loss or nil, or beyond 1,000%; blank where the year before is not stored."
 
         def growth(row: int) -> int:
             for line, get, key, label in (("sales", P, "sales_growth", grow), ("profit", P, "profit_growth", "Net profit"), ("net_worth", B, "book_growth", "Net worth")):
@@ -599,9 +598,9 @@ class _Builder:
 
         def returns(row: int) -> int:
             if not self.lender and P("ebitda", C0) and P("sales", C0):
-                row = W(row, "ebitda_margin", "EBITDA margin", PCT, lambda c: _div_f(P("ebitda", c), P("sales", c), low=-RT.LOSS_MAX), "EBITDA over sales.")
+                row = W(row, "ebitda_margin", "EBITDA margin", PCT, lambda c: _div_f(P("ebitda", c), P("sales", c), low=-RT.LOSS_MAX), "EBITDA over sales; n.m. where sales are nil or below, or a loss is more than twice the sales.")
             if P("profit", C0) and P("sales", C0):
-                row = W(row, "net_margin", "Net margin", PCT, lambda c: _div_f(P("profit", c), P("sales", c), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales.")
+                row = W(row, "net_margin", "Net margin", PCT, lambda c: _div_f(P("profit", c), P("sales", c), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales; n.m. " + NO_MARGIN)
             if P("profit", C0) and B("net_worth", C0):
                 row = W(row, "roe", "Return on equity (ROE)", PCT, lambda c: _roe_f(_own_f(P("profit_owners", c), P("profit", c)), B("net_worth", c), self._worth_before(c)),
                         ("The shareholders' profit" if P("profit_owners", C0) else "Net profit") + " over the average of the year's and the year before's net worth (the year's own where the year before is not stored)."
@@ -1200,18 +1199,15 @@ class _Builder:
         for k, v, st in (("Blue on yellow", "Yours to change (the model sheets" + (" and Valuation" if self.assumes else "") + "). Everything else follows.", X.Style(bold=True, color=INPUT_BLUE, fill=INPUT_FILL)),
                          ("Black", "Filed figures and formulas over them.", S_LABEL_B), ("Red", "A figure below nil.", S_LABEL_B.but(color="C00000")),
                          ("Grey cell", "Not in the stored filings for that year, or does not apply. Never a nil.", S_LABEL_B.but(fill=MISSING_FILL)),
-                         ("n.m.", "Not meaningful: a ratio over a nil or negative figure or one too small to measure by, or growth from a loss or a tiny first year.", S_LABEL_B)):
+                         ("n.m.", "Not meaningful: a ratio over a nil or negative figure or one too small to measure by (a profit above the sales, a loss of more than twice them), or growth from a loss or a tiny first year.", S_LABEL_B)):
             sh.set(row, 1, k, st)
             self.para(sh, row, 2, last, v, S_TEXT)
             row += 1
         gaps = [*self.left_out, *self.model_gaps()]
         if gaps:
             row = self.part(sh, row + 1, "Not in the stored filings yet", last)
-            for t in gaps[:GAPS_MOST]:
+            for t in gaps:          # round 38: every one ("And 13 more: the deck's method page lists them" was not so: that page names the pages left out, not each figure)
                 self.para(sh, row, 1, last, t, S_NOTE)
-                row += 1
-            if len(gaps) > GAPS_MOST:
-                self.para(sh, row, 1, last, f"And {len(gaps) - GAPS_MOST} more: the deck's method page lists them.", S_NOTE)
                 row += 1
         self.para(sh, row + 1, 1, last, DISCLAIMER + " The model sheets are arithmetic on inputs you can change: not a forecast.", S_NOTE)
 
@@ -1339,6 +1335,10 @@ def _sum_if_all(refs: list[str | None]) -> str | None:
     return f'IF(AND({",".join(f"ISNUMBER({b})" for b in bare)}),{"+".join(refs).replace("+-", "-")},"")'
 
 
+# ov r37 (Nimbus Projects: ₹53 cr of profit on ₹2 cr of sales, "n.m.", under a note that spoke of nil sales only): the rule of the margins, whole
+NO_MARGIN = "where sales are nil or below, the profit is above the sales or a loss is more than twice the sales."
+
+
 def _div_f(a: str | None, b: str | None, low: float | None = None, high: float | None = None) -> str | None:
     """a over b: blank where either is not stated, n.m. where b is nil or negative (model/ratios._div), or where the answer in percent is
     past `low` or `high`: the deck's own limits (model/ratios: MARGIN_MAX, LOSS_MAX, TIMES_PROFIT), so the two never print two answers."""
@@ -1360,10 +1360,13 @@ def _fcf_e(fcf: str | None, cfo: str | None, capex: str | None) -> str | None:
 
 
 def _yoy_f(now: str | None, before: str | None) -> str | None:
-    """The change on a period before: blank where either is not stated, n.m. from a loss or nil base (model/ratios.yoy)."""
+    """The change on a period before: blank where either is not stated, n.m. from a loss or nil base, or beyond ±1,000%
+    (model/ratios.no_change)."""
     if now is None or before is None:
         return None
-    return f'IF(OR(NOT(ISNUMBER({now})),NOT(ISNUMBER({before}))),"",IF({before}<=0,"n.m.",{now}/{before}-1))'
+    from ... import stock_pages
+    most = f"{stock_pages.NOT_MEANINGFUL / 100:g}"
+    return f'IF(OR(NOT(ISNUMBER({now})),NOT(ISNUMBER({before}))),"",IF({before}<=0,"n.m.",IF(ABS({now}/{before}-1)>{most},"n.m.",{now}/{before}-1)))'
 
 
 def _own_f(owners: str | None, profit: str | None) -> str | None:
