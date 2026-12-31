@@ -12,7 +12,7 @@ const TS = [t("a", "TCS", "long", "2026-02-02", "2026-02-10", 100, { note: { tag
   t("d", "HAL", null, "2026-04-06T09:20:00", "2026-04-06T09:30:00", 60, { hold_s: 600 })];
 const V = (o) => ({ ...J.JOURNAL_VIEW, ...o });
 
-test("the journal's figures are the server's sums: averages, profit factor, the deepest fall and the runs", () => {
+test("the journal's figures are the server's sums: averages, profit factor, the worst fall and the runs", () => {
   const s = J.sumUp(TS, 1000);
   assert.deepEqual([s.n, s.wins, s.losses, s.net, s.gross, s.charges, s.win_rate, s.avg_win, s.avg_loss, s.profit_factor, s.expectancy], [4, 2, 2, 80, 120, 40, 50, 80, -40, 2, 20]);
   assert.deepEqual([s.max_dd, s.max_dd_pct], [80, 7.3]);                                     // from +100 to +20, of 1,100

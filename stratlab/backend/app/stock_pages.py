@@ -39,7 +39,7 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from . import dividends as div_rules
-from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, universes
+from . import blog, db, instrument_kinds, memguard, page_blocks, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
 from . import figure_scale, old_quarters
@@ -557,6 +557,38 @@ def keep_us_tickers(names: dict, today: date | None = None) -> dict[str, int]:
         _put(RENAMED_KEY, {"at": datetime.now(timezone.utc).isoformat(), "rows": rows})
         _renames_memo.clear()
     return changed
+
+
+_REPORT_FILE = re.compile(r"/Archives/edgar/data/(\d+)/\d+/([a-z]{1,5})-20\d{6}\w*\.htm")
+
+
+def former_tickers(symbol: str, f: dict | None) -> dict[str, int]:
+    """{former ticker: its registrant's SEC number} a page's own filings say: a company files its reports as "psky-20260630.htm", its ticker on
+    that day and the period, so SKYD's page still names PSKY after the old ticker's own page is gone."""
+    out = {}
+    for x in (f or {}).get("filings") or []:
+        m = _REPORT_FILE.search(str((x or {}).get("url") or "").lower().replace("/archives", "/Archives")) if isinstance(x, dict) else None
+        if m and m.group(2).upper() != symbol.upper():
+            out[m.group(2).upper()] = int(m.group(1))
+    return out
+
+
+def keep_former_tickers(symbol: str, f: dict | None) -> None:
+    """A US page just built: the former tickers its filings name (former_tickers) kept with the renames, but for one the SEC's list gives to a
+    company today, or one kept already."""
+    try:
+        old = former_tickers(symbol, f)
+        if not old:
+            return
+        now, have = ((_setting(CIKS_KEY) or {}).get("rows")) or {}, dict(((_setting(RENAMED_KEY) or {}).get("rows")) or {})
+        new = {t: c for t, c in old.items() if t not in now and t not in have}
+        if new and now:
+            day = date.today().isoformat()
+            _put(RENAMED_KEY, {"at": datetime.now(timezone.utc).isoformat(), "rows": {**have, **{t: {"cik": c, "at": day} for t, c in new.items()}}})
+            for t in new:
+                _renames_memo.pop(t, None)
+    except Exception as ex:
+        print("stock pages: former tickers not kept:", symbol, str(ex)[:120])
 
 
 def stored_cik(symbol: str) -> int | None:
@@ -1374,10 +1406,28 @@ def sales_backed(f: dict, cap: float) -> bool:
     return bool(f.get("shares_agree")) and not f.get("bank") and sales is not None and sales >= PB_SALES_MIN and 0 < cap / sales <= PB_SALES_PS
 
 
+# ov252 (AgomAb: "$2 m" of market value beside EUR 160 m of equity, a price of $5.37 on a share count from before its listing): the value of every share
+# under this part of the year-end equity is a share count or a unit out of date, or a price nobody trades at, far more often than a price
+CAP_BOOK_MIN = 0.05
+UNDER_BOOK = "under a twentieth of its own equity"
+
+
+def under_book(f: dict, cap: float) -> bool:
+    """Whether a market value is a small part of the company's own equity: that of its latest year (in the currency it reports in, brought to the
+    market's at the page's rate), else what the price to book says."""
+    worth = next((_num(y.get("worth")) for y in reversed(f.get("years") or []) if isinstance(y, dict) and _num(y.get("worth")) is not None), None)
+    rate = _num((f.get("fx") or {}).get("rate")) if f.get("report_currency") or not str(f.get("unit") or "$").startswith(("$", "₹")) else 1.0
+    if worth is not None and rate:
+        return worth > 0 and cap / (worth * rate) < CAP_BOOK_MIN
+    pb = _num(f.get("pb"))
+    return pb is not None and 0 <= pb < CAP_BOOK_MIN
+
+
 def cap_problem(f: dict | None) -> str | None:
     """Why a page's market value can't be right, or None when it passes every check (or there is none). Checked:
     - depositary shares whose ratio to ordinary shares couldn't be read (the value counts ordinary shares at the ADS price);
     - above any company's worth (CAP_CEILING);
+    - under CAP_BOOK_MIN of its own equity (under_book: AgomAb's shares from before its listing);
     - a US company's value against its revenue: over PS_MAX times a year's revenue of $1 billion or more, or over
       PRE_REVENUE_MAX with almost no revenue (a shell's stray trade, a share count far off);
     - a P/E above PE_MAX on a company reporting in another currency (a page built before the revenue was stored);
@@ -1400,6 +1450,8 @@ def cap_problem(f: dict | None) -> str | None:
         return SHARES_APART
     if cap > CAP_CEILING.get(region, float("inf")):
         return "above any company's value"
+    if under_book(f, cap):
+        return UNDER_BOOK
     # (acc113, LIVE20-005) a value off a price that has not traded, or off a book value no company trades at: left out, never totalled
     if (_num(f.get("price_flat")) or 0) >= FLAT_SESSIONS:
         return "price has not traded"
@@ -1688,10 +1740,17 @@ def figure_rule_due(f: dict | None) -> bool:
     amortisation: AbbVie's 25.9% margin is 38.0%) and capex (an Indian company's filed purchases: TCS's 14,969 crore is 4,146): it is built again,
     the largest first, in the ration every other rebuild waits in; a page built under the rules is never built again by it. A bank, lender or
     insurer shows neither figure; a smaller company's page gets them at its next usual build."""
-    if not isinstance(f, dict) or f.get("bank") or f.get("no_numbers") or f.get("not_company") or not f.get("years"):
+    if not figure_rule_behind(f):
         return False
     least = FIGURE_RULE_MIN.get(str(f.get("region")))
-    return least is not None and (f.get("fig_rule") or 0) < FIGURE_RULE and (_num(f.get("market_cap")) or 0) >= least
+    return least is not None and (_num(f.get("market_cap")) or 0) >= least
+
+
+def figure_rule_behind(f: dict | None) -> bool:
+    """Whether a page or a theme's kept piece of it, of a company of any size, is from before today's rules for EBITDA and capex."""
+    if not isinstance(f, dict) or f.get("bank") or f.get("no_numbers") or f.get("not_company") or not f.get("years"):
+        return False
+    return (f.get("fig_rule") or 0) < FIGURE_RULE
 
 
 CAP_CHECKS = 3                 # the version of cap_problem's checks a page was built under: raised when they let through values they hid
@@ -2046,6 +2105,22 @@ WC_ROWS = (("ratios_table", "receivable_days", ("debtor days", "receivable days"
            ("pl", "sales", ("sales", "revenue")))
 
 
+CYCLE_PARTS = ("receivable_days", "inventory_days", "payable_days")
+
+
+def whole_cycles(rows: dict[str, list]) -> list:
+    """ov r1 (Tata Power: a cash conversion cycle of 51 days in Mar 2017 and 46 in Mar 2023 beside -566 and -607: those two years have no inventory and
+    no payable days in the source, which then prints the receivable days as the cycle): the cycle's row with a year left out where one of its three
+    parts is missing that most of the row's years have. A company that never has a part (no stock to count) keeps its cycle."""
+    ccc = list(rows.get("ccc") or [])
+    for k in CYCLE_PARTS:
+        part = list(rows.get(k) or [])
+        part += [None] * (len(ccc) - len(part))
+        if sum(1 for v in part[:len(ccc)] if v is not None) * 2 > len(ccc):
+            ccc = [None if part[i] is None else v for i, v in enumerate(ccc)]
+    return ccc
+
+
 def kept_ratios(p: dict) -> dict | None:
     """{"cols": [year, ...], "rows": {key: [value per year]}} (keys: WC_ROWS) or None when the page's tables hold none of the days rows and
     no fixed assets."""
@@ -2063,6 +2138,10 @@ def kept_ratios(p: dict) -> dict | None:
         got = [_num(vals[at[c]]) if c in at and at[c] < len(vals) else None for c in cols]
         if any(v is not None for v in got):
             rows[key] = got
+    if "ccc" in rows:
+        rows["ccc"] = whole_cycles(rows)
+        if not any(v is not None for v in rows["ccc"]):
+            del rows["ccc"]
     if not any(k in rows for k in ("receivable_days", "inventory_days", "payable_days", "ccc", "wc_days", "fixed_assets")):
         return None
     return {"cols": cols, "rows": rows}
@@ -2514,16 +2593,24 @@ def market_newest(region: str) -> str | None:
 _thin: set[tuple[str, str]] = set()          # companies already marked in this process
 
 
-def _mark_thin(region: str, symbol: str, thin: bool):
+_no_page: set[tuple[str, str]] = set()       # those marked as no company at all (a fund, a note): their address answers 404
+_no_page_kept: dict = {}                     # region -> (time, the symbols), ten minutes
+
+
+def _mark_thin(region: str, symbol: str, thin: bool, no_page: bool = False):
     """Remember which companies' pages had nothing to show (the page says so and is kept out of search results), so the
-    sitemap doesn't list them. One tiny setting per company; written once, cleared when facts turn up."""
+    sitemap doesn't list them. One tiny setting per company; written once, cleared when facts turn up. `no_page`: what the
+    symbol names isn't a company (a fund, a note), so its address is a 404: no public page links there (no_page_symbols)."""
     key = f"stocks:thin:{region}:{symbol}"
     try:
-        if thin and (region, symbol) not in _thin:
+        if thin and ((region, symbol) not in _thin or (no_page and (region, symbol) not in _no_page)):
             _thin.add((region, symbol))
-            _put(key, 1)
+            if no_page:
+                _no_page.add((region, symbol))
+            _put(key, 2 if no_page else 1)
         elif not thin:
             _thin.discard((region, symbol))
+            _no_page.discard((region, symbol))
             if _setting(key):
                 db.delete_setting(key)
     except Exception as ex:
@@ -2536,6 +2623,19 @@ def thin_symbols(region: str) -> set[str]:
         return {k.rsplit(":", 1)[1] for k, _ in db.all_settings_with_prefix(f"stocks:thin:{region}:")}
     except Exception:
         return set()
+
+
+def no_page_symbols(region: str) -> set[str]:
+    """The listed symbols whose address is a 404 because they name no company (_mark_thin's `no_page`), kept ten minutes: a public page that
+    names one writes its name without a link (ESMR on the software theme and SWDR on the property trusts' sent Google to a 404)."""
+    hit = _no_page_kept.get(region)
+    if not hit or time.time() - hit[0] > 600:
+        try:
+            got = {k.rsplit(":", 1)[1] for k, v in db.all_settings_with_prefix(f"stocks:thin:{region}:") if str(v).strip() == "2"}
+        except Exception:
+            got = hit[1] if hit else set()
+        hit = _no_page_kept[region] = (time.time(), got)
+    return hit[1] | {s for r, s in _no_page if r == region}
 
 
 LONG_STALE_DAYS = 10           # a page whose own close is older than this (calendar days) is read after the rest
@@ -2711,11 +2811,13 @@ class Pages:
             raise Busy() from None
         if got:
             got["symbol"] = symbol
+            if region == "US":
+                keep_former_tickers(symbol, got)
             if region == "US" and got.get("registrant") and got.get("name"):
                 # e77: a page that found its reporting registrant names it for the directory and the themes too
                 keep_reporting_names(region, {symbol: {"name": got["name"], "listed": got["registrant"]}})
         _put(key, {"ts": time.time(), "facts": got})
-        _mark_thin(region, symbol, not indexable(got, market_newest(region)))   # nothing to show, no recent price (or a fund): not in the sitemap
+        _mark_thin(region, symbol, not indexable(got, market_newest(region)), bool((got or {}).get("not_company")))   # nothing to show, no recent price (or a fund): not in the sitemap
         self.mem.set(key, got or {}, 600)
         self.mem.pop(f"html:{region}:{symbol}")     # mem100: a copy rendered from the stored page while this build ran is not served on
         if self.on_built:
@@ -3525,11 +3627,11 @@ ul.dir[data-cards] li{padding:0;align-items:stretch}ul.dir[data-cards] a{flex-di
 /* LIVE2-019: with the "0–9" pill the 27 boxes are two rows of 14 and 13 (data-cd), not 13, 13 and one alone; its label stays on one line */
 nav.links[data-cd="14"]{--azd:14}nav.links[data-cd="15"]{--azd:15}nav.links[data-cd="16"]{--azd:16}
 /* VR7-003: on a phone the same letters fill the row (a 44 px box each, the row as wide as the screen) in as many columns as leave the last row nearly
-   full (data-c7 for a screen 375px and wider, data-c6 for a narrower one), not a last row of one or two letters */
+   full (data-c7 for a screen 400px and wider, data-c6 for a narrower one: inside its card seven columns of 44 px need 394px), not a last row of one or two letters */
 nav.links[data-c7="1"]{--az7:1}nav.links[data-c7="2"]{--az7:2}nav.links[data-c7="3"]{--az7:3}nav.links[data-c7="4"]{--az7:4}nav.links[data-c7="5"]{--az7:5}nav.links[data-c7="6"]{--az7:6}nav.links[data-c7="7"]{--az7:7}
 nav.links[data-c6="1"]{--az6:1}nav.links[data-c6="2"]{--az6:2}nav.links[data-c6="3"]{--az6:3}nav.links[data-c6="4"]{--az6:4}nav.links[data-c6="5"]{--az6:5}nav.links[data-c6="6"]{--az6:6}
-@media (max-width:640px){nav.links[data-az]{display:grid;grid-template-columns:repeat(var(--az7,7),minmax(0,1fr))}nav.links[data-az] a{min-width:0;padding:4px 0}}
-@media (max-width:374px){nav.links[data-az]{grid-template-columns:repeat(var(--az6,6),minmax(0,1fr))}}
+@media (max-width:640px){nav.links[data-az]{display:grid;grid-template-columns:repeat(var(--az7,7),minmax(0,1fr));column-gap:4px}nav.links[data-az] a{min-width:0;padding:4px 0}}
+@media (max-width:399px){nav.links[data-az]{grid-template-columns:repeat(var(--az6,6),minmax(0,1fr))}}
 .links a[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 [data-crumbs]{margin:0 0 6px}[data-crumbs] a{color:var(--muted);display:inline-block;padding:4px 0}h1+.muted{font-size:16px;max-width:64ch;margin:0 0 14px}
 form.find{display:flex;gap:8px;flex-wrap:nowrap;margin:16px 0}form.find select,form.find button{flex:none}form.find input,form.find select{min-height:44px;border:1px solid var(--line-2);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);font:inherit}
@@ -3573,27 +3675,31 @@ footer.site p{max-width:72ch;margin:0 0 8px}footer.site nav{display:flex;flex-wr
 .by-col:first-child .by-tip{left:0;transform:none}.by-col:last-child .by-tip{left:auto;right:0;transform:none}
 .by-col:hover .by-tip,.by-col:focus .by-tip{display:flex}.by-tip .k{color:var(--muted);font-size:12px;margin-top:2px}
 @media (max-width:640px){.by-plot{margin-left:50px;height:160px}}
-/* picture 83: the company's card. Its sections are ruled off, not boxed again */
-.co{padding:22px 24px 8px}.co .card{background:none;border:0;border-radius:0;padding:0;margin:0}.co h2,.bhs h2{font-family:var(--sans);font-size:16px;letter-spacing:0;margin:0 0 10px}
-.co-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px;align-items:start}.co-go{width:304px}.co-go .ctas{flex-direction:column;margin:0}.co-go .btn{text-align:center}.co .by-plot{margin-left:66px}.co-go p{margin:10px 0 0;font-size:13px}
-.co .chart,.co .figs,.co-pair,.co-peers{border-top:1px solid var(--line);margin:16px -24px 0;padding:18px 24px 12px}.co .chart{border-top:0;padding-top:0}
-.co>h2{margin:18px 0 0}.co>h2+.card.chart{margin-top:0}.co>h2+.card.figs{margin-top:12px}.co>h2+.card{border-top:0;padding-top:0}.co .co-report{margin:0 0 14px}
-.tiles.c5{grid-template-columns:repeat(5,minmax(0,1fr))}.co-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px 40px}.co-pair section{min-width:0}
+/* a company's page (approved picture 110): its name and the ways on, then a card each for the price, the figures, the years and quarters, and the same industry; then the boxes that open */
+.co{margin:0}.co-head{margin-bottom:4px}.co-head h1{margin:0 0 4px}.co-head p{margin:0 0 4px}
+.co-go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:14px}.co-go .ctas{margin:0}.co-head .co-go p{flex:1 1 300px;margin:0;font-size:13.5px}
+.co-price{display:grid;grid-template-columns:minmax(0,1fr)}.co-price>h2{order:-1}.co-price>.px{margin:0 0 4px}.co-price .chart{margin:0}.co-price .range{margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--line)}
+.co>h2{margin:24px 0 0;font:600 17px/1.4 var(--sans)}.co>.card.figs{padding:0;border:0;background:none;margin:10px 0 16px}.co .co-report{margin:0 0 14px}
+.co .tiles{display:grid;grid-template-columns:repeat(60,minmax(0,1fr));gap:12px}.co .s15{grid-column:span 15}.co .s20{grid-column:span 20}.co .s30{grid-column:span 30}.co .s60{grid-column:1/-1}.co .stat{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;grid-row:auto;align-content:center;gap:0 12px;margin:0;padding:12px 14px;border:1px solid var(--tile-line);border-radius:12px;background:var(--tile)}
+.co .stat .kb-ic{grid-row:1/4;grid-column:1;align-self:center;display:inline-grid}.co .stat>:not(.kb-ic){grid-column:2}.co .stat>span:not(.kb-ic){align-self:auto}.co .stat b{font-size:18px;line-height:1.4;white-space:normal}.co .stat small{font-size:13px}
+.co-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}.co-pair>section{margin:0}.co-pair{margin:16px 0}.co .by-plot{margin-left:66px}
 .qb{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.qb li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
-.qb-t{display:flex;align-items:flex-end;justify-content:center;width:100%;height:160px}.qb-t i{width:min(34px,80%);height:var(--v);background:var(--line-2);border-radius:4px 4px 0 0}.qb .now i{background:var(--blue)}
-.qb-v{font-weight:600}.qb-x{color:var(--muted)}.qb-say{margin:0 0 8px}
-.co-beside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 40px;align-items:center;margin-top:8px}.co-beside.one{grid-template-columns:minmax(0,1fr)}.co-peers .links{margin:14px 0 6px}
-.pp-lane{position:relative}.pp-c{position:absolute;top:50%;width:0;height:0}.pp-c i{position:absolute;width:var(--d);height:var(--d);border-radius:50%;background:var(--line-2);transform:translate(-50%,-50%);border:1px solid var(--muted);box-sizing:border-box}
-.pp-c.own i{background:var(--blue);border-color:var(--blue)}.pp-c b{position:absolute;left:calc(var(--d)/2 + 6px);transform:translateY(-50%);font-size:12.5px;line-height:1.2;font-weight:500;white-space:nowrap}.pp-c.left b{left:auto;right:calc(var(--d)/2 + 6px)}.pp-c.own b{font-weight:700}
-.pp-axis{position:relative;height:26px;margin-top:6px;border-top:1px solid var(--line-2);font-size:12px;color:var(--muted)}.pp-axis span{position:absolute;top:6px;transform:translateX(-50%)}.pp p{margin:0}
-.bhs{padding:6px 24px}.bhs-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}.bhs-top h2{margin:0}.bhs-all{background:none;border:0;color:var(--blue);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0;cursor:pointer}
-.bhs details.how{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:0;background:none}.bhs details.how summary{min-height:48px;flex-wrap:wrap;gap:0 10px;padding:4px 0}.bh{position:relative}.bh summary i{font-style:normal;font-weight:400;color:var(--muted);font-size:14px}
-.bh summary small{font-size:13px;font-weight:400;color:var(--muted)}.bh:has(.bh-file:not([hidden])) summary{padding-right:0}.bh:has(.bh-file:not([hidden])) summary::after{padding-left:44px}
-.bh-file{position:absolute;top:2px;right:40px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);border-radius:8px}.bh-file[hidden]{display:none}.bh-file:hover{color:var(--blue)}
-.bhs details .card{background:none;border:0;border-radius:0;padding:0 0 12px;margin:0}.bhs details h2{margin:6px 0 8px}
-@media (max-width:900px){.co-head{grid-template-columns:minmax(0,1fr)}.co-go{width:auto}.co-go .ctas{flex-direction:row}.co-beside{grid-template-columns:minmax(0,1fr)}.tiles.c5{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles.c5 .fill2,.tiles.c5 .stat:last-child{grid-column:auto}}
-@media (max-width:640px){.co{padding:16px 16px 6px}.co .chart,.co .figs,.co-pair,.co-peers{margin-inline:-16px;padding-inline:16px}.co-go .ctas{flex-direction:column}.bhs{padding:4px 16px}.bh summary small{display:none}.tiles.c5{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qb-t{display:flex;align-items:flex-end;justify-content:center;width:100%;height:180px}.qb-t i{width:min(40px,80%);height:var(--v);background:var(--dash);border-radius:6px 6px 0 0}.qb .now i{background:var(--blue)}
+.qb-v{font-weight:600}.qb-x{color:var(--muted)}.qb-say{margin:0 0 12px}
+/* the same industry: each company's market value as a bar, its figures beside it, all on one middle line */
+.peers table{table-layout:auto}.peers td{height:46px;vertical-align:middle}.peers td.pb{width:42%;padding:0 18px}.peers .self td:first-child{color:var(--ink)}.peers a{font-weight:600;text-decoration:none}.peers a:hover{text-decoration:underline}
+.kb-track{position:relative;display:block;height:10px;border-radius:5px;background:var(--chip);overflow:hidden}.kb-track u{position:absolute;inset:0 auto 0 0;min-width:3px;width:var(--v);border-radius:5px;background:var(--muted)}.self .kb-track u{background:var(--blue)}
+.co-peers .links{margin:14px 0 0}
+/* what stands behind the figures: boxes that open, four to a row */
+.bhs-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:8px 0}.bhs-top h2{margin:0}.bhs-all{border:1px solid var(--press);border-radius:10px;background:none;color:var(--ink);font:600 14px/1 var(--sans);min-height:44px;padding:0 16px;cursor:pointer}.bhs-all[hidden]{display:none}.bhs-all:hover{background:var(--card)}
+.bh-file{float:right;width:44px;height:44px;margin:-8px -8px 0 8px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);border-radius:8px}.bh-file[hidden]{display:none}.bh-file:hover{color:var(--blue)}
+@media (max-width:900px){.co .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.co .stat{grid-column:auto}.co .stat:last-child:nth-child(odd){grid-column:1/-1}}
+@media (max-width:640px){.co .stat{padding:11px 12px;gap:0 10px}.co .stat .kb-ic{--z:32px!important;grid-row:1}.co .stat>:is(b,small):not(.kb-ic){grid-column:1/-1}.co .stat>span:not(.kb-ic){align-self:center}.co .stat b{font-size:clamp(12px,3.8vw,16px);margin-top:4px}.co .stat.long b{font-size:clamp(12px,3.5vw,16px);margin-top:4px;white-space:nowrap}.co .tiles{gap:10px}.co-go .ctas{width:100%}.co-go .btn{width:100%}
+.peers td.pb,.peers th.pb{display:none}
 .qb{grid-auto-flow:row;gap:6px}.qb li{display:grid;grid-template-columns:52px minmax(0,1fr) 60px;gap:10px;font-size:13px}.qb-x{order:0}.qb-t{order:1;height:16px;justify-content:flex-start}.qb-t i{width:var(--v);height:100%;border-radius:0 4px 4px 0}.qb-v{order:2;text-align:right}}
+/* every tile of a row keeps its name, its figure and its line on the same three lines, whichever has the longer words */
+@supports (grid-template-rows:subgrid){.co .tiles{row-gap:0;margin-bottom:-12px}.co .stat{grid-row:span 3;grid-template-rows:subgrid;align-content:start;margin-bottom:12px}}
+""" + page_blocks.STYLE + """
 @media (max-width:640px){input,select,textarea,form.find input,form.find select{font-size:16px}}
 """
 
@@ -3664,8 +3770,11 @@ def _links(region: str, rows: list[tuple[str, str]]) -> str:
 
 # NAV3 (LIVE9A-019): the same list as the landing page's header and the app's public frame (PublicFrame.tsx PUBLIC_MENU) and index.html's
 # menu; the logo is the way home
-PUBLIC_MENU = (("/library", "Library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"),
-               ("/pricing", "Plans"), ("/about", "About"), ("/contact", "Contact"), ("/help", "Help"))
+# (30 Dec 2026, the approved pictures 61 and 110 to 115: the share-tax page is in it, and About and Contact stand with the other links at the foot)
+PUBLIC_MENU = (("/stocks", "Companies"), ("/themes", "Themes"), ("/library", "Library"), ("/tax/advance-tax", "Tax"),
+               ("/pricing", "Plans"), ("/blog", "Blog"), ("/help", "Help"))
+# the menu's page a kind of page belongs to: underlined there
+MENU_AT = {"stock": "/stocks", "directory": "/stocks", "theme": "/themes", "blog": "/blog"}
 # the app's own addresses, which ask a signed-out visitor to sign in (frontend vercel.json sends them to the app): a link to one from a
 # public page says so and carries rel="nofollow", so neither a reader nor a crawler is led to a sign-in wall unawares (AS1)
 APP_PATH = re.compile(r"^(?:https?://[^/\"]+)?/(?:mine|all|trade|invest|money|notebooks|new|n|import|options|paper|upgrade|account|settings|assistant|app|"
@@ -3715,7 +3824,7 @@ def beacon(kind: str) -> str:
     return f'<script src="/stocks/pv.js?v={PV_JS_V}" data-k="{e(key)}" data-kind="{e(kind)}" defer></script>'
 
 
-def _top(sign_in: str | None = None) -> str:
+def _top(sign_in: str | None = None, at: str | None = None) -> str:
     """The site's header: the logo home, the landing page's sections, company search, and Sign in. Sign in opens the
     app's own address for what the visitor is looking at (a company's page in the app), whose "Sign in to see …" screen
     signs in with Google and comes back to it."""
@@ -3724,7 +3833,7 @@ def _top(sign_in: str | None = None) -> str:
     # AS1: the site's public pages, the same on every page the server draws and in the app's public frame (PublicFrame.tsx
     # PUBLIC_MENU): the strategy library beside Companies (DK-008), Themes, Blog, Plans, About and Contact. Nothing in it
     # leads to a page that asks for sign-in; Sign in says so itself
-    menu = "".join(f'<a href="{h}">{t}</a>' for h, t in PUBLIC_MENU)
+    menu = "".join(f'<a href="{h}"{" aria-current=true" if h == at else ""}>{t}</a>' for h, t in PUBLIC_MENU)
     return (f'<a class="skip" href="#main">Skip to main content</a><header class="nav"><a class="brand" href="{site}/" aria-label="StratLab home">'
             f'{LOGO}<span class="word"><b>Strat</b>Lab</span></a><nav aria-label="Site">{menu}</nav>'
             f'<details class="menu"><summary>Menu</summary><nav aria-label="Site (menu)">{menu}</nav></details>'
@@ -3742,19 +3851,19 @@ INSTAGRAM = "https://www.instagram.com/stratlab.studio/"      # the same address
 def _foot() -> str:
     site = settings.PUBLIC_SITE_URL
     # seo208: and India's IPOs and market data pages, after the site's own (the app's public footer, PublicFrame.tsx SiteLinks, has the same)
-    explore = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/library", "Strategy library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"), ("/pricing", "Plans"),
+    explore = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/about", "About"), ("/library", "Strategy library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"), ("/pricing", "Plans"),
                                                                 ("/status", "Data status"), ("/ipo/in", "IPOs"), ("/market/in", "Market data"), ("/streak-alternative", "Streak alternative")))
     policies = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/terms", "Terms of service"), ("/privacy", "Privacy policy"),
                                                                    ("/refunds", "Cancellation and refunds"), ("/contact", "Contact us")))
     policies += f'<a href="{INSTAGRAM}" rel="me noopener">Instagram</a>'
     # Help & feedback from the server's own pages too: the site's Help opens the dialog at #feedback (owner, 4 Nov)
     policies += f'<a href="{site}/help#feedback">Feedback</a>'
-    return (f'<footer class="site"><div class="in"><p>Research and paper trading on simulated money. StratLab shows '
+    return (f'<footer class="site"><div class="in"><div class="fbox"><nav aria-label="Explore">{explore}</nav><nav aria-label="Policies">{policies}</nav></div>'
+            f'<p>Research and paper trading on simulated money. StratLab shows '
             "facts from reported data for research and education; nothing here is investment advice or a recommendation, and "
             # conv101 (P6): the Terms' own words on SEBI, on every page the server draws, with where the data comes from
             "past prices don't predict future returns. StratLab is not a SEBI-registered investment adviser or research analyst. Figures come "
-            f"from companies' reported results and filings (NSE, BSE and the SEC) and market prices. © {datetime.now(timezone.utc).year} StratLab.</p>"
-            f'<nav aria-label="Explore">{explore}</nav><nav aria-label="Policies">{policies}</nav></div></footer>')
+            f"from companies' reported results and filings (NSE, BSE and the SEC) and market prices. © {datetime.now(timezone.utc).year} StratLab.</p></div></footer>")
 
 
 def _page(head: str, sign_in: str | None, body: str, template: bool = False, src: str = "directory") -> str:
@@ -3763,7 +3872,7 @@ def _page(head: str, sign_in: str | None, body: str, template: bool = False, src
     and it never carries an ad (ads.enough_content). Links into the app say they ask for sign-in (_mark_app_links). `src`: the kind of
     page (stock, theme, blog, directory, status…), carried on its links into the app (?from=) and on its pageview (beacon)."""
     main = '<main id="main" data-shared>' if template else '<main id="main">'
-    return head + "<body>" + _mark_app_links(_top(sign_in) + f"{main}{body}</main>", src) + _foot() + beacon(src) + "</body></html>"
+    return head + "<body>" + _mark_app_links(_top(sign_in, MENU_AT.get(src)) + f"{main}{page_blocks.boxed(page_blocks.opened(body))}</main>", src) + _foot() + beacon(src) + "</body></html>"
 
 
 def _find_form(region: str | None, q: str = "") -> str:
@@ -3791,7 +3900,7 @@ _WORDS3 = {"THE", "AND", "FOR", "OIL", "GAS", "NEW", "ONE", "TWO", "SUN", "AIR",
 _KEEP_UPPER = {"IBM", "AMD", "AIG", "UPS", "PNC", "PPG", "ICE", "CME", "USA", "US", "UK", "LLC", "LP", "NV", "SA", "AG", "SE", "ETF",
                "REIT", "ADR", "II", "III", "IV", "NVIDIA", "ASML", "HSBC", "UBS", "BHP", "SAP", "TSMC", "KLA", "CSX", "AT&T",
                # fix20 (the live R75 decks: "Gatx Corp", "Caci International", "Veon", "Equinor Asa"): letters, and the legal forms ASA and SAB
-               "GATX", "CACI", "VEON", "ASA", "SAB"}
+               "GATX", "CACI", "VEON", "ASA", "SAB", "AI"}          # ov r1: "SoundHound Ai"
 # words title case gets wrong, as the companies write them
 _SPELLED = {"JPMORGAN": "JPMorgan", "PAYPAL": "PayPal", "MCDONALDS": "McDonalds", "EBAY": "eBay", "BLACKROCK": "BlackRock",
             "FEDEX": "FedEx", "MASTERCARD": "Mastercard", "SALESFORCE": "Salesforce", "SERVICENOW": "ServiceNow",
@@ -3800,6 +3909,12 @@ _SPELLED = {"JPMORGAN": "JPMorgan", "PAYPAL": "PayPal", "MCDONALDS": "McDonalds"
             "MCKESSON": "McKesson", "MCCORMICK": "McCormick", "DOORDASH": "DoorDash", "CROWDSTRIKE": "CrowdStrike",
             "MONGODB": "MongoDB", "DUPONT": "DuPont", "GODADDY": "GoDaddy", "HUBSPOT": "HubSpot", "DEXCOM": "DexCom",
             "NETAPP": "NetApp", "ONEOK": "ONEOK", "IDEXX": "IDEXX", "BIOGEN": "Biogen",
+            "NACCO": "NACCO", "GLOBALFOUNDRIES": "GlobalFoundries", "REALLOYS": "REalloys",     # ov r1: the names whose own texts never say them
+            "BLACKBERRY": "BlackBerry", "CHIPMOS": "ChipMOS", "FIRSTSUN": "FirstSun", "GIGAMEDIA": "GigaMedia", "IAMGOLD": "IAMGOLD", "IPERIONX": "IperionX",
+            "LEGALZOOM": "LegalZoom", "LEMAITRE": "LeMaitre", "MACROGENICS": "MacroGenics", "MARKETWISE": "MarketWise", "MAXLINEAR": "MaxLinear",
+            "MEDICINOVA": "MediciNova", "NEUROONE": "NeuroOne", "OCEANFIRST": "OceanFirst", "PLAYSTUDIOS": "PLAYSTUDIOS", "POET": "POET", "PROKIDNEY": "ProKidney",
+            "QUICKLOGIC": "QuickLogic", "REGENXBIO": "REGENXBIO", "RIO": "Rio", "SCYNEXIS": "SCYNEXIS", "SIGA": "SIGA", "TRUSTCO": "TrustCo", "USCB": "USCB",
+            "WESBANCO": "WesBanco", "WIDEPOINT": "WidePoint", "ZIPRECRUITER": "ZipRecruiter",
             "MCMORAN": "McMoRan"}           # fix20 (the live R75 US Steel and metals deck: "Freeport-Mcmoran"): read in each part of a hyphened word
 
 
@@ -3816,6 +3931,8 @@ def _forget_us_list() -> None:
     global _SPELLINGS, _SP500_SECTORS
     _SPELLINGS = _SP500_SECTORS = None
     _us_list.cache_clear()
+    known_letters.cache_clear()
+    _inner_capitals.cache_clear()
 
 
 universes.sp500_changed.append(_forget_us_list)
@@ -3868,7 +3985,96 @@ def _own_words(symbol: str | None) -> dict[str, str]:
             and w.lower() not in ("the", "and", "of", "for", "plc")}
 
 
+_NAME_END = re.compile(r"[\s,]+(?:Inc|Incorporated|Corp|Corporation|Co|Company|Ltd|Limited|plc|LLC|N\.?V|S\.?A|S\.?E|A\.?G|S\.?p\.?A|ASA|AB|L\.?P)\.?,?$", re.I)
+
+
+def name_and_ending(name: str) -> tuple[str, str]:
+    """("EOG Resources", ", Inc."): a company's name without its legal ending, and the ending as it stands."""
+    core = str(name or "").strip()
+    whole = core
+    while (m := _NAME_END.search(core)) and m.start() > 0:
+        core = core[:m.start()]
+    return core, whole[len(core):]
+
+
+@lru_cache(maxsize=1)
+def own_names() -> dict[str, str]:
+    """{a name's letters: the name as its company writes it} (data/own_names.json, made by tools/own_names.py from the companies' own words)."""
+    try:
+        return json.loads((Path(__file__).parent / "data" / "own_names.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as ex:
+        print("company names: the companies' own spellings were not read:", str(ex)[:100])
+        return {}
+
+
+def as_written(name: str | None) -> str | None:
+    """ov252 ("Eog Resources", "Crisil", "Nike"): a name as its own company writes it ("EOG Resources", "CRISIL", "NIKE") where the app has read it, its
+    legal ending as it stands; any other name as it is. The last step of every maker of a name: `proper_name`, `tidy_in_name` and the decks' short name."""
+    if not name:
+        return name
+    core, end = name_and_ending(name)
+    return (own_names().get(_squash(core)) or letters_up(_initials_first(core))) + end          # ov r1: a stored "Horton D R" too
+
+
+# words of a company's name that have no vowel and are words all the same
+_NO_VOWEL_WORDS = {"LTD", "MR", "MRS", "MS", "DR", "ST", "MFG", "PVT", "JR", "SR", "GRP", "HLDG", "HLDGS", "SVCS", "INTL", "BROS", "MKTG", "MGMT", "TRST", "NV", "LP", "PLC", "FT", "MT", "NTH", "RX"}
+_WORDS_TOO = {"ICE", "UPS", "SAIL", "HAL", "RITES", "US", "SE", "SA", "AG", "AI", "UK", "SAP", "ASA", "SAB", "VEON"}          # letters in one name, a word or a person's in another
+
+
+@lru_cache(maxsize=1)
+def known_letters() -> frozenset:
+    """The words that are letters wherever they stand in a name: a company's and a holder's alike (deals.letters_in_capitals)."""
+    return frozenset((_KEEP_UPPER | _IN_ACRONYMS | {w for w in spellings().values() if w.isupper()}) - _WORDS_TOO)
+
+
+@lru_cache(maxsize=1)
+def _inner_capitals() -> dict[str, str]:
+    """{a word in capitals: as it is spelled}: built once, not for each of a directory's 13,000 names (the directory took 4.7 s to build beside 1.3)."""
+    return {**{k.upper(): v for k, v in spellings().items()}, **_SPELLED}
+
+
+def letters_up(name: str) -> str:
+    """ov r1 (the Theme page's "Asml", "Kla", "Icici Bank", "Dsp"): a stored name in title case with its letters in capitals again: what the tables know as
+    letters (`_KEEP_UPPER`, `_IN_ACRONYMS`, the US list's), what has no vowel and is no word, a Roman number after the first word, a closing "Ai"."""
+    known, inner = known_letters(), _inner_capitals()
+
+    def one(m: re.Match) -> str:
+        w, up = m.group(0), m.group(0).upper()
+        if up in known or not re.search(r"[AEIOUY]", up) and len(up) <= 5 and up not in _NO_VOWEL_WORDS:
+            return up
+        if re.search(r"[a-z][A-Z]", inner.get(up, "")):          # "Nextera Energy", "Metlife": the capital inside a word, as the US list writes it
+            return inner[up]
+        return up if m.start() and (re.fullmatch(r"II|III|IV|VI|VII|VIII|IX", up) or up == "AI" and m.end() == len(name)) else w
+    name = re.sub(r"(?<=[A-Za-z]{2})- (?=[A-Z][a-z])", "-", name)          # "Unified Data- Tech Solutions": one word, filed with a space in it
+    name = re.sub(r"(?<![A-Za-z.])((?:[A-Z]\.)+)(?=[A-Z][a-z]{2})", r"\1 ", name)          # "A.K.Capital Services": a founder's initials, then the word
+    # (and the letters beside a number: "L3harris", "1ST Source", "8X8")
+    name = re.sub(r"\b([A-Z]\d)([a-z]{4,})\b", lambda m: m.group(1) + m.group(2).capitalize(), re.sub(r"\b(\d+)(ST|ND|RD|TH|X\d+)\b", lambda m: m.group(1) + m.group(2).lower(), name))
+    return re.sub(r"(?<![\w'’.&/-])[A-Z][a-z]{1,16}(?![\w'’&/]|-\w)", one, name)
+
+
+_SURNAME_FIRST = re.compile(r"^([A-Za-z][A-Za-z&'’-]+) ([A-Z]) ([A-Z])\b(?! [A-Z]\b)(.*)$")
+_LETTER_FORMS = {"SA", "NV", "AG", "SE", "AS", "AB", "LP", "BV", "PC"}          # a legal form in letters: "Telefonica S A"
+
+
+def _initials_first(name: str) -> str:
+    """ov r1 ("Horton D R Inc", "Hunt J B Transport Services Inc", as the SEC files a founder's name): the initials before the surname ("D.R. Horton Inc")."""
+    m = _SURNAME_FIRST.match(name)
+    return name if not m or m.group(2) + m.group(3) in _LETTER_FORMS else f"{m.group(2)}.{m.group(3)}. {m.group(1)}{m.group(4)}"
+
+
+_UNSPONSORED = re.compile(r"[\s,-]+un-?spon(?:sored|s)?\b.*$", re.I)
+
+
 def proper_name(name: str | None, symbol: str | None = None) -> str | None:
+    """A US company's name in one style (`_proper_name`), as the company itself writes it (`as_written`), with the words of an unsponsored depositary
+    receipt off it ("Adyen Nv-Unspon ADR" is Adyen NV's)."""
+    if name and _UNSPONSORED.search(name):
+        name = re.sub(r"\bNv$", "NV", _UNSPONSORED.sub("", name))
+    got = _proper_name(name, symbol)
+    return as_written(_initials_first(got) if got else got)
+
+
+def _proper_name(name: str | None, symbol: str | None = None) -> str | None:
     """A company name that arrives in capitals from a filing ("MICROSOFT CORP") in title case ("Microsoft Corp"); acronyms
     (IBM, AT&T, a short run of consonants like CVS) and a name that already has lower case are left as they are; a filing's
     state suffix ("APPLIED MATERIALS INC /DE", "REALTY /MD/") or a re-registration mark ("COSTCO WHOLESALE CORP /NEW") is
@@ -3907,13 +4113,17 @@ def proper_name(name: str | None, symbol: str | None = None) -> str | None:
         core = re.sub(r"[^A-Za-z&]", "", w)
         if core in _SPELLED:
             return w.replace(core, _SPELLED[core])
+        if re.fullmatch(r"\d+(?:ST|ND|RD|TH)", w):
+            return w.lower()                                    # ov r1: "1st Source"
+        if "/" in w.strip("/") and "&" not in w:
+            return "/".join(x if len(x) < 2 else word(x) for x in w.split("/"))      # ov r1: "Cullen/Frost", "Genmab A/S"
         if core in ("LTD", "CO", "INC", "CORP"):
             return w[:1] + w[1:].lower()
         if core in ("PLC", "DR"):
             return w.replace("PLC", "plc").replace("DR", "Dr")
         if core == "SPA" and w == name.split(" ")[-1]:          # fix20 (the live R75 US Oil and gas deck: "Eni Spa"): an Italian SpA
             return w.replace("SPA", "SpA")
-        if core in _KEEP_UPPER or (len(core) <= 4 and not re.search(r"[AEIOUY]", core)) or re.search(r"[A-Za-z]&[A-Za-z]", w):
+        if core in _KEEP_UPPER or core in _IN_ACRONYMS or (len(core) <= 4 and not re.search(r"[AEIOUY]", core)) or re.search(r"[A-Za-z]&[A-Za-z]", w):
             return w
         if len(core) == 3 and core.isalpha() and core not in _WORDS3 and (re.search(r"[^AEIOUY]{2}", core) or sym == core or (len(sym) == 4 and sym.startswith(core))):
             return w                                  # three letters with two consonants together that aren't a word are letters: "UFJ", "GSI" (rel1, LIVE9A-011)
@@ -3935,13 +4145,14 @@ def proper_name(name: str | None, symbol: str | None = None) -> str | None:
             done.append(word(parts[i]))
             i += 1
     out = re.sub(r"\bAmazon Com\b", "Amazon.com", " ".join(done))
+    out = re.sub(r"(?<=[a-z]) Y (?=[A-Z][a-z])", " y ", out)            # ov r1: "Grupo Aval Acciones y Valores"
     return re.sub(r"\b(SAB?) De (CV)\b", r"\1 de \2", out)              # fix20: a Mexican "SAB DE CV" as written, "SAB de CV"
 
 
 _IN_SMALL = {"of", "and", "the", "for", "in", "to", "on", "at", "by"}
 # four- and five-letter names that are letters, not words, though they have a vowel in them
 _IN_ACRONYMS = {"ONGC", "BHEL", "SAIL", "GAIL", "NHPC", "NMDC", "NTPC", "IRFC", "RVNL", "SJVN", "IFCI", "IDBI", "HUDCO", "ICICI", "IRCON", "HAL", "ITC", "LIC", "UCO", "IOC", "BPCL", "HPCL",
-                "CESC", "MRPL", "KPIT", "NBCC", "RITES", "TVS", "BSE", "NSE", "MCX", "CDSL", "NSDL", "IIFL", "L&T", "ABB", "SKF", "UPL", "DLF", "GMR", "JSW", "NLC", "NALCO", "MOIL", "RBL"}
+                "CESC", "MRPL", "KPIT", "NBCC", "RITES", "TVS", "BSE", "NSE", "MCX", "CDSL", "NSDL", "IIFL", "L&T", "ABB", "SKF", "UPL", "DLF", "GMR", "JSW", "NLC", "NALCO", "MOIL", "RBL", "SBI", "UTI", "AIF", "IDFC"}
 
 
 def tidy_in_name(name: str | None) -> str | None:
@@ -3949,6 +4160,7 @@ def tidy_in_name(name: str | None) -> str | None:
     small joining words in lower case ("National Stock Exchange of India Ltd", not "Of"). Letters that are not words (HDFC, ONGC, TVS) stay as they are."""
     if not name:
         return name
+    name = re.sub(r"(?<=\w)- (?=\w)", " - ", name)          # ov r1: "Property Share Investment Trust- Propshare Platina"
     caps = name == name.upper() and bool(re.search(r"[A-Z]{3}", name))
     out = []
     for i, w in enumerate(name.split(" ")):
@@ -3961,7 +4173,7 @@ def tidy_in_name(name: str | None) -> str | None:
             out.append(w if keep else "-".join(x[:1] + x[1:].lower() for x in w.split("-")))
         else:
             out.append(w)
-    return " ".join(out)
+    return as_written(" ".join(out))
 
 
 # ---------- a company's own words: one short paragraph and the questions its page can answer (SEO-1) ----------
@@ -4149,8 +4361,9 @@ def themes_html(themes: list | None) -> str:
 def faq_html(items: list[tuple[str, str]], name: str) -> str:
     if not items:
         return ""
+    # (30 Dec 2026, the approved pictures 112 and 115: each question is a box that opens on its answer, two to a row)
     return (f'<h2>Questions about {e(name)}</h2><div class="card faq" data-faq>'
-            + "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in items) + "</div>")
+            + page_blocks.row([page_blocks.box(q, e(a), heading="h3", group="q", pane="p") for q, a in items]) + "</div>")
 
 
 def faq_ld(items: list[tuple[str, str]]) -> list[dict]:
@@ -4220,8 +4433,7 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     # Picture 83 (Release 249): one card holds the name, the price, the chart, the key figures, the two bar pictures and the company beside its peers;
     # every table, filing, question and note waits folded under it, in the page's own HTML, so a search engine reads all of it
     head = (f'''<div class="co-head"><div class="co-id"><h1>{e(name)} <span class="muted">({e(symbol)})</span></h1>
-{_sub_line(f.get("exchange") or country, ind)}{_what_line(market, symbol)}{_price_block(f, as_of)}
-<p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p></div>'''
+{_sub_line(f.get("exchange") or country, ind)}{_what_line(market, symbol, name)}<p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p></div>'''
             + f'<div class="co-go">{_cta_top(symbol, test, deep, region)}</div></div>')
     figs = _figures(f)
     # "Report an error in this figure" (owner, 12 Nov): a visitor signs in to report one; the app's figures carry the flag
@@ -4235,11 +4447,14 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
         block = (f'<h2>{e(sec["title"])}</h2><p class="small muted" data-peers>{e(sec["caption"])}</p>' + table
                  + _links(region, [r for r in sec["rows"] if r[0] not in sec.get("in_table", ())]))
         if table:
-            beside = f'<section class="co-peers">{block}</section>'
+            beside = f'<section class="card co-peers">{block}</section>'
         else:
             sections.append(block)
     chart = price_chart_html(f, region, symbol)       # PUB-1: the share price, drawn in the browser from the cached closes
-    parts = [crumbs, f'<div class="card co" data-company>{head}{chart}{figs}{report}{"".join(n for n in notes if not _is_basis(n))}{pair}{beside}</div>']
+    # (30 Dec 2026, the approved picture 110) one card for the price: the close and its day, the line, and the year's lowest and highest under it
+    rng = _range_row(f)
+    price = f'<div class="card co-price">{_price_block(f, as_of)}{chart}{rng}</div>'
+    parts = [crumbs, f'<div class="co" data-company>{head}{price}{figs}{report}{"".join(n for n in notes if not _is_basis(n))}{pair}{beside}</div>']
     how, words = _how(f, [n for n in notes if _is_basis(n)]).split('<p class="small muted" data-words>', 1)       # PUB-2: how each figure is worked out, last and folded
     shown = unique_filings([y for y in (filing_entry(x) for x in unique_filings(f.get("filings"))) if y])
     # each filing by what it is, with the document itself behind it when the exchange or the SEC has one (DK-018)
@@ -4248,18 +4463,18 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
         + (f'<a href="{e(x["url"])}" rel="noopener nofollow">{e(x["name"])}</a>' if x.get("url") else e(x["name"]))
         + "</li>" for x in shown) + "</ul></div>") if shown else ""
     ys, qs = f.get("years") or [], f.get("quarters") or []
-    parts.append('<section class="card bhs" data-behind><div class="bhs-top"><h2>The figures behind it</h2><button type="button" class="bhs-all" data-open-all hidden>Open every part</button></div>'
-                 + _behind("trend", "Price trend", "", "its stage and its Supertrend, in words", _trend(f))
-                 + _behind("years", "Year by year", len(ys), "revenue, profit" + ("" if f.get("bank") else ", margin, borrowings"), _table(f),
+    parts.append('<section class="bhs" data-behind><div class="bhs-top"><h2>The figures behind it</h2><button type="button" class="bhs-all" data-open-all hidden>Open every part</button></div>' + page_blocks.row([
+                 _behind("trend", "Price trend", "", "its stage and its Supertrend, in words", _trend(f)),
+                 _behind("years", "Year by year", len(ys), "revenue, profit" + ("" if f.get("bank") else ", margin, borrowings"), _table(f),
                            _csv_link(f"{symbol}-years.csv", ["Year", "Revenue", "Net profit"] + ([] if f.get("bank") else ["EBITDA margin %", "Borrowings"]) + ["Unit"],
-                                     [[y.get("year"), y.get("sales"), y.get("profit")] + ([] if f.get("bank") else [y.get("opm"), y.get("debt")]) + [f.get("unit")] for y in ys], "Year by year"))
-                 + _behind("quarters", "Quarter by quarter", len(qs), "revenue, profit, growth on a year before", _quarters(f),
+                                     [[y.get("year"), y.get("sales"), y.get("profit")] + ([] if f.get("bank") else [y.get("opm"), y.get("debt")]) + [f.get("unit")] for y in ys], "Year by year")),
+                 _behind("quarters", "Quarter by quarter", len(qs), "revenue, profit, growth on a year before", _quarters(f),
                            _csv_link(f"{symbol}-quarters.csv", ["Quarter", "Revenue", "Net profit", "Revenue against a year before %", "Unit"],
-                                     [[q.get("quarter"), q.get("sales"), q.get("profit"), q.get("sales_yoy"), f.get("unit")] for q in qs], "Quarter by quarter"))
-                 + (_closes_row(symbol) if chart else "")
-                 + _behind("filings", "Filings", len(shown), "the newest, each links to its file" if any(x.get("url") for x in shown) else "the newest", filings,
-                           _csv_link(f"{symbol}-filings.csv", ["Date", "Filing", "Link"], [[str(x["at"])[:10], x["name"], x.get("url")] for x in shown], "Filings"))
-                 + _behind("questions", "Questions and answers", len(questions), "", faq_html(questions, name)) + how + "</section>"
+                                     [[q.get("quarter"), q.get("sales"), q.get("profit"), q.get("sales_yoy"), f.get("unit")] for q in qs], "Quarter by quarter")),
+                 _closes_row(symbol) if chart else "",
+                 _behind("filings", "Filings", len(shown), "the newest, each links to its file" if any(x.get("url") for x in shown) else "the newest", filings,
+                           _csv_link(f"{symbol}-filings.csv", ["Date", "Filing", "Link"], [[str(x["at"])[:10], x["name"], x.get("url")] for x in shown], "Filings")),
+                 _behind("questions", "Questions and answers", len(questions), "", faq_html(questions, name)), how], 4) + "</section>"
                  + '<p class="small muted" data-words>' + words)
     if region == "IN" and has_content(f):
         # seo208: the company's sub-pages (dividends, shareholding, results, peers, corporate actions), each that has something to show
@@ -4287,8 +4502,7 @@ def _behind(key: str, title: str, count, note: str, inner: str, csv: str = "") -
     """One folded part under the company's card: its name, how many rows, what is in it, and its file. "" when there is nothing in it."""
     if not inner:
         return ""
-    return (f'<div class="bh" data-part="{key}"><details class="how"><summary><b>{e(title)}</b>{f"<i>{count}</i>" if count else ""}<small>{e(note)}</small></summary>'
-            f'{inner}</details>{csv}</div>')
+    return page_blocks.box(title, csv + inner, note=note, count=count, group="behind", attrs=f'data-part="{key}"')
 
 
 def _csv_link(name: str, head: list[str], rows: list[list], what: str) -> str:
@@ -4309,9 +4523,9 @@ FILE_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
 
 def _closes_row(symbol: str) -> str:
     """The closes behind the line, filled by the chart's script from the prices it reads, and their file."""
-    return ('<div class="bh" data-part="closes"><details class="how" data-table><summary><b>Every close</b><small>the prices behind the line</small></summary>'
-            '<p class="small muted" data-rows>The closes show here once the chart has read them.</p><div class="tbl2"><table><thead><tr><th scope="col">Date</th><th scope="col">Close</th></tr></thead><tbody></tbody></table></div></details>'
-            f'<a class="bh-file" data-closes-file download="{e(symbol)}-closes.csv" aria-label="Download as a file: Every close" hidden>{FILE_ICON}</a></div>')
+    return page_blocks.box("Every close", f'<a class="bh-file" data-closes-file download="{e(symbol)}-closes.csv" aria-label="Download as a file: Every close" hidden>{FILE_ICON}</a>'
+            '<p class="small muted" data-rows>The closes show here once the chart has read them.</p><div class="tbl2"><table><thead><tr><th scope="col">Date</th><th scope="col">Close</th></tr></thead><tbody></tbody></table></div>',
+            note="the prices behind the line", group="behind", attrs='data-part="closes" data-table')
 
 
 def _tryable(symbol: str, region: str) -> bool:
@@ -4406,14 +4620,18 @@ def _stats(f: dict) -> list[tuple[str, str]]:
 TILE_LABEL_MAX = 24            # a tile's label is one short line (two on a phone), never three: the longer wording is its title and the notes at the foot
 
 
-def _what_line(market: str, symbol: str) -> str:
-    """What the company does, in one line under its name (Release 225), from its kept description; "" without one."""
+def _what_line(market: str, symbol: str, name: str = "") -> str:
+    """What the company does, in one line under its name (Release 225): its kept description's, else its encyclopedia entry's; "" without one. The
+    entry is credited by a link to it and its licence, not by name: no public page names where a figure or a line comes from (test_stock_pages)."""
     try:
         from . import what_it_does
-        text = what_it_does.line(market, symbol)
+        got = what_it_does.said(market, symbol, name=name)
     except Exception:
-        text = ""
-    return f'<p class="what" data-what>{e(text)}{"" if text.endswith("…") else "."}</p>\n' if text else ""
+        got = None
+    if not got:
+        return ""
+    credit = f' <a href="{e(got["url"])}" rel="nofollow noopener" target="_blank">Source, CC BY-SA</a>' if got["url"] else ""
+    return f'<p class="what" data-what>{e(got["text"])}{"" if got["text"].endswith("…") else "."}{credit}</p>\n'
 
 
 def _sub_line(exchange: str, industry: str) -> str:
@@ -4523,18 +4741,18 @@ def _trend_tiles(f: dict) -> list[dict]:
 
 
 def _figures(f: dict) -> str:
-    """The key figures: the range, then even tiles (four across, three when that leaves fewer empty places; two on a phone). When the
-    last row is short, its last tile takes the places that are left, so the grid has no hole. A page with neither has no card."""
-    tiles, rng = _tiles(f), _range_row(f)
+    """The key figures as tiles, each with its icon, its name, its value and a small line. (30 Dec 2026, the approved picture 110: outlined boxes; the year's
+    range moved to the price's card.) Every row is full: five tiles are one row, eleven are four, four and three (spans), so no place is empty; two to a row
+    on a phone. "" when there is no figure."""
+    tiles = _tiles(f)
     tiles += _trend_tiles(f) if tiles else []
-    n = len(tiles)
-    if not tiles and not rng:
+    if not tiles:
         return ""
-    cols = min(min((4, 5, 3), key=lambda k: (-n) % k), max(n, 2))           # five across only when that leaves fewer empty places than four
-    rest = (-n) % cols
-    cells = "".join(f'<div class="stat{" long" if t["long"] else ""}{f" fill{rest + 1}" if rest and i == n - 1 else ""}" title="{e(t["title"])}">'
-                    f'<span>{e(t["label"])}</span><b>{e(t["value"])}</b><small>{e(t["line"])}</small></div>' for i, t in enumerate(tiles))
-    return f'<h2>Key figures</h2><div class="card figs">{rng}' + (f'<div class="tiles c{cols}">{cells}</div>' if tiles else "") + "</div>"
+    cells = ""
+    for t, span in zip(tiles, page_blocks.spans(len(tiles), 4, 60)):
+        cells += (f'<div class="stat{" long" if t["long"] else ""} s{span}" title="{e(t["title"])}">'
+                  f'<span>{e(t["label"])}</span><b>{e(t["value"])}</b><small>{e(t["line"])}</small>{page_blocks.icon(*page_blocks.icon_for(t["label"]), 36)}</div>')
+    return f'<h2>Key figures</h2><div class="card figs"><div class="tiles">{cells}</div></div>'
 
 
 def _is_basis(note: str) -> bool:
@@ -4726,8 +4944,8 @@ def _how(f: dict, notes: list[str] | None = None) -> str:
         f"n/m: not meaningful. A margin or return beyond ±{NOT_MEANINGFUL:,.0f}% comes from revenue or equity near zero, so it is "
         "not shown as a number.",
     ]
-    return ('<details class="card how" data-how><summary>How these figures are worked out</summary>' + "".join(notes or [])
-            + '<ul class="small">' + "".join(f"<li>{e(t)}</li>" for t in items) + "</ul></details>"
+    return (page_blocks.box("How these figures are worked out", "".join(notes or []) + '<ul class="small">' + "".join(f"<li>{e(t)}</li>" for t in items) + "</ul>",
+                            note="each one in words", group="behind", attrs="data-how")
             + '<p class="small muted" data-words>A word here is new to you? <a href="/help#words">The words on this page, in plain English</a>.</p>')
 
 
@@ -4963,32 +5181,6 @@ def quarter_bars_html(f: dict) -> str:
     return f'<p class="small muted qb-say">Each figure is the change on the same quarter a year before.</p><ol class="qb">{out}</ol>'
 
 
-def peer_picture_html(points: list[tuple[str, float, float, bool]]) -> str:
-    """The company and its peers on one line of P/E, each circle's area its market value (picture 83). `points`: (symbol, market value, P/E, whether
-    it is this company). Circles share a lane only where neither they nor their names meet at a phone's width. "" for fewer than three."""
-    if len(points) < 3:
-        return ""
-    ticks = nice_ticks(min(p[2] for p in points), max(p[2] for p in points), 3)
-    lo, hi, big = ticks[0], ticks[-1], max(p[1] for p in points)
-    at = lambda v: 8 + (v - lo) / ((hi - lo) or 1) * 84             # noqa: E731  percent across
-    lanes: list[dict] = []
-    for sym, cap, pe, own in sorted(points, key=lambda p: -p[1]):
-        size, x = max(10, round(math.sqrt(cap / big) * 48)), at(pe)
-        px, left = x / 100 * 280, x > 55
-        words = 6 + len(sym) * 8.6
-        a, b = (px - size / 2 - words, px + size / 2) if left else (px - size / 2, px + size / 2 + words)
-        lane = next((x_ for x_ in lanes if all(b + 6 < c or a - 6 > d for c, d in x_["taken"])), None)
-        if lane is None:
-            lane = {"taken": [], "size": size, "html": ""}
-            lanes.append(lane)
-        lane["taken"].append((a, b))
-        lane["html"] += f'<span class="pp-c{" own" if own else ""}{" left" if left else ""}" style="left:{x:.1f}%;--d:{size}px"><i></i><b>{e(sym)}</b></span>'
-    axis = "".join(f'<span style="left:{at(t):.1f}%">{_fmt(t, tick_digits(ticks))}</span>' for t in ticks)
-    said = "Price to earnings of each: " + ", ".join(f"{sym} {_fmt(pe, 1)}" for sym, _c, pe, _o in points)
-    return (f'<div class="pp" role="img" aria-label="{e(said)}">' + "".join(f'<div class="pp-lane" style="height:{x["size"] + 6}px">{x["html"]}</div>' for x in lanes)
-            + f'<div class="pp-axis">{axis}</div><p class="small muted">Price to earnings, in times. Each circle\'s size is its market value.</p></div>')
-
-
 def _table(f: dict) -> str:
     ys = f.get("years") or []
     if not ys:
@@ -5046,10 +5238,11 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
         g = {"region": region, "currency": cur, "market_cap": cap}
         return cap_text(g), ("–" if _num(pe) is None or _num(pe) <= 0 else _fmt(pe, 1))
     own = cells(f.get("market_cap"), shown_pe(f)) if shown_cap(f) is not None else None
-    trs = ""
     n = 0
     shown: set = set()
-    points = [(symbol, shown_cap(f), _num(shown_pe(f)), True)] if own and (_num(shown_pe(f)) or 0) > 0 else []
+    lines: list[tuple[float, str, str, bool]] = []           # (market value, the name's cell, the figures' cells, this company)
+    if own:
+        lines.append((_num(shown_cap(f)) or 0, f'<strong>{e(str(f.get("name") or symbol))}</strong> <span class="muted small">{e(symbol)}</span>', f"<td>{own[0]}</td><td>{own[1]}</td>", True))
     for sym, nm in sec["rows"]:
         r = by.get(sym)
         if not r:
@@ -5057,21 +5250,21 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
         cap, pe = cells(_row_cap(region, r), r.get("pe"))
         if cap == "–":
             continue
-        trs += f'<tr><td><a href="{e(path(region, sym))}">{e(tidy(nm))}</a> <span class="muted small">{e(sym)}</span></td><td>{cap}</td><td>{pe}</td></tr>'
+        lines.append((_num(_row_cap(region, r)) or 0, f'<a href="{e(path(region, sym))}">{e(tidy(nm))}</a> <span class="muted small">{e(sym)}</span>', f"<td>{cap}</td><td>{pe}</td>", False))
         shown.add(sym)
-        if (_num(r.get("pe")) or 0) > 0 and (_num(_row_cap(region, r)) or 0) > 0:
-            points.append((sym, _num(_row_cap(region, r)), _num(r.get("pe")), False))
         n += 1
         if n >= 6:
             break
     if n < 2:
         return ""
     sec["in_table"] = shown           # the buttons under it are the others: the same five stood in both (Release 236)
-    mine = (f'<tr class="self"><td><strong>{e(str(f.get("name") or symbol))}</strong> <span class="muted small">{e(symbol)}</span></td>'
-            f'<td>{own[0]}</td><td>{own[1]}</td></tr>') if own else ""
-    picture = peer_picture_html(points)
-    return (f'<div class="co-beside{" one" if not picture else ""}">{picture}<div class="tbl peers" tabindex="0" role="region" aria-label="This company beside its peers" data-peer-table><table><tr><th scope="col">Company</th>'
-            f'<th scope="col">Market value</th><th scope="col">P/E</th></tr>{mine}{trs}</table></div></div>')
+    # (30 Dec 2026, the approved picture 110) each company's market value is a bar in its own row, the largest first; the circles that drew the same figures
+    # a second time are gone
+    top = max(v for v, *_ in lines) or 1
+    trs = "".join(f'<tr{" class=self" if mine else ""}><td>{who}</td><td class="pb" aria-hidden="true"><span class="kb-track"><u style="--v:{max(v, 0) / top * 100:.4g}%"></u></span></td>{cells_}</tr>'
+                  for v, who, cells_, mine in sorted(lines, key=lambda x: -x[0]))
+    return (f'<div class="tbl peers" tabindex="0" role="region" aria-label="This company beside its peers" data-peer-table><table><tr><th scope="col">Company</th>'
+            f'<th class="pb" aria-hidden="true"></th><th scope="col">Market value</th><th scope="col">P/E</th></tr>{trs}</table></div>')
 
 
 def surveillance_html(flags: list[dict]) -> str:
@@ -5097,11 +5290,11 @@ def with_surveillance(page: str, flags: list[dict]) -> str:
     block = surveillance_html(flags)
     if not block:
         return page
-    for anchor in ('<section class="card bhs"', '<h2>Price trend</h2>', '<h2>Revenue and profit</h2>', '<h2>Recent filings</h2>', '<h2>Questions about', '<div class="card"><h2>Go further',
+    for anchor in ('<section class="bhs"', '<h2>Price trend</h2>', '<h2>Revenue and profit</h2>', '<h2>Recent filings</h2>', '<h2>Questions about', '<div class="card"><h2>Go further',
                    '<h2>About '):
         i = page.find(anchor)
         if i >= 0:
-            return page[:i] + block + page[i:]
+            return page[:i] + f'<section class="kb-card">{block}</section>' + page[i:]
     return page
 
 

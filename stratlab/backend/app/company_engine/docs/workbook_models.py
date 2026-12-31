@@ -1693,7 +1693,9 @@ class Models:
         if any(m.label == "Sum of the parts" and not m.dead for m in self.methods):
             out.append(("More than one business", "The sum of the parts lets each business have its own multiple."))
         if not self.lender and not loss and self.b.h.family not in CYCLICAL:
-            out.insert(0, ("A steady company", "P/E and EV/EBITDA beside its peers and its own past, and the DCF, are the usual three. The others are cross-checks."))
+            # ov r1 (Kite Realty, "A steady company" on one filed year): steady is said of three years and more of profit
+            ps = [v for v in self.m.statements.lines.get("profit") or [] if v is not None and v.value is not None]
+            out.insert(0, ("A steady company" if len(ps) >= 3 and all(v.value > 0 for v in ps) else "A company with a profit", "P/E and EV/EBITDA beside its peers and its own past, and the DCF, are the usual three. The others are cross-checks."))
         return out
 
 

@@ -10,7 +10,7 @@ export function ConfirmDialog({ title, children, confirmLabel, onConfirm, onClos
   return (
     <Modal title={title} onClose={onClose}>
       <div className="k-stack">
-        {children && <p className="k-small k-muted">{children}</p>}
+        {children && <div className="k-small k-muted">{children}</div>}
         <div className="k-row">
           <button type="button" className={`btn${danger ? " danger" : ""}`} disabled={busy} onClick={onConfirm}>{confirmLabel}</button>
           <button type="button" className="btn quiet" data-autofocus={danger || undefined} onClick={onClose}>Cancel</button>

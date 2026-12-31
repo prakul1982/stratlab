@@ -127,7 +127,7 @@ export function FundsPage() {
       <DataTable label="Mutual funds" rows={rows} rowKey={(r) => r.id} stack sort={{ key: sorted, desc: NATURAL(f.sort) !== !!f.turn, onSort }}
         more={data && rows.length < data.total ? { total: data.total, load: more, busy, noun: "funds" } : undefined}
         empty="No fund matches these filters." rowAttrs={(r) => ({ "data-fund": r.id })} columns={columns} />
-      <p className="k-note">The white mark is the fund's own index over the same time: a green bar is ahead of it, a red one behind.</p>
+      <p className="k-note">The upright mark is the fund's own index over the same time: a green bar is ahead of it, a red one behind.</p>
     </BehindPart>);
 
   return (

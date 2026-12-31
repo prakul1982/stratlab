@@ -16,7 +16,6 @@
 .k-leg-pick .k-input[type="number"] { width: 84px; }
 /* a box's range error goes under the row, after its unit, not squeezed between the box and "strikes" (LIVE8B-013) */
 .k-leg-pick .k-bad { flex-basis: 100%; order: 9; }
-.k-table tr[data-atm] td { background: var(--chip); }
 .k-link-line { margin: 0; font-size: var(--t-label); color: var(--muted); }
 .k-whatif { display: flex; flex-direction: column; gap: var(--s3); }
 .whatif-slider { display: flex; flex-direction: column; gap: var(--s1); }
@@ -32,6 +31,7 @@
 /* DB-005: on a phone the legs are cards (DataTable stack); the strike rule needs the card's full width */
 @media (max-width: 640px) {
   .opt-legs .k-tbl-wrap.stack .k-table td[data-label="Strike by"] { grid-column: 1 / -1; }
+  .k-sentence { line-height: 3.2; } .k-sentence .k-seg, .opt-legs .k-tbl-wrap.stack .k-in { margin-inline: 0; }   /* boxes start on their label's edge, and two lines of them don't touch */
   .opt-legs .k-tbl-wrap.stack .k-leg-pick { flex-wrap: wrap; }
   /* VR2-011: a leg card's remove control is one labelled button at the card's foot, not a "Remove" caption over a lone x */
   .opt-legs .k-tbl-wrap.stack .k-table td[data-label="Remove"] { grid-column: 1 / -1; justify-self: end; }

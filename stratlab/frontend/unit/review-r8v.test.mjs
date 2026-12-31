@@ -168,6 +168,7 @@ test("the public pages' code leaves out the sign-in library and the account code
   for (const f of pages) {
     for (const m of read(f).matchAll(/from "(?:\.\.\/components\/|\.\/)kit\/(\w+)"/g)) {
       if (m[1] === "Seg" || m[1] === "Dialog") continue;            // kit-lite
+      if (m[1] === "blocks") { assert.match(vite, /name: "boxes", priority: 1/); continue; }   // (changed on purpose, 30 Dec 2026, the overhaul: the shared boxes have a file of their own)
       assert.ok(re.test(`src/components/kit/${m[1]}.tsx`), `${f}: kit/${m[1]}`);
     }
   }

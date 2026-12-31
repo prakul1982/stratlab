@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { fmtDateTime, IST } from "../../lib/format";
-import { Badge, Card, CardHead, ConfirmDialog, DataTable, Select, Skeleton, type Column } from "../../components/kit";
+import { Badge, ConfirmDialog, DataTable, Select, type Column } from "../../components/kit";
 import { CompanyFlagHolds } from "./CompanyFlagHolds";
+import { ServedTag, Serving } from "./Serving";
 import { MODES, auditText, findingsText, gradeText, modeText, servedText, shownMode, type SwitchGrade } from "./engines";
 
 /* Admin → Decks and library → Company decks (company plan 6.1 and 6.4, app/company_engine/switch.py): how a company's download is served.
@@ -62,7 +63,7 @@ export function CompanyDeckPanel() {
   const cols: Column<CompanyRow>[] = [
     { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (r) => <>{r.name} ({r.symbol}, {r.region}){r.urgent && <> <Badge tone="warn" dot={false}>Urgent</Badge></>}</> },
     // int198 fix (ui-lint R27/R29 at 1280px on CI's fonts): the grade rides in the Served cell, so the actions column stays in view
-    { key: "m", header: "Served, grade", wrap: true, cell: (r) => `${modeText(r.mode)} (${WHY[r.why] ?? r.why})${r.serve ? `; ${servedText(r.serve)}` : ""}; grade ${gradeText(r.v2 ?? undefined)}` },
+    { key: "m", header: "Served, grade", wrap: true, cell: (r) => <span className="k-stack k-tight"><ServedTag serve={r.serve} mode={r.mode} /><span className="k-note">{[r.why === "default" && r.serve ? "" : `${modeText(r.mode)} (${WHY[r.why] ?? r.why})`, r.serve ? servedText(r.serve) : "", `grade ${gradeText(r.v2 ?? undefined)}`].filter(Boolean).join("; ")}</span></span> },
     // admin209: no "of N" any more (the automatic switch it counted towards is gone); grade A in a row, and passing (B or better) in a row
     { key: "s", header: "Builds in a row", wrap: true, cell: (r) => `${r.clean_streak ?? 0} at grade A, ${r.streak} passing${r.last_why ? `; ${r.last_why}` : ""}` },
     { key: "f", header: "Last findings", wrap: true, cell: (r) => findingsText(r.v2 ?? undefined) },
@@ -86,30 +87,26 @@ export function CompanyDeckPanel() {
     { key: "r", header: "Why", wrap: true, cell: (a) => a.reason || "–" },
   ];
   return (
-    <Card label="Company decks" testId="company-decks">
-      <CardHead title="Company decks" info="How a company's full analysis is served: its page, its PDF, PowerPoint and Excel files. A comparison of two to four companies is drawn from the same builds, so what is set here holds there too. Newest serves the company engine's build (one with a serious problem gives way to the last passing one); Last good serves only the last build that passed its checks and builds nothing new. Roll back serves a company, or every company, its last passing build only at once; a company with none answers that it is not ready." />
-      {!s ? <Skeleton label="Reading the company decks' switches" lines={3} /> : (
-        <>
-          <p className="k-small" data-testid="company-decks-global">{companyGlobalLine(s)}</p>
-          <div className="k-toolbar">
-            <Select label="Every company" value={shownMode(s.all?.mode)} disabled={busy} options={MODES}
-              onChange={(v) => void send("/admin/company-engine/mode", "PUT", { scope: "all", mode: v }, `Every company set to ${modeText(v)}.`)} />
-            {s.rollback_all
-              ? <button type="button" className="btn quiet sm" disabled={busy} onClick={() => void send("/admin/company-engine/rollback", "DELETE", undefined, "The rollback is lifted.")}>Lift the rollback</button>
-              : <button type="button" className="btn quiet sm danger" disabled={busy} onClick={() => setAsk({ scope: "all" })} data-testid="company-decks-rollback-all">Roll back every company</button>}
-          </div>
-          {issues && issues.companies.length > 0 && <DataTable label="Served with known issues, worst first" columns={issueCols} rows={issues.companies} rowKey={(r) => `${r.region}:${r.symbol}`} stack />}
-          {s.companies.length > 0 && <DataTable label="Companies and their decks" columns={cols} rows={s.companies} rowKey={(r) => `${r.region}:${r.symbol}`} stack />}
-          {s.audit.length > 0 && <DataTable label="Changes, newest first" columns={auditCols} rows={s.audit.slice(0, 15)} rowKey={(a, i) => `${a.at}-${i}`} />}
-          <CompanyFlagHolds />
-        </>
-      )}
+    <>
+      <Serving one="company" many="companies" title="Company decks" list="Every company" testId="company-decks" lineTestId="company-decks-global" ready={!!s} waiting="Reading the company decks' switches"
+        info="How a company's full analysis is served: its page, its PDF, PowerPoint and Excel files. A comparison of two to four companies is drawn from the same builds, so what is set here holds there too. Newest serves the company engine's build (one with a serious problem gives way to the last passing one); Last good serves only the last build that passed its checks and builds nothing new. Roll back serves a company, or every company, its last passing build only at once; a company with none answers that it is not ready."
+        line={s ? companyGlobalLine(s) : ""} rows={s?.companies ?? []} nameOf={(r) => `${r.name} ${r.symbol}`} table={(rows) => <DataTable label="Companies and their decks" columns={cols} rows={rows} rowKey={(r) => `${r.region}:${r.symbol}`} stack />}
+        all={s && <div className="k-toolbar">
+          <Select label="Every company" value={shownMode(s.all?.mode)} disabled={busy} options={MODES}
+            onChange={(v) => void send("/admin/company-engine/mode", "PUT", { scope: "all", mode: v }, `Every company set to ${modeText(v)}.`)} />
+          {s.rollback_all
+            ? <button type="button" className="btn outline sm" disabled={busy} onClick={() => void send("/admin/company-engine/rollback", "DELETE", undefined, "The rollback is lifted.")}>Lift the rollback</button>
+            : <button type="button" className="btn outline sm danger" disabled={busy} onClick={() => setAsk({ scope: "all" })} data-testid="company-decks-rollback-all">Roll back every company</button>}
+        </div>}
+        issues={issues && { worst: issues.companies, table: <DataTable label="Served with known issues, worst first" columns={issueCols} rows={issues.companies} rowKey={(r) => `${r.region}:${r.symbol}`} stack /> }}
+        changes={{ n: Math.min(15, s?.audit.length ?? 0), table: <DataTable label="Changes, newest first" columns={auditCols} rows={(s?.audit ?? []).slice(0, 15)} rowKey={(a, i) => `${a.at}-${i}`} stack /> }}
+        more={[{ id: "serving-holds", icon: "flag", tint: "gold", name: "Checks of the filings on hold", what: "Hold one with a reason, or lift it", body: () => <CompanyFlagHolds /> }]} />
       {ask && (
         <ConfirmDialog title={ask.scope === "all" ? "Serve every company its last passing build only?" : `Serve ${ask.row.symbol} its last passing build only?`} confirmLabel="Roll back"
           onConfirm={rollback} onClose={() => setAsk(null)} busy={busy}>
           {ask.scope === "all" ? "Every company's download is its last passing build at once, whatever else is set, and nothing new is built; a company with none answers that it is not ready. Lift the rollback here when you're ready." : "The company's download is its last passing build at once and nothing new is built for it; with none, it answers that it is not ready."}
         </ConfirmDialog>
       )}
-    </Card>
+    </>
   );
 }

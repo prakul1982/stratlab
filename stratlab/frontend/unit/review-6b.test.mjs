@@ -38,7 +38,7 @@ test("the legal pages wait for the seller's details instead of showing the fallb
   // doesn't move when it appears; the fallback names are still never shown
   // (updated on purpose, R44: /about's text loads in its own file, so the page waits for it as well: "ready" is the details AND the text)
   assert.match(src, /const ready = loaded && blocks != null;/);
-  assert.match(src, /<div className=\{ready \? "legal-text" : "legal-text legal-wait"\} aria-hidden=\{ready \? undefined : true\}><Policy blocks=\{blocks \?\? \[\]\} \/><\/div>/);
+  assert.match(src, /<div className=\{ready \? "legal-text" : "legal-text legal-wait"\} aria-hidden=\{ready \? undefined : true\}><Policy blocks=\{blocks \?\? \[\]\} check=\{page\.path === "\/about"\} \/><\/div>/);   // (changed on purpose, 30 Dec 2026, the overhaul: the same words, in cards)
   assert.match(src, /setLoaded\(true\)/);
   assert.match(src, /catch\(\(\) => \{ if \(live\) setLoaded\(true\)/);
 });

@@ -18,7 +18,7 @@
   {
    "id": "unit_sales",
    "name": "Units sold",
-   "definition": "Vehicles sold in the latest month, home and export",
+   "definition": "Vehicles sold in the period, home and export",
    "unit": "units",
    "direction": "higher",
    "period": "month",
@@ -35,7 +35,7 @@
   {
    "id": "unit_sales_growth",
    "name": "Unit sales growth",
-   "definition": "Vehicles sold in the latest month against the same month a year before",
+   "definition": "Vehicles sold in the period against the same period a year before",
    "unit": "% chg",
    "direction": "higher",
    "period": "month",
@@ -56,7 +56,7 @@
   {
    "id": "export_units_share",
    "name": "Export share of units",
-   "definition": "Vehicles exported over vehicles sold, the latest month",
+   "definition": "Vehicles exported over vehicles sold, in the same period",
    "unit": "%",
    "direction": "neutral",
    "period": "month",

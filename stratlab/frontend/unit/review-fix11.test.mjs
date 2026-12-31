@@ -107,7 +107,7 @@ test("LIVE10A-012: the heatmap's Stocks box holds its place while the first read
   assert.match(page, /!view \|\| mine\.wait \|\| !marketsRead \? <Card><Working/);
 });
 
-test("LIVE10B-029/047, LIVE10A-013: a tiny deepest fall keeps its digits; the VIX tile's day never splits; an F&O change chip is in the page's letters", () => {
+test("LIVE10B-029/047, LIVE10A-013: a tiny worst fall keeps its digits; the VIX tile's day never splits; an F&O change chip is in the page's letters", () => {
   assert.match(read("src/components/paper/PaperPicture.tsx"), /num\(p, p && Math\.abs\(p\) < 0\.1 \? 2 : 1\)/);
   // (updated on purpose, LIVE11B-014: the "·" in a span of its own, dropped on a phone where the day takes a line of its own)
   assert.match(read("src/pages/SpaceHomes.tsx"), /\{vixDay \? <><span className="vix-sep"> · <\/span><span className="nowrap vix-day">\{vixDay\}<\/span><\/> : ""\}/);

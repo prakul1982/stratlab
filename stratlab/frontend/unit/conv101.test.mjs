@@ -224,7 +224,7 @@ test("P10: a visitor who isn't signed in gets no section menu and no way to clos
 test("P1: the guest tool loads only when opened, on the landing page and on /new", () => {
   const login = read("src/pages/Login.tsx");
   assert.match(login, /const GuestTry = lazy\(\(\) => importWithRetry\(\(\) => import\("\.\.\/components\/GuestTry"\)\)/);
-  assert.match(login, /\{open \? <Suspense/);
+  assert.match(login, /\{open && <Suspense[^\n]*<GuestTry \/><\/Suspense>\}/);   // (changed on purpose, 30 Dec 2026, the overhaul: the card's heading and button stay above the tool)
   assert.doesNotMatch(login, /import \{ GuestTry \}/);
   assert.match(read("src/pages/Gate.tsx"), /const GuestTry = lazy\(\(\) => import\("\.\.\/components\/GuestTry"\)/);
   const tool = read("src/components/GuestTry.tsx");

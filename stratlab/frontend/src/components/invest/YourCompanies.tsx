@@ -58,7 +58,7 @@ export function YourCompanies() {
   const opened = useMemo<YourCo[]>(() => readRecent(me?.id), [me?.id]);
   const watch = useWatchlist();
   const asked = YOUR_KINDS.find((k) => k.value === params.get("yours"))?.value;
-  const wantHeld = asked === "held" || (!asked && !opened.length && watch.items?.length === 0);
+  const wantHeld = asked === "held" || (!asked && !opened.length && (watch.failed || watch.items?.length === 0));      // a watchlist that couldn't be read left the lines under it moving for good
   const own = useHeld(wantHeld);
   const lists: Record<YourKind, YourCo[] | null> = { opened, watching: watch.failed && !asked ? [] : watch.items, held: own.failed && !asked ? [] : own.held };
   const kind = asked ?? firstKind(lists);
@@ -79,10 +79,10 @@ export function YourCompanies() {
     getQuotes(key.split(",")).then((got) => setQuotes((o) => ({ ...o, ...Object.fromEntries(Object.entries(got).filter(([, x]) => x?.price != null)) }))).catch(() => undefined);
   });
   const choose = (v: string) => { setMost(YOUR_MOST); setParams((p) => { const n = new URLSearchParams(p); n.set("yours", v); return n; }, { replace: true, preventScrollReset: true }); };
-  const failed = kind === "watching" ? watch.failed : kind === "held" ? own.failed : false, none = kind ? NONE[kind] : null;
+  const failed = !asked && !opened.length && watch.failed && own.failed ? true : kind === "watching" ? watch.failed : kind === "held" ? own.failed : false, none = kind ? NONE[kind] : null;
   return (
     <KeptBox id="yours" name="Your companies" note="the last day's move, and the past year as a line" testId="your-companies" tools={<Seg label="Which companies" options={YOUR_KINDS} value={kind ?? "opened"} onChange={choose} />}>
-      {failed ? <ErrorState title="Your companies couldn't be read" action={{ label: "Try again", onClick: kind === "held" ? own.retry : watch.retry }}>Nothing of yours is lost; only this read failed.</ErrorState>
+      {failed ? <ErrorState title="Your companies couldn't be read" action={{ label: "Try again", onClick: () => { if (kind !== "watching") own.retry(); if (kind !== "held") watch.retry(); } }}>Nothing of yours is lost; only this read failed.</ErrorState>
         : !list ? <Skeleton label="Reading your companies" lines={4} />
         : !list.length ? <EmptyBox icon={none!.icon} name={none!.name} action={none!.to ? <Link className="btn sm" to={none!.to}>{none!.go}</Link> : undefined}>{none!.say}</EmptyBox>
         : <ScrollList label="Your companies" onEnd={shown.length < list.length ? () => setMost((n) => (n < list.length ? n + YOUR_MOST : n)) : undefined}><EvenGrid cols={3} label="Your companies">{shown.map((c) => <CompanyBox key={coId(c)} co={c} q={quotes[coId(c)]} line={lines[coId(c)]} />)}</EvenGrid></ScrollList>}

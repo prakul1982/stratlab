@@ -1,101 +1,75 @@
-/* tax122: the advance-tax landing (/tax/advance-tax, and /tax). The line, the way to try a file, then the result and the way in. Phone first: the
-   buttons are on the first screen, the result is one column under them. House classes (lp-card, btn, badge, banner) as the ad landing uses. */
-.txl { display: flex; flex-direction: column; }
-.txl-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
-.txl-main { flex: 1 0 auto; display: flex; flex-direction: column; gap: 36px; padding-top: clamp(12px, 4vh, 44px); padding-bottom: 40px; max-width: var(--w-read); }
+/* tax122: the advance-tax landing (/tax/advance-tax, and /tax), in the site's boxes since the overhaul (30 Dec 2026, the approved picture 112): the calculator beside the due dates,
+   the email beside the calendar, the questions as boxes. Phone first: the calculator and the broker's file are on the first screen, the rest in one column under them. */
+.txl.pub-main { gap: 16px; } main.txl.pub-main { padding-top: 28px; padding-bottom: 28px; }
 .txl-hero { display: flex; flex-direction: column; gap: 16px; }
 .txl-h1 { margin: 0; font-size: var(--h1-page); line-height: 1.1; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
-.txl-lede { margin: 0; font-size: clamp(17px, 2vw, 20px); line-height: 1.45; color: var(--ink-2); max-width: 720px; }
-.txl-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px; border: 1px dashed var(--line); border-radius: 14px; }
-.txl-drop.over { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 6%, transparent); }
-.txl-free { flex-basis: 100%; }
-/* conv129: the sample ladder the ad shows, on the first screen; the buttons right under it */
-.txl-sample { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; }
-.txl-s-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.txl-next { margin: 0; font-size: 18px; }
-.txl-ladder th, .txl-ladder td { padding: 6px 8px; }
-.txl-ladder tr[data-next] { background: color-mix(in srgb, var(--blue) 8%, transparent); font-weight: 600; }
-.txl-ladder tr[data-next] th { font-weight: 600; }
-.txl-s-note { margin: 0; }
-.txl-inapp { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.txl-know { display: flex; flex-direction: column; gap: 4px; }
+.txl-who { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink); } .txl-for { display: inline-block; margin-right: 10px; padding-right: 10px; border-right: 1px solid var(--line-2); color: var(--muted); }
+.txl-miss { margin: 0; font-size: 14px; color: var(--ink-2); }
+.txl-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.txl .lp-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; padding: 22px 24px; border-color: var(--box-line); border-radius: 16px; } .txl-in.over { border-color: var(--blue); background: var(--on-box); }
+.txl-calc-h { margin: 0; font: 600 18px/1.3 var(--sans); color: var(--ink); }
+.txl-linkbtn { align-self: flex-start; background: none; border: 0; padding: 10px 0; min-height: 44px; color: var(--blue); text-decoration: underline; cursor: pointer; font: inherit; }
+.txl-fld { display: flex; flex-direction: column; gap: 5px; font-size: 14.5px; }
+.txl-fld input { min-height: 46px; padding: 0 14px; border: 1px solid var(--press); border-radius: 10px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); }
+.txl-big { font-weight: 600; color: var(--blue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.txl-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* the calculator */
+.txl-calc { display: flex; flex-direction: column; gap: 12px; }
+.txl-calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
+.txl-cta { min-height: 48px; padding-inline: 22px; } .txl-calc .txl-cta { align-self: flex-start; }
+.txl-kinds { align-self: flex-start; display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--box-line); border-radius: 12px; background: var(--tile); }
+.txl-kind { min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: var(--ink-2); font: 500 14.5px var(--sans); cursor: pointer; } .txl-kind:hover { color: var(--ink); }
+.txl-kind.on { background: var(--ink); color: var(--paper, #fff); }
+.txl-trial { margin: 0; color: var(--ink); font-weight: 600; }
+.txl-calc .txl-other-add { padding: 0; min-height: 28px; margin: -4px 0; } @media (max-width: 640px) { .txl-calc .txl-other-add { min-height: 40px; margin: -4px 0 -8px; } }
+.txl-calc .txl-trial { font-size: 13px; line-height: 1.3; margin-top: -8px; }
+.txl-calc .txl-trial + .txl-linkbtn { margin-top: -12px; }          /* its own 44px tap height, closer to the line above */
+/* the broker's file, in the same card: a file can be dropped anywhere on it */
+.txl-upload { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.txl-upload-q { font-weight: 600; font-size: 15px; color: var(--ink); } .txl-upload > .btn { grid-column: 1 / -1; justify-self: start; min-height: 46px; } .txl-free { grid-column: 1 / -1; }
+.txl-inapp { border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); padding: 12px 14px; }
 .txl-inapp p { margin: 0 0 8px; }
 .txl-inapp-go { display: flex; flex-wrap: wrap; gap: 8px; }
-.txl-linkbtn { align-self: flex-start; background: none; border: 0; padding: 10px 0; min-height: 44px; color: var(--blue); text-decoration: underline; cursor: pointer; font: inherit; }
-.txl-fld { display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; }
-.txl-fld input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); }
-.txl-files, .txl-trust { margin: 0; max-width: 720px; }
-.txl-trust { color: var(--ink); }
-.txl-trial { margin: 0; max-width: 720px; color: var(--ink); font-weight: 600; }
-.txl-status:empty { display: none; }
-.txl-result, .txl-signup { padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.txl-status:empty { display: none; } .txl-status > .banner { margin: 0; }
+/* the due dates: each a row of its own, the day's tile, the share as a bar, the amount */
+.txl-s-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; } .txl-s-tags { display: inline-flex; align-items: center; gap: 10px; }
+.txl-next { margin: 0; font-size: 16px; } .txl-next .txl-big { font-size: 26px; color: var(--ink); }
+.txl-ladder { width: 100%; border-collapse: separate; border-spacing: 0 10px; margin: -10px 0; font-size: 15px; }
+.txl-ladder tbody :is(th, td) { padding: 9px 0; border: 1px solid var(--tile-line); border-width: 1px 0; background: var(--tile); vertical-align: middle; font-weight: 400; text-align: left; }
+.txl-ladder tbody th { width: 1px; padding-left: 14px; border-left-width: 1px; border-radius: 12px 0 0 12px; } .txl-ladder tbody td:last-child { width: 1px; padding-right: 16px; border-right-width: 1px; border-radius: 0 12px 12px 0; text-align: right; font-weight: 600; font-size: 16px; }
+.txl-ladder tbody td:nth-child(2) { padding-inline: 14px 18px; } .txl-ladder td b { display: block; margin-bottom: 7px; font-weight: 500; } .txl-ladder td b .muted { font-weight: 400; }
+.txl-ladder tr[data-next] :is(th, td) { border-color: var(--blue); background: var(--on-box); } .txl-ladder tr[data-status="passed"] td { color: var(--muted); }
+.txl-s-note { margin: 0; } .txl-see { justify-self: start; min-height: 46px; }
+/* the result, and the way to keep it */
+.txl-result, .txl-signup { gap: 14px; scroll-margin-top: 20px; }
 .txl-res-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.txl-res-h { margin: 0; font-size: clamp(22px, 3vw, 30px); line-height: 1.15; font-weight: 400; letter-spacing: -.02em; }
-.txl-big { font-weight: 600; color: var(--blue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.txl-res-h { margin: 0; font-size: clamp(22px, 3vw, 30px); line-height: 1.2; font-weight: 500; letter-spacing: -.02em; }
 .txl-res-sub { margin: 0; color: var(--ink-2); }
-.txl-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-.txl-table th, .txl-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
-.txl-table thead th { color: var(--muted); font-size: 13px; }
-.txl-table tbody th { font-weight: 500; }
-.txl-table tr[data-status="passed"] { color: var(--muted); }
-.txl-r { text-align: right !important; }
-.txl-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.txl-dl { margin: 0; display: flex; flex-direction: column; font-size: 14.5px; }
-.txl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.txl-row dt { color: var(--ink-2); }
+.txl-res-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; align-items: start; } .txl-part { display: grid; gap: 12px; min-width: 0; } .txl-part h3 { margin: 0; }
+.txl-dl { margin: 0; display: flex; flex-direction: column; font-size: 14.5px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); padding: 4px 16px; }
+.txl-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--tile-line); } .txl-row:last-child { border-bottom: 0; font-weight: 600; }
+.txl-row dt { color: var(--ink-2); } .txl-row:last-child dt { color: var(--ink); }
 .txl-row dd { margin: 0; font-weight: 500; }
 .txl-note { display: block; }
 .txl-more summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
 .txl-years { margin: 0 0 8px; padding-left: 18px; font-size: 14px; color: var(--ink-2); display: flex; flex-direction: column; gap: 6px; }
 .txl-facts { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
-.txl-su-h, .txl-h2 { margin: 0; font-size: clamp(22px, 2.8vw, 28px); line-height: 1.15; font-weight: 400; letter-spacing: -.02em; }
-.txl-su-p { margin: 0; color: var(--ink-2); max-width: 680px; }
-.txl-remind { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; min-height: 40px; padding: 4px 0; }
-.txl-remind input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
-.txl-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-.txl-faq { display: flex; flex-direction: column; gap: 10px; }
-.txl-q { border-top: 1px solid var(--line); padding: 4px 0; }
-.txl-q summary { cursor: pointer; font-weight: 500; min-height: 44px; display: flex; align-items: center; }
-.txl-q p { margin: 2px 0 12px; color: var(--ink-2); max-width: 720px; }
-.txl-foot { padding-top: 16px; padding-bottom: 24px; border-top: 1px solid var(--line); }
-@media (max-width: 760px) {
-  .txl-main { gap: 24px; padding-bottom: 28px; }
-  .txl-hero { gap: 12px; }
-  .txl-cta, .txl-drop .lp-cta-2 { width: 100%; justify-content: center; }
-  .txl-drop { border: 0; padding: 0 !important; }
-  .txl-drop { padding: 12px; }
-  .txl-result, .txl-signup { padding: 16px; }
-  .txl-go .btn, .txl-go > span:has(.btn) { width: 100%; }
-  .txl-go .btn { justify-content: center; }
-}
-/* conv133: the "do I need to pay" line and the cost of missing 15 Dec on the first screen; the next-step list and the calendar button under the result */
-.txl-who { margin: 0; max-width: 720px; font-size: 16px; line-height: 1.45; color: var(--ink); }
-.txl-miss { margin: 0; max-width: 720px; color: var(--ink-2); }
+.txl-su-h { margin: 0; font-size: clamp(22px, 2.8vw, 28px); line-height: 1.2; font-weight: 500; letter-spacing: -.02em; }
+.txl-su-p { margin: 0; color: var(--ink-2); max-width: 90ch; }
 .txl-next-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .txl-cal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.txl-know { display: flex; flex-direction: column; gap: 6px; }
-.txl-who { font-size: 15px; }
-.txl-miss { font-size: 14px; }
-/* calc134: the calculator is the first card: its four figures in two columns (one on a narrow phone), its button the page's main one */
-.txl-calc { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
-.txl-calc-h { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 600; color: var(--ink); }
-.txl-calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
-.txl-calc .txl-cta { align-self: flex-start; }
-@media (max-width: 760px) { .txl-calc .txl-cta { width: 100%; justify-content: center; align-self: stretch; } }
-@media (max-width: 340px) { .txl-calc-grid { grid-template-columns: minmax(0, 1fr); } }
-/* calc136: the profit's kind as three taps, then one amount; the broker-file row right under the card */
-.txl-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
-.txl-kind { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 14.5px; cursor: pointer; }
-.txl-kind.on { border-color: var(--ink); background: var(--ink); color: var(--paper, #fff); }
-.txl-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.txl-upload-q { font-size: 15px; color: var(--ink); }
-@media (max-width: 760px) { .txl-upload .lp-cta-2 { width: 100%; justify-content: center; } }
-
-/* remind145: "Email me before each due date" for a visitor */
-.txl-remindme { display: grid; gap: 8px; margin-top: 16px; }
-.txl-rm-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+.txl-remind { display: flex; gap: 10px; align-items: center; font-size: 15px; min-height: 40px; }
+.txl-remind input { width: 18px; height: 18px; flex: none; }
+.txl-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+/* the email and the calendar side by side */
+.txl-remindme, .txl-dates { align-content: start; gap: 12px; } .txl-remindme p, .txl-dates p { margin: 0; }
+.txl-rm-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; } .txl-rm-row > .btn { min-height: 46px; }
 .txl-rm-row .txl-fld { flex: 1 1 220px; }
-.txl-rm-consent { display: flex; gap: 8px; align-items: flex-start; min-height: 24px; }
-.txl-rm-consent input { margin-top: 3px; min-width: 18px; min-height: 18px; }
+.txl-rm-consent { display: flex; gap: 10px; align-items: center; min-height: 24px; }
+.txl-rm-consent input { min-width: 18px; min-height: 18px; margin: 0; }
+/* the questions */
+.txl-lede { margin: 0 0 10px; font-size: 18px; line-height: 1.45; color: var(--ink); } .txl-files, .txl-trust, .txl-trust2 { margin: 0; }
 /* one160: the one box's live answer, right under it */
 .txl-instant { margin: 0; min-height: 1.6em; color: var(--ink); }
 .txl-instant .txl-big { font-size: 1.35em; }
@@ -103,10 +77,6 @@
 .txl-fld-other span { font-size: 13.5px; color: var(--muted); }
 .txl-hint { margin: 0; color: var(--ink); }
 .txl-hintbtn { background: none; border: 0; padding: 4px 0; min-height: 24px; color: var(--blue); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
-.txl-calc .txl-other-add { padding: 0; min-height: 28px; margin: -6px 0 -4px; }
-.txl-calc .txl-trial { font-size: 13px; line-height: 1.3; margin-top: -6px; }
-.txl-calc .txl-trial + .txl-linkbtn { margin-top: -10px; }          /* its own 44px tap height, closer to the line above */
-@media (max-width: 760px) { .txl-calc { gap: 8px; } }          /* a phone's first screen keeps the broker-file button (e2e/tax129) */
 .txl-isu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .txl-isu-p { margin: 0; flex: 1 1 240px; color: var(--ink); }
 .txl-isu .banner { flex-basis: 100%; margin: 0; }
@@ -119,17 +89,21 @@
 /* calc179: on a phone the example's answer joins the first screen, and the broker-file button stays in it (e2e/tax129, e2e/calc179): the space
    comes from the gaps above the calculator, nothing is left out */
 @media (max-width: 760px) {
-  .txl-top { padding-top: 10px; padding-bottom: 10px; }
-  .txl-main { padding-top: 8px; }
+  main.txl.pub-main { padding-top: 8px; padding-bottom: 20px; }
   .txl-hero { gap: 8px; }
-  .txl-calc { padding-top: 12px; gap: 6px; }
+  .txl-calc { gap: 6px; } .txl .txl-in { padding: 12px 16px 16px; gap: 10px; }
   .txl-calc .txl-trial { margin-top: -4px; }          /* still 2px under the button (e2e/tax165) */
 }
-@media (max-width: 480px) { .txl-hero > .eyebrow { display: none; } }          /* the headline and the line under it say who it is for */
+@media (max-width: 480px) { .txl-for { display: none; } }          /* the headline and the line under it say who it is for */
 /* Release 225: a rupee box's own note, and the salary asked for beside a file's result */
 .txl-boxbad { color: var(--danger, #b42318); }
 .txl-resal { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 12px 0; }
 .txl-resal .txl-fld { flex: 1 1 260px; }
 .txl-resal .btn { min-height: 44px; }
-/* the instalments' three columns stay inside the card at 390 px ("15 Jun 2026 (passed)" may wrap) */
-@media (max-width: 480px) { .txl-result .txl-table th, .txl-result .txl-table td { padding-left: 6px; padding-right: 6px; white-space: normal; } }
+@media (max-width: 900px) { .txl-two, .txl-res-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .txl .lp-card { padding: 16px; } .txl-calc .txl-cta, .txl-upload > .btn, .txl-see, .txl-go .btn, .txl-go > span:has(.btn) { width: 100%; justify-content: center; }
+  .txl-calc .txl-cta { align-self: stretch; } .txl-upload > .btn { padding-inline: 10px; font-size: 14px; } .txl-rm-row > .btn { flex: 1 1 100%; justify-content: center; } .txl-upload { gap: 8px 10px; padding-top: 10px; } .txl-upload .kb-ic { display: none; } .txl-upload-q { grid-column: 1 / -1; }
+  .txl-ladder tbody th { padding-left: 10px; } .txl-ladder tbody td:nth-child(2) { padding-inline: 10px 12px; } .txl-ladder tbody td:last-child { padding-right: 12px; }
+}
+@media (max-width: 340px) { .txl-calc-grid { grid-template-columns: minmax(0, 1fr); } }

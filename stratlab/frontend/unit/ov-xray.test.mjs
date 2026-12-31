@@ -54,8 +54,8 @@ test("two circles share as much of their area as the funds do", () => {
 
 test("one name for one figure: each fall says what it covers; the report has one place", () => {
   const tab = read("src/pages/XrayTab.tsx"), parts = read("src/pages/XrayParts.tsx"), page = read("src/pages/HoldingsPage.tsx");
-  assert.equal((tab.match(/label: "Deepest fall as held"/g) ?? []).length, 1); assert.match(readFileSync(new URL("../../backend/app/xray_pdf.py", import.meta.url), "utf8"), /\("Deepest fall as held",/);          // and its PDF
-  assert.doesNotMatch(parts.replace(/\/\*[\s\S]*?\*\//g, ""), /Deepest fall/);
+  assert.equal((tab.match(/label: "Worst fall as held"/g) ?? []).length, 1); assert.match(readFileSync(new URL("../../backend/app/xray_pdf.py", import.meta.url), "utf8"), /\("Worst fall as held",/);          // and its PDF
+  assert.doesNotMatch(parts.replace(/\/\*[\s\S]*?\*\//g, ""), /Worst fall/);
   assert.match(parts, /label: "Largest fall at today's shares"/);
   assert.match(tab, /Download PDF/); assert.doesNotMatch(page, /<Download size=\{16\} \/>Report/);
 });

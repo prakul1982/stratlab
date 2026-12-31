@@ -31,7 +31,7 @@ TEMPLATES: dict[str, list[str]] = {
     "findings": ["What the figures show: the largest part, the margins, the valuation and the questions they raise"],
     "value_chain": [f"{PM} {{theme}}{WITH}; the largest by revenue is {{layer:<L>}}, with {{agg:layer:<L>:revenue:sum}}",
                     f"{PM} {{theme}}{WITH}; {N} counted",
-                    "The parts that make up the theme, in the order goods and services move"],
+                    "The parts that make up the theme"],
     "layer": ["In {layer:<L>}, {name:<S>} leads with {agg:co:<S>:share:<L>} of the part's {agg:layer:<L>:revenue:sum} revenue; its median "
               "EBITDA margin is {agg:layer:<L>:ebitda:median}",
               "In {layer:<L>}, {name:<S>} leads with {agg:co:<S>:share:<L>} of the part's {agg:layer:<L>:revenue:sum} revenue; its median "
@@ -43,6 +43,13 @@ TEMPLATES: dict[str, list[str]] = {
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}, revenue {agg:layer:<L>:revenue:sum}",
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}",
               "{layer:<L>}: its companies"],
+    # ov r1 (Airlines and travel: "the widest margin is in" a part at 6.5%, beside one of a single company at 38.9%): a part with too few companies for a median is not in it
+    "economics_some": ["Of the parts with enough companies for a median, {layer:<B>} has the widest EBITDA margin: {agg:layer:<B>:ebitda:median} against "
+                       "{agg:theme:ebitda:median} for the companies counted that file it",
+                       "Of the parts with enough companies for a median, {layer:<B>} has the best return on assets: {agg:layer:<B>:roa:median} against "
+                       "{agg:theme:roa:median} for the companies counted that file it"],
+    "economics_one": ["In {layer:<B>}, the {agg:layer:<B>:roa:median#n|company|companies} with the figure earn a median return on assets of {agg:layer:<B>:roa:median}",
+                      "How the parts earn: margins and returns, part by part"],
     "economics": ["The widest margin is in {layer:<B>}: a median EBITDA margin of {agg:layer:<B>:ebitda:median} against "
                   "{agg:theme:ebitda:median} for the companies counted that file it",
                   "The best return on assets is in {layer:<B>}: a median of {agg:layer:<B>:roa:median} against "
@@ -67,10 +74,10 @@ TEMPLATES: dict[str, list[str]] = {
                        "Median P/E {agg:theme:pe:median} of the {agg:theme:pe:median#n|company|companies} with one",
                        "Size and valuation, part by part"],
     # deck241: after the map of the market value, whose title is who holds most of it (never the same finding on two pages)
-    "size_valuation_mapped": ["Median P/E {agg:theme:pe:median} of the {agg:theme:pe:median#n|company|companies} with one; the companies "
-                              "counted are worth {agg:theme:cap:sum} together",
+    "size_valuation_mapped": ["Median P/E {agg:theme:pe:median} of the {agg:theme:pe:median#n|company|companies} with one; the "
+                              "{agg:theme:cap:sum#n|company|companies} with a market value are worth {agg:theme:cap:sum} together",
                               "Median P/E {agg:theme:pe:median} of the {agg:theme:pe:median#n|company|companies} with one",
-                              "The companies counted are worth {agg:theme:cap:sum} together", "Size and valuation, part by part"],
+                              "The {agg:theme:cap:sum#n|company|companies} with a market value are worth {agg:theme:cap:sum} together", "Size and valuation, part by part"],
     "quarter": ["Revenue of the same companies was {agg:theme:quarter_sales:series@<LAST>} in the quarter to <LAST>",
                 "The latest quarters of the same companies"],
     "sector_lens": ["The busiest quarter is <MONTHS>, with {agg:lens:seasonality:<Q>} of a year's revenue for the median of "
@@ -92,9 +99,9 @@ TEMPLATES: dict[str, list[str]] = {
     # polish171: the date is the company's own close (the theme's price date is said in the source line; a company's close may be older)
     "price": ["At its close of {agg:co:<S>:close_date}, the largest company by market value, {name:<S>}, trades at {agg:co:<S>:pe} its "
               "earnings",
-              "Prices at the close of {agg:header:prices_as_of}", "Prices"],
+              "Latest closes, to {agg:header:prices_as_of}", "Prices"],
     "price_next": ["At its close of {agg:co:<S>:close_date}, {name:<S>}, the largest company by market value with a P/E, trades at {agg:co:<S>:pe} "
-                   "its earnings", "Prices at the close of {agg:header:prices_as_of}", "Prices"],
+                   "its earnings", "Latest closes, to {agg:header:prices_as_of}", "Prices"],
     "ownership_next": ["Promoters hold {agg:co:<S>:holding:promoter} of {name:<S>}, the largest company by market value with its holdings on file",
                        "Who owns the companies: promoters, foreign and domestic institutions", "Ownership"],
     "ownership": ["Promoters hold {agg:co:<S>:holding:promoter} of {name:<S>}, the largest company by market value",
@@ -114,13 +121,16 @@ TEMPLATES: dict[str, list[str]] = {
     "lens_all": ["The industry has {agg:lens:kpis_populated:count#of|measure|measures} of its own, every one found"],
     "lens_none": ["The industry has {agg:lens:kpis_populated:count#of|measure|measures} of its own, none of them found so far"],
     "numbers": ["The measures that matter for this business, and where the companies stand", "The numbers that matter"],
-    "lens_means": ["What each of the {agg:lens:kpis_populated:count#of|measure|measures} means; the companies counted disclose "
-                   "{agg:lens:kpis_populated:count} of them",
+    "lens_means": ["What each of the {agg:lens:kpis_populated:count#of|measure|measures} means; "
+                   "{agg:lens:kpis_populated:count} of them found for the companies counted",
                    "What each measure of the business means"],
     # lens174: a family reading more measures than the page has cards for (the others named under them)
-    "lens_means_main": ["What the main measures mean; the companies counted disclose {agg:lens:kpis_populated:count} of the "
-                        "{agg:lens:kpis_populated:count#of|measure|measures} of the industry",
+    "lens_means_main": ["What the main measures mean; {agg:lens:kpis_populated:count} of the "
+                        "{agg:lens:kpis_populated:count#of|measure|measures} of the industry found so far",
                         "What the main measures of the business mean"],
+    "lens_means_none": ["What each of the {agg:lens:kpis_populated:count#of|measure|measures} means", "What each measure of the business means"],
+    "lens_means_main_none": ["The business is read by {agg:lens:kpis_populated:count#of|measure|measures}: what the main ones mean",
+                             "What the main measures of the business mean"],
     "costs": ["Where the money goes: the main costs of a typical company", "Costs"],
     "drivers": ["What moves the industry, in general", "Drivers"],
     "rules": ["Regulators and rules in force on {agg:header:built_at}", "Regulators and rules"],
@@ -135,8 +145,10 @@ TEMPLATES: dict[str, list[str]] = {
 
 def headline(kind: str, model: ThemeModel, **params) -> list[dict]:
     """The section's headline as spans (text.fill): the first template whose every slot resolves; the slot-free last one otherwise."""
-    templates = TEMPLATES.get(kind, [kind.replace("_", " ").capitalize()])
     from ..docs import refs
+    if kind in ("lens_means", "lens_means_main") and refs.value(model, "lens:kpis_populated:count") == 0:
+        kind += "_none"          # ov r1 ("the companies counted disclose 0 of the 9 measures"): what was not found is not what they do not disclose
+    templates = TEMPLATES.get(kind, [kind.replace("_", " ").capitalize()])
     if refs.value(model, "model:layers") == refs.value(model, "model:layers:counted"):
         templates = [t.replace(WITH, "") for t in templates]
     if kind == "claims" and refs.value(model, "claims:dated") == 0:
@@ -230,6 +242,18 @@ def best_layer(model: ThemeModel) -> str | None:
     return None
 
 
+def _most_told(model: ThemeModel, k: str) -> str | None:
+    """The part whose median of `k` the most companies make."""
+    told = [(a.n, x.def_.id) for x in model.layers if (a := model.aggregates.get(f"layer:{x.def_.id}:{k}:median")) is not None and refs.usable(model, a.id)]
+    return max(told)[1] if told else None
+
+
+def _part_with_no_median(model: ThemeModel) -> bool:
+    k = chart_margin(model)
+    aggs = [model.aggregates.get(f"layer:{x.def_.id}:{k}:median") for x in model.layers if x.members]
+    return any(a is None or not a.n or a.n < BEST_MIN_N or refs.value(model, a.id) is None for a in aggs)
+
+
 def largest_company(model: ThemeModel, key: str) -> str | None:
     """The largest counted company by market value that has `key` as a plain value."""
     def cap(s):
@@ -268,7 +292,13 @@ def for_section(kind: str, model: ThemeModel, layer_id: str | None = None) -> li
     elif kind == "value_chain":
         p["L"] = largest_layer(model) or "-"
     if kind == "economics":
+        if p["B"] == "-" and chart_margin(model) == "roa" and (one := _most_told(model, "roa")):          # ov r1: "Median net margin" over a chart of the return on assets
+            return headline("economics_one", model, **{**p, "B": one})
         p["LAST"] = last_label(model, "theme:ebitda:series") or "-"
+        if p["B"] != "-" and _part_with_no_median(model):
+            got = headline("economics_some", model, **p)
+            if any(s.get("ref") for s in got):
+                return got
     elif kind == "quarter":
         p["LAST"] = last_label(model, "theme:quarter_sales:series") or "-"
     elif kind == "sector_lens":

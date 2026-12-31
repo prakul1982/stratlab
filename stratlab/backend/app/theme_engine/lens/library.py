@@ -71,6 +71,17 @@ KPI_FIELDS = frozenset({"id", "name", "definition", "unit", "direction", "period
                         "markets"})
 MARKETS = frozenset({"IN", "US"})          # deep206deck: a measure only one market's filings state ("markets": ["IN"]: an Indian bank's CASA)
 PERIOD_TEXT = {"quarter": "Quarter", "year": "Year", "month": "Month", "ttm": "Last twelve months"}
+PRICED = frozenset({"pe", "pb", "ev_ebitda", "p_ev", "p_ffo", "div_yield"})
+
+
+def period_text(k: dict) -> str:
+    """The period a measure's figure is of, as a table prints it. ov r1 ("P/E ... Year ... Filed accounts"): a multiple is the latest close's."""
+    return "Latest close" if k.get("id") in PRICED and k.get("source_kind") == "page" else PERIOD_TEXT.get(k["period"], k["period"])
+
+
+def source_text(k: dict) -> str:
+    """Where its figure comes from, as a table prints it."""
+    return "Exchange closes, filed accounts" if k.get("id") in PRICED and k.get("source_kind") == "page" else SOURCE_KINDS.get(k["source_kind"], k["source_kind"])
 
 # how strongly each source of evidence places a layer in a family (a tie keeps builder A's LayerDef.family, then the lens precedence). R217: a
 # layer's description never does (lens/placing: a mill's "fibre supply" read it as a telecom operator)
@@ -669,34 +680,39 @@ def _segments(model: ThemeModel, family: str, fams: dict, maps: dict, M) -> tupl
             tid = g["segment"] or "unmapped"
             amounts.setdefault(tid, {})[s] = amounts.get(tid, {}).get(s, 0.0) + amt
     reporters = sorted({s for d in amounts.values() for s in d})
-    basis, mix = "none", []
+    basis, mix, part_names = "none", [], {}
     if reporters:
         basis = "reported"
         tot_by = {s: sum(d.get(s, 0.0) for d in amounts.values()) for s in reporters}
         whole_a = A.total(f"family:{family}:seg", "revenue", tot_by, of=len(whole))
     else:
         # the parts' basis: each counted company's revenue under the taxonomy segment its part maps onto
+        # ov r1 (non-bank lenders: "31.4% of the revenue of 304 companies" beside "303 companies"): the revenue that is in the theme's total
+        total = model.aggregates.get("theme:revenue:sum")
         for x in layers:
-            tid = layer_seg(x.def_.id) or "unmapped"
-            for s in _whole(model, x.members):
+            # ov r1 (Capital goods (India): Cables, transformers and electrical equipment makers, the second-largest part at 19.2%, drawn as "The
+            # other parts"): a part placed in no segment is an area by its own name
+            tid = layer_seg(x.def_.id) or f"part:{x.def_.id}"
+            part_names[tid] = x.def_.name
+            for s in _whole(model, [s for s in x.members if total is None or s in total.members]):
                 r = _revenue(model, s)
                 if r is not None and r > 0:
                     amounts.setdefault(tid, {})[s] = r
         tot_by = {s: v for d in amounts.values() for s, v in d.items()}
         whole_a = A.total(f"family:{family}:seg", "revenue", tot_by, of=len(whole))
-        mapped = sum(v for t, d in amounts.items() if t != "unmapped" for v in d.values())
+        mapped = sum(v for t, d in amounts.items() if not t.startswith("part:") for v in d.values())
         if whole_a.value and mapped / whole_a.value * 100 >= MIX_MIN_SHARE:
             basis = "layers"
     if basis != "none" and whole_a.value:
         aggs[whole_a.id] = whole_a
-        order = [g.id for g in sp.segments] + ["unmapped"]
+        order = [g.id for g in sp.segments] + list(part_names) + ["unmapped"]
         for tid in sorted(amounts, key=order.index):
             part = A.total(f"family:{family}:seg:{tid}", "revenue", amounts[tid], of=len(whole))
             sh = A.share(f"family:{family}:seg:{tid}", "revenue", part, whole_a)
             aggs[part.id] = part
             aggs[sh.id] = sh
             seg = sp.seg(tid)
-            mix.append({"id": tid, "name": seg.name if seg else "Not mapped to a segment", "ref": part.id, "share_ref": sh.id,
+            mix.append({"id": tid, "name": seg.name if seg else part_names.get(tid) or "Not mapped to a segment", "ref": part.id, "share_ref": sh.id,
                         "members": part.members})
     # who sells what: a company marks a segment by its own reported segment, else by the part it is counted in
     rows = []

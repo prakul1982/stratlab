@@ -7,7 +7,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import drawn as DR
-from .base import Ctx, cell, group, raw, section, series, text, top_line, us_line, usable, year_table, years_with
+from .base import Ctx, cell, group, raw, section, series, text, top_line, us_line, usable, year_table, years_behind, years_with
 
 DEFERRED_WHY = "not a page of a lender's or an insurer's deck: its own pages (asset quality, funding and capital; or solvency and persistency) take its place"
 
@@ -22,9 +22,9 @@ def _restated_note(ctx: Ctx, lines: tuple[str, ...]) -> str:
 
 
 def financials(ctx: Ctx):
-    labels = years_with(ctx, "st:sales")
+    labels = years_with(ctx, "st:sales", len(years_behind(ctx, "sales_cagr_10y")) if usable(ctx, f"co:{ctx.sym}:sales_cagr_10y") else 10)     # ov r1: its base year too
     if len(labels) < 2:
-        ctx.omit("financials", "fewer than two years of sales are stored")
+        ctx.omit("financials", f"fewer than two years of {'revenue' if ctx.lender or ctx.insurer else 'sales'} are stored")
         return None
     items = [{"name": y, "value": raw(ctx, f"st:sales@{y}"), "cell": cell(ctx, f"st:sales@{y}")} for y in labels]
     what = "Revenue" if ctx.lender or ctx.insurer else "Sales"
@@ -34,10 +34,11 @@ def financials(ctx: Ctx):
     blocks = DR.lead(DR.years(ctx, labels, what), blocks)          # rel247: the years as a stair, the profit or the loss of each under it
     tiles = []
     for rid, lab in (("sales_cagr_3y", "three years"), ("sales_cagr_5y", "five years"), ("sales_cagr_10y", "ten years"),
-                     ("profit_cagr_5y", "profit, five years")):
+                     ("profit_cagr_5y", "profit, five years") if usable(ctx, f"co:{ctx.sym}:profit_cagr_5y") or _nm(ctx, f"co:{ctx.sym}:profit_cagr_5y")
+                     else ("profit_cagr_3y", "profit, three years")):          # ov r1 (NLC India: its net profit's three years on page 2 and not on its own page)
         ref = f"co:{ctx.sym}:{rid}"
         if usable(ctx, ref) or (ref and _nm(ctx, ref)):
-            tiles.append({"label": f"Growth a year, {lab}", "value": cell(ctx, ref), "sub": [], "series": []})
+            tiles.append({"label": f"Net profit, {lab.removeprefix('profit, ')}" if lab.startswith("profit") else f"{what}, {lab}", "value": cell(ctx, ref), "sub": [{"text": "a year"}], "series": []})
     if ctx.model.header.region == "US" or len(tiles) == 1:
         # us211 (the live US decks: one tile, "+7.7%", across the whole page): sales' and net profit's growth over the same years beside each
         # other, for whatever years there are, each with its line of years
@@ -220,7 +221,9 @@ def balance(ctx: Ctx):
     first = _mix(ctx, "funding", f"Where the money comes from, {Y}", "One bar, split by where the money on the balance sheet comes from.",
                  "fund", FUNDING)
     if first is None:
-        ctx.omit("balance", "the latest balance sheet is not stored")
+        # ov r1 (Sequans: "is not stored" two pages after a table with its shareholders' equity): one line of it is told as one
+        some = any(usable(ctx, f"fund:{Y}@{k}") for _n, k in FUNDING)
+        ctx.omit("balance", "too few lines of the latest balance sheet are stored to draw it" if some else "the latest balance sheet is not stored")
         return None
     blocks = [first, _mix(ctx, "uses", f"What it is in, {Y}", "One bar, split by what the money is in.", "uses", USES)]
     towers = DR.lead(DR.balance(ctx, FUNDING, USES), blocks)
@@ -295,11 +298,13 @@ def seasons(ctx: Ctx):
     for i, q in enumerate(qs):
         a, b = _quarter_months(fye, i + 1)
         words.append({"text": ("; " if i else "") + f"{q} runs from {a} to {b}"})
-    words.append({"text": ". Averaged over "})
+    one = raw(ctx, "season:n") == 1          # ov r1 (Gensol: "brings 37.3% of a year's sales on average", of one year): one year is no average
+    words.append({"text": ". Worked out from " if one else ". Averaged over "})
     words.append(cell(ctx, "season:n"))
-    words.append({"text": " whole " + ("year" if raw(ctx, "season:n") == 1 else "years") + " of quarters."})
+    words.append({"text": " whole " + ("year" if one else "years") + " of quarters."})
     blocks.append(S.words("seasons_months", words, priority=2))
     top = max(qs, key=lambda q: sh[q])
     a, b = _quarter_months(fye, qs.index(top) + 1)
-    head = H.first(m, ["The " + a + " to " + b + " quarter brings ", H.Ref(f"season:{top}"), " of a year's " + what + " on average"])
+    head = H.first(m, ["The " + a + " to " + b + " quarter brought ", H.Ref(f"season:{top}"), " of the year's " + what + ", the one whole year stored"] if one else
+                   ["The " + a + " to " + b + " quarter brings ", H.Ref(f"season:{top}"), " of a year's " + what + " on average"])
     return section("seasons", "seasons", "The seasons", head, blocks)

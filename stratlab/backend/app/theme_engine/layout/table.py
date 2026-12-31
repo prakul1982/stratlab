@@ -34,6 +34,7 @@ class TableSpec:
     # feat207cmp (additive): the name column as wide as its longest name (a third of the table at most) and the figure columns sharing the
     # rest evenly, so a table of few columns is not a wide name column beside headers wrapped to many lines
     even: bool = False
+    head_lines: int = 0                                     # ov r1: its heading at least this many lines high (a table beside its other half)
 
     def band(self, r: int) -> bool:
         return bool(self.bands and r < len(self.bands) and self.bands[r])
@@ -167,12 +168,21 @@ def _measure_one(t: TableSpec, w: float) -> TableLayout:
             for c in nums:
                 widths[c] += (most - widths[c]) * add + max(spare - level, 0.0) / len(nums)
             widths[t.name_col] -= spare
+    elif others == [t.name_col] and len(nums) == 1:
+        # ov r1 (a US company's appendix, one year of figures: "Dec / 2025" on two lines over a table the width of the page): one figure column's heading
+        # stands on one line where the names leave the room
+        c = nums[0]
+        spare = widths[t.name_col] - (max([ms.width(r[t.name_col], s) for r in body.rows] + [ms.width(str(t.head[t.name_col]), s, True)]) + 2 * PAD_X + SLACK)
+        more = ms.width(str(t.head[c]), s, True) + 2 * PAD_X + SLACK - widths[c]
+        if 0 < more <= spare:
+            widths[c] += more
+            widths[t.name_col] -= more
     elif not others and nums and rest > 0:         # every column a figure: the room is theirs alike
         for c in nums:
             widths[c] += rest / len(nums)
     if rest < 0.8 * max(1, len(others)):
         problems.append(f"numeric columns need {fixed:.2f} in of {w:.2f}")
-    head_h = max(len(ms.wrap(h, s, widths[c] - 2 * PAD_X, True)) for c, h in enumerate(t.head)) * ms.lh(s) + 2 * PAD_Y
+    head_h = max([t.head_lines] + [len(ms.wrap(h, s, widths[c] - 2 * PAD_X, True)) for c, h in enumerate(t.head)]) * ms.lh(s) + 2 * PAD_Y
     row_h = []
     py = t.pad_y
     for i, r in enumerate(t.rows):

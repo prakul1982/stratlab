@@ -10,8 +10,10 @@ import { checksRun } from "../lib/shareText";
 import { PublicFrame } from "../components/PublicFrame";
 import { PublicAd } from "../components/AdUnit";
 import { STATUS_NAME } from "../components/ui";
-import { Badge } from "../components/kit/Badge";
-import { Card, CardHead } from "../components/kit/Card";
+import { Card } from "../components/kit/Card";
+import { Box, BoxRow, Rows, type IconName, type Tint } from "../components/kit/blocks";
+import { PubBoxes } from "../components/pub/PubBoxes";
+import "../components/pub/rules.css";
 import { DataTable, type Column } from "../components/kit/DataTable";
 import { FactTable } from "../components/kit/FactTable";
 import { ErrorState, Skeleton } from "../components/kit/States";
@@ -36,6 +38,9 @@ type Member = NonNullable<Snapshot["group"]>["members"][number];
 /** auto105 (loop 2): the way in from a shared verdict: /new, where a visitor tries one idea with no sign-in (Gate's guest try), and the visit
  *  is said to have come from a shared link (?from=share, kept for the sign-up). */
 const TRY = "/new?from=share";
+
+/** A check's drawing, by how it came out. */
+const MARK: Record<string, [IconName, Tint]> = { ok: ["check", "green"], warn: ["warn", "orange"], bad: ["warn", "red"], plain: ["clock", "grey"] };
 
 const d = (iso: string) => { const t = asDate(iso); return `${monthShort(t)} ${t.getFullYear()}`; };
 
@@ -85,7 +90,7 @@ export function PublicVerdict({ token }: { token: string }) {
   ];
 
   return (
-    <PublicFrame action={<a className="btn sm" href={TRY}>Test your own idea free</a>}>
+    <PublicFrame action={<a className="btn outline sm" href={TRY}>Test your own idea free</a>}>
         {!snap && !gone && <Card><Skeleton label="Opening the verdict" /></Card>}
         {gone && (
           <ErrorState title="This verdict isn't available" action={{ label: "See what StratLab does", to: "/" }}>
@@ -105,8 +110,9 @@ export function PublicVerdict({ token }: { token: string }) {
               {snap.question && <p className="k-small k-muted">The question: {snap.question}</p>}
             </div>
 
-            <Card label="Return after costs">
-              <CardHead title="Return after costs" actions={<span className="k-note">{checksRun(v)} honesty checks · {v.passed} passed</span>} />
+            <Box title="Return after costs" note={`${checksRun(v)} honesty checks · ${v.passed} passed`}>
+              <div className="rp-two">
+              <div className="rp-main">
               {snap.series.t.length > 1 && (
                 <XYChart ariaLabel="Strategy against buy and hold" height={240} split={snap.series.split} times={snap.series.t} compare
                   splitNotes={["tuned on these years", "never seen"]}
@@ -125,35 +131,21 @@ export function PublicVerdict({ token }: { token: string }) {
                 ...(snap.stats.buy_hold_mdd != null ? [{ id: "hold-mdd", k: "Buy and hold's worst fall", v: <span className="k-down">{pct(snap.stats.buy_hold_mdd)}</span> }] : []),
                 { id: "trades", k: "Trades", v: String(snap.stats.n) },
               ]} />
-              {v.summary && (
-                <details className="pub-why" data-testid="verdict-why">
-                  <summary>What the result means</summary>
-                  <p className="k-small">{readablePoints(v.summary)}</p>
-                </details>
-              )}
-            </Card>
+              </div>
+              <section aria-label="The honesty checks"><Rows label="The honesty checks">
+                {v.checks.map((c) => { const [icon, tint] = MARK[checkTone(c.status)] ?? MARK.plain; return <BoxRow key={c.id} icon={icon} tint={tint} name={c.title} value={STATUS_NAME[c.status]} tone={c.status === "pass" ? "up" : undefined}>{c.detail}</BoxRow>; })}
+              </Rows></section>
+              </div>
+              {(v.summary || snap.group) && <PubBoxes cols={2} label="More on this result" boxes={[
+                ...(v.summary ? [{ id: "result-means", icon: "info" as const, tint: "purple" as const, name: "What the result means", what: "The checks' own sentence", testId: "verdict-why", body: <p className="k-small">{readablePoints(v.summary)}</p> }] : []),
+                ...(snap.group ? [{ id: "members", icon: "list" as const, tint: "blue" as const, name: `${snap.group.name}: member by member`, count: snap.group.members.length, what: "Trades, win rate and holding, for each", body: <DataTable label="Group members" columns={cols} rows={snap.group.members} rowKey={(m) => m.symbol} /> }] : []),
+              ]} />}
+            </Box>
 
-            <section className="pub-checks" aria-label="The honesty checks">
-              {v.checks.map((c) => (
-                <Card key={c.id} label={c.title}>
-                  <CardHead level={3} title={c.title} actions={<Badge tone={checkTone(c.status)}>{STATUS_NAME[c.status]}</Badge>} />
-                  <p className="k-small k-muted">{c.detail}</p>
-                </Card>
-              ))}
-            </section>
-
-            {snap.group && (
-              <Card label="Group members">
-                <CardHead title={`${snap.group.name}: member by member`} />
-                <DataTable label="Group members" columns={cols} rows={snap.group.members} rowKey={(m) => m.symbol} />
-              </Card>
-            )}
-
-            <Card label="Test your own idea">
-              <CardHead title="Is your idea real, or just lucky?" />
+            <Box title="Is your idea real, or just lucky?" label="Test your own idea">
               <p className="k-small k-muted">Try one of StratLab's well-known rule sets on a stock now, no sign-in needed, or describe your own in plain words with a free account. StratLab tests it on years of real prices, after real costs, and runs the same four honesty checks.</p>
-              <a className="btn k-btn-end" href={TRY}>Test your own idea free</a>
-            </Card>
+              <div className="rp-acts"><a className="btn" href={TRY}>Test your own idea free</a></div>
+            </Box>
             <p className="k-note">Shared from StratLab. Research and paper trading only: past results don't predict future returns, and this isn't investment advice. The strategy's rules are private to the person who shared it.</p>
             {/* ADS-1: after the closing note, clear of the "Test your own idea" button; nothing while ads are off */}
             <PublicAd />

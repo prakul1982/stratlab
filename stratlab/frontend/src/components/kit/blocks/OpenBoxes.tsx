@@ -1,7 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { hold, open as grow, shut, swap } from "../../../lib/move";
 import { IconSquare, Turn, type IconName, type Tint } from "./icons";
-import { evenRows } from "./sums";
+import { evenRows } from "./even";
+import { usePrinting } from "../../../lib/printing";
 
 export interface OpenBox {
   id: string; icon: IconName; tint?: Tint; name: string; /** the name on the box when the whole one is long; a screen reader hears the whole one */ short?: string;
@@ -55,7 +56,7 @@ function Panel({ box, at, x, leaving, onGone, id }: { box: OpenBox; at: number; 
  * time. Only detail, method and history go in one: what a page is for stands open on the page (THE PARTS CHECK, rule 3), and the box's second line says what is inside. */
 export function OpenBoxes({ boxes, open, onOpen, label, min = 250, testId }: { boxes: OpenBox[]; /** the open one's id: the page keeps it (its address) */ open?: string | null; onOpen?: (id: string | null) => void; label: string;
   /** the narrowest a box may be before a row holds one fewer */ min?: number; testId?: string }) {
-  const [own, setOwn] = useState<string | null>(null), [grid, setGrid] = useState<HTMLDivElement | null>(null), cols = useCols(grid, min), rows = evenRows(boxes.length, cols);
+  const [own, setOwn] = useState<string | null>(null), [grid, setGrid] = useState<HTMLDivElement | null>(null), cols = useCols(grid, min), rows = evenRows(boxes.length, cols), printing = usePrinting();
   const [x, setX] = useState(0), at = open === undefined ? own : open, i = boxes.findIndex((b) => b.id === at), end = i < 0 ? -1 : rows.end[i];
   // one panel, `n`, while the box stays open or another box of its row is pressed: also when the boxes come to stand in other rows (a screen turned, a box that came later), so
   // what is in it is never read twice. A panel that closes, or that another row's panel takes over from, stays until it has shut
@@ -89,5 +90,7 @@ export function OpenBoxes({ boxes, open, onOpen, label, min = 250, testId }: { b
           <Turn />
         </button>,
         ...(ends.has(k) ? panel(k) : [])])}
+      {/* on paper nothing can be pressed: every closed box prints with its name, after the row (30 Dec 2026) */}
+      {printing && boxes.filter((b) => b.id !== at).map((b) => <section key={`print-${b.id}`} className="kb-printed" aria-label={b.name}><h3>{b.name}</h3>{b.body()}</section>)}
     </div>);
 }

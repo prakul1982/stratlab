@@ -654,7 +654,7 @@ def view(entry: dict, p: dict) -> dict:
     newer = _index_newer(region, dive_day, ddays)   # r69e: a company priced at a later close than its row in the dive: that close's value
     caps, revs, ev = ({**_index_caps(region), **dcaps, **{k: x[0] for k, x in newer.items()}},
                       restated_sales(_index_sales(region), _revenues(region, entry["name"], p, dive)), _evidence(dive))
-    known = stock_pages.companies(region)
+    known, none = stock_pages.companies(region), stock_pages.no_page_symbols(region)
     ffos = reported_ffos(dive)                # e82: a property owner's FFO as its annual report states it
     # e77 (the R76 decks: "OSI Systems Inc" in the deck beside "Osi Systems Inc" here; "ExxonMobil Holdings Corp" after the owner's "Exxon Mobil
     # Corporation"): each company named as the app's rows and the deck name it (the stored dive's name), a reporting registrant's name first
@@ -679,7 +679,7 @@ def view(entry: dict, p: dict) -> dict:
                 state = "description_verified"
             nm_ = stock_pages.reporting_name(region, sym) or named.get(sym) or c.get("name") or sym
             rows.append({"symbol": sym, "name": clean_name(public_words(nm_, 100) or sym),
-                         "page": stock_pages.path(region, sym) if sym in known else None,
+                         "page": stock_pages.path(region, sym) if sym in known and sym not in none else None,
                          "cap": money(region, caps.get(sym)), "cap_v": caps.get(sym) if isinstance(caps.get(sym), (int, float)) else None,
                          "revenue": money(region, rev[0], rev[2]) if rev else None,
                          "year": str(rev[1] or "")[:20] if rev else None, "evidence": state if state in EVIDENCE_PUBLIC else None,

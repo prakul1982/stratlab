@@ -113,6 +113,54 @@ def said_beside(g: dict) -> str | None:
     return None
 
 
+_COUNTED = re.compile(r"\s?(?:\+\s?)?(?P<n>gigawatt[- ]hours?|megawatt[- ]hours?|gwh|mwh|gigawatts?|megawatts?|gw|mw|mtpa|million tonnes|million tons|tonnes|tons|"
+                      r"branches|stores|outlets|showrooms|hospitals|clinics|beds|rooms|keys|people|employees|freshers|vehicles|aircraft|planes|units|"
+                      r"homes|plants|cities|customers|subscribers)\b", re.I)
+_COUNT_SHORT = {"gigawatt": "GW", "megawatt": "MW", "gw": "GW", "mw": "MW", "gwh": "GWh", "mwh": "MWh", "mtpa": "MTPA"}
+
+
+_THOUSANDS = {"gigawatt": "MW", "gigawatts": "MW", "gw": "MW", "gwh": "MWh"}      # a figure kept in thousandths of the words' own unit ("2.5 GW", kept as 2,500)
+
+
+def counted_in(g: dict) -> str:
+    """ov r1 (Tata Power: "What it named: 800 to 900", "What was filed: 419"): what a plain number counts, in the target's own words beside its figure
+    ("commission almost 800 megawatts to 900 megawatts": "MW"); "" where they name none."""
+    for text in (str(g.get("what") or ""), str(g.get("quote") or "")):
+        for m in _NUM.finditer(text):
+            if g.get("low") is None or (x := float(m.group(0).replace(",", "") or 0)) not in (v := abs(float(g["low"])), v / 1000):
+                continue
+            rest = text[m.end():]
+            on = _ON.match(rest)
+            u = _COUNTED.match(rest) or (_COUNTED.match(rest[on.end():]) if on else None)
+            if u:
+                w = re.sub(r"\s+", " ", u.group("n").lower().replace("-", " "))
+                if x != v:                                          # ov r1 (Tata Power: "about 2.5 GW" kept as 2,500 and printed "2500%")
+                    if w in _THOUSANDS:
+                        return _THOUSANDS[w]
+                    continue
+                hour = w.endswith(("hour", "hours"))
+                return _COUNT_SHORT.get(w) or (_COUNT_SHORT.get(w.split(" ")[0].rstrip("s"), "") + ("h" if hour else "") if "watt" in w else w)
+    return ""
+
+
+# ov r1: the reader's own remark that the unit it had to choose is wrong ("(count, not crore)", "(million, not %)", "(a per-ton figure, not crore)")
+_NOTE = re.compile(r"\s*\([^()]*\bnot (?:in |a |an )?(?P<not>crores?|%|percent(?:age)?|per cent)\)", re.I)
+_VOIDED = {**dict.fromkeys(("crore", "crores"), ("crore", "cr", "rs crore", "inr crore")), **dict.fromkeys(("%", "percent", "percentage", "per cent"), ("%", "percent", "pct"))}
+_A_UNIT = re.compile(r"\bper (?:metric )?(?P<u>tons?|tonnes?|litres?|units?|barrels?|bags?|kg|room|bed|sq\.? ?(?:ft|feet)|square (?:foot|feet))\b", re.I)
+
+
+def a_unit(g: dict) -> str:
+    """ov r1: what an amount is told for each of ("EBITDA per metric ton of ₹500": "ton"), or "": such a figure is never crore or millions of the company's."""
+    what = _NOTE.sub("", str(g.get("what") or ""))
+    m = _A_UNIT.search(what)
+    if g.get("low") is None or not m or said_beside(g) not in ("crore", "million", "") or str(g.get("unit") or "") in ("%", "percent", "x", "bps") or _BIG.search(what):
+        return ""
+    return re.sub(r"s$", "", m.group("u").lower())
+
+
+_BIG = re.compile(r"\b(?:crores?|cr|lakhs?|millions?|billions?|mn|bn)\b", re.I)
+
+
 def unit_of(g: dict) -> str:
     """A target's unit: "%", "crore" (rupees), "million" (dollars or a foreign filer's own) or "" (a plain number, such as
     a count), from what the AI gave, else from the words of the target itself. A target in rupees crore is never printed
@@ -121,6 +169,13 @@ def unit_of(g: dict) -> str:
     beside = said_beside(g)
     if beside == "bps":
         return "bps"
+    if a_unit(g):
+        return ""                                    # ov r1 (UltraTech: "EBITDA per metric ton of ₹500", printed "500 crore")
+    if beside in (None, "") and counted_in(g):
+        return ""                                    # ov r1: its own words count something else ("2.5 GW", "2,800 branches")
+    note = _NOTE.search(str(g.get("what") or ""))
+    if note and given in _VOIDED[note.group("not").lower()]:
+        return beside if beside in ("million", "x") else ""      # ov r1 (Bajaj Finance: "New loans of 60 to 62 million (million, not %)", printed "60 to 62%")
     if beside == "" and given in ("%", "percent", "pct", "", "number") and str(g.get("metric") or "other") == "other":
         return ""                                    # Release 236 (Infosys: "hire over 20,000 freshers" shown as "20,000%"): a plain number in its own words
     if given in ("%", "percent", "pct"):
@@ -143,6 +198,8 @@ def unit_of(g: dict) -> str:
         return "%"                                   # R212 (Coca-Cola: "EPS growth of 2% to 3% versus $2.88" kept as 2 to 3 million)
     if given == "%" and said in ("crore", "million", "x"):
         return said                                  # the AI's "%" for an amount the target itself gives in money (or a multiple)
+    if given == "crore" and beside == "million":
+        return "million"                             # ov r1 (Sun Pharma: "US$ 100 million ... (amount is in US dollars, not crore)" printed as "100 crore")
     if given == "crore" and said == "million":
         return said                                  # R211 (Deere's deck: "5000 to 5500 crore"): dollars, whatever unit the form offered
     return given or said
@@ -292,9 +349,37 @@ def rescale(low: float | None, high: float | None, text: str) -> tuple[float | N
 
 _HISTORY = re.compile(r"\b(?:has|have|had) (?:been|grown|delivered|achieved|clocked|reported)\b|\b(?:for|over|in|during) (?:the )?(?:last|past|previous) \w+ (?:years?|quarters?|decades?)\b|"
                       r"\bwe (?:grew|delivered|achieved|clocked|reported|did)\b|\bsince (?:19|20)\d\d\b|\bso far\b", re.I)
-_AHEAD = re.compile(r"\b(?:will|would|shall|should|expect\w*|target\w*|guid\w*|aim\w*|aspir\w*|plan\w*|going forward|next|coming|confident|strive|envision\w*|"
+_AHEAD = re.compile(r"\b(?:will|would(?! have)|shall|should|expect\w*|target\w*|guid\w*|aim\w*|aspir\w*|plan\w*|going forward|next|coming|confident|strive|envision\w*|"
                     r"intend\w*|endeavou?r\w*|looking (?:to|at)|hope|project\w*|anticipat\w*|ahead)\b|\bwe(?:'ll| are going to)\b", re.I)
 _ASKED = re.compile(r"\?\s*$|\b(?:sir|ma'?am|madam)\b", re.I)
+
+
+_SPEAKER = re.compile(r"^(?:[A-Z][a-z.]+(?: [A-Z][a-z.]*){1,3}|Management|Moderator): ")
+_SPOKEN = re.compile(r"^(?:(?:and|so|but|now|well|actually|basically|okay|ok|yes|yeah|see|you see|lastly|again|obviously|therefore)\b,? )+", re.I)
+_TO_THEM = re.compile(r"\bwhen you (?:say|said)\b|\byou (?:are|were|have been|had)? ?(?:talk|say|said|mention|guid|indicat)\w*", re.I)
+WORDS_KEPT = 160               # of a sentence kept as the target's own line (outlook_guidance)
+
+
+def raw_line(g: dict) -> bool:
+    """Whether a target's line is the sentence of its document, not a line written for it."""
+    what, quote = (" ".join(str(g.get(k) or "").split()) for k in ("what", "quote"))
+    return len(what) >= 25 and what == quote[:WORDS_KEPT].strip()
+
+
+def unclear(g: dict) -> bool:
+    """ov r1 (Apollo Hospitals: "we have been guiding on this point that 13.1% in this year should be ... upwards of 17%, 18%", kept as a target of 13.1%;
+    HDFC Life: an analyst's "when you say that the VNB growth will be ...", a target of 24.2%): a sentence taken whole from a call, spoken to the
+    management, or with more than one percentage in it: which one is the target is a guess, and what is guessed is not said."""
+    if not raw_line(g) or str(g.get("unit") or "") not in ("%", "percent"):
+        return False
+    quote = str(g.get("quote") or "")
+    return bool(_TO_THEM.search(quote)) or len(_PCT_RANGE.findall(quote)) > 1
+
+
+def spoken_away(what: str) -> str:
+    """A sentence of a call without its speaker's name and the words that only open it ("Nitin Agarwal: Actually, We are looking at": "We are looking at")."""
+    t = _SPOKEN.sub("", _SPEAKER.sub("", what.strip()))
+    return t[:1].upper() + t[1:] if t else what
 
 
 def is_target(g: dict) -> bool:
@@ -306,10 +391,10 @@ def is_target(g: dict) -> bool:
         return False
     if _HISTORY.search(quote) and not _AHEAD.search(quote):
         return False
-    return not past_result(g)
+    return not past_result(g) and not unclear(g)
 
 
-_PAST_VERB = re.compile(r"\b(?:was|were|grew|delivered|rose|fell|increased|decreased|declined|achieved|reported|posted|totall?ed|generated|spent|invested)\b", re.I)
+_PAST_VERB = re.compile(r"\b(?:was|were|grew|delivered|rose|fell|increased|decreased|declined|achieved|reported|posted|totall?ed|generated|spent|invested|done|did|clocked|registered|recorded)\b", re.I)
 _LOOKS_ON = re.compile(r"\b(?:guidance|outlook|forecast\w*|estimate\w*|range|to be)\b", re.I)
 _CLAUSE = re.compile(r"(?<!\d)[,;]|[,;](?!\d)|\.\s|\n|\band (?=(?:is|are|we|it|raised|expects?|full)\b)", re.I)
 
@@ -440,6 +525,15 @@ def with_figure(g: dict) -> dict:
     return {**g, "low": float(lo), "high": float(hi) if hi else None, "unit": "%"}
 
 
+_ASIDE = re.compile(r"\s*\((?:the )?(?:amounts?|figures?|units?) (?:is|are) in [^)]*\)", re.I)      # ov r1: the reader's own note on the unit, no word of the company's
+_DOLLARS = re.compile(r"\$|\busd\b|\bdollars?\b", re.I)
+
+
+def in_dollars(g: dict) -> bool:
+    """ov r1: an amount in millions that its own words give in dollars."""
+    return str(g.get("unit") or "") == "million" and bool(_DOLLARS.search(f"{g.get('what') or ''} {g.get('quote') or ''}"))
+
+
 def fix(g: dict) -> dict | None:
     """One pulled-out target as management said it: its measure and unit read again from its own words, a percentage written as a
     percentage, nothing kept that isn't a target of the company's. Applied to a new read and to a card stored before (no second reading
@@ -450,13 +544,17 @@ def fix(g: dict) -> dict | None:
     g = with_figure(g)
     unit = unit_of(g)
     metric = kind_of(str(g.get("metric") or "other"), unit, text, g)
-    metric = as_amount(metric, unit, str(g.get("what") or ""))
+    metric = "other" if a_unit(g) else as_amount(metric, unit, str(g.get("what") or ""))
     low, high = g.get("low"), g.get("high")
     if unit in ("%", "") and metric in (*TOLERANCE, "gross_margin", "roce", "other") and low is not None:
         low, high = rescale(low, high, text)
     if unit == "million":
         low, high = in_millions(low, high, text)
     seg = segment_of(g)
+    line = spoken_away(str(g.get("what") or "")) if raw_line(g) else str(g.get("what") or "")
+    line = _NOTE.sub("", _ASIDE.sub("", line)).strip()
+    if line and line != g.get("what"):
+        g = {**g, "what": line}
     return {**g, "metric": metric, "low": low, "high": high, "unit": unit, **({"segment": seg} if seg else {})}
 
 
@@ -629,7 +727,7 @@ def outlook_guidance(text: str, said: date, fye: int = 3, us: bool = False) -> l
         per = sentence_period(sent, said, fye)
         if not per or period_end(per, fye) <= said:
             continue
-        base = {"period": period_label(per), "what": sent[:160], "quote": sent[:300]}
+        base = {"period": period_label(per), "what": sent[:WORDS_KEPT], "quote": sent[:300]}
         m = _PM.search(sent)
         if m:                                           # "revenue is expected to be $43.0 billion, plus or minus 2%"
             v = float(m.group(1).replace(",", "")) * (1000 if m.group(2).lower() in ("billion", "bn") else 1)

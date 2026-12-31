@@ -131,7 +131,7 @@ def _own(rows, meta, b):
 
 
 def _scatter(rows, meta, b):
-    return points.margin_growth, ([flat(r) for r in rows],), _opts(meta, "x_label", "y_label", "unit", "label", "most", "medians")
+    return points.margin_growth, ([flat(r) for r in rows],), _opts(meta, "x_label", "y_label", "unit", "label", "most", "medians", "lead")
 
 
 def _dots(rows, meta, b):
@@ -291,7 +291,7 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "icons": (_icons, "visual", 1.0, 0.0, 3.0, 4.6),
     "lanes": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),
     "part_steps": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),        # ui197: each part's own steps, a lane a part (the guide's "how each part earns")
-    "nodes": (_nodes, "visual", 2.0, 0.0, 2.8, 3.8),
+    "nodes": (_nodes, "visual", 1.6, 0.0, 2.8, 3.8),
     "icon_cards": (_icon_cards, "visual", 1.2, 0.0, 3.6, 5.4),    # guide201: cards led by a drawn icon (the guide's explainer)
     "step_flow": (_steps, "visual", 2.4, 0.0, 4.0, 5.4),        # guide201: how the product is made, icon circles joined by arrows
     "small_multiples": (_multiples, "visual", 2.4, 0.0, 3.8, 5.2),
@@ -511,7 +511,8 @@ def to_section(section, required: bool = True, mergeable: bool = False) -> Secti
         lb = to_layout_block(b)
         blocks.append(lb)
         if lb.kind == "table" and b.excluded_note and not field(b, "meta", {}).get("no_note"):
-            blocks.append(LayoutBlock(f"{lb.id}:note", kind="text", priority=3, paras=[b.excluded_note], min_h=0.3, splittable=False))
+            blocks.append(LayoutBlock(f"{lb.id}:note", kind="text", priority=3, paras=[b.excluded_note], min_h=0.3, splittable=False,
+                                      appendix=lb.appendix))          # ov r1 (Nuclear: "lowest, highest and how many companies ..." on a page, its table in the appendix)
     return SectionSpec(section.id, section.title or section.id, field(section, "headline", ""), blocks, required, mergeable)
 
 

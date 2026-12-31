@@ -41,8 +41,8 @@ const edited = (edit: (j: Record<string, any>) => Record<string, any>) => async 
 const lastDay = (j: Record<string, any>) => ({ ...j, live: null, pending: PENDING, as_of: "2026-10-08",
   today: j.today ? { ...j.today, day: "2026-10-08" } : j.today });
 
-// ---------- R8B-002: the paper overview's worst day and deepest fall ----------
-test("the paper overview gives the worst day and the deepest fall from the whole run (R8B-002)", async ({ page }) => {
+// ---------- R8B-002: the paper overview's worst day and worst fall ----------
+test("the paper overview gives the worst day and the worst fall from the whole run (R8B-002)", async ({ page }) => {
   const overview = { currencies: [{ currency: "INR", sessions: 1, capital: 5000000, equity: 4831323, pnl: -168677, today: 42608, open_value: 0,
     worst_day: { date: "2026-10-05", pnl: -101891 }, best_day: { date: "2026-10-09", pnl: 42608 }, max_drawdown_pct: -5.41,
     deepest_fall: { pnl: -270494, pct: -5.41, date: "2026-10-09" },

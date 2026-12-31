@@ -9,10 +9,10 @@ from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
 from . import statements
-from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, section, text, top_line, usable, year_table
+from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, sec_industry, section, text, top_line, usable, year_table
 
 GAP_WORDS = {"not_disclosed": NOT_FOUND_IN, "not_read_yet": "not read yet", "not_filed_in_market": "not filed in this market",
-             "source_unavailable": "its source could not be read", "too_few_peers": "too few peers to compare"}
+             "source_unavailable": "its source could not be read", "too_few_peers": ""}          # ov r1 (Ulta, of nine peers: "Left out ...: Banco Santander: too few peers to compare"): each such gap says it in its own words
 SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "business": "The business and how it earns",
                  "financials": "Sales and profit over the years", "margins": "Margins and returns", "cash": "Profit into cash",
                  "working_capital": "Working capital", "balance": "Balance sheet", "quarters": "The quarters", "peers": "Peers and valuation",
@@ -40,7 +40,7 @@ def method(ctx: Ctx):
              {"name": text("This deck"), "what": text("Each page leads with one picture of one measure, with its source line."),
               "products": []}]
     blocks = [S.visual("nodes", "how_made", "How this deck is made", {"parts": parts},
-                       "From the stored filings to this deck: nothing is read live and no figure is written by AI.", min_h=1.8)]
+                       "From the stored filings to this deck: nothing is read live and no figure is written by AI.", min_h=1.6)]
     rows = []
     h = m.header
     rows.append(S.row("basis", {"what": text("Basis"), "text": text(f"{h.basis.capitalize()} statements" + (f": {h.basis_note}" if h.basis_note
@@ -51,14 +51,18 @@ def method(ctx: Ctx):
                                                                           "return on it, as a financial company is, and on what it owns.")}))
     elif ctx.family:
         ev = next((e for e in h.family_evidence if e.text and not _digits(e.text)), None)
-        from .lens import family_word
-        rows.append(S.row("family", {"what": text("Family"), "text": text(f"Read as a company of the {family_word(ctx.family, h.region)} family"
+        from .lens import family_word, in_family
+        rows.append(S.row("family", {"what": text("Family"), "text": text(f"Read as a company of the {in_family(family_word(ctx.family, h.region))} family"
                                                                           + (f", from {_evidence(ev.kind)}{_said(ev.text)}" if ev else "") + ".")}))
     if m.peers.basis:
-        rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis))}))
+        rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis, h.region) + (
+            # ov r1 (Hindustan Petroleum: "a family median of 31.6%" and "a peer median of 18.8%" of one measure, a page apart): the two groups
+            " A family median is of those among them whose business is of its own kind; three with the figure make one."
+            if _family_median(ctx) else ""))}))
     rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
-        "Growth is compound a year between the years named. Years and quarters are labelled by the month they end in. Marks: n.m. not "
-        "meaningful (a tiny base), n.a. not applicable, – not stored (never a zero), few: too few companies for a median.")}))
+        "Growth is compound a year between the years named, worked out, as ratios are, before amounts are rounded. Years and quarters carry "
+        "the month they end in. Marks: n.m. not meaningful (a tiny base, a profit above the sales, or a loss of more than twice the sales), n.a. not applicable, – not stored (never a zero), few: too few for "
+        "a median.")}))
     rows.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model, ctx.audience))}))
     ar_row = annual_row(ctx)
     if ar_row is not None:
@@ -69,6 +73,7 @@ def method(ctx: Ctx):
     # that part
     details: dict[str, list[str]] = {}
     seen, unread = set(), set()
+    small: dict[str, str] = {}          # ov r1 ("...is classified for the company; The next results date"): a line that follows a semicolon starts as it was written
     for g in m.data_gaps:
         what = _plain(g.what)
         name = page_name(ctx, g.section)
@@ -78,8 +83,9 @@ def method(ctx: Ctx):
             continue
         seen.add((g.section, g.what))
         why = GAP_WORDS.get(g.why, g.why)
-        line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() else f": {why}"), GAP_CHARS)
+        line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() or why == GAP_WORDS["not_read_yet"] and (what.endswith((" is not stated", " is not stored")) or " period stored" in what or ": not stored yet" in what) else f": {why}"), GAP_CHARS)
         details.setdefault(g.section, []).append(line)
+        small[line] = f"{what[:1]}{line[1:]}"
         if g.why in ("not_read_yet", "source_unavailable"):
             unread.add(line)
     gaps = []
@@ -100,11 +106,11 @@ def method(ctx: Ctx):
             continue
         if not more:
             same[o["why"]] = len(gaps)
-        gaps.append(S.row(f"left:{o['id']}", {"where": text(where), "what": text("; ".join([f"Not drawn: {o['why']}"] + more) + ".")}))
+        gaps.append(S.row(f"left:{o['id']}", {"where": text(where), "what": text("; ".join([f"Not drawn: {o['why']}"] + [small.get(x, x) for x in more]) + ".")}))
     for sec, lines in details.items():
         for k in range(0, len(lines), GAP_DETAILS):
             gaps.append(S.row(f"gap:{sec}:{k}", {"where": text(top_line(ctx, page_name(ctx, sec))),
-                                                 "what": text("; ".join(lines[k:k + GAP_DETAILS]) + ".")}))
+                                                 "what": text("; ".join(x if not i else small.get(x, x) for i, x in enumerate(lines[k:k + GAP_DETAILS])) + ".")}))
     gaps += annual_gaps(ctx)
     for i, what in enumerate(ctx.unread):          # one click (plan 6.3): a read started with this deck that has not landed yet
         if not _digits(what):
@@ -190,7 +196,12 @@ def _plain(t: str) -> str:
     import re
 
     from ...gates.advice import banned_in
-    t = " ".join(str(t or "").split())
+    # ov r1: how the store keeps a thing is no reader's reason: "(stored filings read before pledges were parsed)", "(kept with the long piece when the
+    # standalone page is read)", "(not in this build's inputs)", ": kept with the long piece; the promoter share is ..."
+    t = re.sub(r" \([^()]*(?:\bparsed|\blong piece\b|\bbuild's inputs\b|\blens file\b|\(?K\d+)[^()]*\)", "", " ".join(str(t or "").split()))
+    t = re.sub(r": kept with the long piece(?:; )?", lambda m: ": " if m[0].endswith("; ") else "", t).replace(" held in the server's price cache", " stored")
+    if t.startswith("segment shares of revenue: named, not stated"):          # (Voltas: said a second time after "states no share of revenue for them")
+        return ""
     for w, x in PLAIN_WORDS.items():
         t = re.sub(rf"\b{w}\b", x, t)
     return "" if not t or _digits(t) or banned_in(t) else t
@@ -213,15 +224,23 @@ def _said(text: str) -> str:
     if m := _LAYER.search(text):
         return f" (“{m[1]}”, its part “{m[2]}”)" if m[2] else f" (“{m[1]}”)"          # counted in the theme, its part not stored
     text = re.sub(r" \([\w.]+\.json\)$", "", text)
-    text = re.sub(r"'([^']+)'", r"“\1”", text)
+    # ov r1 (“Commercial Banks, Nec”): the SEC's title as a reader knows it (stock_pages.plain_industry), without its "not elsewhere classified"
+    text = re.sub(r"'([^']+)'", lambda q: f"“{sec_industry(q[1]) if text.startswith('the SEC files') else q[1]}”", text)
     if text.startswith("industry “"):
         return f", {text[9:]}"
     lead = "its own description says "
     return f", which says {text[len(lead):]}" if text.startswith(lead) else f": {text}"
 
 
-def _peer_words(basis: str) -> str:
+def _family_median(ctx: Ctx) -> bool:
+    """Whether one of the industry's measures prints beside its family's median."""
+    from .lens import measures
+    return not any(o.get("id") == "lens" for o in ctx.omitted) and any(m["median"] for m in measures(ctx))
+
+
+def _peer_words(basis: str, region: str = "IN") -> str:
     kind, _, what = basis.partition(":")
+    what = sec_industry(what) if region == "US" and kind == "industry" else what
     if kind == "industry" and what and not _digits(what):
         return f"Companies of the same industry ({what}), the company itself left out of every median; three peers with a figure make a median."
     if kind == "near":
@@ -235,7 +254,7 @@ def _peer_words(basis: str) -> str:
 PL = [("Sales", "st:sales"), ("Operating costs", "st:expenses"), ("EBITDA", "st:ebitda"), ("EBITDA margin", "rs:ebitda_margin"),
       (OTHER_INCOME, "st:other_income"), ("Interest", "st:interest"), ("Depreciation", "st:dep"), ("Operating income", "st:operating_income"),
       ("Operating margin", "rs:operating_margin"), ("Profit before tax", "st:pbt"),
-      ("Tax rate", "st:tax_pct"), ("Net profit", "st:profit"), ("Net profit to shareholders", "st:profit_owners"), ("Net margin", "rs:net_margin"), ("Earnings a share", "st:eps"),
+      ("Tax rate", "rs:effective_tax"), ("Net profit", "st:profit"), ("Net profit to shareholders", "st:profit_owners"), ("Net margin", "rs:net_margin"), ("Earnings a share", "st:eps"),
       ("Dividend payout", "st:dividend_payout")]
 BS = [("Equity capital", "st:equity_capital"), ("Reserves", "st:reserves"), ("Net worth", "st:net_worth"), ("Borrowings", "st:borrowings"),
       ("Other liabilities", "st:other_liabilities"), ("Fixed assets", "st:fixed_assets"), ("Capital work in progress", "st:cwip"),
@@ -243,12 +262,22 @@ BS = [("Equity capital", "st:equity_capital"), ("Reserves", "st:reserves"), ("Ne
 CF = [("Cash from operations", "st:cfo"), ("Cash from investing", "st:cfi"), ("Cash from financing", "st:cff"), ("Capex", "st:capex"),
       ("Free cash flow", "st:fcf"), ("Receivable days", "st:receivable_days"), ("Inventory days", "st:inventory_days"),
       ("Payable days", "st:payable_days"), ("Cash conversion cycle", "st:ccc"), ("ROCE", "st:roce"), ("ROE", "rs:roe"),
+      # (the tax rate once, with the lines it belongs to: ov r1, Easy Trip Planners' "−8%" on a loss, and 28% twice on one page for the others)
       # cdeck2b: the ratios worked out once (model/ratios.py), year by year beside the lines they come from
       ("Cash from operations to net profit", "rs:cfo_to_profit"), ("Debt to equity", "rs:debt_equity"), ("Interest cover", "rs:interest_cover"),
-      ("Effective tax rate", "rs:effective_tax"), ("Other income, share of profit before tax", "rs:other_income_share_of_pbt")]
+      ("Other income, share of profit before tax", "rs:other_income_share_of_pbt")]
 LENDER_OUT = {"st:ebitda", "rs:ebitda_margin", "st:operating_income", "rs:operating_margin", "st:receivable_days", "st:inventory_days", "st:payable_days", "st:ccc", "st:roce", "rs:debt_equity",
               "rs:interest_cover", "rs:cfo_to_profit", "rs:other_income_share_of_pbt"}
 CHUNK = 5
+WHOLE = 6                       # ov r1 (six years stored: five in one table and the latest alone on the next page): as many years stand in one table
+
+
+def spans_of_years(years: list[str]) -> list[list[str]]:
+    """The years of the statements' tables: all in one up to WHOLE of them, else two even halves, the older first."""
+    if len(years) <= WHOLE:
+        return [years] if years else []
+    half = max(len(years) - CHUNK, (len(years) + 1) // 2)
+    return [years[:half], years[half:]]
 QUARTER_COLS = 12
 
 
@@ -264,7 +293,7 @@ def appendix(ctx: Ctx):
     m = ctx.model
     years = ctx.years[-10:]
     # sweep198: a company with no stored year has no statement table (it is named on the method page), never a crash on an empty span
-    chunks = [years[i:i + CHUNK] for i in range(0, len(years), CHUNK)] if len(years) > CHUNK else ([years] if years else [])
+    chunks = spans_of_years(years)
     blocks = []
     basis = m.header.basis
     # cdeck2b: the three statements in one table a span of years, a band row naming each (one table taller than a page flows into the room

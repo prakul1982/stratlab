@@ -31,7 +31,7 @@ test("LIVE13B-001: the home page's start-up frame is the landing's header and he
   const home = Object.fromEntries(pageFiles(read("index.html"), ["fraunces-latin-400-italic-AbC1.woff2"]))["index.html"];
   // the header: the landing's (logo with its wordmark, the site's links in the same boot-nav, the phone menu, Sign in)
   assert.match(home, /<header class="lp-nav" data-boot-head><a href="\/" class="brand" aria-label="StratLab home"><span class="logo logo-46"><svg [^>]*class="logo-mark">/);
-  assert.match(home, /<span class="logo-word"><b>Strat<\/b>Lab<\/span><\/span><\/a><nav class="boot-nav" aria-label="Site"><a href="\/library">Library<\/a>/);
+  assert.match(home, /<span class="logo-word"><b>Strat<\/b>Lab<\/span><\/span><\/a><nav class="boot-nav" aria-label="Site"><a href="\/stocks">Companies<\/a>/);      // (changed on purpose, 30 Dec 2026, the approved pictures 61 and 115: Tax joined the menu, About and Contact stand in the footer's box; one foot, SiteFoot, on every public page)
   assert.match(home, /<details class="lp-menu"><summary>Menu<\/summary>/);
   assert.match(home, /<a class="btn outline sm boot-js" href="\/login">Sign in<\/a><\/header>/);
   // the hero: the same column, eyebrow, heading, lede, the three buttons and the small line as Login.tsx draws them
@@ -41,14 +41,16 @@ test("LIVE13B-001: the home page's start-up frame is the landing's header and he
   assert.match(login, /<div className=\{`lp-wrap lp-hero-grid\$\{full \? "" : " lp-hero-solo"\}/);
   // (changed on purpose, rel109 merging lane-ux128: the eyebrow carries lp-eyebrow-hero, which a phone hides for the sample-result line)
   assert.match(home, new RegExp(`<span class="eyebrow lp-eyebrow-hero boot-js">${HERO_EYEBROW}</span>\\n<h1 class="serif lp-h1">Is your trading idea <em>skill</em> or luck\\?</h1>\\n<p class="serif lp-lede boot-js">`));
-  assert.match(home, /<div class="row wrap g12 boot-js"><a class="btn lp-cta lp-try-main" href="#try">Try it free, no sign-up<\/a><a class="btn quiet lp-cta-2" href="\/library">See real verdicts, no sign-in<\/a><div class="lp-hero-signin"><span class="small muted">Have an account\?<\/span><a class="btn outline lp-cta-2" href="\/login"><svg[^]*?<\/svg>Continue with Google<\/a><a class="btn outline email-way lp-cta-2" href="\/login#email"><svg[^]*?<\/svg>Sign in with email<\/a><\/div><\/div>/);   // (changed on purpose, Release 236: the proof stands before the sign-in pair, as it is drawn, for the Tab key; rel109 merging lane-ux128: the sign-in pair in one row after the try-out, as the app draws it; conv101 P4: the proof that held up; Release 107: the main button is the no-sign-in try-out; fix125: the frame links to the library, so it says "real verdicts")
+  // (changed on purpose, 30 Dec 2026, the overhaul: one main button; the real verdicts beside it are a link in the line, not a second button)
+  assert.match(home, /<div class="row wrap g12 boot-js"><a class="btn lp-cta lp-try-main" href="#try">Try it free, no sign-up<\/a><span class="lp-or"><span class="muted">or<\/span> <a class="link" href="\/library">See real verdicts, no sign-in<\/a><\/span><div class="lp-hero-signin"><span class="small muted">Have an account\?<\/span><a class="btn outline lp-cta-2" href="\/login"><svg[^]*?<\/svg>Continue with Google<\/a><a class="btn outline email-way lp-cta-2" href="\/login#email"><svg[^]*?<\/svg>Sign in with email<\/a><\/div><\/div>/);   // (changed on purpose, Release 236: the proof stands before the sign-in pair, as it is drawn, for the Tab key; rel109 merging lane-ux128: the sign-in pair in one row after the try-out, as the app draws it; conv101 P4: the proof that held up; Release 107: the main button is the no-sign-in try-out; fix125: the frame links to the library, so it says "real verdicts")
   assert.match(home, /<p class="small muted boot-js">Free to try · No sign-up needed · No card · No coding<\/p>/);
   // Release 225: the line for a person new to shares is in the frame and in the app, so the small print under it keeps its place
   assert.match(home, /<p class="small muted lp-new boot-js">New to shares\? <a class="link" href="\/help#words">Learn the words<\/a> or <a class="link" href="\/stocks">see a company<\/a>\.<\/p>/);
   assert.match(login, /lp-new" data-testid="hero-new">New to shares\? <Link className="link" to="\/help#words">Learn the words<\/Link> or <a className="link" href="\/stocks">see a company<\/a>\.<\/p>/);
   // the example card's place on a wide screen, so the heading sits where the card centres it
   assert.match(home, /<\/div><div class="boot-demo" aria-hidden="true"><\/div><\/div>\n<\/div>/);
-  assert.match(home, /@media \(min-width: 1001px\) \{ \.boot-demo \{ display: block; min-height: 739px; \} \}/); // (changed on purpose, rel108 merging lane-ux124: the sample card is 50px taller, 689 to 739)
+  assert.match(home, /@media \(min-width: 1001px\) \{ \.boot-demo \{ display: block; min-height: 717px; \} \}/);   // (the card's own height again, 31 Dec 2026: 739 before the shared boxes)
+  assert.match(home, /@media \(min-width: 1180px\) \{ \.boot-demo \{ min-height: 703px; \} \}/);
   // shown at once (no fade: it is the page itself) and only on the home address
   assert.doesNotMatch(home, /boot-wait boot-hero|class="lp-hero ruled boot-hero boot-wait"/);
   assert.match(home, /html:not\(\[data-home\]\) \.boot-hero \.boot-js, html:not\(\[data-home\]\) \.boot-demo \{ display: none; \}/);

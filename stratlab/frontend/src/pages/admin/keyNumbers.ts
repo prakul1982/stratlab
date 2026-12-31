@@ -4,6 +4,7 @@
  * count or a sum. No React here, so the unit tests read it as it is. */
 import type { JobRow, Overview } from "./AdminContext";
 import type { SourceRow } from "./AdminContext";
+import { jobLight } from "./jobsView";
 
 export type Week = { week: string; count: number };
 export type AiSpend = { month?: string | null; usd: number | null; budget_usd: number | null; tier?: string | null };
@@ -29,11 +30,11 @@ export function aiSpendLine(a: AiSpend | null | undefined): { value: string; not
 
 /** How fresh the data is: the outside sources and the background jobs together, as "18 of 20 OK", with what needs a look named. */
 export function freshLine(sources: SourceRow[] | undefined, jobs: JobRow[] | null): { value: string; note: string; state: "ok" | "warn" | "bad" } | null {
-  const rows = [...(sources ?? []).map((s) => ({ label: s.label, state: s.state })), ...(jobs ?? []).map((j) => ({ label: j.name, state: j.state }))];
+  const rows = [...(sources ?? []).map((s) => ({ label: s.label, state: s.state })), ...(jobs ?? []).map((j) => ({ label: j.name, state: jobLight(j) as string }))];
   if (!rows.length) return null;
-  const look = rows.filter((r) => r.state !== "ok");
+  const look = rows.filter((r) => r.state !== "ok" && r.state !== "idle"), wait = rows.filter((r) => r.state === "idle").length;
   const names = look.slice(0, 2).map((r) => r.label).join(", ") + (look.length > 2 ? ` and ${look.length - 2} more` : "");
-  return { value: `${rows.length - look.length} of ${rows.length} OK`, note: look.length ? `To look at: ${names}` : "Every source and job is OK",
+  return { value: `${rows.length - look.length - wait} of ${rows.length} OK`, note: look.length ? `To look at: ${names}` : wait ? `${wait} not run yet` : "Every source and job is OK",
     state: look.some((r) => r.state === "bad") ? "bad" : look.length ? "warn" : "ok" };
 }
 

@@ -93,7 +93,7 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     if kind == "share_bars":
         # feat207cmp (additive): a bar's company colour ("ci"): every bar its company's colour, none highlighted
         return kind, [{"name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell")),
-                       **({"ci": x["ci"]} if isinstance(x.get("ci"), int) else {}), **({"own": True} if x.get("own") else {})} for x in meta.get("items") or []], m
+                       **({"ci": x["ci"]} if isinstance(x.get("ci"), int) else {}), **({"own": bool(x["own"])} if "own" in x else {})} for x in meta.get("items") or []], m
     if kind == "layer_bars" or (kind == "valuation_dots" and meta.get("layers")):
         return "layer_bars", _range_rows(meta.get("layers") or []), m
     if kind == "valuation_dots":
@@ -122,12 +122,13 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         return "ownership", [{"company": txt(b.get("name")), "label": txt(p.get("label")), "value": num(p.get("value"), p.get("cell"))}
                              for b in meta.get("bars") or [] for p in b.get("parts") or []], m
     if kind == "lanes":
+        most = max([v for x in meta.get("lanes") or [] if isinstance(v := (x.get("revenue") or {}).get("value"), (int, float))] or [0])          # one scale, on however many pages
         # a lane: the part's name, its largest companies in one line under it (B's items are names, not steps of how it earns: as A's
         # steps each name took a box and a page of lanes ran off the page)
         return kind, [{"title": txt(x.get("name")), "sub": ", ".join(t for t in (txt(i) for i in x.get("items") or []) if t), "steps": [],
                        "chips": [t for t in (txt(i) for i in x.get("items") or []) if t], "count": txt(x.get("sub")),
                        **({"why": txt(x.get("why"))} if txt(x.get("why")) else {}),
-                       **({"value": (x.get("revenue") or {}).get("value"), "display": txt(x.get("revenue"))}
+                       **({"value": (x.get("revenue") or {}).get("value"), "display": txt(x.get("revenue")), "of": most}
                           if isinstance(x.get("revenue"), dict) and isinstance((x.get("revenue") or {}).get("value"), (int, float)) else {})}
                       for x in meta.get("lanes") or []], m
     if kind == "nodes" and meta.get("steps"):
@@ -209,7 +210,7 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         return "margin_growth", [{"name": txt(p.get("name")), "x": num(p.get("x"), (p.get("cells") or {}).get("x")),
                                   "y": num(p.get("y"), (p.get("cells") or {}).get("y")), "size": p.get("size"),
                                   "group": p.get("group") or ""} for p in meta.get("points") or []], \
-            {**m, **{k: meta[k] for k in ("x_label", "y_label", "unit", "label") if k in meta}}
+            {**m, **{k: meta[k] for k in ("x_label", "y_label", "unit", "label", "lead") if k in meta}}
     if kind == "icons":
         rows = _items_rows(meta.get("items") or [])
         if meta.get("drawn"):          # guide201: cards led by a drawn icon (viz/illustrate.icon_cards)

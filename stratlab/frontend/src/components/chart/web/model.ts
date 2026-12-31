@@ -115,6 +115,13 @@ export function nativeKind(b: Block): NativeKind | null {
   return has[b.kind]?.() ? (b.kind as NativeKind) : null;
 }
 
+/** Where each bar across starts and how wide it is, in per cent of its track: from the left with no figure below zero, else from one zero line, a figure
+ *  below zero to its left (a peer's margin of −39.8% was a bar to the right, longer than the +24.5% above it). */
+export function barsAcross(values: number[], scaleMax?: number): { left: number; width: number }[] {
+  const below = Math.max(0, ...values.map((v) => -v)), above = Math.max(scaleMax || 0, ...values, 0), span = below + above || 1;
+  return values.map((v) => ({ left: ((v < 0 ? below + v : below) / span) * 100, width: (Math.abs(v) / span) * 100 }));
+}
+
 // ---------- the models ----------
 export type Columns = { pts: Pt[]; highlightLast: boolean; unit: string };
 /** Columns a period each (sales by year, a quarter's share): the latest highlighted when the order is time's. */

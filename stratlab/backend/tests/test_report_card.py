@@ -342,4 +342,4 @@ def test_a_us_decks_promise_is_written_in_dollars():
     from app.company_engine.figures import business as B
     row = {"low": 5000, "high": 5500, "unit": "million"}
     assert B._target(row, True) == "$5.0 bn to $5.5 bn" and B._amount(812.0, "million", True) == "$812 mn"
-    assert B._target({"low": 5000, "high": None, "unit": "crore"}) == "5000 crore" and B._amount(14.5, "%", True) == "14.5%"
+    assert B._target({"low": 5000, "high": None, "unit": "crore"}) == "₹5,000 crore" and B._amount(14.5, "%", True) == "14.5%"

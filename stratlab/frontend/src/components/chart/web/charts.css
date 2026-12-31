@@ -22,7 +22,7 @@
 .wc-plot { position: relative; min-width: 0; }
 .wc-svg { display: block; max-width: 100%; overflow: visible; font-family: var(--sans); font-variant-numeric: tabular-nums; }
 .wc-svg text { font-family: var(--sans); }
-.wc-tick { font-size: 11px; fill: var(--muted); }
+.wc-tick { font-size: 12px; fill: var(--muted); }
 .wc-axis { font-size: 12px; fill: var(--muted); }
 .wc-val, .wc-lab { font-size: 12px; fill: var(--ink-2); }
 .wc-val.strong, .wc-lab.strong { font-size: 13px; font-weight: 600; fill: var(--ink); }
@@ -40,8 +40,9 @@
 .wc-mark:hover .wc-col.soft { fill: color-mix(in srgb, var(--series-1) 62%, var(--card)); }
 
 /* bars across: a label, the bar, its figure (also the waterfall's and the parts' medians) */
-.wc-hbars { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.wc-hrow { display: grid; grid-template-columns: minmax(96px, 30%) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; min-height: 24px; }
+/* one grid for every row, so the bars start and the longest ones end on one line whatever the figure beside them (30 Dec 2026: each row sized its own columns) */
+.wc-hbars { display: grid; grid-template-columns: minmax(96px, 30%) minmax(0, 1fr) auto; gap: 6px 10px; }
+.wc-hbars > :not(.wc-hrow) { grid-column: 1 / -1; } .wc-hrow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; font-size: 13px; min-height: 24px; }
 .wc-hlab { color: var(--ink-2); overflow-wrap: anywhere; line-height: 1.3; }
 .wc-htrack { position: relative; height: 16px; border-radius: 3px; background: color-mix(in srgb, var(--line) 55%, transparent); }
 .wc-hbar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--series-1); outline: none; }
@@ -172,7 +173,7 @@
 @media (max-width: 640px) {
   /* a table of a few measures shows them all: the words wrap, the figures don't */
   .wc-score:not(.wc-heatgrid) { width: 100%; min-width: 0; } .wc-score:not(.wc-heatgrid) :is(th, td) { padding: 8px 5px; } .wc-score:not(.wc-heatgrid) th { white-space: normal; }
-  .wc-hrow { grid-template-columns: minmax(80px, 34%) minmax(0, 1fr) auto; gap: 8px; }
+  .wc-hbars { grid-template-columns: minmax(80px, 34%) minmax(0, 1fr) auto; column-gap: 8px; }
   .wc-flow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .wc-arrow { text-align: left; }
 }

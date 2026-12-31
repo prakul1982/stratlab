@@ -22,7 +22,7 @@ from . import measure as ms
 from . import tokens as tk
 from .grid import CONTENT, Box, columns
 from .scene import Scene
-from .table import TableSpec, measure_table, table_scene
+from .table import PAD_Y, TableSpec, measure_table, table_scene
 from .templates import SPAN_COLS, page_template
 
 ROW_GAP = tk.S4
@@ -194,6 +194,7 @@ class _Paginator:
             self.section(sec)
         self.fill_rule()
         self.merge_short()
+        self.words_alone()
         for p in self.pages:            # round 4: a body page's pictures take the room left under them (a scatter, a waterfall or a
             if p.kind != "appendix":    # scorecard sat in the top half of an otherwise empty page), up to each one's own maximum
                 self.grow(p, pictures_only=True)
@@ -201,6 +202,7 @@ class _Paginator:
         self.leads()
         self.appendix_pages()
         self.rebalance()
+        self.even_appendix()
         self.bands()
         for p in self.pages:            # ui197 round 2: an appendix page's tables take the room left (more air in each row, size kept)
             if p.kind == "appendix":
@@ -303,6 +305,16 @@ class _Paginator:
         if any(q.fill() < tk.TARGET_FILL for q in pages):
             self.repack(pages)
         self.fill_parts()
+
+    def even_appendix(self):
+        """ov r1 (Gensol Engineering: the last part of the statements 59.9% of a page, the page before it 93%, and no whole block left to move): an appendix
+        page still under the fill rule that opens on a later part of the table on the page before takes rows from it, as a section's pages do."""
+        for q, p in zip(self.pages, self.pages[1:]):
+            if q.kind == p.kind == "appendix" and p.placements and p.rows and p.fill() < tk.TARGET_FILL:
+                first = next((x for x in p.placements if p.rows[0] == [x.block] and x.part is not None), None)
+                before = next((x for x in q.placements if first is not None and x.block == first.block and x.part is not None and x.box.w == first.box.w), None)
+                if before is not None and not self.blocks[before.block].two_up:
+                    self.even_out(q, p, before)
 
     def fill_parts(self):
         """cfix192 (live APOLLOHOSP, BAJFINANCE, HDFCLIFE, HDFCBANK: a table taller than a page split into even parts a page each, every
@@ -565,6 +577,8 @@ class _Paginator:
                 for b, t in zip(row, tables):
                     self.appendix.append((b, t))
                     self.moves.append({"action": "appendix", "block": b.id, "why": f"needs {max(needs):.2f} in, the page has {room:.2f}"})
+                    if queue and len(queue[0][0]) == 1 and queue[0][0][0].id == f"{b.id}:note":          # a table's note goes with it, here too
+                        self.appendix.append((queue.pop(0)[0][0], None))
                 continue
             # nothing left: placed in the room there is and reported (L1)
             self.place_row(page, row, [room] * len(row), parts=[st.get("part")] * len(row))
@@ -765,6 +779,17 @@ class _Paginator:
             del self.pages[i + 1]
             self.grow(a)
 
+    def words_alone(self):
+        """ov r1 (Vodafone Idea's page 10: "Peers and valuation" over two lines of notes and nothing else): a page a section ran onto that holds a few
+        lines of words and no picture or table is no page: its lines go to the appendix, each beside its page's name (appendix_one_of_each)."""
+        for p in [p for p in self.pages if p.kind == "continuation" and p.placements]:
+            blks = [self.blocks[pl.block] for pl in p.placements]
+            if (any(b.kind != "text" or b.headline or not b.appendix_ok for b in blks) or any(pl.part for pl in p.placements) or self._need_h(p) > SHORT * CONTENT.h):
+                continue
+            self.appendix += [(b, None) for b in blks]
+            self.pages.remove(p)
+            self.moves.append({"action": "appendix", "blocks": [b.id for b in blks], "why": "lines of words alone are no page"})
+
     def lower(self, page: PagePlan, by: float) -> bool:
         """deck241: a page's large picture made `by` shorter, where it still draws whole (a dial fills its page: a line of notes from the page
         before stands under it, as it did under the seasons' columns)."""
@@ -899,6 +924,14 @@ class _Paginator:
                 if not 0 <= j < len(self.pages) or (self.pages[j].kind == "appendix" and p.kind != "appendix"):
                     continue
                 q = self.pages[j]
+                blks = [self.blocks[pl.block] for pl in p.placements]
+                if where == "forward" and self.appendix and q.section.split("_")[0] != p.section.split("_")[0] and all(b.kind == "text" and not b.headline and b.appendix_ok and b.priority < 4 for b in blks) and not any(pl.part for pl in p.placements):
+                    # ov r1 (Maruti Suzuki: "Not found in the documents read so far: Electric share of units, ..." under its sales and profit): a line about one page
+                    # is no line of the next: it goes to the appendix beside its own page's name (a page of the same part, "numbers" and "numbers_seasons", still takes it; and a document of no appendix, the guide, gets none for a line)
+                    self.appendix += [(b, None) for b in blks]
+                    self.moves.append({"action": "appendix", "blocks": [b.id for b in blks], "why": "a page's own lines never stand under another's title"})
+                    del self.pages[i]
+                    break
                 room = CONTENT.bottom - q.bottom() - (ROW_GAP if q.placements else 0.0)
                 if h_p > room + 1e-6 and not (self.compress(q, h_p - room) if where == "back" else self.lower(q, h_p - room)):
                     continue
@@ -974,7 +1007,11 @@ class _Paginator:
             if q_fill < tk.TARGET_FILL:
                 break
             if p_fill >= tk.TARGET_FILL:
+                up = pl.box.h - hq
                 pl.part, pl.box = (a, e - k), Box(pl.box.x, pl.box.y, pl.box.w, hq)
+                for x in q.placements:          # (what stands under the first part moves up with its end)
+                    if x is not pl and x.box.y > pl.box.y + 1e-6:
+                        x.box = Box(x.box.x, x.box.y - up, x.box.w, x.box.h)
                 for x in p.placements:
                     if x is not nx and x.box.y > nx.box.y + 1e-6:
                         x.box = Box(x.box.x, x.box.y + grow, x.box.w, x.box.h)
@@ -1340,6 +1377,14 @@ def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0, subject: str =
     for n, page in enumerate(pg.pages, start):
         sc = _frame(page, n, len(pg.pages) + extra + start - 1, footer, subject)
         kinds = []
+        # ov r1 (Capital goods (India): "EBITDA margin" on two lines in one half of the list and on one in the other, so no row of the two stood
+        # on one line): the parts of a table side by side have one height of heading
+        tall: dict[tuple, int] = {}
+        for pl in page.placements:
+            if (b := pg.blocks[pl.block]).kind == "table" and b.two_up and pl.part:
+                t = with_band(pg.tables.get(b.id) or b.table, *pl.part)
+                at = (pl.block, round(pl.box.y, 3))
+                tall[at] = max(tall.get(at, 0), round((measure_table(t, pl.box.w).head_h - 2 * PAD_Y) / ms.lh(t.size)))
         for pl in page.placements:
             b = pg.blocks[pl.block]
             kinds.append(b.kind)
@@ -1351,6 +1396,8 @@ def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0, subject: str =
                     t = with_band(t, *pl.part) if (b.two_up or pl.banded) else t.part(*pl.part)
                 if pl.style:
                     t = replace(t, size=pl.style[0], pad_y=pl.style[1])
+                if (pl.block, round(pl.box.y, 3)) in tall:
+                    t = replace(t, head_lines=tall[(pl.block, round(pl.box.y, 3))])
                 child = table_scene(t, pl.box.w, b.id)
             elif b.kind == "text":
                 child = Scene(pl.box.w, pl.box.h, kind="text", id=b.id)

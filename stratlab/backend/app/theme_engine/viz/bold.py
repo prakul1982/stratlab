@@ -53,6 +53,11 @@ def said(x: Any) -> str:
     return "" if x is None else str(x)
 
 
+def a_share(x: Any) -> str:
+    """A share's words, or none where it prints as nothing (ov r1: Winsome Breweries, "₹0.7 cr of sales, 0.0% of the part's")."""
+    return "" if said(x) in ("0.0%", "0%") else said(x)
+
+
 HOW = {"value_map": "A box is a company, as large as its market value, inside its part's box.",
        "profit_pool": "A block is a part: as wide as its sales, as tall as what it keeps of them, so its area is its operating profit.",
        "year_bubbles": "A circle is a company, as large as its market value, placed by its return over the past year.",
@@ -171,7 +176,7 @@ def value_map(groups: list[dict], *, w: float, h: float, title: str = "", how: s
             else:
                 its.append({"v": v, "name": said(i.get("name")), "display": said(i.get("display")) or said(i.get("value"))})
         if its:
-            shown.append({"v": sum(i["v"] for i in its), "name": said(g.get("name")), "share": said(g.get("share")), "items": its})
+            shown.append({"v": sum(i["v"] for i in its), "name": said(g.get("name")), "share": a_share(g.get("share")), "tiny": said(g.get("share")) in ("0.0%", "0%"), "items": its})
     if not shown:
         return sc
     if narrow(w):
@@ -238,7 +243,9 @@ def value_map(groups: list[dict], *, w: float, h: float, title: str = "", how: s
             if it["display"] and y2 + ms.lh(vz) <= q.bottom - 0.04 and ms.width(it["display"], vz) <= tw:
                 put(sc, q.x + pad, y2, it["display"], vz, color=ink, role="value")
     order = sorted(shown, key=lambda g: -g["v"])
-    rest = [f"{g['name']} {g['share']}".strip() for i, g in enumerate(order) if i not in said_]
+    # ov r1 (US Space and satellites: "Satellite imagery and data providers 1.2%, Space components and defense electronics."): among shares, a
+    # part too small to print one says so
+    rest = [f"{g['name']} {g['share'] or ('under 0.1%' if g['tiny'] else '')}".strip() for i, g in enumerate(order) if i not in said_]
     tail = "A box too small for a name is in the list of every company at the back." if small else ""
     words = (("The other parts" if said_ else "The parts") + ", the largest first: " + ", ".join(rest) + ". " if rest else "") + line
     room = 2 * ms.lh(SMALL)
@@ -265,7 +272,7 @@ def profit_pool(parts: list[dict], *, w: float, h: float, title: str = "", how: 
     ps.sort(key=lambda p: -p["e"])
     gone = [f"{said(p.get('name'))} {said(p.get('profit'))}".strip() for p in parts if said(p.get("name")) in {d.member for d in sc.dropped}]
     if gone:
-        box = note(sc, box, "Not drawn, no operating profit: " + ", ".join(gone) + ".")
+        box = note(sc, box, "Not drawn, no operating profit: " + ", ".join(gone) + ". Each share is of the parts drawn.")   # ov r1: 94.9% beside two parts with losses
     if not ps:
         return sc
     if narrow(w):
@@ -573,7 +580,7 @@ def part_share(rows: list[dict], *, w: float, h: float, title: str = "", how: st
 
     def words(r_):
         s = f"{said(r_.get('sales'))} of {noun}" if val(r_.get("sales")) is not None else f"No {noun} figure"
-        s += f", {said(r_['share'])} of the part's" if said(r_.get("share")) else ""
+        s += f", {a_share(r_['share'])} of the part's" if a_share(r_.get("share")) else ""
         return s + (f". {said(r_.get('does'))}" if said(r_.get("does")) else "")
 
     def high(r_):

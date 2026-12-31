@@ -12,7 +12,7 @@ from ...narrative import layer_text as LT
 from .. import refs
 from .. import spec as S
 from ...narrative import blurbs as BL
-from .base import (LEADERS, Ctx, by_revenue, counted_layers, is_lender_layer, label, largest_companies, mostly_lenders, raw, shown_layers, size_why, sized_layers,
+from .base import (LEADERS, Ctx, by_revenue, counted_layers, is_lender_layer, label, largest_companies, raw, shown_layers, size_why, sized_layers,
                    theme_margin_key, usable)
 
 TOP_N = 5            # the largest companies a part's page shows (all of them are in the appendix)
@@ -43,10 +43,10 @@ def does_line(ctx: Ctx, sym: str) -> str:
     for c in cands:
         if (t := BL.short(c, DOES_CHARS)) and not BL.weak(t, name) and (c is cands[0] or (BL.same_business(cands[0], t, name) and " also " not in t)
                                                                         or not BL.trimmed(cands[0], DOES_CHARS, name)):
-            return t
+            return BL.opening(t)
     for c in cands:
         if (t := BL.trimmed(c, DOES_CHARS, name)):
-            return t
+            return BL.opening(t)
     return ""
 
 
@@ -91,10 +91,10 @@ def value_chain(ctx: Ctx) -> DocSection | None:
     # page and its margin on the economics page, so the table of the parts' sizes is not repeated here (the guide prints it: chain_table)
     from . import pictures as P
     drawn = P.flow(ctx, st)
-    # ov252: lenders and insurers stand side by side, no goods move from one to the next ("In the order goods and services move: Large banks, then ...")
-    side = mostly_lenders(ctx, [s["key"] for s in st])
-    blocks = [drawn, *([] if side else [P.order_line(ctx, st)])] if drawn is not None else [S.visual("value_chain", "chain", "The parts, in the order goods and services move", {"stages": st, "members": [x["key"] for x in st]},
-                       "Each arrow is one part of the theme, in the order goods and services move; under it, its companies counted, their "
+    # ov r1 ("In the order goods and services move: Large hospital networks, then Regional hospital groups, then ... Diagnostic lab chains"): most themes' parts
+    # stand side by side, and nothing the engine holds says that one sells to the next, so no page says it
+    blocks = [drawn] if drawn is not None else [S.visual("value_chain", "chain", "The parts and their largest companies", {"stages": st, "members": [x["key"] for x in st]},
+                       "Each arrow is one part of the theme; under it, its companies counted, their "
                        "revenue and the largest of them.", min_h=1.6)]
     if len(shown) <= TABLE_PARTS and (t := chain_table(ctx)) is not None:
         blocks.append(t if drawn is None else t.model_copy(update={"priority": 3}))          # a few parts: their sizes in a table under the arrows (many parts: the arrows fill the page)
@@ -119,13 +119,15 @@ def chain_table(ctx: Ctx, compact: bool = False) -> "S.Block | None":
     if not shown:
         return None
     any_listed = any(x.adjacent for x in shown) and not compact
+    mk = theme_margin_key(ctx)        # design round 3: one measure down the column
+    if not any(usable(ctx, f"layer:{x.def_.id}:{mk}:median") for x in shown) and any(usable(ctx, f"layer:{x.def_.id}:net:median") for x in shown):
+        mk = "net"                    # ov r1 (US REITs: "Median EBITDA margin", seven dashes and a "few"): the margin the parts have
     cols = [S.col("part", "Part"), S.col("n", "Companies counted", True)] + \
         ([S.col("listed", "Listed, not counted", True)] if any_listed else []) + \
-        [S.col("revenue", "Revenue", True), S.col("cap", "Market value", True), S.col("margin", f"Median {label(theme_margin_key(ctx))}", True)]
+        [S.col("revenue", "Revenue", True), S.col("cap", "Market value", True), S.col("margin", f"Median {label(mk)}", True)]
     rows = []
     for x in shown:
         lid = x.def_.id
-        mk = theme_margin_key(ctx)        # design round 3: one measure down the column
         cells = {"part": S.layer_cell(m, lid), "n": S.ref_cell(m, f"layer:{lid}:members:count")}
         if any_listed:
             cells["listed"] = S.ref_cell(m, f"model:listed:{lid}")
@@ -202,7 +204,7 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
     if sc is not None:
         xk, yk = sc.pop("keys")
         blocks.append(S.visual("scatter", f"stand:{lid}", f"{label(xk)} against {label(yk)}, the largest companies", sc,
-                               f"A dot a company: further right {_ABOUT[xk]}, higher {_ABOUT[yk]}; the dashed lines are the medians.",
+                               f"A dot a company: further right {_ABOUT[xk]}, higher {_ABOUT[yk]}; the dashed lines are the medians of the companies drawn.",
                                excluded_note=S.sentence("; ".join(sorted({d['why'] for d in sc['dropped']}))), span=6))
     else:
         with_rev = [s for s in top if refs.usable(m, f"co:{s}:revenue")]
@@ -242,7 +244,7 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
             if i:
                 spans.append({"text": ", "})
             spans.append(S.name_cell(m, s_))
-        spans.append({"text": (" and others" if len(x.adjacent) > LARGEST else "") + " (each with why in the appendix)."})
+        spans.append({"text": (" and others" if len(x.adjacent) > LARGEST else "") + " (why is in the lists at the back)."})
     if spans:
         blocks.append(S.words(f"what:{lid}", spans, priority=3))
     return S.section(f"layer:{lid}", "layer", x.def_.name, H.for_section("layer", m, lid), blocks)

@@ -18,7 +18,7 @@
 .lib-open { display: grid; gap: 12px; padding: 4px 18px 18px; } .lib-open > p { margin: 0; max-width: 100ch; } .lib-open dl { margin: 0; } .lib-open dt { color: var(--muted); font-size: 13px; } .lib-open dd { margin: 2px 0 0; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .lib-open-top { display: flex; gap: 12px; align-items: stretch; } .lib-open-top > dl { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; min-width: 0; } .lib-open-top > dl > div { min-width: 0; padding: 12px 14px; border: 1px solid var(--tile-line); border-radius: 12px; } .lib-open-acts { display: grid; align-content: start; }
 .lib-open-more { display: flex; flex-wrap: wrap; gap: 8px 28px; } .lib-open-more dd { font-weight: 600; font-variant-numeric: tabular-nums; }
-@media (max-width: 1360px) { .lib-axis, .lib-row > button { grid-template-columns: minmax(130px, 170px) minmax(90px, 1fr) 56px 62px 74px 150px 14px; column-gap: 10px; padding: 0 12px; } .lib-open { padding-inline: 12px; } }
+@media (max-width: 1360px) { .lib-axis, .lib-row > button { grid-template-columns: minmax(150px, 214px) minmax(90px, 1fr) 56px 62px 74px 150px 14px; column-gap: 10px; padding: 0 12px; } .lib-row > button { padding-block: 8px; } .lib-open { padding-inline: 12px; } }
 @media (max-width: 900px) {
   .lib-rows[data-long] { max-height: none; overflow: clip; } .lib-axis > :not(.lib-track) { display: none; } .lib-axis { grid-template-columns: minmax(0, 1fr); height: 30px; }
   .lib-row > button { grid-template-columns: minmax(0, 1fr) 14px; gap: 4px 10px; padding: 10px 12px; } .lib-row .lib-track { grid-row: 2; grid-column: 1 / -1; height: 26px; }

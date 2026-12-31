@@ -13,6 +13,7 @@ import { SavedList, SaveButton } from "../../components/SavedSearches";
 import { POSITIONING_VIEWS, RouteSeg } from "../../components/RouteSeg";
 import { CalmHead, ColumnPick, filterChips, FilterBar, FindBox, holdsOf, HowMade, Pick, PictureWait, Scatter, shownColumns, ViewControls, type Axis, type Dot } from "../../components/viz";
 import { Card, CsvButton, DataTable, EmptyState, ErrorState, RangeChips, Signed, Skeleton, usePhone, useRange, type Column } from "../../components/kit";
+import { Info } from "../../components/ui";
 import { Box, FactBoxes, FigureTiles, type IconName, type Tint } from "../../components/kit/blocks";
 import { PickBoxes } from "../../components/trade/PickBoxes";
 import { TradeBoxes } from "../../components/trade/TradeBoxes";
@@ -179,14 +180,14 @@ export function StockFuturesPage() {
   const some = f.month && f.month !== "week" ? `${months.find((m) => m.value === f.month)!.label.replace(/, near$/, "")} only. ` : "";
   const cols: Column<FutRow>[] = t ? [
     { key: "stock", header: "Stock", rowHeader: true, sortValue: (r) => r.symbol, csv: (r) => r.symbol, cell: (r) => <a className="link" href={href(r.symbol)} onClick={(e) => { e.preventDefault(); open(r.symbol); }}><b>{r.symbol}</b></a> },
-    { key: "b", header: "Kind", line: true, info: BUILDUPS.map((b) => `${KIND[b]}, the market's ${t.labels[b].toLowerCase()}: ${t.about[b]}`).join(" "), sortValue: (r) => (r.b ? KIND[r.b] : null), csv: (r) => (r.b ? KIND[r.b] : "No change"), cell: (r) => (r.b ? <span className="sf-buildup" data-buildup={r.b}><i className={`sf-dot ${toneOf(r, "", 0, 0)}`} aria-hidden="true" />{KIND[r.b]}</span> : <span className="k-muted">No change</span>) },
+    { key: "b", header: "Kind", line: true, sortValue: (r) => (r.b ? KIND[r.b] : null), csv: (r) => (r.b ? KIND[r.b] : "No change"), cell: (r) => (r.b ? <span className="sf-buildup" data-buildup={r.b}><i className={`sf-dot ${toneOf(r, "", 0, 0)}`} aria-hidden="true" />{KIND[r.b]}</span> : <span className="k-muted">No change</span>) },
     { key: "px", header: "Futures", numeric: true, brief: true, sortValue: (r) => r.px, csv: (r) => r.px, csvHeader: "Futures price (₹)", cell: (r) => r.px?.toLocaleString("en-IN", { maximumFractionDigits: 2 }) ?? "–" },
     { key: "pc", header: "Day", numeric: true, brief: true, sortValue: (r) => r.pc, csv: (r) => r.pc, csvHeader: "Price change (%)", cell: (r) => <Signed value={r.pc}>{signedPct(r.pc)}</Signed> },
-    { key: "oi", header: "Contracts", info: `${some}${t.about.oi} Shown in contracts (lots); the shares are a column of their own.`, numeric: true, sortValue: (r) => r.oi, csv: (r) => oiLots(r), csvHeader: "Open interest (lots)", cell: (r) => oiLots(r)?.toLocaleString("en-IN") ?? sharesShort(r.oi) },
+    { key: "oi", header: "Contracts", numeric: true, sortValue: (r) => r.oi, csv: (r) => oiLots(r), csvHeader: "Open interest (lots)", cell: (r) => oiLots(r)?.toLocaleString("en-IN") ?? sharesShort(r.oi) },
     { key: "oc", header: "Change", numeric: true, sortValue: (r) => r.oc, csv: (r) => r.oc, csvHeader: "Open interest change (%)", cell: (r) => <Signed value={r.oc}>{signedPct(r.oc)}</Signed> },
-    { key: "m", header: "Limit used", line: true, info: t.about.mwpl, sortValue: (r) => r.m, csv: (r) => r.m, csvHeader: "Limit used (%)", cell: (r) => <Mwpl r={r} ban={t.ban_at} watch={t.watch_at} /> },
-    { key: "r", header: "Later months", info: t.about.rollover, numeric: true, sortValue: (r) => r.r, csv: (r) => r.r, csvHeader: "In later months (%)", cell: (r) => <>{plainPct(r.r)}{r.td != null && !same && <span className="k-sub-line">{r.td} days to expiry</span>}</> },
-    { key: "bp", header: "Over spot", info: t.about.basis, numeric: true, sortValue: (r) => r.bp, csv: (r) => r.bp, csvHeader: "Over spot (%)", cell: (r) => <Signed value={r.bp}>{signedPct(r.bp)}</Signed> },
+    { key: "m", header: "Limit used", line: true, numeric: true, sortValue: (r) => r.m, csv: (r) => r.m, csvHeader: "Limit used (%)", cell: (r) => <Mwpl r={r} ban={t.ban_at} watch={t.watch_at} /> },
+    { key: "r", header: "Later months", numeric: true, sortValue: (r) => r.r, csv: (r) => r.r, csvHeader: "In later months (%)", cell: (r) => <>{plainPct(r.r)}{r.td != null && !same && <span className="k-sub-line">{r.td} days to expiry</span>}</> },
+    { key: "bp", header: "Over spot", numeric: true, sortValue: (r) => r.bp, csv: (r) => r.bp, csvHeader: "Over spot (%)", cell: (r) => <Signed value={r.bp}>{signedPct(r.bp)}</Signed> },
     { key: "ba", header: "A year", numeric: true, sortValue: (r) => r.ba, csv: (r) => r.ba, csvHeader: "Over spot, a year (%)", cell: (r) => <Signed value={r.ba}>{signedPct(r.ba, 1)}</Signed> },
     { key: "streak", header: "Days in a row", numeric: true, sortValue: (r) => r.streak, csv: (r) => r.streak, cell: (r) => r.streak ?? "–" },
     { key: "shares", header: "Shares", numeric: true, info: "The open interest in shares.", sortValue: (r) => r.oi, csv: (r) => r.oi, csvHeader: "Open interest (shares)", cell: (r) => sharesShort(r.oi) },
@@ -195,6 +196,7 @@ export function StockFuturesPage() {
     { key: "lot", header: "Lot size", numeric: true, sortValue: (r) => r.lot, csv: (r) => r.lot, cell: (r) => r.lot?.toLocaleString("en-IN") ?? "–" },
     { key: "spot", header: "Share price", numeric: true, sortValue: (r) => r.s, csv: (r) => r.s, csvHeader: "Share price (₹)", cell: (r) => r.s?.toLocaleString("en-IN", { maximumFractionDigits: 2 }) ?? "–" },
     { key: "limit", header: "Limit", numeric: true, info: "The market-wide position limit, in shares.", sortValue: (r) => r.mwpl ?? null, csv: (r) => r.mwpl ?? null, csvHeader: "Limit (shares)", cell: (r) => sharesShort(r.mwpl) },
+    { key: "feq", header: "Counted to the limit", numeric: true, info: "Futures and options together, as the exchange counts them against the limit: each option by how far it moves with the share.", sortValue: (r) => r.feq ?? null, csv: (r) => r.feq ?? null, csvHeader: "Counted to the limit (shares)", cell: (r) => sharesShort(r.feq) },
     { key: "ban", header: "F&O ban", info: "No new F&O positions until open interest is back under 80% of the limit.", sortValue: (r) => Number(banned(r)), csv: (r) => banText(r), cell: banText },
     { key: "sector", header: "Sector", sortValue: (r) => r.sector ?? null, csv: (r) => r.sector ?? null, cell: (r) => r.sector ?? "–" },
     ...([["near", "Near month", "n"], ["next", "Next month", "x"], ["far", "Later month", "f"]] as const).map(([key, header, k]): Column<FutRow> => ({ key, header, numeric: true, info: "Open interest in that month's contract, in shares.", sortValue: (r) => r[k], csv: (r) => r[k], csvHeader: `${header} (shares)`, cell: (r) => sharesShort(r[k]) })),
@@ -240,7 +242,8 @@ export function StockFuturesPage() {
             {same && <span data-testid="sf-expiry"> Every stock's near futures expire {same.e ? dayText(same.e) : "on the same day"}: {same.td} trading day{same.td === 1 ? "" : "s"} to go{same.td <= t.roll_window ? ", so later months hold more of the contracts" : ""}.</span>}</p>
         </Box>
         <Box id="list" testId="behind-sf-list" title={chips.length ? "The stocks these filters leave" : "Every stock"} note={rows.length.toLocaleString("en-IN")}
-          tools={<><ColumnPick all={cols} value={f.cols} extra={EXTRA} onChange={(x) => set({ cols: x })} /><CsvButton name="stock futures" label="Stock futures by stock" columns={shownColumns(cols, f.cols, EXTRA)} rows={rows} /></>}>
+          tools={<><Info label="What the columns mean">{/* one (i) for the table: one in each heading stood over its word and pushed the headings out of line (30 Dec 2026) */}
+            {([["Kind", BUILDUPS.map((b) => `${KIND[b]}, the market's ${t.labels[b].toLowerCase()}: ${t.about[b]}`).join(" ")], ["Contracts", `${some}${t.about.oi} Shown in contracts (lots); the shares are a column of their own.`], ["Limit used", t.about.mwpl], ["Later months", t.about.rollover], ["Over spot", t.about.basis]] as const).map(([k, words], i) => <span key={k}>{i > 0 && <><br /><br /></>}<b>{k}.</b> {words}</span>)}</Info><ColumnPick all={cols} value={f.cols} extra={EXTRA} onChange={(x) => set({ cols: x })} /><CsvButton name="stock futures" label="Stock futures by stock" columns={shownColumns(cols, f.cols, EXTRA)} rows={rows} /></>}>
           <DataTable stack compact tap label="Stock futures by stock" columns={shownColumns(cols, f.cols, EXTRA)} rows={rows} rowKey={(r) => r.symbol} rowAttrs={(r): Record<string, string> => ({ "data-stock": r.symbol, ...(pick === r.symbol ? { "data-on": "1" } : {}) })} />
           <p className="k-note">{t.full ? <>Pick a stock for its history and an alert when it has used 80% of its limit.</> : <>Each stock's history and alerts on its limit are on the <Link className="link" to="/plans">{t.plan_needed} plan</Link>.</>}</p>
         </Box>

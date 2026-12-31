@@ -118,7 +118,9 @@ test("a change on either side is handed to the other, so a stale copy never repl
   const research = read("src/lib/research.ts");
   assert.match(research, /export function onWatchlistSaved/);
   assert.match(research, /export function adoptWatchlist/);
-  assert.match(research, /method: "PUT", body: \{ items: list \} \}\); watchHear\.forEach/);        // announced only after the save went through
+  assert.match(research, /const turn = watchSaving\.then\(\(\) => api\("\/research\/watchlist", \{ method: "PUT", body: \{ items: list \} \}\)\);/);       // one save at a time (31 Dec)
+  assert.match(research, /await turn; watchDue--; watchKept = list; if \(watchCache === list\) watchHear\.forEach/);        // announced only after the newest save went through
+  assert.match(research, /if \(watchDue\) return;/);                                               // and an older copy never comes in while one is on its way
   const w = read("src/components/watch/useWatch.ts");
   assert.match(w, /onWatchlistSaved\(\(\) => \{ void reload\(\); \}\)/);                          // a star on a company page: the lists are read again
   assert.match(w, /adoptWatchlist\(first\.items\.filter/);                                         // a change in the panel: the Research copy follows

@@ -1,6 +1,7 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePopover } from "../kit/Dialog";
 import type { PickOption } from "./FilterBar";
+import { keepInView } from "../../lib/keepInView";
 import "./scatter.css";
 
 /** A filter that takes several choices (or one, with what it means in words): the same drop-down look as Pick, saying what is picked; it opens a short list of
@@ -12,6 +13,8 @@ export function PickMenu({ label, options, on, onToggle, onClear, any = "Any", u
   const btn = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null);
   const id = useId();
   usePopover(open, setOpen, btn, panel);
+  // a list opened near the right edge is moved left by what would run off the screen (on a phone it stood 35px outside)
+  useLayoutEffect(() => { if (open) keepInView(panel.current); }, [open]);
   const picked = options.filter((o) => on.includes(o.value)), asUsual = !!usual && usual.length === picked.length && picked.every((o) => usual.includes(o.value));
   const text = !picked.length || asUsual ? any : picked.length === 1 ? picked[0].label.replace(/ \(.*\)$/, "") : `${picked.length} ${noun}`;
   return (

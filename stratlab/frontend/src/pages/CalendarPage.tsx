@@ -237,7 +237,7 @@ function DatesTable({ show, eyebrow, onShow }: { show: Exclude<CalShow, "events"
   const table = { label: `Every date, ${title.replace(/^The/, "the")}`, name: "Every date" };
   // the boxes: this page's own count, and every other kind's while no filter narrows them (a box pressed keeps the filters, so its count would not be what it opens)
   const narrow = !!(q || f.size || f.sector || f.index || f.fo || f.kinds), others = useCalCounts(region, f.span, show !== "all" && !loading && !typed);
-  const counts: CalCounts = loading ? {} : show === "all" ? countsOf(rows, hiddenResults) : { ...(narrow || typed ? {} : others), [show]: total };
+  const counts: CalCounts = loading || failed.length ? {} : show === "all" ? countsOf(rows, hiddenResults) : { ...(narrow || typed ? {} : others), [show]: total };
   const countKey = JSON.stringify(counts);
   useEffect(() => { if (show === "all" && !loading && !narrow && !typed && !failed.length) keepCounts(region, f.span, counts); }, [countKey, loading, narrow]);   // eslint-disable-line react-hooks/exhaustive-deps
   // one day read under the boxes: the one pressed, else today or the first day with a date; or every date as one table
@@ -254,7 +254,7 @@ function DatesTable({ show, eyebrow, onShow }: { show: Exclude<CalShow, "events"
         <Link className="btn quiet sm" to="/money/calendar#feed" data-testid="cal-phone">Add to my phone's calendar</Link>
       </CalmHead>
       <Lead ready={!loading}><span data-testid="cal-count">
-        {loading ? "Reading the calendars…" : `${total.toLocaleString("en-IN")} date${total === 1 ? "" : "s"}, ${day(since > today && typed ? since : today)} to ${day(until)}.`}
+        {loading ? "Reading the calendars…" : failed.length && !total ? `No date was read, ${day(today)} to ${day(until)}.` : `${total.toLocaleString("en-IN")} date${total === 1 ? "" : "s"}, ${day(since > today && typed ? since : today)} to ${day(until)}.`}
         {narrows && (f.size || f.sector || f.index || f.fo) && show === "all" ? " Size, sector, index and F&O narrow the companies' dates, not the market's or yours." : ""}
         {callsCut && <> Company calls after this week are on the <Link className="link" to="/plans">{callsCut} plan</Link>.</>}
         {view.full && <> Each company's figures and every filter are on the <Link className="link" to={view.full[0]}>{view.full[1]}</Link> page.</>}
@@ -277,7 +277,7 @@ function DatesTable({ show, eyebrow, onShow }: { show: Exclude<CalShow, "events"
       {/* LIVE13A-011: the list is drawn once, when every calendar has answered (drawn as each came, rows were added and taken away) */}
       <Card label="The days ahead" testId="cal-picture">
         {loading ? <PictureWait high={phone ? 300 : 500} label="Reading the calendars" />
-          : <CalDays grid={grid} today={today} span={f.span} order={f.order} onOrder={(v) => set({ order: v })} picked={every ? null : picked?.date ?? null} onPick={(d) => set({ day: d })} types={types.filter((t) => t !== "call" || region === "IN")} />}
+          : <CalDays missed={failed.length > 0} grid={grid} today={today} span={f.span} order={f.order} onOrder={(v) => set({ order: v })} picked={every ? null : picked?.date ?? null} onPick={(d) => set({ day: d })} types={types.filter((t) => t !== "call" || region === "IN")} />}
       </Card>
       {!loading && picked && <div ref={under} data-testid="cal-under"><Card label="The dates">
         <CardHead title={<>{every ? table.name : dayName} <TitleNote>{every ? `${total.toLocaleString("en-IN")}, ${title.replace(/^The/, "the")}` : `${picked.date === today ? "today, " : ""}${picked.count ? picked.count.toLocaleString("en-IN") : "no"} date${picked.count === 1 ? "" : "s"}`}</TitleNote></>} actions={<>
@@ -286,7 +286,7 @@ function DatesTable({ show, eyebrow, onShow }: { show: Exclude<CalShow, "events"
         {every ? <div data-testid="cal-all"><DataTable stack label={table.label} columns={cols} rows={rows} rowKey={(r) => r.id}
             more={hiddenResults > 0 ? { total, load: () => loadDay(), busy, noun: "dates" } : undefined}
             empty={show === "mine" ? "Nothing dated for your stocks in these days." : "Nothing dated in these days for this choice."} /></div>
-          : <CalDay cell={picked} busy={waiting[picked.date] ?? 0} />}
+          : <CalDay missed={failed.length > 0} cell={picked} busy={waiting[picked.date] ?? 0} />}
       </Card></div>}
       {!loading && <Behind page="calendar" rows={[
         { id: "made", name: "How these dates are made", what: "where each kind comes from, and how far ahead", body: () => <HowMade>

@@ -52,6 +52,8 @@ export const MINE_LINKS = ["/news", "/alerts", "/research/watchlist", "/calendar
 export const MINE_GROUPS = ["watch", "calendar"];
 /** Pages that belong to the person, not to a space (Account, Settings, the assistant, the app, invites): they open Mine's menu. */
 const MINE_PAGES = ["/account", "/settings", "/assistant", "/app", "/invite"];
+/** The company and theme pages set out their own lone sentences; on every other page one rule boxes them (kit/blocks/blocks.css, data-boxed). */
+const OWN_NOTES = /^\/research\/(themes|(?:IN|US)\/)/;
 
 /** `ask`: the analytics question (Tracking), in the page column after the page (LIVE8B-004: above it, its arrival after the first paint
  * pushed the page down, CLS 0.19 a time). */
@@ -87,7 +89,10 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
   useLayoutEffect(() => { setSectionUser(me?.id ?? session?.user?.id); }, [me?.id, session?.user?.id]);
   const [lastAt, setLastAt] = usePersisted<string>(`${AT_KEY}.${me?.id ?? "guest"}`, "");
   // on a laptop the menu folds to a strip of icons for wide tables, remembered on this device (R1-082); a phone has its own page of it
-  const [slim, setSlim] = usePersisted<boolean>("stratlab.side.slim", false);
+  const loc = useLocation();
+  // (30 Dec 2026, picture 33) Admin has a menu of its own beside it, so there the site's menu starts as the strip, and what the person picks there is kept apart
+  const siteSlim = usePersisted<boolean>("stratlab.side.slim", false), adminSlim = usePersisted<boolean>("stratlab.side.slim.admin", true);
+  const [slim, setSlim] = /^\/admin(\/|$)/.test(loc.pathname) ? adminSlim : siteSlim;
   const wide = useWide();
   const rail = slim && wide;
   const [fly, setFly] = useState<string | null>(null);      // the entry whose pages show beside the strip
@@ -104,7 +109,6 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
   }, []);
   const [, tick] = useState(0);
   useEffect(() => { const t = window.setInterval(() => tick((x) => x + 1), 60000); return () => window.clearInterval(t); }, []);
-  const loc = useLocation();
   const nav = useNavigate();
   // a new page closes the phone's menu, unless the tour is holding it open to point into it (LIVE3-014) or a space was picked in it or on
   // the bottom bar: that opens the space's home with its list over it
@@ -478,7 +482,7 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
         <button type="button" aria-label="Search or ask anything" onClick={() => setSearch(true)}><Search /><span>Search</span></button>
       </nav>
       {sidebar}
-      <main className="main" data-space={space} id="main" tabIndex={-1}><div className="page"><div className="crumb-row"><PageBreadcrumb mine={space === "mine"} space={space} />{at ? <HubTabs at={at} path={path} /> : onGroup && !onGroup.group.fixed && <GroupTabs at={onGroup} />}</div><MenuSpace.Provider value={space}>{children}</MenuSpace.Provider></div></main>
+      <main className="main" data-space={space} data-boxed={OWN_NOTES.test(path) ? undefined : ""} id="main" tabIndex={-1}><div className="page"><div className="crumb-row"><PageBreadcrumb mine={space === "mine"} space={space} />{at ? <HubTabs at={at} path={path} /> : onGroup && !onGroup.group.fixed && <GroupTabs at={onGroup} />}</div><MenuSpace.Provider value={space}>{children}</MenuSpace.Provider></div></main>
       {ask}{/* after the page (LIVE8B-004): its coming and going never moves the page, and "Skip to content" lands on the page, not on it */}
       <Suspense fallback={null}>
         {search && <SearchPalette onClose={() => setSearch(false)} />}

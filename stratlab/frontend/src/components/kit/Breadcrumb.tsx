@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
+import { keepInView } from "../../lib/keepInView";
 
 export type Crumb = { label: string; to: string };
 export type Sibling = { to: string; label: string; current?: boolean };
@@ -16,6 +17,8 @@ export function Breadcrumb({ trail, page, siblings = [], seeAll, pinned, onToggl
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const id = useId();
+  // a long trail puts the button at the right of a phone's screen: its menu moves left by what would run off
+  useLayoutEffect(() => { if (open) keepInView(menu.current); }, [open]);
   useEffect(() => {
     if (!open) return;
     menu.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();

@@ -141,6 +141,13 @@ def by_words(text: str) -> tuple[str, str] | None:
     return None
 
 
+def of_unlike(layer) -> bool:
+    """ov r1 (Coal India, a miner, read as a chemicals company because its theme part is "Steel, coal and chemicals suppliers"): whether a theme part's name
+    lists businesses of families that have nothing to do with each other, so that it says of no one company in it which it is."""
+    fams = {w[0] for x in re.split(r"\s*(?:,|/|&|\band\b)\s*", str(layer or "")) if len(x) > 3 and (w := by_words(x))}
+    return any(a != b and not related(a, b) for a in fams for b in fams)
+
+
 def by_theme_layers(links: list[dict]) -> list[tuple[str, str]]:
     """[(family, what placed it)] for each theme link (theme, layer, and the published model's layer family when given)."""
     out = []
@@ -358,9 +365,11 @@ def pick(inputs: dict) -> FamilyPick:
     if region == "US":
         return pick_us(inputs)
     found: list[tuple[str, FamilyEvidence]] = []
-    for fam, text in by_theme_layers(inputs.get("themes") or []):
-        found.append((fam, FamilyEvidence(kind="theme_layer", text=text, source_ref=SourceRef(kind="themes", ref=f"{region}:{sym}"))))
     ind = by_industry(industry_path(inputs))
+    # (a part of unlike businesses still speaks where the filed industry says the same: Reliance's)
+    told = lambda t: not (ind and isinstance(t, dict) and of_unlike(t.get("layer"))) or {f for f, _x in by_theme_layers([t])} == {ind[0]}          # noqa: E731
+    for fam, text in by_theme_layers([t for t in inputs.get("themes") or [] if told(t)]):
+        found.append((fam, FamilyEvidence(kind="theme_layer", text=text, source_ref=SourceRef(kind="themes", ref=f"{region}:{sym}"))))
     if ind:
         found.append((ind[0], FamilyEvidence(kind="industry", text=f"industry {ind[1]!r} (industries.json)",
                                              source_ref=SourceRef(kind="page", ref=f"{region}:{sym}:industry"))))

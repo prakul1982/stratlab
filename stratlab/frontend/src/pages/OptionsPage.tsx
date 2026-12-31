@@ -19,7 +19,7 @@ import { onChain, onPreview } from "../lib/optionPicture";
 import { Behind, BehindPart, CalmHead, FilterBar, filterChips, parseCustom, Pick, PopButton, useOpenRow } from "../components/viz";
 import { useViewState } from "../lib/viewState";
 import { PayoffChart, type PayoffCurve, type PayoffMarker } from "../components/Charts";
-import { ModelInputs, ModelPanel, RollPreview, type ModelRow } from "../components/OptionModel";
+import { ATM_IV, AtmIv, ModelInputs, ModelPanel, RollPreview, type ModelRow } from "../components/OptionModel";
 import type { OptionGreeks } from "../lib/greeks";
 import { Info } from "../components/ui";
 import { Lock } from "../components/Icons";
@@ -344,14 +344,14 @@ function Chain({ s }: { s: OptionStrategy }) {
   type CRow = OptChain["rows"][number];
   const q = (x: { bid: number | null; ask: number | null; ltp: number | null } | null) => x ? `${x.bid ?? "–"} / ${x.ask ?? "–"}` : "–";
   const greeks = view === "greeks" && !!chain?.model;
-  const g = (side: "ce_g" | "pe_g", f: (g: OptionGreeks) => string, key: string, header: string): Column<CRow> => ({
+  const g = (side: "ce_g" | "pe_g", f: (g: OptionGreeks) => ReactNode, key: string, header: string): Column<CRow> => ({
     key: `${side}${key}`, header, numeric: true, cell: (r) => { const x = r[side]; return x?.iv ? f(x) : "–"; } });
   const n = (v: number, dp: number) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(dp);
   const greekCols: Column<CRow>[] = [
-    g("ce_g", (x) => `${(x.iv! * 100).toFixed(1)}%${x.iv_from === "atm" ? "*" : ""}`, "iv", "Call IV"), g("ce_g", (x) => n(x.delta!, 2), "d", "Call delta"),
+    g("ce_g", (x) => <>{(x.iv! * 100).toFixed(1)}%{x.iv_from === "atm" && <AtmIv />}</>, "iv", "Call IV"), g("ce_g", (x) => n(x.delta!, 2), "d", "Call delta"),
     g("ce_g", (x) => String(+x.gamma!.toPrecision(2)), "g", "Call gamma"), g("ce_g", (x) => n(x.theta!, 2), "t", "Call theta"), g("ce_g", (x) => n(x.vega!, 2), "v", "Call vega"),
     { key: "k", header: "Strike", numeric: true, cell: (r) => <b>{r.strike.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</b> },
-    g("pe_g", (x) => `${(x.iv! * 100).toFixed(1)}%${x.iv_from === "atm" ? "*" : ""}`, "iv", "Put IV"), g("pe_g", (x) => n(x.delta!, 2), "d", "Put delta"),
+    g("pe_g", (x) => <>{(x.iv! * 100).toFixed(1)}%{x.iv_from === "atm" && <AtmIv />}</>, "iv", "Put IV"), g("pe_g", (x) => n(x.delta!, 2), "d", "Put delta"),
     g("pe_g", (x) => String(+x.gamma!.toPrecision(2)), "g", "Put gamma"), g("pe_g", (x) => n(x.theta!, 2), "t", "Put theta"), g("pe_g", (x) => n(x.vega!, 2), "v", "Put vega"),
   ];
   const quoteCols: Column<CRow>[] = [
@@ -382,7 +382,7 @@ function Chain({ s }: { s: OptionStrategy }) {
           <div data-testid={greeks ? "chain-greeks" : "chain-quotes"}>
             <DataTable grid label={greeks ? "Option chain, IV and Greeks" : "Option chain, bid and ask"} columns={greeks ? greekCols : quoteCols} rows={chain.rows} rowKey={(r) => String(r.strike)} rowAttrs={atm} />
           </div>
-          {greeks && chain.model && <ModelInputs m={chain.model} extra="Per option; an asterisk marks an IV taken from the at-the-money strike." />}
+          {greeks && chain.model && <ModelInputs m={chain.model} extra={chain.rows.some((r) => r.ce_g?.iv_from === "atm" || r.pe_g?.iv_from === "atm") ? `Per option. ${ATM_IV}` : "Per option."} />}
         </div>
       )}
     </>
@@ -715,24 +715,24 @@ export function OptionsPage() {
         { id: "opt-when", icon: "calendar", tint: "orange", name: "When it trades", what: whenText, testId: "opt-when-row", body: () => (
           <BehindPart label="When it trades" info={HELP.optRisk}>
         <div className="k-stack">
-          <p className="k-sentence">
+          <div className="k-sentence">
             <b>Enter</b>
             <Seg label="When to enter" value={ruleMode ? "rules" : "time"}
               options={[{ value: "time", label: "At a set time" }, { value: "rules", label: `When a notebook's rules say so${signalOk ? "" : " (Pro)"}`, disabled: !signalOk && !ruleMode }]}
               onChange={(v) => { setRuleMode(v === "rules"); if (v === "time") patch({ signal: null }); }} />
             {/* the option itself says "(Pro)": the line beside it only points to the plans, so the lock is said once (LIVE1A-019) */}
             {!signalOk && !ruleMode && <Link className="link k-small" to="/plans">See the plans</Link>}
-          </p>
+          </div>
           {ruleMode ? (
             <>
-              <p className="k-sentence">
+              <div className="k-sentence">
                 <b>Enter when</b>{" "}
                 <Select small label="Notebook with the rules" value={s.signal?.notebook ?? ""} disabled={sigBusy} onChange={pickRules}
                   options={[...(s.signal ? [] : [{ value: "", label: "Use a notebook's rules…" }]),
                     ...(s.signal?.notebook && !(notebooks ?? []).some((n) => n.id === s.signal?.notebook) ? [{ value: s.signal.notebook, label: s.signal.name }] : []),
                     ...(notebooks ?? []).map((n) => ({ value: n.id, label: `${n.name}${n.tf ? ` (${n.tf})` : ""}` }))]} />{" "}
                 signals a trade, from <InTime label="Earliest entry" value={t.entry} onChange={(v) => setTiming({ entry: v })} /> to <InTime label="Last entry" value={t.lastEntry} onChange={(v) => setTiming({ lastEntry: v })} />.
-              </p>
+              </div>
               {s.signal && <p className="k-note" data-testid="opt-signal-asof">{signalLine(s.signal)}. They are read again right before Start.{" "}
                 {s.signal.notebook && <button type="button" className="link" disabled={sigBusy} onClick={() => void pickRules(s.signal!.notebook!)}>Read them again now</button>}</p>}
               {s.signal?.stopDefault && <p className="k-note" data-testid="opt-default-stop">{addedStop(s.signal.rules.risk)} Change it in the notebook.</p>}
@@ -747,7 +747,7 @@ export function OptionsPage() {
               </p>}
             </>
           ) : (
-            <p className="k-sentence"><b>Enter at</b> <InTime label="Enter at" value={t.entry} onChange={(v) => setTiming({ entry: v })} /> on market days, no later than <InTime label="Last entry" value={t.lastEntry} onChange={(v) => setTiming({ lastEntry: v })} />.</p>
+            <p className="k-sentence"><b>Enter at</b> <InTime label="Enter at" value={t.entry} onChange={(v) => setTiming({ entry: v })} /> on market days, no later than <InTime label="Last entry" value={t.lastEntry} onChange={(v) => setTiming({ lastEntry: v })} /></p>
           )}
           <p className="k-sentence"><b>Exit at</b> <InTime label="Square off" value={t.squareoff} onChange={(v) => setTiming({ squareoff: v })} /> at the latest.</p>
           {timeIssues.length > 0 && <Notice tone="warn" className="opt-time-issues"><ul className="k-list">{timeIssues.map((x) => <li key={x}>{x}</li>)}</ul></Notice>}
@@ -770,8 +770,9 @@ export function OptionsPage() {
               {r.tgtType !== "none" && !r.tgt && <span className="k-note">0 is no target.</span>}
             </div>
           </div>
-          <p className="k-sentence"><b>Trade</b> <InNum label="Units" value={z.lots} min={1} max={1000} whole onChange={(v) => setZ({ lots: Math.round(v) })} /> unit{z.lots === 1 ? "" : "s"} of the structure.{lot != null ? ` A lot is ${lot} ${s.underlying}.` : ""}
-            {lot != null && und?.freeze ? ` Orders above ${und.freeze.toLocaleString("en-IN")} ${s.underlying} (${Math.floor(und.freeze / lot)} lots) go to the exchange in slices.` : ""}</p>
+          <p className="k-sentence"><b>Trade</b> <InNum label="Units" value={z.lots} min={1} max={1000} whole onChange={(v) => setZ({ lots: Math.round(v) })} /> unit{z.lots === 1 ? "" : "s"} of the structure</p>
+          {/* the words after the box are a note under it: as one sentence at the boxes' line height they were three lines far apart on a phone */}
+          {lot != null && <p className="k-note">A lot is {lot} {s.underlying}.{und?.freeze ? ` Orders above ${und.freeze.toLocaleString("en-IN")} ${s.underlying} (${Math.floor(und.freeze / lot)} lots) go to the exchange in slices.` : ""}</p>}
           <div className="k-sentence" data-testid="vix-filter">
             <CheckField label={<>Enter only while India VIX is between{!vixOk && " (Basic)"}</>} checked={!!vf} disabled={!vixOk && !vf} onChange={(on) => patch({ vix: on ? { min: 11, max: 18 } : null })} />
             {vf && <> <InNum label="Lowest (0 = none)" value={vf.min} max={100} step={0.5} onChange={(v) => patch({ vix: { ...vf, min: v } })} /> and
@@ -800,7 +801,7 @@ export function OptionsPage() {
             <NumField label="Extra slippage" value={c.slippageTicks} max={100} whole unit="ticks" onChange={(v) => setC({ slippageTicks: Math.round(v) })} />
             {/* left empty, the exchange's own limit, shown in the box (DB-008: it read 0); one box in the grid like the rest (LIVE1A-018) */}
             <NumField label="Freeze limit" value={c.freeze} max={100000} whole unit={s.underlying} info={HELP.optFreeze}
-              placeholder={und?.freeze ? `${und.freeze.toLocaleString("en-IN")}, the exchange's` : "the exchange's"} onChange={(v) => setC({ freeze: Math.round(v) })} />
+              placeholder={und?.freeze ? und.freeze.toLocaleString("en-IN") : "the exchange's"} onChange={(v) => setC({ freeze: Math.round(v) })} />
             {hasShort && (
               <div className="k-field wide"><CheckField label={<>Re-centre when the market moves<Info>{HELP.optRecenter}</Info></>} checked={rc.enabled} onChange={(on) => setRc({ enabled: on })} /></div>
             )}

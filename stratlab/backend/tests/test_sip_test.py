@@ -1,5 +1,5 @@
 """Test a stock or ETF SIP: the instalment schedule, whole shares with real charges, cash waiting, step-ups, the dip
-rules, the deepest fall and time underwater, the lump sum, the spread over start months, the plain-words rule, the plan
+rules, the worst fall and time underwater, the lump sum, the spread over start months, the plain-words rule, the plan
 gate and the route's bad input."""
 from datetime import date, timedelta
 

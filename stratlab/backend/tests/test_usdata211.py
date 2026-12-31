@@ -93,7 +93,8 @@ def test_every_plain_name_of_the_us_list_comes_back_from_capitals():
     from app import universes
     rows = [(r[0], r[1]) for r in universes.sp500_doc()["rows"] if not set("(|–") & set(r[1])]
     off = {n for s, n in rows if stock_pages.proper_name(n.upper() + " INC", s) != n + " Inc"}
-    assert len(rows) > 400 and off <= {"Dexcom", "Idexx Laboratories", "Nvidia", "Oneok"}          # the app's own spellings (_SPELLED)
+    assert len(rows) > 400 and off <= {"Dexcom", "Idexx Laboratories", "Nvidia", "Oneok",          # the app's own spellings (_SPELLED)
+                                              "Nike, Inc."}          # ov252 (30 Dec 2026): NIKE, as its own filing writes it (data/own_names.json)
 
 
 def test_decks_peers_and_a_parent_s_name_go_through_the_one_caser():

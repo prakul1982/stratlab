@@ -37,6 +37,8 @@ export interface Overview {
     audit_checked?: Partial<Record<"IN" | "US", { oldest: string; newest: string }>>;
     admin_alerts?: { email_ready: boolean; via?: string | null; to: string[]; quota?: BrevoQuota | null };
     sentry?: boolean;
+    /** what waits for a person (30 Dec 2026): invites held for a look, students who asked for their price, names not matched yet; null when not read */
+    waiting?: { invites?: number | null; students?: number | null; names?: number | null };
     feedback_new?: number;       // Help & feedback reports not looked at yet            // whether server errors reach Sentry (sentry_sdk.is_initialized() on the server)
     /** while Indian data is offline: whether India is shut today anyway, and when the data login runs (DJ-003) */
     data_note?: { closed: "weekend" | "holiday" | null; back_at: string | null } | null;

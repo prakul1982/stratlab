@@ -481,6 +481,15 @@ def gap_points(gap: float) -> str:
     return str(Decimal(str(round(abs(gap), 2))).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
+def mixed_words(checks: list[dict]) -> str:
+    """What the checks of a mixed result found. "Some checks pass and some don't" stood under "0 passed" (30 Dec 2026): where none of
+    those run passed, that is said."""
+    run = [c for c in checks if c.get("status") != "skip"]
+    if any(c.get("status") == "pass" for c in run):
+        return "some checks pass and some don't"
+    return "none of the checks that could run passed" if run else "no check could be run"
+
+
 def fact_headline(verdict: str, checks: list[dict], n: int, ret: float, hold: float | None, none: bool = False,
                   open_n: int = 0) -> str:
     """The headline of a verdict as facts (R11C-009: "Likely a real edge." over +55.8% against +173.6% for buy and hold):
@@ -698,7 +707,7 @@ def decide(checks: list[dict], n: int, ret: float, strategy, days: int, max_days
             summary += " With the trades in a worse order, the worst fall was much deeper."
     else:
         verdict = "mixed"
-        summary = "It made money after costs, but some checks pass and some don't."
+        summary = f"It made money after costs, but {mixed_words(checks)}."
     span = years if years else days / 365.25
     weak = weak_result(ret, hold, span)
     if not none:

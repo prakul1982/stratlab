@@ -758,3 +758,27 @@ def test_the_theme_post_compares_only_layers_of_three_companies_or_more():
     assert [r["label"].split(" (")[0] for r in chart["rows"]] == ["B", "C"]
     assert "highest" not in br.blog.plain_text(post["blocks"])
     assert br.theme_problem({**src, "rows": [dict(r, ebitda_n=2) for r in rows]}) == "0 layers with a margin"
+
+
+def test_the_list_can_be_cut_to_a_market_or_to_words_and_opens_on_the_newest_brief(w):
+    """30 Dec 2026, the approved picture 113: the newest market brief is a large card with its index's line; the posts can be cut to a market or to words
+    looked for, and such a list is kept out of search results (it is the same posts again)."""
+    from datetime import date as _d, timedelta as _t
+    for n in range(12):
+        day = (_d(2026, 9, 1) + _t(days=n)).isoformat()
+        row = {"slug": f"india-market-brief-{day}", "kind": "brief", "market": "IN", "title": f"India market brief, day {n}: NIFTY 50 +0.10%", "published": True, "indexable": True,
+               "summary": f"{blog.long_day(day)}: NIFTY 50 closed at {24000 + n * 10:,}.50 (+0.10%), SENSEX at 80,000.00 (+0.20%). Facts, not advice.", "published_at": f"{day}T12:00:00+00:00", "body": []}
+        db.sb().table("blog_posts").insert(row).execute()
+    db.sb().table("blog_posts").insert({"slug": "us-study", "kind": "research", "market": "US", "title": "A US study of margins", "published": True, "indexable": True,
+                                        "summary": "Margins.", "published_at": "2026-09-20T12:00:00+00:00", "body": []}).execute()
+    c = w["client"]
+    home = c.get("/blog").text
+    big = home.split('class="post newest"')[1].split("</a>")[0]
+    assert "Newest market brief, India" in big and "day 11" in big and "the last 12 briefs. Highest close 24,110.50, lowest 24,000.50" in big and "<svg" in big
+    assert home.count("day 11") == 1 and "A US study of margins" in home and 'content="index,follow"' in home          # each post once
+    us = c.get("/blog?m=us").text
+    assert "A US study of margins" in us and "India market brief" not in us and "noindex" in us
+    found = c.get("/blog/briefs?q=day 3").text
+    assert "day 3" in found and "day 4" not in found and 'value="day 3"' in found and "noindex" in found
+    none = c.get("/blog?q=%25%3Cscript%3E").text
+    assert "No post has those words in its title." in none and "<script>" not in none.split("</head>")[1].split("beacon")[0].replace('<script type', "")

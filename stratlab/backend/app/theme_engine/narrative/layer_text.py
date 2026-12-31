@@ -21,6 +21,21 @@ LIMIT = 220
 # round 4: a part's words that say it is empty or speak of one company describe no part (intel/theme_kinds.NOT_A_PART, the pages' rule too)
 
 
+# ov r1 (Railroads and trucking: "What sets this layer apart is terminal density", "...; this layer differs from the insurance layer in selling physical equipment"): a
+# clause that tells one part of the map from another is for the map's maker, and "layer" is the map's own word: a reader's page says "part"
+_LAYER = r"(?:this|that|the|other|each)(?: other)?(?: \w+)? layers?\b(?! of)"
+_TOLD_APART = re.compile(r"\b(?:sets? (?:\w+ ){1,4}apart|(?:is|are) (?:set apart|distinguished|distinct from|separate from)|differs? (?:\w+ )?from|stands? (?:apart|out)|distinguish\w*|separates? (?:it|this|the|them)|unlike)\b", re.I)
+_CLAUSES = re.compile(r"; |,? and (?=what (?:sets|makes)\b)|, and (?=(?:this|the|it)\b(?: layer)? (?:is|are|differs?|stands?)\b)|, (?=which (?:sets|differs|separates)\b)|, (?=setting\b)|, (?=unlike\b)", re.I)
+
+
+def _said_of_it(s: str) -> str:
+    """A sentence without its clauses that set one part of the map apart from another, "layer" said as "part"; "" when nothing else is in it."""
+    if not re.search(_LAYER, s, re.I):
+        return s
+    keep = [p for p in _CLAUSES.split(s.rstrip(".")) if p and not _TOLD_APART.search(p)]
+    return re.sub(_LAYER, lambda m: re.sub("layer", "part", m.group(0)), "; ".join(keep), flags=re.I)
+
+
 def _ok(s: str, model: ThemeModel) -> bool:
     return bool(s) and not NOT_A_PART.search(s) and not T.problems(s, model, theme=model.header.name)
 
@@ -29,6 +44,9 @@ def _sentences(t: str, model: ThemeModel, limit: int = LIMIT) -> str:
     out = ""
     for s in T.split_sentences(t):
         s = s.strip()
+        s = _said_of_it(s)
+        if not s:
+            continue
         s = s if s[-1:] in ".!?" else s + "."
         s = s[:1].upper() + s[1:]
         if not _ok(s, model) or (not out and re.match(r"^(?:It|Its)\b", s)):
@@ -59,11 +77,15 @@ def what(model: ThemeModel, layer_id: str) -> str:
     got = _sentences(d.definition, model)
     if got:
         return got
-    inc = _list(d.includes)
+    inc = _list([x for x in d.includes or [] if f" {_plain(str(x))} " not in f" {_plain(d.name)} "])          # (its name again says nothing more)
     if inc:
         line = f"Companies whose business is {inc}."
         return line if _ok(line, model) else ""
     return ""
+
+
+def _plain(t: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", str(t or "").lower()))
 
 
 def scope(model: ThemeModel, layer_id: str) -> str:
@@ -71,7 +93,10 @@ def scope(model: ThemeModel, layer_id: str) -> str:
     if d is None:
         return ""
     parts = []
-    inc, exc = _list(d.includes), _list(d.excludes)
+    # ov r1 (Hotels and casinos: "Companies whose business is healthcare REITs. Includes healthcare REITs.", of the part "Residential and healthcare REITs"): what its
+    # name has said isn't said again
+    said = f" {_plain(d.name)} "
+    inc, exc = _list([x for x in d.includes or [] if f" {_plain(str(x))} " not in said]), _list(d.excludes)
     if inc:
         parts.append(f"Includes {inc}.")
     if exc:
@@ -88,7 +113,7 @@ def role_line(model: ThemeModel, layer_id: str) -> str:
     a = model.aggregates.get(f"layer:{layer_id}:members:count")
     if a is not None and a.extra.get("list_only"):
         return (f"Fewer than {T.number_word(d.min_members)} companies are counted here, so the part has totals and no median of its own: "
-                "its companies count in the theme's.")
+                "its companies are in the whole theme's medians.")
     if d.role == "adjacent" and not (a is not None and a.value):         # (one that has a company counted is no part of listed ones only)
         return "Adjacent to the theme: its companies are listed, never counted in the theme's totals."
     return "Counted in the theme's totals: confirmed members at high or medium confidence."

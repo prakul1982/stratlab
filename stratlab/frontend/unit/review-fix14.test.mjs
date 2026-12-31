@@ -49,10 +49,12 @@ test("LIVE11B-005: Nearest = Monthly is explained from the expiry calendar, neve
 test("LIVE11B-002: the signed-out view of an app page is drawn in /login's frame, and names both ways in when email sign-in is on", () => {
   const gate = read("src/pages/Gate.tsx"), frame = read("src/components/SiteFrame.tsx"), login = read("src/pages/Login.tsx");
   // the same header, ruled band and footer classes as /login
-  for (const cls of ['<header className="lp-nav">', 'className="lp-hero ruled"', 'lp-hero-grid lp-hero-solo lp-hero-login', '<footer className="lp-foot">']) {
+  for (const cls of ['<header className="lp-nav">', 'className="lp-hero ruled"', 'lp-hero-grid lp-hero-solo ', '<footer className="lp-foot">']) {
     assert.ok(frame.includes(cls), cls);
-    assert.ok(login.includes(cls.replace("lp-hero-grid lp-hero-solo lp-hero-login", "lp-hero-grid")), `/login has ${cls}`);
+    assert.ok(login.includes(cls.replace("lp-hero-grid lp-hero-solo ", "lp-hero-grid")), `/login has ${cls}`);
   }
+  // (changed on purpose, 30 Dec 2026, the overhaul: both draw the sign-in card's own grid, lp-in)
+  assert.match(frame, /solo \? "lp-hero-login" : "lp-in"/); assert.match(login, /login \? " lp-in" : ""/);
   // the footer's disclaimer is /login's, word for word
   const said = frame.match(/SITE_DISCLAIMER = "([^"]+)"/)[1];
   assert.ok(login.includes(said), "the disclaimer is /login's");

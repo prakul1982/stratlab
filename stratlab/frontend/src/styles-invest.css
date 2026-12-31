@@ -181,8 +181,6 @@
 .inv-filing:first-child { border-top: 0; padding-top: 0; }
 @media (max-width: 560px) { .inv-filing { grid-template-columns: minmax(0, 1fr) auto; } .inv-filing > :first-child { grid-column: 1 / -1; } }
 .inv-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.inv-stat-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s3) var(--s5); }
-.inv-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 
 /* the sector heat table (Market breadth) */
 .inv-scale { width: 120px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bx-a) 45%, transparent)); border: 1px solid var(--line); }
@@ -263,6 +261,9 @@
   .res-days .k-table thead th:nth-child(6) { width: 13.5%; } .res-days .k-table thead th { white-space: nowrap; }
   /* the quarter in two lines: both growths, then the quarter they are of */
   .res-days .res-q { grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; } .res-days .res-q .k-note { grid-column: 1 / -1; }
+  .res-days .res-q .k-note { white-space: nowrap; }
+  /* without the market value (a narrow table) its room goes to the quarter, so "previous quarter, to Jun 2026" stays on one line */
+  @container (max-width: 899px) { .res-days .k-table thead th:nth-child(5) { width: 26.5%; } }
   .res-days .res-co { min-width: 0; max-width: none; }
 }
 

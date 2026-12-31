@@ -24,7 +24,7 @@ export interface SourceStatus { source: string; ok: boolean; error: string | nul
 export interface SeriesPoint { y: string; v: number }
 
 export interface Company {
-  /** what it does, in one line, from its own stored description (Release 225); absent when there is none */ what?: string | null;
+  /** what it does, in one line, from its own stored description (Release 225), else the encyclopedia entry's sentence with that entry's address in `what_url`; absent when there is none */ what?: string | null; what_url?: string | null;
   region: Region; symbol: string; name: string; exchange: string | null; currency: string; logo: string | null;
   website: string | null; industry: string | null; facts: { label: string; value: string }[];
   market_cap: number | null; cap_note?: string | null;
@@ -65,7 +65,7 @@ export interface Company {
 }
 
 /** What a lean company page leaves for its second request. */
-export interface CompanyMore { news: NewsItem[]; wiki: Company["about"]["wiki"]; peers: string[]; sources: SourceStatus[] }
+export interface CompanyMore { news: NewsItem[]; wiki: Company["about"]["wiki"]; peers: string[]; sources: SourceStatus[]; what?: string | null; what_url?: string | null }
 
 /** A lean company answer with what it left out put in: the news, the encyclopedia entry, the peers, and the sources' status.
  * The two answers' sources are merged by label: one that failed in either request shows as failed (so a news read that
@@ -77,7 +77,8 @@ export function withMore(c: Company, m: CompanyMore): Company {
     if (i < 0) sources.push(s);
     else if (sources[i].ok && !s.ok) sources[i] = s;
   }
-  return { ...c, news: m.news, peers: m.peers, about: { ...c.about, wiki: m.wiki }, sources, lazy: undefined };
+  const line = c.what ? {} : { what: m.what ?? null, what_url: m.what_url ?? null };
+  return { ...c, ...line, news: m.news, peers: m.peers, about: { ...c.about, wiki: m.wiki }, sources, lazy: undefined };
 }
 
 export interface Idea { title: string; text: string; why: string }
@@ -364,6 +365,11 @@ export function useRegion(fallback?: Region): [Region, (r: Region, edit?: (p: UR
 /* ---------- watchlist, shared across pages ---------- */
 let watchCache: WatchItem[] | null = null;
 let watchLoad: Promise<WatchItem[]> | null = null;
+/* Saves go out one after another, each a whole list: two sent at once could arrive the other way round, so a company removed right after another
+ * was added came back, and the addition's late message took the removal's Undo (31 Dec). `watchKept` is the list the server last took. */
+let watchSaving: Promise<unknown> = Promise.resolve();
+let watchDue = 0;                                // saves not yet answered
+let watchKept: WatchItem[] | null = null;
 const watchSubs = new Set<(w: WatchItem[]) => void>();
 
 /** Reads the saved list once (a second caller waits for the same read). A failed read rejects and leaves the cache empty,
@@ -371,7 +377,7 @@ const watchSubs = new Set<(w: WatchItem[]) => void>();
 function loadWatch(): Promise<WatchItem[]> {
   if (watchCache) return Promise.resolve(watchCache);
   watchLoad ??= api<{ items: WatchItem[] }>("/research/watchlist")
-    .then((r) => { watchCache = r.items; watchSubs.forEach((f) => f(r.items)); return r.items; })
+    .then((r) => { watchCache = watchKept = r.items; watchSubs.forEach((f) => f(r.items)); return r.items; })
     .finally(() => { watchLoad = null; });
   return watchLoad;
 }
@@ -387,9 +393,10 @@ export function onWatchlistSaved(fn: () => void): () => void {
 }
 /** The stocks and ETFs of the first Market Watch list as this list's copy, when it differs from it. */
 export function adoptWatchlist(items: WatchItem[]): void {
+  if (watchDue) return;                          // a change made here is still on its way: Market Watch reads its lists again once it is saved
   const key = (xs: WatchItem[]) => xs.map((i) => `${i.region}:${i.symbol}`).join(",");
   if (watchCache && key(watchCache) === key(items)) return;
-  watchCache = items;
+  watchCache = watchKept = items;
   watchSubs.forEach((f) => f(items));
 }
 
@@ -428,10 +435,17 @@ export function useWatchlist() {
     try { cur = await loadWatch(); } catch { throw new Error(WATCH_UNREAD); }
     const list = typeof next === "function" ? next(cur) : next;
     if (list === cur) return;                     // nothing to change: no save
-    const prev = watchCache;
     watchCache = list; watchSubs.forEach((f) => f(list));
-    try { await api("/research/watchlist", { method: "PUT", body: { items: list } }); watchHear.forEach((f) => f()); }
-    catch (e) { watchCache = prev; watchSubs.forEach((f) => f(prev ?? [])); throw e; }
+    const turn = watchSaving.then(() => api("/research/watchlist", { method: "PUT", body: { items: list } }));
+    watchSaving = turn.catch(() => undefined);
+    watchDue++;
+    try { await turn; watchDue--; watchKept = list; if (watchCache === list) watchHear.forEach((f) => f()); }
+    catch (e) {
+      watchDue--;
+      // back to what the server has, unless a later change is on its way: that one's list holds this change too
+      if (watchCache === list) { watchCache = watchKept; watchSubs.forEach((f) => f(watchKept ?? [])); }
+      throw e;
+    }
   }, []);
   const has = (r: Region, s: string) => !!items?.some((i) => i.region === r && i.symbol === s);
   /** Adds (`want` true) or removes a company, as the reader asked, on the list as read: a press of "Watch" on a list not

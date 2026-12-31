@@ -11,10 +11,11 @@ import { useAdmin } from "./AdminContext";
 import { RefreshButton, useNeeds } from "./AdminMenu";
 import { FixesTable, FIX_COLUMNS } from "./Fixes";
 import { answering, errorCounts, sourceDot, sourcesLine, fixRows, lights, paidUsers, quotaLine, revenueText, triage, withUsd, type Attention } from "./attention";
-import { KINDS, kindOf } from "./jobsView";
+import { KINDS, jobLight, jobWord, kindOf } from "./jobsView";
 import { aiSpendLine, failingLine, freshLine, usersNote, weeksLine } from "./keyNumbers";
 import { weeksOf } from "./money";
-import { GROUPS, PLACES, placePath, placesOf } from "./places";
+import { Box, IconSquare } from "../../components/kit/blocks";
+import { GROUPS, PAGES, pagesOf, PLACES, placePath } from "./places";
 import "./jobs.css";
 import "./home.css";
 
@@ -101,7 +102,7 @@ export function HomePage() {
         <section aria-label="Jobs that run by themselves">
           <div className="viz-headline"><h2><Link to="/admin/data/jobs">Jobs that run by themselves</Link></h2><span className="k-note" data-testid="feeds-summary">{jobs ? `${fine} of ${jobs.length} fine` : "Reading…"}</span></div>
           <ul className="home-kinds">{KINDS.map((k) => { const own = (jobs ?? []).filter((j) => kindOf(j.id) === k.id); return (
-            <li key={k.id}><Link to={`/admin/data/jobs?kind=${k.id}`}>{k.label}</Link><span>{own.map((j) => <Link key={j.id} className={j.running ? "running" : j.state} to={`/admin/data/jobs?job=${j.id}`} title={`${j.name}: ${j.state === "ok" ? "fine" : "needs a look"}`} aria-label={`${j.name}: ${j.state === "ok" ? "fine" : "needs a look"}`} />)}</span></li>); })}</ul>
+            <li key={k.id}><Link to={`/admin/data/jobs?kind=${k.id}`}>{k.label}</Link><span>{own.map((j) => <Link key={j.id} className={j.running ? "running" : jobLight(j)} to={`/admin/data/jobs?job=${j.id}`} title={`${j.name}: ${jobWord(j)}`} aria-label={`${j.name}: ${jobWord(j)}`} />)}</span></li>); })}</ul>
         </section>
         <section aria-label="Where the data comes from">
           <div className="viz-headline"><h2><Link to="/admin/data/sources">Where the data comes from</Link></h2><span className="k-note" data-testid="sources-summary">{sourcesLine(sources)}</span></div>
@@ -111,9 +112,11 @@ export function HomePage() {
         </section>
       </Card>
       <section className="home-map" aria-label="Everything in Admin">
-        <div><h2>Everything in Admin</h2><span className="k-note">{PLACES.length} pages, each does one job</span></div>
-        <div>{GROUPS.map((g) => <section key={g.id} aria-label={g.label}><h3>{g.label}{needs.by[g.id] ? <i className="jobs-dot warn" role="img" aria-label="Something here needs you" /> : null}</h3>
-          <ul>{placesOf(g.id).map((p) => <li key={p.path}><Link to={placePath(p)} title={p.lede}>{p.label}</Link></li>)}</ul></section>)}</div>
+        <div><h2>Everything in Admin</h2><span className="k-note">{PAGES.length} pages with {PLACES.length} parts, each part does one job</span></div>
+        <div>{GROUPS.map((g) => (
+          <Box key={g.id} label={g.label} title={<span className="home-group"><IconSquare icon={g.icon} tint={g.tint} size={34} />{g.label}</span>} tools={needs.by[g.id] ? <i className="jobs-dot warn" role="img" aria-label="Something here needs you" /> : undefined}>
+            <ul>{pagesOf(g.id).flatMap((x) => x.parts.map((t) => PLACES.find((p) => `${p.group}/${p.path}` === t.at)!)).map((p) => <li key={p.path}><Link to={placePath(p)} title={p.lede}>{p.label}</Link></li>)}</ul>
+          </Box>))}</div>
       </section>
       <Behind page="admin-home" title="The rest of the numbers" rows={[
         { id: "numbers", name: "Today and this month", body: () => <>{counted && <p className="k-note">{counted}</p>}<FigureTable label="Today and this month" rows={[
@@ -131,11 +134,11 @@ export function HomePage() {
           { key: "errors", label: "Server errors since the restart", value: errors.since, note: <Link className="link" to="/admin/system/errors">{errors.before ? `${errors.before} kept from before it` : "See them"}</Link> },
           ...(fresh ? [{ key: "fresh", label: "Jobs and sources that are fine", value: fresh.value, note: fresh.note }] : []), ...(failing ? [{ key: "failing", label: "Jobs failing", value: failing.value, note: failing.note }] : []),
           { key: "spend", label: "AI spend", value: spend?.value ?? "–", note: spend?.note ?? "Not read" }]} /></> },
-        { id: "handled", name: "Being handled by itself", count: auto.length, what: "nothing for you to do", testId: "self-fixing", body: () => (auto.length ? <><p className="k-note">Nothing for you to do.</p><ul className="k-small adm-list" aria-label="Handled by StratLab">{auto.map((x, i) => <li key={i}><span title={x.full}>{x.text}</span> <Link className="link" to={x.to}>{x.label}</Link></li>)}</ul></> : <p className="k-small k-muted">Nothing now.</p>) },
-        { id: "services", name: "Services", count: services.length, what: "the broker, AI, email, payments and holidays, each with its light", body: () => <HealthGrid label="Services">{services.map((l) => <HealthTile key={l.key} state={l.state} label={l.label} detail={l.detail} to={l.to} />)}</HealthGrid> },
-        { id: "feeds", name: "Every job's light", count: feeds.length, what: "when each last ran, trouble first", body: () => <ScrollList label="Every job"><StatusList label="Every job">{[...feeds].sort((a, b) => Number(a.state === "ok") - Number(b.state === "ok")).map((l) => <StatusRow key={l.key} state={l.state} label={l.label} detail={l.detail} actions={<Link className="btn quiet sm" to={l.to ?? "/admin/data/jobs"} aria-label={`Open ${l.label}`}>Open</Link>} />)}</StatusList></ScrollList> },
-        { id: "fixes", name: "Fixed by itself", count: fixes.length, what: "the last 7 days", csv: { name: "admin-fixes", columns: FIX_COLUMNS, rows: fixes }, body: () => <FixesTable rows={fixes} /> },
-        { id: "bills", name: "Bills StratLab can't read", what: "each opens on its own site", testId: "cost-links", body: () => <div className="k-row">{bill("https://railway.com/dashboard", "Railway (usage and bill)")}{bill("https://dashboard.razorpay.com/", "Razorpay")}{bill("https://supabase.com/dashboard/projects", "Supabase (usage)")}
+        { id: "handled", icon: "clock", tint: "green", name: "Being handled by itself", count: auto.length, what: "nothing for you to do", testId: "self-fixing", body: () => (auto.length ? <><p className="k-note">Nothing for you to do.</p><ul className="k-small adm-list" aria-label="Handled by StratLab">{auto.map((x, i) => <li key={i}><span title={x.full}>{x.text}</span> <Link className="link" to={x.to}>{x.label}</Link></li>)}</ul></> : <p className="k-small k-muted">Nothing now.</p>) },
+        { id: "services", icon: "sliders", tint: "purple", name: "Services", count: services.length, what: "the broker, AI, email, payments and holidays, each with its light", body: () => <HealthGrid label="Services">{services.map((l) => <HealthTile key={l.key} state={l.state} label={l.label} detail={l.detail} to={l.to} />)}</HealthGrid> },
+        { id: "feeds", icon: "pulse", tint: "blue", name: "Every job's light", count: feeds.length, what: "when each last ran, trouble first", body: () => <ScrollList label="Every job"><StatusList label="Every job">{[...feeds].sort((a, b) => Number(a.state === "ok") - Number(b.state === "ok")).map((l) => <StatusRow key={l.key} state={l.state} label={l.label} detail={l.detail} actions={<Link className="btn quiet sm" to={l.to ?? "/admin/data/jobs"} aria-label={`Open ${l.label}`}>Open</Link>} />)}</StatusList></ScrollList> },
+        { id: "fixes", icon: "check", tint: "green", name: "Fixed by itself", count: fixes.length, what: "the last 7 days", csv: { name: "admin-fixes", columns: FIX_COLUMNS, rows: fixes }, body: () => <FixesTable rows={fixes} /> },
+        { id: "bills", icon: "receipt", tint: "gold", name: "Bills StratLab can't read", what: "each opens on its own site", testId: "cost-links", body: () => <div className="k-row">{bill("https://railway.com/dashboard", "Railway (usage and bill)")}{bill("https://dashboard.razorpay.com/", "Razorpay")}{bill("https://supabase.com/dashboard/projects", "Supabase (usage)")}
           {sv.admin_alerts?.quota?.dashboard && bill(safeHref(sv.admin_alerts.quota.dashboard) ?? "", "Brevo plan")}{dash && <a className="link" href={safeHref(dash)} target="_blank" rel="noopener noreferrer" data-testid="posthog-dashboard">Usage analytics dashboard</a>}
           {aiOut > 0 && <Link className="link" to="/admin/system/ai">{aiOut} AI provider{aiOut === 1 ? " is" : "s are"} out of free quota</Link>}</div> },
       ]} />

@@ -15,6 +15,12 @@ export function gapShort(g: number | null | undefined): string {
   return `${gapPct(g)} ${g > 0 ? "above" : "below"}`;
 }
 
+/** The lowest and highest gap of some days: the side is said once when both are on it ("1.0% to 6.0% above"), once in all when they are the same. */
+export function gapRange(low: number, high: number): string {
+  const a = gapShort(low), b = gapShort(high);
+  return a === b ? a : Math.abs(low) >= 0.005 && Math.abs(high) >= 0.005 && low > 0 === high > 0 ? `${gapPct(low)} to ${b}` : `${a} to ${b}`;
+}
+
 /** "trades 4.2% above its last NAV". */
 export function gapWords(g: number | null | undefined, basis: string): string {
   if (g == null) return "";

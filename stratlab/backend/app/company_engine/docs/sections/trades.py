@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
+from ...figures.trades import INSIDERS
 from .base import CARDS_MIN, Ctx, cell, quoted, section, text, usable
 
 CARDS = 6
@@ -23,7 +24,7 @@ def _order(ctx: Ctx) -> list[int]:
 
 def _who(t) -> str:
     who = " ".join(str(t.who or "").split()) or (t.category or "").capitalize() or "Not named"
-    return who[:60]
+    return (who.title() if who.islower() else who)[:60]          # ov r1: "p vijayakumar reddy" beside "Suneeta Reddy"
 
 
 def trades(ctx: Ctx):
@@ -53,11 +54,14 @@ def trades(ctx: Ctx):
     blocks = [S.visual("event_line", "trades_line", "Trades and pledges, newest first", {"items": items, "cols": 2},
                        "Each card is one filed trade: its date, who traded as filed, what kind and the value where filed.", min_h=2.4)]
     sm = []
+    # ov r1 (Hindustan Unilever: "−₹0.2 cr, bought less sold", one sale of the four, the others filed as a number of shares): a sum says what it leaves out
+    unvalued = {k: any(t.value is None and t.side in ("bought", "sold") and t.category in cats for t in ts)
+                for k, cats in (("promoter_net_value", ("promoter",)), ("insider_net_value", INSIDERS))}
     for k, label in (("promoter_net_value", "Promoters, net value"), ("insider_net_value", "Insiders, net value"), ("pledges", "Pledges"),
                      ("releases", "Pledges released"), ("invocations", "Pledges invoked")):
         ref = f"trades:{k}"
         if usable(ctx, ref) and (k.endswith("value") or (ctx.model.ownership.trade_summary and getattr(m.ownership.trade_summary, k))):
-            sm.append({"label": label, "value": cell(ctx, ref), "sub": [{"text": "bought less sold over the window" if k.endswith("value")
+            sm.append({"label": label, "value": cell(ctx, ref), "sub": [{"text": "bought less sold over the window" + (", of the trades filed with a value" if unvalued.get(k) else "") if k.endswith("value")
                                                                          else "filed over the window"}], "series": []})
     if sm:
         blocks.append(S.visual("kpi_tiles", "trades_summary", "Over the window stored", {"tiles": sm},
@@ -84,9 +88,10 @@ def trades(ctx: Ctx):
         blocks.append(S.table("trades_quarters", "Net value by quarter", [S.col("q", "Quarter"), S.col("pro", "Promoters", True),
                               S.col("ins", "Insiders", True)], qrows, "Bought less sold in the quarter, as filed; a minus is net sold.", priority=2))
     largest = [i for i in m.ownership.trade_summary.largest if 0 <= i < len(ts)]
-    order = largest + [i for i in order if i not in largest] if largest else order
+    # ov r1 (Apollo Hospitals: the page's "latest" trade was the largest one's day, three months back): the table holds the largest, the title the latest
+    held = set((largest + [i for i in order if i not in largest])[:ROWS])
     rows = []
-    for i in order[:ROWS]:
+    for i in (j for j in order if j in held):
         t = ts[i]
         rows.append(S.row(f"t{i}", {"date": cell(ctx, f"trade:date@{i}"), "who": quoted(_who(t), "holder"),
                                     "kind": text(KIND_WORDS.get(t.kind, t.kind)), "side": text(SIDE_WORDS.get(t.side, t.side).capitalize()),

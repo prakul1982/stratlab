@@ -268,7 +268,8 @@ def test_the_stock_page_button_opens_the_no_sign_in_try_out_with_the_company_pic
 def test_the_stock_pages_ways_in_are_under_the_price_and_the_footer_names_sebi_and_the_data(w):
     page = w["client"].get("/stocks/in/RELIANCE").text
     top = page.index("data-cta-top")
-    assert page.index("data-price") < top < page.index("data-chart") if "data-chart" in page else page.index("data-price") < top
+    # (changed on purpose, 30 Dec 2026, the approved picture 110: the ways in stand under the company's name, over the price, in the first screen)
+    assert page.index("<h1") < top < page.index("data-price")
     # (changed on purpose, grow130: the first button is the no-sign-in try-out and says so, "Free sign-in: backtest…" promised the opposite)
     assert "Try it free, no sign-in: test an idea on RELIANCE</a>" in page and "Sign in for the full analysis</a>" in page
     assert "no sign-in: test an idea on RELIANCE (needs sign-in)" not in page

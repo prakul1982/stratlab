@@ -21,6 +21,7 @@ import re
 from datetime import date
 
 from ...intel.screener import OWNERS_ROW, with_owners_profit
+from ...stock_pages import whole_cycles
 from ...theme_engine import hashing
 from ...theme_engine.contracts import FigureValue, Period, SourceRef
 from ...theme_engine.figures.rows import period_end
@@ -278,6 +279,7 @@ def from_tables(piece: dict, region: str, symbol: str, lender: bool, breaks: lis
     as_of = str(piece.get("fetched_at") or "")[:10] or None
     years, keys, raw_cols = _years_and_keys(tables.get("pl"))
     vals, labels = table_values(tables, keys)
+    vals["ccc"] = whole_cycles(vals)
     deep = _deep_numbers(tables, region, lender)
 
     def src(line):
@@ -387,6 +389,8 @@ def from_page(pf: dict, region: str, symbol: str, lender: bool, breaks: list[tup
     marked_all = basis == "standalone" and pf.get("basis") != "standalone"
     wc_at = {k: {col_key(unmark(c) if marked_all else c): _n(v) for c, v in zip(wc.get("cols") or [], (wc.get("rows") or {}).get(k) or [])}
              for k in PAGE_WC_KEYS}
+    cycle = whole_cycles({k: [wc_at[k].get(c) for c in keys] for k in wc_at})
+    wc_at["ccc"] = {c: v for c, v in zip(keys, cycle)}
 
     def src(what):
         return SourceRef(kind="page", ref=f"{region}:{symbol}:{basis}:{what}", hash=h, as_of=as_of)
@@ -459,15 +463,15 @@ def statements(inputs: dict, lender: bool, breaks: list[tuple[str, str]] | None 
         if left:
             gaps.append(DataGap(section="financials", what=f"{', '.join(left)}: the standalone accounts' years before the consolidated ones "
                                 "start, left out so the series stays on one basis", why="source_unavailable"))
-        gaps.append(DataGap(section="financials", what=f"{len(st.years)} years stored: the 10-year history is kept from the company's next "
-                            "whole read of its figures (the long piece)", why="not_read_yet"))
+        gaps.append(DataGap(section="financials", what=f"{len(st.years)} years stored: the 10-year history comes with the company's next "
+                            "whole read of its figures", why="not_read_yet"))
         if not lender:
             gaps.append(DataGap(section="cash", what="capex and free cash flow amounts: " + NO_CAPEX_ON_PAGE, why="not_read_yet"))
     else:
         st = Statements()
         gaps.append(DataGap(section="financials", what="no stored statements for the company", why="source_unavailable"))
     if st.years and not st.standalone and st.basis == "consolidated" and region != "US":      # a US company files one set of accounts
-        gaps.append(DataGap(section="financials", what="standalone statements (kept with the long piece when the standalone page is read)",
+        gaps.append(DataGap(section="financials", what="standalone statements, beside the consolidated ones",
                             why="not_read_yet"))
     if st.basis == "standalone":
         gaps.append(DataGap(section="financials", what="consolidated statements: the company files standalone figures only, or its "

@@ -151,8 +151,8 @@ def test_a_theme_is_listed_once_under_one_name(monkeypatch):
 # ---------- an amount that is not nil ----------
 def test_an_amount_that_is_not_nil_is_never_printed_as_nil():
     from app.theme_engine.docs import fmt
-    assert [fmt.usd_m(x) for x in (0, 0.02, 0.3, 2.34, 9.97, 12.4)] == ["nil", "<$0.1 m", "$0.3 m", "$2.3 m", "$10 m", "$12 m"]          # (changed on purpose, ov252: nothing is "nil", never "$0 m")
-    assert [fmt.inr_cr(x) for x in (0.02, 0.3)] == ["<₹0.1 cr", "₹0.3 cr"]
+    assert [fmt.usd_m(x) for x in (0, 0.02, 0.3, 2.34, 9.97, 12.4)] == ["nil", "$0.02 m", "$0.3 m", "$2.3 m", "$10 m", "$12 m"]          # (changed on purpose, ov252: nothing is "nil", never "$0 m")
+    assert [fmt.inr_cr(x) for x in (0.02, 0.3)] == ["₹0.02 cr", "₹0.3 cr"]          # (changed on purpose, 30 Dec 2026: two decimals, as a small multiple has)
 
 
 def test_two_themes_shown_under_one_name_are_one_public_page(monkeypatch):

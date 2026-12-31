@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { fitTicks, packLanes, placeCalls, tagsBeside, twoLines, type Dot, type Tick } from "../../lib/spread";
+import { fitTicks, packLanes, placeCalls, tagsBeside, twoLines, type Dot, type Taken, type Tick } from "../../lib/spread";
 import { useSize } from "./useSize";
 import type { Tint } from "../kit/blocks";
 import "./spread.css";
@@ -44,10 +44,12 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
   const X = (v: number) => (Math.max(min, Math.min(max, v)) - min) / (max - min) * cw;
   const put = useMemo(() => (cw > 60 ? packLanes(lanes.map((r) => ({ items: items.filter((d) => (rows ? d.row === r.id : true)), h: r.height - 4 })), cw, { min, max, big: Math.min(big, cw * 0.14), small })
     .flatMap((ps, i) => ps.map((p) => ({ ...p, x: p.x + left, y: p.y + lanes[i].top + 2 }))) : []), [items, lanes, rows, cw, left, min, max, big, small]);
+  // what is written on the picture before any name: the words of the line across it
+  const line = useMemo<Taken[]>(() => { if (!mark?.text) return []; const x = left + X(mark.at), back = X(mark.at) > cw * 0.6, long = mark.text.length * 8; return [back ? { a: x - 8 - long, b: x, t: 0, e: 15 } : { a: x, b: x + 8 + long, t: 0, e: 15 }]; }, [mark?.text, mark?.at, left, cw]); // eslint-disable-line react-hooks/exhaustive-deps
   // a name beside a circle, unless the circle itself already carries it
-  const calls = useMemo(() => placeCalls(put.map((p) => (p.call && p.call === p.short && inside(p).size >= 10.5 ? { ...p, call: undefined } : p)), w, deep), [put, w, deep]);
+  const calls = useMemo(() => placeCalls(put.map((p) => (p.call && p.call === p.short && inside(p).size >= 10.5 ? { ...p, call: undefined } : p)), w, deep, undefined, line), [put, w, deep, line]);
   const tags = useMemo(() => (items.some((d) => d.tag) ? lanes.flatMap((r) => tagsBeside(put.filter((p) => !rows || p.row === r.id).map((p) => ({ id: p.id, x: p.x, y: p.y, r: p.r, tag: inside(p).size >= 10.5 ? undefined : p.tag })),
-    { left, right: w, top: r.top - 1, bottom: r.top + r.height, lines: r.mid != null ? [left + X(r.mid)] : [] })) : []), [put, items, lanes, rows, left, w]); // eslint-disable-line react-hooks/exhaustive-deps
+    { left, right: w, top: r.top - 1, bottom: r.top + r.height, lines: r.mid != null ? [left + X(r.mid)] : [] }, undefined, undefined, [...line, ...calls.map(({ item, x, y }) => ({ a: x - item.call!.length * 4.1, b: x + item.call!.length * 4.1, t: y - 11, e: y + 3 }))])) : []), [put, items, lanes, rows, left, w, calls, line]); // eslint-disable-line react-hooks/exhaustive-deps
   const hit = put.find((p) => p.id === on) ?? null;
   const enter = (id: string) => (e: PointerEvent) => { if (e.pointerType === "mouse") setOn(id); };
   const down = (id: string) => (e: PointerEvent) => { touch.current = e.pointerType !== "mouse"; was.current = !touch.current || on === id; setOn(id); };

@@ -10,7 +10,7 @@ import html as _html
 
 from fastapi import APIRouter
 
-from . import formula_screen, plans, scan, stock_alerts, stock_pages, universes
+from . import formula_screen, page_blocks, plans, scan, stock_alerts, stock_pages, universes
 from .config import settings
 from .data import KITE_MAX_DAYS
 from .titles import page_title
@@ -26,8 +26,7 @@ STYLE = ("<style>.sa-t{width:100%;margin:0;border-collapse:collapse}.sa-t th,.sa
          ".sa-t tbody th{font-weight:500;width:30%}.sa-t td:nth-child(2){width:70px}.sa-t tbody tr:last-child>*{border-bottom:0}"
          ".sa-yes b{color:var(--sa-yes)}.sa-no b{color:var(--sa-no)}.sa-partly b{color:var(--sa-partly)}"
          ":root{--sa-yes:#1c6b45;--sa-no:#a3391f;--sa-partly:#7a5a00}@media(prefers-color-scheme:dark){:root{--sa-yes:#7fcfa4;--sa-no:#f09a83;--sa-partly:#e0bd62}}"
-         ".sa-s{margin:0;padding-left:20px}.sa-s li{margin:0 0 10px}.sa-q details{border-top:1px solid var(--line)}.sa-q details:first-of-type{border-top:0}"
-         ".sa-q summary{padding:13px 0;font-weight:500;cursor:pointer}.sa-q details p{margin:0 0 14px;max-width:68ch}"
+         ".sa-s{margin:0;padding-left:20px}.sa-s li{margin:0 0 10px}"
          "@media(max-width:640px){.sa-t thead{display:none}.sa-t tr{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--line);padding:12px 0}"
          ".sa-t th,.sa-t td{border:0;padding:0;width:auto!important}.sa-t td:last-child{grid-column:1/-1;margin-top:4px}}</style>")
 
@@ -94,7 +93,8 @@ def page_html() -> str:
                           "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]})
     head = stock_pages._head(page_title(TITLE), DESC, site + PATH, extra=ld + STYLE, og_type="article")
     table = "".join(f'<tr><th scope="row">{e(a)}</th><td class="sa-{b.lower()}"><b>{b}</b></td><td>{e(c)}</td></tr>' for a, b, c in rows())
-    faq = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in FAQ)
+    # (30 Dec 2026: each question a box that opens, two to a row, as on every public page)
+    faq = page_blocks.row([page_blocks.box(q, e(a), group="q", pane="p", drawn=("question", "purple")) for q, a in FAQ])
     other = lambda url, name: f'<a class="link" href="{url}" rel="nofollow noopener">{name}</a>'      # noqa: E731
     body = ('<h1>Streak closed. Test your strategy here.</h1>'
             "<p class=\"muted\">Streak, the strategy tool inside Zerodha's Kite, shut on 10 December 2026, and its saved strategies went with it. StratLab does the testing "

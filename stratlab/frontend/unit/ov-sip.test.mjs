@@ -16,7 +16,7 @@ test("a bar a start month: heights share one scale, from the line of nothing, th
 
 test("each of the server's assumptions gets a drawing of its own subject", () => {
   const py = readFileSync(new URL("../../backend/app/sip_test.py", import.meta.url), "utf8"), list = py.slice(py.indexOf("ASSUMPTIONS = ["), py.indexOf("\n]\n"));
-  for (const t of ["Each instalment is invested at that day's close, in whole shares", "Charges are today's", "Value is the shares", "Deepest fall: the", "A step-up raises", "Only on dips: each", "The lump sum puts", "Closes are the daily"]) { assert.ok(list.includes(t.split(",")[0]), t); assert.notEqual(sipFact(t).icon, "book", t); }
+  for (const t of ["Each instalment is invested at that day's close, in whole shares", "Charges are today's", "Value is the shares", "Worst fall: the", "A step-up raises", "Only on dips: each", "The lump sum puts", "Closes are the daily"]) { assert.ok(list.includes(t.split(",")[0]), t); assert.notEqual(sipFact(t).icon, "book", t); }
 });
 
 test("the page keeps every table, CSV, figure, setting and note it had", () => {

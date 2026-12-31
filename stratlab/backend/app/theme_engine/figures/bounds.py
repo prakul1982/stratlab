@@ -21,6 +21,7 @@ FAMILY_BOUNDS: dict[str, dict] = {
 }
 # F4 (P1): unusual but possible; flagged, kept
 UNUSUAL = {"roce": 100.0, "roe": 100.0}
+MULTIPLES = ("pe", "pb", "ev_ebitda")
 MARGIN_JUMP = 15.0                      # points a margin moved in a year that is flagged (F4)
 SHOWN = ("ok", "not_meaningful")        # the states of an EBITDA margin a row prints as its figure (a held one is not printed: "–")
 
@@ -34,6 +35,8 @@ def outside(key: str, value: float | None, family: str = "") -> bool:
     if b is None or value is None:
         return False
     lo, hi = b
+    if key in MULTIPLES and value <= 0:        # ov r1 ("SciSparc P/B 0.0x" as the cheapest circle): a price is never nil times anything
+        return True
     return (lo is not None and value < lo) or (hi is not None and value > hi)
 
 
@@ -80,7 +83,8 @@ def apply(figs: dict[str, FigureValue], family: str = "", history: dict | None =
     out = {}
     for k, fv in figs.items():
         fv = fv.model_copy(deep=True)
-        if fv.state == "ok" and outside(k, fv.value, family):
+        nil = fv.state == "check" and k in MULTIPLES and fv.value is not None and fv.value <= 0        # ov r1 (NextTrip's "P/B 0.0x" on its cover): held, and still no multiple
+        if nil or (fv.state == "ok" and outside(k, fv.value, family)):
             fv.state = "not_meaningful"
             _flag(fv, f"outside the {family or 'default'} bounds {bounds_for(family)[k]}")
         out[k] = fv

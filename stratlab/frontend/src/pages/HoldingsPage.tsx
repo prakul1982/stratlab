@@ -615,7 +615,7 @@ function HoldingsPageInner() {
             <HowMade>
               <p>Your holdings are stored with your account only, used for this page and your My Stocks newsletter, and never shared. Values use the latest prices; P&amp;L is before charges and taxes. Nothing here is investment advice.</p>
               <p>The line through the past is worked from each stock's daily closes{history?.days.length ? ` since ${fmtDate(history.days[0])}` : ""}. A holdings file says what you hold and what it cost, not when you bought it, so a stock is drawn at today's shares and cost on every day, unless the trades you uploaded for <Link className="link" to="/tax-report">Capital gains tax</Link> add up to exactly what you hold: then its shares and cost step on the days of those trades.</p>
-              <p>"Over the period" and "Deepest fall" leave aside money put in or taken out. The index line puts the same money in the index: what your holdings were worth on the first day drawn, and each rupee put in or taken out since. US stocks are in rupees at today's rate on every day. On a phone the smallest blocks are drawn a little larger than their share, so that each can be pressed.</p>
+              <p>"Over the period" and "Worst fall" leave aside money put in or taken out. The index line puts the same money in the index: what your holdings were worth on the first day drawn, and each rupee put in or taken out since. US stocks are in rupees at today's rate on every day. On a phone the smallest blocks are drawn a little larger than their share, so that each can be pressed.</p>
               {(history?.left_out.length ?? 0) > 0 && <p>Not in the line: {history!.left_out.join(", ")}, with no buy price or no past prices.</p>}
             </HowMade>) },
         ]} />

@@ -208,6 +208,12 @@ def save(market: str, rows: list[dict], checked: dict, as_of: str | None = None)
         db.set_setting(ROWS_KEY + market, json.dumps({"as_of": as_of or _now().isoformat(timespec="seconds"), "rows": rows, "checked": checked},
                                                      separators=(",", ":"), ensure_ascii=False))
         forget()
+    if market == "IN":
+        try:                                  # each issue's address kept, so one renamed later still answers at its old one
+            from . import ipo_pages
+            ipo_pages.keep_slugs()
+        except Exception as e:
+            print("ipo: addresses not kept:", str(e)[:120])
 
 
 def state() -> dict:

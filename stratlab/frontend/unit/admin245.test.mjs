@@ -146,3 +146,49 @@ test("Payments keeps every list and figure Money had, read only", () => {
   assert.doesNotMatch(s, /method: "(PUT|DELETE)"/);
   assert.equal((s.match(/method: "POST"/g) ?? []).length, 1);            // "Check the setup", which only asks Razorpay
 });
+
+test("the menu's pages hold every place once, each part under the group it is listed in", () => {
+  const at = P.PAGES.flatMap((p) => p.parts.map((t) => t.at));
+  assert.deepEqual([...at].sort(), P.PLACES.map((p) => `${p.group}/${p.path}`).sort(), "nothing is left out and nothing stands twice");
+  assert.equal(new Set(P.PAGES.map((p) => p.label)).size, P.PAGES.length);
+  for (const g of P.GROUPS) assert.ok(P.pagesOf(g.id).length >= 2 && P.pagesOf(g.id).length <= 5, `${g.id} is a short list`);
+  for (const p of P.PAGES) {
+    assert.ok(p.lede.endsWith("."), p.label);
+    assert.equal(new Set(p.parts.map((t) => t.name)).size, p.parts.length, `${p.label}: each box has a name of its own`);
+    if (p.parts.length > 1) for (const t of p.parts) assert.ok(t.what && t.what.length <= 28, `${t.at}: a few words under the name`);
+  }
+  for (const p of P.PLACES) assert.ok(P.pageOf(p), p.path);
+  assert.match(read("src/pages/AdminPage.tsx"), /<AdminHead \/>/);
+  for (const f of ["JobsPage", "PaymentsPage", "SourcesPage"]) assert.match(read(`src/pages/admin/${f}.tsx`), /<AdminHead lede=/, f);   // the pages with their own words use the same top
+});
+
+test("a job that has not had its first run is grey and said so, and one that failed is not", () => {
+  const j = (state, last_run = null, error = null, running = false) => ({ state, last_run, error, running });
+  assert.deepEqual([j("warn"), j("warn", "2026-12-29T01:00:00Z"), j("warn", null, "It failed"), j("ok", "2026-12-29T01:00:00Z"), j("bad", null, "It failed")].map(J.jobLight), ["idle", "warn", "warn", "ok", "bad"]);
+  assert.deepEqual([j("warn"), j("warn", null, "x"), j("ok", "x")].map(J.jobWord), ["not run yet", "needs a look", "fine"]);
+});
+
+test("the hours over a day's clock have room between them at every width", () => {
+  for (const w of [260, 320, 390, 560, 640, 900, 1200]) {
+    const at = J.hourMarks(w).map((h) => { const wide = h.text.length * 7.5, x = (h.m / 1440) * w; return h.end === "start" ? [x, x + wide] : h.end === "end" ? [x - wide, x] : [x - wide / 2, x + wide / 2]; });
+    for (let i = 1; i < at.length; i++) assert.ok(at[i][0] - at[i - 1][1] >= 8, `${w}px: label ${i} touches the one before it`);
+  }
+});
+
+test("Home says the invites and the students that wait for the owner, and the names that settle themselves", () => {
+  const ov = (waiting) => ({ server: { waiting, ai: [], billing_enabled: true }, stats: {} });
+  const mine = A.attention(ov({ invites: 2, students: 1, names: 7 }), null, []), own = A.selfFixing(ov({ invites: 2, students: 1, names: 7 }), null, []);
+  assert.ok(mine.some((a) => a.to.startsWith("/admin/people/invites") && a.text.startsWith("2 ")));
+  assert.ok(mine.some((a) => a.to.startsWith("/admin/money/offers") && a.text.startsWith("1 ")));
+  assert.ok(!mine.some((a) => /customer/i.test(a.text)) && own.some((a) => /\b7\b/.test(a.text) && /customer/i.test(a.text)));
+  const none = (w) => [...A.attention(ov(w), null, []), ...A.selfFixing(ov(w), null, [])].filter((a) => /invite|student|customer/i.test(a.text));
+  assert.equal(none({ invites: 0, students: 0, names: 0 }).length, 0);
+  assert.equal(none({ invites: null, students: null, names: null }).length, 0);   // a count that couldn't be read says nothing
+  assert.equal(none(undefined).length, 0);
+});
+
+test("how the decks are served is drawn in one place for themes and companies, with what needs a look first", () => {
+  const s = read("src/pages/admin/Serving.tsx");
+  for (const f of ["EngineSwitchPanel", "CompanyDeckPanel"]) assert.match(read(`src/pages/admin/${f}.tsx`), /<Serving one=/, f);
+  for (const n of ["Go back to the last good ones", "What the checks found", "What was changed here"]) assert.ok(s.includes(`name: "${n}"`), n);
+});

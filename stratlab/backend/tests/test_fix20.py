@@ -103,7 +103,9 @@ def test_fix20_a_lone_trailing_slash_and_title_cased_letters_are_fixed_at_the_so
              ("NWPX Infrastructure, Inc.", "NWPX"): "NWPX Infrastructure, Inc.", ("BEL FUSE INC /NJ", "BELFB"): "Bel Fuse Inc"}
     for (name, sym), want in cases.items():
         assert stock_pages.proper_name(name, sym) == want, (name, stock_pages.proper_name(name, sym))
-    assert stock_pages.proper_name("ATI INC") == "Ati Inc"            # (with no symbol, three letters with a vowel between read as a word)
+    # (changed on purpose, 30 Dec 2026, ov252: ATI writes itself ATI, app/data/own_names.json; a name the app has no word on still reads as one)
+    assert stock_pages.proper_name("ATI INC") == "ATI Inc"
+    assert stock_pages.proper_name("AXA INC") == "Axa Inc"            # (with no symbol, three letters with a vowel between read as a word)
     assert grounding.listed_name("ATI INC", "ATI", "ATI") == "ATI Inc"
 
 

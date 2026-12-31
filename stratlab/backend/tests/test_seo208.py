@@ -296,12 +296,12 @@ def test_the_results_page_has_the_quarters_newest_first(w):
     assert text.index(qs[-1]) < text.index(qs[0])
 
 
-def test_a_sub_page_with_nothing_to_show_is_a_404_and_not_linked(w, monkeypatch):
+def test_a_sub_page_with_nothing_to_show_leads_to_the_company_and_is_not_linked(w, monkeypatch):
     c = w["client"]
     _reliance(c)
-    r = c.get("/stocks/in/RELIANCE/corporate-actions")       # only dividends stored: nothing for this page
-    assert r.status_code == 404 and robots(r.text) == "noindex,follow" and canonical(r.text) is None
-    assert 'href="/stocks/in/RELIANCE"' in r.text                 # the way to the company's page
+    # (changed on purpose, 31 Dec 2026, the owner's list of moved pages: it was a 404 with a link to the company's page; now it leads there itself)
+    r = c.get("/stocks/in/RELIANCE/corporate-actions", follow_redirects=False)       # only dividends stored: nothing for this page
+    assert r.status_code == 301 and r.headers["location"] == "/stocks/in/RELIANCE" and "max-age=3600" in r.headers["cache-control"]
     page = c.get("/stocks/in/RELIANCE").text
     assert 'href="/stocks/in/RELIANCE/dividends"' in page and "/stocks/in/RELIANCE/corporate-actions" not in page
     # a bonus stored for it: the page is drawn and linked

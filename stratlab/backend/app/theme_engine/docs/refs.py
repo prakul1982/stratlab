@@ -77,7 +77,9 @@ def thin(model: ThemeModel, a) -> bool:
     """Whether a median is of too few companies to print: under MEDIAN_MIN_N of them (polish171), or a few that are a small part of the group
     (Release 236: model/aggregates.speaks_for_few, by revenue). The page, deck, PDF, Excel and guide all ask here."""
     from ..model.aggregates import speaks_for_few
-    if a is None or a.method != "median" or a.value is None:
+    # ov r1 (US REITs: "running costs, leaving an EBITDA margin of 11.9%" beside $244.0 bn of revenue, the margin of the one company of 196 that files
+    # its EBITDA): the companies' margin together is held to the same rule as a median
+    if a is None or a.method not in ("median", "weighted") or a.value is None:
         return False
     if 0 < int(a.n or 0) < MEDIAN_MIN_N:
         return True
@@ -196,7 +198,7 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
             return Resolved(None, fmt.kind_of(key), "unavailable")
         kind = fmt.kind_of(key, unit=fv.unit)
         code = marks.mark_of(fv)
-        state = "not_meaningful" if code == "check" and out_of_range(fv.value, kind, fv.flags) else fv.state
+        state = "not_meaningful" if code in ("check", "unreconciled") and out_of_range(fv.value, kind, fv.flags) else fv.state          # ov r1: "−17,954.6%", not reconciled, too
         return Resolved(fv.value, kind, state, fv.unit, whole=key == "ebitda" and _whole(model, [fv.value]))
     if ref.startswith("header:"):
         v = getattr(model.header, ref.split(":", 1)[1], None)

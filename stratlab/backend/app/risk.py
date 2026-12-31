@@ -3,7 +3,7 @@
 Sessions in different currencies are never added together; each currency gets its own totals. Works on
 session snapshots, so single instruments, groups and option structures all count the same way.
 
-The worst day and the deepest fall are read from each session's whole history, not from its minute-by-minute equity
+The worst day and the worst fall are read from each session's whole history, not from its minute-by-minute equity
 curve, which keeps only the last few hundred points (R8B-002: an options session's curve began at 13:49 on its fourth
 day, so that day's whole loss since the start, −₹2,11,285, read as one day's move). A session's day closes come from:
 - its closed trades (the P&L after each one, from its start at its capital);
@@ -176,7 +176,7 @@ def summary(snaps: list[dict], today: str | None = None) -> dict:
         start = sum(seed for _, _, _, seed, _ in items)
         moves = [(d, round(v - (combined[i - 1][1] if i else start), 2)) for i, (d, v) in enumerate(combined)]
         cap = sum(r["capital"] for r, *_ in items)
-        # the deepest fall: after every closed trade and at every day's close, from the highest point before it
+        # the worst fall: after every closed trade and at every day's close, from the highest point before it
         times = sorted({t for _, _, points, _, _ in items for t, _ in points})
         peak = cap + sum(seed for *_, seed in items)
         fall = None
@@ -186,7 +186,7 @@ def summary(snaps: list[dict], today: str | None = None) -> dict:
             pct = e / peak - 1 if peak else 0.0
             if pct < 0 and (fall is None or pct < fall["pct"]):
                 fall = {"pct": pct, "pnl": round(e - peak, 2), "date": t[:10], "t": t, "level": round(e - cap, 2)}
-        # and the accounts' value now, which is newer than the equity curve's last point: "Deepest fall −₹5,15,055" sat
+        # and the accounts' value now, which is newer than the equity curve's last point: "Worst fall −₹5,15,055" sat
         # beside "Since the start −₹5,17,395" (R83-004)
         e = sum(r["equity"] for r, *_ in items)
         pct = e / peak - 1 if peak and e < peak else 0.0

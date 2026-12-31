@@ -64,9 +64,13 @@ export function fitTicks(ticks: Tick[], X: (v: number) => number, w: number, cha
   return out.sort((p, q) => p.i - q.i).map(({ x, text, anchor }) => ({ x, text, anchor }));
 }
 
+/** A place already written on (a line's own words, a name over a circle): from, to, top and end. */
+export interface Taken { a: number; b: number; t: number; e: number }
+/** The least room between two names on one line: closer than this, "Lam Research" and "KLA" read as one name (30 Dec 2026). */
+export const APART = 10;
 /** Where the names beside small circles stand: over the circle, else at its right, its left or under it, clear of every circle and of the other names. One
  * with no clear place is left out (the pointer still says it, and the page's list has it). */
-export function placeCalls<T extends Put & { call?: string }>(put: T[], w: number, h: number, char = 8.2): { item: T; x: number; y: number }[] {
+export function placeCalls<T extends Put & { call?: string }>(put: T[], w: number, h: number, char = 8.2, taken: Taken[] = []): { item: T; x: number; y: number }[] {
   const out: { item: T; x: number; y: number; a: number; b: number }[] = [];
   for (const p of put) {
     if (!p.call) continue;
@@ -74,7 +78,7 @@ export function placeCalls<T extends Put & { call?: string }>(put: T[], w: numbe
     for (const [x, y] of [[mid, Math.max(11, p.y - p.r - 6)], [p.x + p.r + 5 + half, p.y + 4], [p.x - p.r - 5 - half, p.y + 4], [mid, p.y + p.r + 14]]) {
       const a = x - half, b = x + half;
       if (a < 0 || b > w || y > h || put.some((c) => { const dx = Math.max(a - c.x, 0, c.x - b), dy = Math.max(y - 10 - c.y, 0, c.y - y - 2); return dx * dx + dy * dy < c.r * c.r; })
-        || out.some((k) => a < k.b + 4 && b > k.a - 4 && Math.abs(k.y - y) < 14)) continue;
+        || out.some((k) => a < k.b + APART && b > k.a - APART && Math.abs(k.y - y) < 14) || taken.some((k) => a < k.b + APART && b > k.a - APART && y - 11 < k.e && y + 3 > k.t)) continue;
       out.push({ item: p, x, y, a, b });
       break;
     }
@@ -105,15 +109,16 @@ export function twoLines(name: string, w: number, char = 7.1): string[] {
 export interface Tag { id: string; text: string; x: number; y: number; anchor: "start" | "end" | "middle" }
 /** Names beside the circles too small to hold them, the largest circle first: right of it, left, under or over it, wherever nothing is in the way yet and the row
  * has room; one with no room is left to the pointer. `lines`: places down the picture a name may not cross (a row's middle line). */
-export function tagsBeside(put: (Put & { id: string; tag?: string })[], o: { left: number; right: number; top: number; bottom: number; lines?: number[] }, char = 7.2, high = 13): Tag[] {
+export function tagsBeside(put: (Put & { id: string; tag?: string })[], o: { left: number; right: number; top: number; bottom: number; lines?: number[] }, char = 7.2, high = 13, taken: Taken[] = []): Tag[] {
   const out: Tag[] = [], boxes: { a: number; b: number; t: number; e: number; id?: string }[] = put.map((p) => ({ a: p.x - p.r - 1, b: p.x + p.r + 1, t: p.y - p.r - 1, e: p.y + p.r + 1, id: p.id }));
+  boxes.push(...taken);
   for (const p of [...put].sort((a, b) => b.r - a.r)) {
     if (!p.tag) continue;
     const w = p.tag.length * char, mid = high / 2;
     const spots: [number, number, Tag["anchor"], number][] = [[p.x + p.r + 5, p.y, "start", 0], [p.x - p.r - 5, p.y, "end", w], [p.x, p.y + p.r + mid + 2, "middle", w / 2], [p.x, p.y - p.r - mid - 2, "middle", w / 2]];
     for (const [x, y, anchor, back] of spots) {
       const box = { a: x - back, b: x - back + w, t: y - mid, e: y + mid };
-      if (box.a < o.left || box.b > o.right || box.t < o.top || box.e > o.bottom || boxes.some((k) => k.id !== p.id && k.a < box.b + 2 && k.b > box.a - 2 && k.t < box.e && k.e > box.t) || o.lines?.some((l) => l > box.a - 2 && l < box.b + 2)) continue;
+      if (box.a < o.left || box.b > o.right || box.t < o.top || box.e > o.bottom || boxes.some((k) => k.id !== p.id && k.a < box.b + (k.id ? 2 : APART) && k.b > box.a - (k.id ? 2 : APART) && k.t < box.e && k.e > box.t) || o.lines?.some((l) => l > box.a - 2 && l < box.b + 2)) continue;
       boxes.push(box);
       out.push({ id: p.id, text: p.tag, x, y: y + 4.5, anchor });
       break;

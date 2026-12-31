@@ -75,11 +75,16 @@ test.describe("a page that is never blank (R5V-001)", () => {
   });
 
   test("a page's code fails to download: reload once, then say so", async ({ page }) => {
-    let loads = 0;
+    // (changed on purpose, 30 Dec 2026: it counted the file's requests, at most 4, from before a failed file was asked for again (lib/lazyRetry, public/boot.js: at once past the
+    // cache, then after 0.3, 0.9 and 2 seconds): the last release made 8. It counts the page's own loads now, exactly two, and the file's requests keep an end)
+    let loads = 0, pages = 0;
+    page.on("request", (r) => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) pages++; });
     await page.route("**/assets/Login-*.js", (r) => { loads++; return r.abort(); });
     await page.goto("/");
     await expect(page.getByRole("alert")).toContainText("Couldn't load StratLab.", { timeout: 30_000 });
-    expect(loads, "one try, one reload, and then it stops").toBeLessThanOrEqual(4);
+    await page.waitForTimeout(3000);
+    expect(pages, "one load, one reload, and then it stops").toBe(2);
+    expect(loads, "the tries for the file end").toBeLessThanOrEqual(12);
     await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
   });
 
@@ -175,7 +180,9 @@ test.describe("the hero demo (R5V-017, R5V-018)", () => {
     // the panel it controls is the one shown, and the others are out of the page for everyone
     const panel = page.getByRole("tabpanel");
     await expect(panel).toHaveCount(1);
-    await expect(panel).toContainText("Sample result");
+    // (changed on purpose, 30 Dec 2026, the approved landing page: "Sample result" is said once, at the head of the card, beside the tabs whichever is picked)
+    await expect(page.locator(".lp-demo .lp-sample")).toHaveText("Sample result");
+    await expect(panel).toContainText("An example of how a verdict reads");
     // the card is never dim, and on a phone it is on the first screens
     const demo = page.locator(".lp-demo");
     await expect(demo).toBeVisible();
@@ -186,7 +193,8 @@ test.describe("the hero demo (R5V-017, R5V-018)", () => {
   test("the verdict lines are facts about the test, the research sample says it is made-up", async ({ page }) => {
     await open(page);
     await expect(page.locator("body")).not.toContainText("Likely a real edge");
-    await expect(page.locator(".lp-sample")).toHaveCount(3);           // each of the three demo results
+    await expect(page.locator(".lp-demo .lp-sample")).toBeVisible();           // (changed on purpose, 30 Dec 2026: said once at the head of the card that holds the three results)
+    await expect(page.locator(".lp-demo .lp-sample-note")).toHaveCount(3);     // and each of the three says it is an example
     // the research sample (a made-up company) says so in readable type; the space columns carry no sample figures (LAND-2)
     await expect(page.locator(".lp-rmock .lp-illus")).toHaveText("Illustration: a made-up company and made-up figures");
     await expect(page.locator(".lp-space .lp-illus")).toHaveCount(0);
@@ -251,9 +259,8 @@ test.describe("StratLab's own library, readable signed out (R5V-011)", () => {
   test("the landing page links a real verdict, /library lists them read only, and one opens with its rules and checks", async ({ page }) => {
     await mockLibrary(page);
     await open(page);
-    // (on a phone the verdicts are one fold away: LIVE5 partial, the landing page's length)
-    const fold = page.locator("details.lp-phone-fold > summary", { hasText: "Real verdicts, open to read" });
-    if (page.viewportSize()!.width <= 640) { await fold.waitFor({ timeout: 30_000 }); await fold.click(); }
+    // (changed on purpose, 30 Dec 2026, the approved landing page: the verdicts are open on a phone too, under the rules' picture, and come as a visitor nears them)
+    await page.locator("#examples").scrollIntoViewIfNeeded();
     const ex = page.locator("#examples");
     await expect(ex.getByRole("heading", { name: "Real verdicts, open to read." })).toBeVisible({ timeout: 30_000 });
     await expect(ex.locator("a.lp-example")).toHaveCount(2);
@@ -266,13 +273,13 @@ test.describe("StratLab's own library, readable signed out (R5V-011)", () => {
     await expect(page).toHaveTitle(/^1 of 4 checks passed: 20\/50 EMA cross.* · StratLab$/);   // (changed on purpose, rel105: the tab title leads with the checks, as the page's headline does, auto105 LIVE20B-001)
     await expect(page.locator("main")).toContainText("The rules that were tested");
     await expect(page.locator("main")).toContainText("Buy when");
-    for (const c of ["Unseen years", "Nearby settings", "Bad-luck drawdown", "Enough trades"]) await expect(page.locator(".pub-checks")).toContainText(c);
+    for (const c of ["Unseen years", "Nearby settings", "Bad-luck drawdown", "Enough trades"]) await expect(page.getByRole("region", { name: "The four checks" })).toContainText(c);          // (30 Dec 2026: the shared rows)
     await expect(page.getByRole("button", { name: "Continue with Google to copy and re-test" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^(Copy|Report|Take down)/ })).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
     await page.getByRole("link", { name: "All StratLab strategies" }).click();
     await expect(h1(page)).toHaveText("StratLab's own strategies");
-    await expect(page.getByRole("link", { name: /^Open the verdict and rules of/ })).toHaveCount(2);
+    await expect(page.getByTestId("rule-cards").getByRole("link", { name: /^Open the verdict and rules of/ })).toHaveCount(2);          // (30 Dec 2026: the cards; the table under them has the same two)
   });
 
   test("an id that isn't there is said so, with a title of its own", async ({ page }) => {

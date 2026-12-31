@@ -585,7 +585,7 @@ KPIS = (
         r"(?:modern trade|alternate channels?|organi[sz]ed (?:retail|trade)|new[- ]age channels?)\b.*(?:share|%|mix|contribution|proportion)",
         "growth", "pct"),
     Kpi("intl_rev_share", "International share of revenue", "ops", ("fmcg",), "%", 0, 100, "year",
-        "Sales outside India over revenue, as stated",
+        "Sales outside the company's home country over revenue, as stated",
         "(?:international|overseas|global|exports?) (?:business )?(?:share|%|mix|contribution|proportion)|share of (?:international|overseas)|international share of revenue",
         "growth|patients", "pct"),
     Kpi("rural_growth", "Rural growth", "ops", ("fmcg",), "%", -30, 60, "quarter",

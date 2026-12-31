@@ -47,7 +47,7 @@ export function CompanyDeckButton({ region, symbol, name, format = "pdf" }: { re
       </button>
       {format === "pdf" && <DeckPassRecovery region={region} symbol={symbol} />}
       {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="company_deck" why={offer} onClose={() => setOffer(null)} />}
-      {(preparing || error) && <DownloadNote>{preparing && <Working small label={preparing} />}{error && <span className="k-small k-muted" role="status">{error}</span>}</DownloadNote>}
+      {(preparing || error) && <DownloadNote words={preparing || error || ""}>{preparing && <Working small label={preparing} />}{error && <span className="k-small k-muted" role="status">{error}</span>}</DownloadNote>}
     </>
   );
 }

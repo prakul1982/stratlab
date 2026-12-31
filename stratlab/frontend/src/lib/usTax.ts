@@ -12,7 +12,7 @@ export type DivStock = { symbol: string; count: number; usd: number; tax_usd: nu
 export type UsDividends = { fy: number; stocks: DivStock[]; usd: number; inr: number; tax_inr: number; ftc: Ftc; indian_rate: number; unpriced: number; estimated: boolean };
 export type UsYear = { fy: number; label: string; count: number; unpriced: number; st: number; lt: number; sale: number; fallback: boolean; rows?: Sale[]; dividends?: UsDividends };
 export type FaRow = {
-  symbol: string; name: string; lot: number; acquired: string; country: string; nature: string; initial: number | null; initial_usd: number;
+  symbol: string; name: string; lot: number; acquired: string; country: string; nature: string; initial: number | null; initial_usd: number; initial_rate?: Rate; closing_rate?: Rate;
   peak: number | null; peak_day: string | null; closing: number | null; closing_qty: number; income: number; proceeds: number | null; income_from?: "file" | "declared" | "both" | null;
 };
 export type Fa = { cy: number; label: string; rows: FaRow[]; totals: Record<string, number>; missing_prices: string[]; missing_rates: number; fallback: boolean };

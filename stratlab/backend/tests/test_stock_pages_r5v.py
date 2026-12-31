@@ -200,8 +200,9 @@ def test_the_page_wears_the_sites_header_and_footer(w):
     assert "font-src 'self'" in csp and "default-src 'none'" in csp and "script-src 'self';" in csp and "'unsafe-inline'" not in csp.split("style-src")[0]
     # (updated on purpose, AS1: Sign in is rel="nofollow", and the menu is the site's public pages: Library is a link on the site's own host)
     # (changed on purpose, conv101 T1: a link into the app says which kind of page it was followed from, ?from=stock)
+    # (changed on purpose, 30 Dec 2026: the page that is open carries aria-current, and About stands in the footer's box)
     for part in ('href="https://stratlab.studio/research/IN/RELIANCE?from=stock" rel="nofollow">Sign in</a>', ">Contact us</a>", ">Cancellation and refunds</a>",
-                 ">Terms of service</a>", ">Privacy policy</a>", 'href="https://stratlab.studio/pricing"', 'href="/stocks">Companies</a>', 'href="/library">Library</a>', 'href="/about">About</a>', '>Strategy library</a>',
+                 ">Terms of service</a>", ">Privacy policy</a>", 'href="https://stratlab.studio/pricing"', 'href="/stocks" aria-current=true>Companies</a>', 'href="/library">Library</a>', 'href="https://stratlab.studio/about">About</a>', '>Strategy library</a>',
                  "url(/fonts/fraunces-latin-400-normal.woff2)", "<span>Market cap</span><b>₹", " lakh crore</b>", 'id="main"'):
         assert part in t, part
     assert "Market cap (" not in t and "Sign up free" not in t
@@ -325,7 +326,10 @@ def test_public_company_pages_have_a_phone_menu_and_16px_inputs():
     menu = re.search(r"<details.*?</details>", head, re.S).group(0)
     # (updated on purpose, AS1: the menu is the site's public pages, the same on every page)
     # (updated on purpose, NAV3/LIVE9A-019: the same list as the landing page's header and index.html's; the logo is the way home, no "Home")
-    for label in ("Library", "Companies", "Themes", "Blog", "Plans", "About", "Contact"):
+    # (changed on purpose, 30 Dec 2026, the approved pictures 61 and 115: Tax joined the menu, About and Contact stand in the footer's box; one foot, SiteFoot, on every public page)
+    foot = page.split('<div class="fbox">')[1]
+    assert ">About</a>" in foot and ">Contact us</a>" in foot
+    for label in ("Library", "Companies", "Themes", "Tax", "Blog", "Plans", "Help"):
         assert f">{label}</a>" in menu, label
     assert ">Home</a>" not in menu
     from app.stock_pages import PUBLIC_MENU

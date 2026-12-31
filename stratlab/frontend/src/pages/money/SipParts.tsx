@@ -49,7 +49,7 @@ function Ways({ res, ask }: { res: Reply; ask: SipAsk }) {
     { key: "in", header: "Put in", numeric: true, sortValue: (x) => x.invested, csv: (x) => x.invested, cell: (x) => inr(x.invested) },
     { key: "val", header: "Value", numeric: true, sortValue: (x) => x.value, csv: (x) => x.value, cell: (x) => inr(x.value) },
     { key: "xirr", header: "XIRR", numeric: true, sortValue: (x) => x.xirr, csv: (x) => x.xirr, cell: (x) => rateNode(x.xirr) },
-    { key: "fall", header: "Deepest fall", numeric: true, sortValue: (x) => x.fall, csv: (x) => x.fall, cell: (x) => pctPlain(x.fall, 1) },
+    { key: "fall", header: "Worst fall", numeric: true, sortValue: (x) => x.fall, csv: (x) => x.fall, cell: (x) => pctPlain(x.fall, 1) },
     ...(ways.some((x) => x.avg != null) ? [{ key: "avg", header: "Average cost", numeric: true, sortValue: (x: Way) => x.avg ?? null, csv: (x: Way) => x.avg ?? null, cell: (x: Way) => money(x.avg ?? null, "INR", 2) }] : []),
     { key: "ch", header: "Charges", numeric: true, sortValue: (x) => x.charges, csv: (x) => x.charges, cell: (x) => inr(x.charges) },
   ];
@@ -57,13 +57,13 @@ function Ways({ res, ask }: { res: Reply; ask: SipAsk }) {
   return (
     <Card id="sip-ways" testId="sip-ways">
       <CardHead title={`${same ? `The same ${inrCompact(r.invested)}` : "The same money"}, ${ways.length === 3 ? "three" : ways.length === 2 ? "two" : "one"} way${ways.length === 1 ? "" : "s"}`}
-        info="A year is the XIRR: what the money made a year, by when each rupee went in. The deepest fall is the largest drop of the pot from a high, leaving out the instalments themselves." infoLabel="What a year and the deepest fall are"
+        info="A year is the XIRR: what the money made a year, by when each rupee went in. The worst fall is the largest drop of the pot from a high, leaving out the instalments themselves." infoLabel="What a year and the worst fall are"
         actions={<><Lines open={table} onOpen={setTable} name="As a table" /><CsvButton name="sip-side-by-side" label="Side by side" columns={cols} rows={ways} /></>} />
       <div className="sip-ways">
         {ways.map((w) => { const gain = w.value - w.invested; return (
           <BoxRow key={w.key} on={w.key === "this"} testId={`sip-way-${w.key}`} name={w.short} value={inr(w.value)} below={<>
             <SplitBar thin of={most} label={w.name} parts={gain >= 0 ? [{ id: "in", name: "Put in", value: w.invested, tint: "blue" }, { id: "gain", name: "Gained", value: gain, tint: "green" }] : [{ id: "left", name: "Left", value: w.value, tint: "blue" }, { id: "lost", name: "Lost", value: -gain, tint: "red" }]} />
-            <FigureLine label={w.name} figures={[{ label: "A year", value: rate(w.xirr), tone: toneOf(w.xirr) }, { label: "Deepest fall", value: pctPlain(w.fall, 1), tone: w.fall ? "down" : undefined }, w.avg != null ? { label: "Average cost", value: money(w.avg, "INR", 2) } : { label: "Charges", value: inr(w.charges) }]} /></>}>
+            <FigureLine label={w.name} figures={[{ label: "A year", value: rate(w.xirr), tone: toneOf(w.xirr) }, { label: "Worst fall", value: pctPlain(w.fall, 1), tone: w.fall ? "down" : undefined }, w.avg != null ? { label: "Average cost", value: money(w.avg, "INR", 2) } : { label: "Charges", value: inr(w.charges) }]} /></>}>
             {w.how}, {gain < 0 ? "lost" : "gained"} {inr(Math.abs(gain))}</BoxRow>); })}
       </div>
       {table && <DataTable label="Side by side" columns={cols} rows={ways} rowKey={(x) => x.key} />}
@@ -106,7 +106,7 @@ function Starts({ res }: { res: Reply }) {
   const cols: Column<SpreadRun>[] = [
     { key: "s", header: "Started", rowHeader: true, cell: (x) => monthLong(x.start), sortValue: (x) => x.start, csv: (x) => x.start },
     { key: "x", header: "XIRR", numeric: true, cell: (x) => rateNode(x.xirr), sortValue: (x) => x.xirr, csvHeader: "XIRR (a year, as a fraction)", csv: (x) => x.xirr },
-    { key: "f", header: "Deepest fall", numeric: true, cell: (x) => pctPlain(x.deepest_fall_pct, 1), sortValue: (x) => x.deepest_fall_pct, csvHeader: "Deepest fall (%)", csv: (x) => x.deepest_fall_pct },
+    { key: "f", header: "Worst fall", numeric: true, cell: (x) => pctPlain(x.deepest_fall_pct, 1), sortValue: (x) => x.deepest_fall_pct, csvHeader: "Worst fall (%)", csv: (x) => x.deepest_fall_pct },
     ...(s.dip ? [{ key: "p", header: "No dip rule", numeric: true, cell: (x: SpreadRun) => rateNode(x.plain_xirr), sortValue: (x: SpreadRun) => x.plain_xirr ?? null, csv: (x: SpreadRun) => x.plain_xirr ?? null }] : []),
   ];
   const years = `${s.years} year${s.years === 1 ? "" : "s"} each`;

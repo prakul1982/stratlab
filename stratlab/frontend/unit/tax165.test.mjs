@@ -70,11 +70,11 @@ test("a ₹0 answer with the salary box empty says a salary can change it (a but
 
 test("the 7-day trial line is in the calculator card, right under its button, once", () => {
   assert.equal((page.match(/data-testid="tax-trial"/g) ?? []).length, 1);
-  const form = page.slice(page.indexOf('<form className="lp-card txl-calc"'), page.indexOf("</form>", page.indexOf('<form className="lp-card txl-calc"')));
+  const form = page.slice(page.indexOf('<form className="txl-calc"'), page.indexOf("</form>", page.indexOf('<form className="txl-calc"')));
   const cta = form.indexOf('data-testid="tax-first-cta"'), trial = form.indexOf('data-testid="tax-trial"');
   assert.ok(cta > 0 && trial > cta, "inside the calculator's form, after its button");
   assert.ok(!/<button|<label|<input/.test(form.slice(form.indexOf("</button>", cta) + 9, trial)), "directly under it: nothing in between");
-  assert.match(form, /<p className="small txl-trial" data-testid="tax-trial">\{TAX_TRIAL_LINE\}<\/p>/);
+  assert.match(form, /<p className="small txl-trial" data-testid="tax-trial">\{paused \? TAX_TRIAL_PAUSED : TAX_TRIAL_LINE\}<\/p>/);   // (changed on purpose, 30 Dec 2026, the overhaul: the form and the broker's file share one card; no price while payments are paused)
 });
 
 test("a sign-up line under a live answer, quick mode only, never with the full result's sign-up card", () => {

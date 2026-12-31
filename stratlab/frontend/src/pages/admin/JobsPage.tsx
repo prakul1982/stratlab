@@ -6,12 +6,12 @@ import { useApp } from "../../lib/app";
 import { IST, ago, dateOnly, fmtDateTime, fmtDate, plainDates } from "../../lib/format";
 import { useViewState } from "../../lib/viewState";
 import { Card, DataTable, FigureTable, Light, ScrollList, Skeleton, type Column } from "../../components/kit";
-import { Behind, CalmHead, FilterBar, FindBox, Pick, ViewControls, filterChips, useSize } from "../../components/viz";
+import { Behind, FilterBar, FindBox, Pick, ViewControls, filterChips, useSize } from "../../components/viz";
 import { useAdmin, type JobRow } from "./AdminContext";
-import { RefreshButton } from "./AdminMenu";
+import { AdminHead } from "./AdminHead";
 import { FixesTable, FIX_COLUMNS } from "./Fixes";
 import { fixRows, plainError, runningFor } from "./attention";
-import { KINDS, clock, dayCells, dayMarks, istAt, jobsLine, kindLabel, kindOf, lastDays, marketOf, nextToday, openHours, type KindId, type Mark, type Run, type Runs, type State } from "./jobsView";
+import { KINDS, clock, dayCells, dayMarks, hourMarks, istAt, jobLight, jobWord, jobsLine, notRun, kindLabel, kindOf, lastDays, marketOf, nextToday, openHours, type KindId, type Mark, type Run, type Runs, type State } from "./jobsView";
 import "./jobs.css";
 
 const RANK: Record<State, number> = { bad: 0, warn: 1, ok: 2 };
@@ -43,7 +43,7 @@ function JobLog({ job, mine, runs, buttons, onClose }: { job: JobRow; mine: Outc
           { key: "next", label: "Next run", value: job.next ?? (job.schedule || "–") },
           ...(job.next && job.schedule ? [{ key: "sched", label: "Schedule", value: <span className="adm-break">{job.schedule}</span> }] : []),
           { key: "kind", label: "Kind", value: kindLabel(kindOf(job.id)) },
-          { key: "status", label: "Status", value: <Light state={job.state} word={job.running ? runningFor(job) : undefined} /> },
+          { key: "status", label: "Status", value: <Light state={jobLight(job)} word={job.running ? runningFor(job) : undefined} /> },
         ]} />
         {job.run.length > 0 && <div className="k-row">{buttons}</div>}
         {job.error && <p className={`k-small ${job.state === "bad" ? "k-down" : ""}`} role="alert" title={plainError(job.error).full}>{job.state === "bad" ? "Last problem" : "To check"}: {plainError(job.error).text}</p>}
@@ -104,7 +104,7 @@ export function JobsPage() {
   const [box, { w }] = useSize<HTMLDivElement>();
   const days = lastDays(now);
   const { view, set, reset } = useViewState("admin-jobs", { kind: "all", state: "all", market: "both", show: "today", sort: "kind" }, {
-    kind: ["all", ...KINDS.map((k) => k.id)], state: ["all", "look", "ok", "running", "off"], market: ["both", "IN", "US"], show: ["today", "weeks", ...days], sort: ["kind", "next", "state", "name", "last"] });
+    kind: ["all", ...KINDS.map((k) => k.id)], state: ["all", "look", "new", "ok", "running", "off"], market: ["both", "IN", "US"], show: ["today", "weeks", ...days], sort: ["kind", "next", "state", "name", "last"] });
   useEffect(() => { api<Runs>("/admin/jobs/runs").then(setRuns).catch(() => setRuns({ since: null, days: 14, runs: {} })); setNow(Date.now()); }, [jobs]);
   const running = !!jobs?.some((j) => j.running);
   useEffect(() => {
@@ -139,17 +139,17 @@ export function JobsPage() {
         <span className="k-note k-muted">{j.next ? <>Next run: {j.next}{j.schedule && <Info label={`Schedule of ${j.name}`}>{j.schedule}</Info>}</> : <>Next run: {j.schedule || "–"}</>}</span>
         {j.error && <span className={`k-note ${j.state === "bad" ? "k-down" : "k-muted"}`} title={plainError(j.error).full}>{plainDates(plainError(j.error).text)}</span>}</span>) },
     { key: "kind", header: "Kind", wrap: true, cell: (j) => kindLabel(kindOf(j.id)) },
-    { key: "state", header: "Status", cardLabel: "", cell: (j) => <Light state={j.state} word={j.running ? runningFor(j) : undefined} /> },
+    { key: "state", header: "Status", cardLabel: "", cell: (j) => <Light state={jobLight(j)} word={j.running ? runningFor(j) : undefined} /> },
     { key: "last", header: "Last finished run", sortValue: (j) => j.last_run ?? "", cell: (j) => (j.last_run ? ago(j.last_run) : <span className="k-muted">Not yet</span>) },
-    { key: "do", header: <span className="sr-only">Run now and log</span>, action: true, cell: (j) => j.state === "ok" ? <span className="k-row">{buttons(j)}{logButton(j)}</span> : <span className="k-note k-muted">See above</span> },
+    { key: "do", header: <span className="sr-only">Run now and log</span>, action: true, cell: (j) => j.state === "ok" || notRun(j) ? <span className="k-row">{buttons(j)}{logButton(j)}</span> : <span className="k-note k-muted">See above</span> },
   ];
   const csvCols: Column<JobRow>[] = [
-    { key: "job", header: "Job", cell: (j) => j.name }, { key: "kind", header: "Kind", cell: (j) => kindLabel(kindOf(j.id)) }, { key: "state", header: "Status", cell: (j) => ({ ok: "OK", warn: "Check", bad: "Problem" })[j.state] },
+    { key: "job", header: "Job", cell: (j) => j.name }, { key: "kind", header: "Kind", cell: (j) => kindLabel(kindOf(j.id)) }, { key: "state", header: "Status", cell: (j) => ({ ok: "OK", warn: "Check", bad: "Problem", idle: "Not run yet" })[jobLight(j)] },
     { key: "last", header: "Last finished run", cell: (j) => j.last_run ?? "" }, { key: "next", header: "Next run", cell: (j) => j.next ?? "" }, { key: "sched", header: "Schedule", cell: (j) => j.schedule },
     { key: "err", header: "Problem", cell: (j) => j.error ?? "" }, { key: "log", header: "What it reported", cell: (j) => j.log.join("; ") }];
 
   const fits = (j: JobRow) => (view.kind === "all" || kindOf(j.id) === view.kind)
-    && (view.state === "all" || (view.state === "look" ? j.state !== "ok" : view.state === "running" ? !!j.running : view.state === "off" ? j.schedule === "Off" : j.state === "ok"))
+    && (view.state === "all" || (view.state === "look" ? j.state !== "ok" && !notRun(j) : view.state === "new" ? notRun(j) : view.state === "running" ? !!j.running : view.state === "off" ? j.schedule === "Off" : j.state === "ok"))
     && (view.market === "both" || marketOf(j.id) === "both" || marketOf(j.id) === view.market) && j.name.toLowerCase().includes(q.trim().toLowerCase());
   const mineOf = (id: string) => runs?.runs[id] ?? [];
   const shown = useMemo(() => {
@@ -163,17 +163,17 @@ export function JobsPage() {
   const open24 = today ? openHours(jobs ?? []) : [], nowMin = today ? istAt(now).min : null;
   const lines = shown.map((j, i) => ({ j, head: view.sort === "kind" && view.kind === "all" && (i === 0 || kindOf(shown[i - 1].id) !== kindOf(j.id)) ? kindLabel(kindOf(j.id)) : null,
     marks: weeks ? null : dayMarks(j, mineOf(j.id), day, now, runs?.since ?? null), cells: weeks ? dayCells(mineOf(j.id), days) : null }));
-  const trouble = shown.filter((j) => j.state !== "ok").sort((a, b) => RANK[a.state] - RANK[b.state]);
+  const trouble = shown.filter((j) => j.state !== "ok" && !notRun(j)).sort((a, b) => RANK[a.state] - RANK[b.state]);
   const fixes = fixRows(ov?.server.autofix);
   const past = useMemo(() => (jobs ?? []).filter(fits).flatMap((j) => mineOf(j.id).map((r) => ({ job: j.name, at: r[0], state: r[1], error: r[2] ?? null }))).sort((a, b) => b.at.localeCompare(a.at)), [jobs, runs, view, q]); // eslint-disable-line react-hooks/exhaustive-deps
-  const stateName: Record<string, string> = { all: "All", look: "Needs a look", ok: "Fine", running: "Running now", off: "Off" };
+  const stateName: Record<string, string> = { all: "All", look: "Needs a look", new: "Not run yet", ok: "Fine", running: "Running now", off: "Off" };
   const stateOpts = Object.entries(stateName).map(([value, label]) => ({ value, label })), kindOpts = [{ value: "all", label: "All" }, ...KINDS.map((k) => ({ value: k.id as string, label: k.label }))];
   const marketOpts = [{ value: "both", label: "Both" }, { value: "IN", label: "India" }, { value: "US", label: "US" }];
   const none = lines.some((l) => l.marks?.some((m) => m.state === "none"));
   const clear = () => { setQ(""); reset(["kind", "state", "market"]); };
   return (
     <>
-      <CalmHead title="Jobs" lede={jobs ? jobsLine(jobs) : "Reading the jobs…"}><RefreshButton /></CalmHead>
+      <AdminHead lede={jobs ? jobsLine(jobs) : "Reading the jobs…"} />
       <FilterBar onReset={clear} count={jobs ? `${shown.length} of ${jobs.length} jobs` : undefined} chips={filterChips([
         { label: "Kind", value: view.kind, fallback: "all", options: kindOpts, onRemove: () => set({ kind: "all" }) }, { label: "State", value: view.state, fallback: "all", options: stateOpts, onRemove: () => set({ state: "all" }) },
         { label: "Market", value: view.market, fallback: "both", options: marketOpts, onRemove: () => set({ market: "both" }) }])}>
@@ -192,11 +192,11 @@ export function JobsPage() {
           <div className="jobs-scroll" role="group" aria-label="Each job's day" tabIndex={0}>
             <div className="jobs-axis" aria-hidden="true"><span /><div ref={box}>{w > 0 && (
               <svg width={w} height={20}>{weeks ? [...days].reverse().map((d, i) => (w > 480 || i % 3 === 1) && <text key={d} x={(i + .5) * (w / days.length)} y="14" textAnchor="middle">{Number(d.slice(8))}{(i === 0 || d.endsWith("-01")) && w > 480 ? ` ${fmtDate(d).split(" ")[1]}` : ""}</text>)
-                : (w > 440 ? [0, 180, 360, 540, 720, 900, 1080, 1260, 1440] : [0, 360, 720, 1080]).map((m) => <text key={m} x={(m / 1440) * w} y="14" textAnchor={!m ? "start" : m === 1440 ? "end" : "middle"}>{m % 1440 === 0 ? (w > 440 ? "midnight" : "12 am") : m === 720 ? "noon" : `${(m / 60) % 12} ${m < 720 ? "am" : "pm"}`}</text>)}</svg>)}</div></div>
+                : hourMarks(w).map((h) => <text key={h.m} x={(h.m / 1440) * w} y="14" textAnchor={h.end}>{h.text}</text>)}</svg>)}</div></div>
             <ul>{lines.map(({ j, head, marks, cells }) => (
               <li key={j.id}>
                 {head && <h3>{head}</h3>}
-                <div className="jobs-row"><button type="button" onClick={() => show(j.id)} title={j.name} aria-label={`${j.name}: ${j.state === "ok" ? "fine" : "needs a look"}. Open its log`}><i className={`jobs-dot ${j.running ? "running" : j.state}`} aria-hidden="true" /><span>{j.name}</span></button>
+                <div className="jobs-row"><button type="button" onClick={() => show(j.id)} title={j.name} aria-label={`${j.name}: ${jobWord(j)}. Open its log`}><i className={`jobs-dot ${j.running ? "running" : jobLight(j)}`} aria-hidden="true" /><span>{j.name}</span></button>
                   {w > 0 ? <Strip w={w} marks={marks} cells={cells} open={open24} now={nowMin} say={(t) => setSay(t && `${j.name}: ${t}`)} /> : <span />}</div>
               </li>))}</ul>
             {!lines.length && <p className="k-small k-muted">No job fits these choices.</p>}
@@ -213,8 +213,8 @@ export function JobsPage() {
         </Card>)}
       <Behind page="admin-jobs" title="The lists behind it" rows={[
         { id: "all-jobs", name: "All jobs", count: shown.length, what: "last run, next run, its log, and Run now", csv: { name: "admin-jobs", columns: csvCols, rows: shown }, body: () => <div className="adm-jobs"><DataTable label="Background jobs" rows={[...shown].sort((a, b) => RANK[a.state] - RANK[b.state])} rowKey={(j) => j.id} columns={cols} stack /></div> },
-        { id: "fixed", name: "Fixed by itself", count: fixes.length, what: "what failed in the last 7 days and how it was put right", csv: { name: "admin-fixes", columns: FIX_COLUMNS, rows: fixes }, body: () => <FixesTable rows={fixes} /> },
-        { id: "runs", name: "Recent runs", count: past.length, what: "two weeks of runs; a job that runs all day keeps one an hour, then one every six hours", csv: { name: "admin-job-runs", columns: RUN_COLS, rows: past },
+        { id: "fixed", icon: "check", tint: "green", name: "Fixed by itself", count: fixes.length, what: "what failed in the last 7 days and how it was put right", csv: { name: "admin-fixes", columns: FIX_COLUMNS, rows: fixes }, body: () => <FixesTable rows={fixes} /> },
+        { id: "runs", icon: "calendar", tint: "blue", name: "Recent runs", count: past.length, what: "two weeks of runs; a job that runs all day keeps one an hour, then one every six hours", csv: { name: "admin-job-runs", columns: RUN_COLS, rows: past },
           body: () => <DataTable label="Recent runs" rows={past.slice(0, 400)} rowKey={(r, i) => `${r.job}${r.at}${i}`} columns={RUN_COLS} empty="No run is written down yet." stack /> }]} />
       {open && <JobLog job={open} mine={mine[open.id] ?? []} runs={mineOf(open.id)} buttons={buttons(open)} onClose={() => show(null)} />}
     </>

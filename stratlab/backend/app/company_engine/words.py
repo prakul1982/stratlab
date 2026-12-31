@@ -1,7 +1,8 @@
 """sweep198: another's stored words as the company engine prints them (a filing's name, a call's quote).
 
 uncut: words the store kept cut, with an ellipsis at their end, printed to their last whole clause. Used wherever another's words are
-printed (docs/sections/base.quoted, flags/wording's quoted slots)."""
+printed (docs/sections/base.quoted, flags/wording's quoted slots).
+rejoined: words a PDF's text broke in two, put together again."""
 from __future__ import annotations
 
 import re
@@ -24,3 +25,47 @@ def uncut(t: str) -> str:
     if ends:
         return body[:ends[-1]].rstrip(" ,;:–—-")
     return body.rstrip(" ,;:–—-")
+
+
+# the short words of the language, which stand alone; any other piece of one to three small letters beside its other half is a broken word
+_SHORT = frozenset("""a i am an as at be by do go he if in is it me my no of oh ok on or re so to tv up us vs we act add age ago aid aim air all and any
+are art ask ate bad bag bar bed big bit box boy bus but buy can cap car cut day did due end era far fee few fit fix for fun gas get got had has her him his
+hit hot how its job key kit lab law let lot low man map may men met mid mix net new non nor not now off oil old one our out own par pay per pie pit pre put
+ran raw red rid run saw say sea see set she sit six sub sum sun tax tea ten the tie tin tip too top try two use via war was way web who why win yes yet you""".split())
+
+
+_SAID = frozenset(("expect", "expected", "believe", "confident", "guidance", "quarter", "momentum", "margins", "improve", "continue"))      # a call's own words
+
+
+def _known(w: str, itself: bool = False) -> bool:
+    from ..theme_engine.narrative.text import common_words
+    w, known = w.lower(), common_words() | _SAID
+    if itself:
+        return len(w) >= 4 and w in known
+    return len(w) >= 4 and (w in known or w + "s" in known or w + "ed" in known or w + "ing" in known or w[:-1] in known and w[-1:] == "s")
+
+
+# two letters a PDF's font draws as one, as its text layer wrongly names them ("eƯorts", "acƟon")
+_LIGATURES = {"Ư": "ff", "Ɵ": "ti", "Ʃ": "tt", "ƫ": "tti", "ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"}
+_LIGATURE = re.compile("(?<=[A-Za-z])[" + "".join(_LIGATURES) + "](?=[a-z]|\\b)|[ﬀﬁﬂﬃﬄ]")
+
+
+def rejoined(t: str) -> str:
+    """ov r1 (HDFC Life's calls: "as the ba se starts to kick in ... on a 2 -year CAGR basi s", "wit h our distribution partners"): a word the
+    document's text broke in two is one word again where the two pieces make a word and one of them is none; a space before a comma, a full
+    stop or the hyphen of "2-year" goes."""
+    def broken(a: str, b: str) -> bool:
+        if not (re.fullmatch(r"[A-Za-z]?[a-z]*", a) and re.fullmatch(r"[a-z]+", b)) or not a or min(len(a), len(b)) > 3:
+            return False
+        if any(x.lower() in _SHORT or min(len(a), len(b)) == 1 and _known(x, True) for x in (a, b)):          # "Company s", "S and P": a word stands there already
+            return False
+        return _known(a + b)
+    out: list[str] = []
+    for w in _LIGATURE.sub(lambda m: _LIGATURES[m.group(0)], str(t or "")).split(" "):
+        bare = re.sub(r"[.,;:?!)]+$", "", w)
+        if out and broken(out[-1], bare):
+            out[-1] += w
+        else:
+            out.append(w)
+    t = " ".join(out)
+    return re.sub(r"(?<=\d) -(?=[a-z]{3})", "-", re.sub(r"(?<=\w) (?=[.,;](?:\s|$))", "", t))

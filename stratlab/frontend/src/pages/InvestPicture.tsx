@@ -23,7 +23,7 @@ import { Card } from "../components/kit";
 import { AxisBars, circleName, Facts, filterChips, FilterBar, FindBox, fits, holdsOf, Lead, parseCustom, Pick, PickMany, Plot, useCompaniesRow, ViewControls, type Drawn, type Mark } from "../components/viz";
 import { moodOldTime, usePulseMood } from "./PulseMood";
 import { DATED, DateTile, BoxRow, Rows } from "../components/kit/blocks";
-import { Figures } from "../components/invest/Figures";
+import { Figures, upDown, type InvestFigure } from "../components/invest/Figures";
 import "../components/invest/invest.css";
 import "./home.css";
 
@@ -78,7 +78,7 @@ function useDays(region: Region): DayLine[] | null {
     let live = true;
     const get = <T,>(path: string) => api<T>(path).catch(() => null);
     Promise.all([
-      get<{ weeks: { rows: { date: string; symbol: string }[] }[] }>(`/research/results?region=${region}&scope=all`), get<{ rows: { date: string; symbol: string }[] }>(`/research/earnings-calls?region=${region}&scope=all&when=upcoming&kind=`),
+      get<{ weeks: { rows: { date: string; symbol: string }[] }[] }>(`/research/results?region=${region}&scope=all`), get<{ rows: { date: string; symbol: string }[] }>(`/research/earnings-calls?region=${region}&scope=all&when=upcoming&kind=all`),
       get<{ tabs: Record<string, NonNullable<DaySources["ipos"]>> }>(`/invest/ipos?market=${region}`), get<{ ahead: NonNullable<DaySources["actions"]> }>(`/research/corp-actions?region=${region}&scope=all`),
     ]).then(([res, calls, ipos, corp]) => { if (live) setGot({ region, s: { results: res?.weeks.flatMap((w) => w.rows), calls: calls?.rows, ipos: Object.values(ipos?.tabs ?? {}).flat(), actions: corp?.ahead } }); });
     return () => { live = false; };
@@ -116,7 +116,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
   const flow = mood?.flows?.rows.find((r) => r.day === mood.flows?.as_of) ?? mood?.flows?.rows[mood.flows.rows.length - 1], b = mood?.breadth;
   const counts = mood && countsFigure(b, mood.today), half = mood && half50Figure(b, mood.session);
   const net = (label: string, v: number): Figure => ({ label, value: crore(Math.abs(v)), note: `net ${v < 0 ? "sold" : "bought"} on ${day(flow!.day)}`, tone: v > 0 ? "up" : v < 0 ? "down" : undefined });
-  const figures: Figure[] = [...indexFigures(levels, region), ...(counts ? [counts] : [])];
+  const figures: InvestFigure[] = [...indexFigures(levels, region), ...(counts ? [upDown(counts)] : [])];
   // under what moved the index: the day's money where the market publishes it, else how wide the move was
   const more: Figure[] = flow ? [net("Foreign funds", flow.fii), net("Indian funds", flow.dii)] : [...(half ? [half] : []),
     ...(mood?.compare ? [{ label: `${mood.compare.index}'s usual day`, value: `${mood.compare.avg_abs.toFixed(2)}%`, note: `up or down, over ${mood.compare.days} sessions` }] : [])];
@@ -166,7 +166,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
   );
 }
 /** A day's counts, each a link to the page that lists them, the names behind it in its title. */
-const parts = (list: DayPart[]) => list.map((x, i) => <span key={x.text}>{i > 0 && ", "}<Link to={x.to} title={x.names}>{x.text}</Link></span>);
+const parts = (list: DayPart[]) => list.map((x, i) => <span key={x.text}>{i > 0 && " "}<span className="nowrap"><Link to={x.to} title={x.names}>{x.text}</Link>{i < list.length - 1 && ","}</span></span>);
 const groupName = (h: HeatView) => h.universes.find((u) => u.id === h.universe)?.name ?? h.index.name;
 
 /** Every company the picture draws, as a part at the foot of the page. */

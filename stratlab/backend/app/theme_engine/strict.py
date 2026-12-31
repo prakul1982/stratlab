@@ -32,8 +32,8 @@ def _id(ind: str) -> str:
 
 
 def _name(ind: str, theme: str) -> str:
-    words = ind.replace("&", " & ").split()
-    out = " ".join(words[:NAME_WORDS])
+    from .universe.layers import shorter_name
+    out = shorter_name(" ".join(ind.replace("&", " & ").split()))
     try:
         from .universe.layers import clean_name
         return clean_name(out, theme)

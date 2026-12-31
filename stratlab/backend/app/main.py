@@ -14,6 +14,7 @@ import re
 from types import SimpleNamespace
 import secrets
 import sys
+import textwrap
 import threading
 import time
 import traceback
@@ -87,7 +88,7 @@ from . import last_session
 from . import money_itr, money_us_routes
 from . import rules, rules_watch
 from . import suggest
-from . import admin, audit, compute, invoices, pricing, basket, platform_check, billing, checklist, db, deepdive, fixtures, importer, industry, investor, report_card, universes
+from . import admin, admin_waiting, audit, compute, invoices, pricing, basket, platform_check, billing, checklist, db, deepdive, fixtures, importer, industry, investor, report_card, universes
 from .ai_providers import last_from_cache
 from .ai_providers import health as ai_health
 from . import ai_admin, ai_providers, library_admin
@@ -4193,7 +4194,9 @@ def investor_home(region: str = "IN", profile=Depends(current_profile)):
         try:
             p = deep_base_us(sym)["p"] if us else india_lines(sym, with_industry(sym, research_hub.screener.company(bse_code(sym) or sym)))
         except Exception as e:
-            p, problem = None, public_text(str(e))[:120]
+            # our own error's sentence, never its code and wrapping ("502: {'code': …" stood on the card), and never cut inside a word
+            d = getattr(e, "detail", None)
+            p, problem = None, textwrap.shorten(public_text(str((d.get("message") if isinstance(d, dict) else d) or e)), 160, placeholder="…")
         fsum = None
         if not us:                        # exchange filings are Indian; US companies have no red-flag feed here
             try:
@@ -6983,6 +6986,7 @@ def stock_page(request: Request, region: str, symbol: str, ref: str | None = Non
     finally:
         stock_pages._crawler_visit.reset(seen)
     if stored.get("not_company"):
+        stock_pages._mark_thin(r, sym, True, True)              # and no public page links here
         return HTMLResponse(page, status_code=404)             # a fund or a note: no company page (R6V-001)
     if r == "IN":                           # the surveillance lists change daily, so they're added as the page is sent
         page = stock_pages.with_surveillance(page, surveillance.flags_for(sym))
@@ -7825,7 +7829,7 @@ def start_live_group(req: GroupLiveReq, profile=Depends(current_profile)):
 
 @app.get("/live/overview")
 def live_overview(rows: bool = False, profile=Depends(current_profile)):
-    """Every running paper session together: open value, today, total P&L, worst day, deepest fall. `rows`: with every session of the person's, the stopped ones
+    """Every running paper session together: open value, today, total P&L, worst day, worst fall. `rows`: with every session of the person's, the stopped ones
     too, as a row with its value at each day's close and what holding the share would have been worth (the page's picture, paper_view.py)."""
     snaps, live = [], []
     for s in manager.user_running(profile["id"]):
@@ -9045,11 +9049,16 @@ def forget_overview() -> None:
 def admin_overview(fresh: bool = False, test: bool = False, _=Depends(admin.admin_profile)):
     counts = _usage_pool.submit(overview_stats, fresh, test)  # the counts' reads while the server's status is read here
     quota = _usage_pool.submit(alerts.brevo_quota, fresh)       # Brevo's sends today against its daily limit (DJ-034)
+    waiting = _usage_pool.submit(admin_waiting.counts)          # invites, students and names that wait, for Home's list
     server = server_status()
     try:
         server["admin_alerts"]["quota"] = quota.result(timeout=6)
     except Exception:                                            # slow or down: the light says only what is known
         server["admin_alerts"]["quota"] = None
+    try:
+        server["waiting"] = waiting.result(timeout=6)
+    except Exception:
+        server["waiting"] = {}
     return {"server": server, "stats": counts.result()}
 
 

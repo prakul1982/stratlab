@@ -3,6 +3,7 @@ import { IST, ago, dateOnly, fmtDate, istToday, plainDates, quoteAt } from "../.
 import { aiCountText } from "../../lib/connection";
 import { reconnectAt } from "../../lib/dataBack";
 import type { AIRow, AutofixStatus, InvoiceSeller, JobRow, Overview, Reported, SocialRow, SourceRow } from "./AdminContext";
+import { jobLight, notRun } from "./jobsView";
 import { moved, placeAt } from "./places";
 
 /* One reading of the server's status for all of Admin: Home's lights and "Needs your attention", the rows on Data and
@@ -326,6 +327,11 @@ export function triage(ov: Overview | null, reported: Reported | null, jobs: Job
   if (errs.since) auto.push({ text: `${plural(errs.since, "server error")} since the last restart.`, ...on("system/errors"), bad: false });
   // Help & feedback reports nobody has looked at yet (owner, 4 Nov): only the owner reads and answers them
   if (sv.feedback_new) out.push({ text: `${plural(sv.feedback_new, "new feedback report")} from users.`, ...on("people/feedback"), bad: false });
+  // what waits for the owner on the People and Money pages (30 Dec 2026): it was only on those pages
+  const w = sv.waiting ?? {};
+  if (w.invites) out.push({ text: `${plural(w.invites, "invite reward")} ${w.invites === 1 ? "waits" : "wait"} for your look. Many people joined from one link on one day.`, ...on("people/invites"), bad: false });
+  if (w.students) out.push({ text: `${plural(w.students, "student")} ${w.students === 1 ? "asks" : "ask"} for the student price. Approve it, give a year by hand, or turn it down.`, ...on("money/offers"), bad: false });
+  if (w.names) auto.push({ text: `${plural(w.names, "customer or supplier name")} not matched to a company yet. The next run settles ${w.names === 1 ? "it" : "them"}.`, ...on("data/customers"), bad: false });
   const pending = (reported?.entries ?? []).filter((r) => r.hidden_by !== "admin").length;
   if (pending) out.push({ text: `${pending} library entr${pending > 1 ? "ies were" : "y was"} reported by users.`, ...on("checks/reported"), bad: false });
   for (const j of jobs ?? []) {
@@ -339,10 +345,13 @@ export function triage(ov: Overview | null, reported: Reported | null, jobs: Job
   }
   // feeds on "Check": being retried, never run, or only partly read (R5O-016). Each read again by itself: listed apart (admin100). A job
   // switched off on purpose isn't listed.
-  const waiting = (jobs ?? []).filter((j) => j.state === "warn" && j.schedule !== "Off" && !holidaysDown(j));
+  const waiting = (jobs ?? []).filter((j) => j.state === "warn" && j.schedule !== "Off" && !holidaysDown(j) && !notRun(j));
   // each feed's words as Jobs writes them, not lowercased (DJ-007: "not read: index provider:")
   if (waiting.length) auto.push({ text: `${plural(waiting.length, "data feed")} on Check: ${waiting.map((j) => `${j.name} (${jobDetail(j)})`).join("; ")}.`,
     to: `${jobsAt}?state=look`, label: "Jobs", bad: false });
+  // a job waiting for its first hour is not in trouble (30 Dec 2026): said, and never counted with the ones that are
+  const first = (jobs ?? []).filter((j) => notRun(j) && j.schedule !== "Off");
+  if (first.length) auto.push({ text: `${plural(first.length, "job")} not run yet: ${first.map((j) => j.name).join(", ")}. ${first.length === 1 ? "It runs" : "Each runs"} at ${first.length === 1 ? "its" : "its own"} hour.`, to: `${jobsAt}?state=new`, label: "Jobs", bad: false });
   // said once: when the holidays job's line above already speaks for them, not again here (R45A-017). Pasting the exchange's list is
   // the owner's (Data → Holidays)
   const holidaysSaid = [...out, ...auto].some((o) => o.text.startsWith("Exchange holidays"));
@@ -448,7 +457,7 @@ export function errorCounts(sv: { recent_errors?: { at: string }[]; server_start
 /** A light for every service and every data feed. */
 export function lights(ov: Overview | null, jobs: JobRow[] | null): { services: Light[]; feeds: Light[] } {
   if (!ov) return { services: [], feeds: [] };
-  const feeds: Light[] = (jobs ?? []).map((j) => ({ key: j.id, label: j.name, state: j.state, detail: jobDetail(j), to: `${jobsAt}?job=${j.id}` }));
+  const feeds: Light[] = (jobs ?? []).map((j) => ({ key: j.id, label: j.name, state: jobLight(j), detail: jobDetail(j), to: `${jobsAt}?job=${j.id}` }));
   return { services: services(ov, jobs).map(({ fix: _fix, ...l }) => l), feeds };
 }
 

@@ -17,7 +17,8 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
-from .base import axis_text, drop, frame, money_unit, names_note, narrow, nice_ticks, note, show, span_domain
+from ..figures.rows import period_end
+from .base import axis_text, drop, frame, is_money, money_unit, names_note, narrow, nice_ticks, note, show, span_domain, tick_text
 from .mix import text_on
 
 PANEL_GAP = 0.22
@@ -32,9 +33,9 @@ def _mix(a: str, b: str, t: float) -> str:
 
 def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = True, unit: str = "", title: str = "", cols: int | None = None,
                     how: str = "One small chart a part, oldest year on the left; the first and latest figures are printed.",
-                    vid: str = "small_multiples") -> Scene:
+                    vid: str = "small_multiples", scale: str = "") -> Scene:
     """groups: [{"name", "points": [{"label", "value", "display"}]}] in the order to draw; a group with under two points is dropped and
-    named. `shared`: one value scale for every panel."""
+    named. `shared`: one value scale for every panel. `scale`: the words that say the unit, where the panels' ticks have no room for it."""
     sc, box = frame("small_multiples", w, h, title, how, vid)
     shown = []
     for g in groups:
@@ -46,7 +47,7 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
             ml = g.get("median_line")
             ml = [ml[i] if i < len(ml) else None for i in keep] if isinstance(ml, list) and len(ml) == len(g.get("points") or []) else None
             shown.append({**g, "points": pts, "median_line": ml})
-    box = note(sc, box, names_note("Fewer than two years", [d.member for d in sc.dropped]))
+    box = note(sc, box, ". ".join(x for x in (scale, names_note("Fewer than two years", [d.member for d in sc.dropped])) if x))
     if not shown:
         return sc
     n = len(shown)
@@ -70,7 +71,9 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
         med_w = ms.width(med_txt, size) + tk.S1 if med_txt else 0.0
         beside = med_txt and ms.width(g["name"], size, True) + med_w <= pw
         t = sc.text(x0, y0, pw - (med_w if beside else 0.0), g["name"], size, bold=True, max_lines=2, color=tk.C["ink"], role="name")
-        top = y0 + t.need_h() + tk.S1
+        # ov r1 (Steel: one panel's axis lower than its neighbours'): the panels of a row start at one height, that of its longest name
+        head = max(min(2, len(ms.wrap(q["name"], size, pw, True))) for q in shown[r * cols:(r + 1) * cols]) * lab_h if not any(_median(q) is not None for q in shown) else 0.0
+        top = y0 + max(t.need_h(), head) + tk.S1
         if med_txt:          # cdeck2b (additive): the family median, beside the panel's name (else under it) and as a dashed line
             my = y0 if beside else top - tk.S1
             sc.text(x0 + pw - med_w + tk.S1, my, med_w - tk.S1, med_txt, size, h=lab_h, max_lines=1, align="right", color=tk.C["muted"],
@@ -98,13 +101,17 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
             if len(tt) < 2 or (py1 - py0) / (len(tt) - 1) >= lab_h + 0.02:
                 ticks, lo, hi = tt, tlo, thi
                 break
-        labels = axis_text(ticks, unit_, pw, size) if ticks else []
+        # (ov r1, Automotive: "600,000" on one panel, "₹5 lakh cr" on the next): once one panel has no room for its unit, no panel's ticks carry it
+        labels = [] if not ticks else tick_text(ticks, "") if scale and is_money(unit_) else axis_text(ticks, unit_, pw, size)
+        if not scale and labels and is_money(unit_) and labels == tick_text(ticks, ""):
+            # ov r1 (Telecom: "450,000" beside "₹4.14 lakh cr"): ticks with no room for their unit say it once under the panels
+            return small_multiples(groups, w=w, h=h, shared=shared, unit=unit, title=title, cols=cols, how=how, vid=vid, scale=f"Amounts in {unit_}")
         tw = (max(ms.width(t_, size) for t_ in labels) + tk.S1) if labels else 0.0
         px0, px1 = x0 + tw + tk.S1, x0 + pw - lw - tk.S1
         if py1 - py0 < 0.25 or px1 - px0 < 0.4:
             sc.overflow.append(f"{vid}: the panel of '{g['name']}' is too small ({pw:.2f} x {ph:.2f} in)")
             continue
-        X = lambda k, px0=px0, px1=px1, n_=len(pts): px0 + k / (n_ - 1) * (px1 - px0)
+        X = lambda k, px0=px0, px1=px1, at=places([str(p.get("label", "")) for p in pts]): px0 + at[k] * (px1 - px0)
         Y = lambda v, lo=lo, hi=hi, py0=py0, py1=py1: py1 - (v - lo) / (hi - lo) * (py1 - py0)
         grp = f"{vid}:yticks" if shared else f"{vid}:{g['name']}:yticks"
         for t_, s_ in zip(ticks, labels):
@@ -133,6 +140,9 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
                 group=f"{vid}:{g['name']}:last" if not shared else f"{vid}:last")
         a, b = str(pts[0].get("label", "")), str(pts[-1].get("label", ""))
         wa, wb = ms.width(a, size) + 0.02, ms.width(b, size) + 0.02
+        if px0 + wa + tk.S2 >= px1 - wb and re.fullmatch(r"[A-Z][a-z]{2} \d{4}", a):          # ov r1 (US Telecom: Qualcomm's panel with "Sep 2026" alone): its year where the month has no room
+            a = a[-4:]
+            wa = ms.width(a, size) + 0.02
         if px0 + wa + tk.S2 < px1 - wb:      # the first period under the line's start when there is room beside the latest
             sc.text(px0, py1 + tk.S1 / 2, wa, a, size, h=lab_h, max_lines=1, color=tk.C["muted"], role="tick")
             mid = len(pts) // 2
@@ -143,6 +153,19 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
                         role="tick")
         sc.text(px1 - wb, py1 + tk.S1 / 2, wb, b, size, h=lab_h, max_lines=1, align="right", color=tk.C["muted"], role="tick")
     return sc
+
+
+def places(labels: list[str]) -> list[float]:
+    """ov r1 (a panel of Mar 2023, Mar 2025 and Mar 2026, its three points evenly spaced, the year between the first two not stored): where each point
+    stands from 0 to 1: by its date where every label is a month and its year, in order, and a period between two is missing; evenly else."""
+    n = len(labels)
+    even = [k / max(1, n - 1) for k in range(n)]
+    ends = [period_end(x) for x in labels]
+    if n < 3 or not all(ends):
+        return even
+    at = [int(e[:4]) * 12 + int(e[5:7]) for e in ends]
+    steps = [b - a for a, b in zip(at, at[1:])]
+    return [(x - at[0]) / (at[-1] - at[0]) for x in at] if min(steps) > 0 and max(steps) >= 2 * min(steps) else even
 
 
 def _unit(pts: list[dict], unit: str) -> str:
@@ -306,15 +329,16 @@ def _ranked(sc: Scene, box: Box, shown: list[dict], size: float) -> Scene:
     largest first, its name over a bar as long as its share, the share at the bar's end; the largest in the accent colour."""
     lab_h = ms.lh(size)
     top = max(i["value"] for i in shown) or 1.0
-    row = min((box.h) / max(len(shown), 1), 2 * lab_h + 0.32)
+    row = min((box.h) / max(len(shown), 1), 2 * lab_h + 0.9)
+    bh = max(0.2, min(0.55, row - lab_h - 0.35))            # ov r1 (Real estate: three thin bars in the top third of a page): they take the room there is
     vw = max(ms.width(show(i["value"], i.get("display")), size, True) for i in shown) + tk.S2
     for k, it in enumerate(shown):
         y = box.y + k * row
         sc.text(box.x, y, box.w, it["name"], size, h=lab_h, max_lines=1, color=tk.C["ink"], role="name")
         bw = max(0.02, (box.w - vw) * it["value"] / top)
-        sc.rect(box.x, y + lab_h + 0.03, bw, 0.2, tk.C["accent"] if k == 0 else tk.C["bar"], role="bar",
+        sc.rect(box.x, y + lab_h + 0.03, bw, bh, tk.C["accent"] if k == 0 else tk.C["bar"], role="bar",
                 tip=f"{it['name']}: {show(it['value'], it.get('display'))}")
-        sc.text(box.x + bw + tk.S1, y + lab_h + 0.03 + 0.1 - lab_h / 2, vw - tk.S1, show(it["value"], it.get("display")), size, h=lab_h, max_lines=1,
+        sc.text(box.x + bw + tk.S1, y + lab_h + 0.03 + bh / 2 - lab_h / 2, vw - tk.S1, show(it["value"], it.get("display")), size, h=lab_h, max_lines=1,
                 bold=True, color=tk.C["ink"], role="value", group="treemap:values")
     sc.meta["form"] = "ranked"
     return sc
@@ -325,8 +349,8 @@ def treemap(items: list[dict], *, w: float, h: float, title: str = "",
             vid: str = "treemap") -> Scene:
     """items: [{"name", "value", "display"}] (shares); an item with no value is dropped and named."""
     sc, box = frame("treemap", w, h, title, how, vid)
-    # round 4: "Not mapped to a segment" is no segment: it goes last, in the rest colour, never in the accent the largest segment takes
-    rest_name = lambda i: bool(re.match(r"^(?:Not mapped|Other|Others|Unallocated)\b", str(i.get("name") or ""), re.I))   # noqa: E731
+    # round 4: "Other segments", "The other parts" are no segment: they go last, in the rest colour, never in the accent the largest segment takes
+    rest_name = lambda i: bool(re.match(r"^(?:Not mapped|Other|Others|The other parts|Unallocated)\b", str(i.get("name") or ""), re.I))   # noqa: E731
     shown = sorted([i for i in items if isinstance(i.get("value"), (int, float)) and i["value"] > 0], key=lambda i: (rest_name(i), -i["value"]))
     for i in items:
         if not (isinstance(i.get("value"), (int, float)) and i["value"] > 0):

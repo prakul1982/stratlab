@@ -26,7 +26,7 @@ export function SipPicture({ drawn, also, unit, controls, note }: { drawn: SipDr
     { label: "A year", value: r.xirr == null ? "–" : pct(r.xirr * 100), note: "by when each rupee went in" },
     ...(drawn.lump ? [{ label: "All on day one", value: inrCompact(drawn.lump.value), note: "the same money, once" }] : []),
     ...(r.days ? [{ label: "Days in loss", value: pctPlain((r.days_below ?? 0) / r.days * 100, 0), note: `${(r.days_below ?? 0).toLocaleString("en-IN")} of ${r.days.toLocaleString("en-IN")} trading days` }] : []),
-    { label: "Deepest fall", value: pctPlain(r.deepest_fall_pct, 1), note: "from a high, instalments aside" },
+    { label: "Worst fall", value: pctPlain(r.deepest_fall_pct, 1), note: "from a high, instalments aside" },
     { label: "Instalments", value: String(r.instalments), note: `${inr(r.charges)} of charges counted` },
   ];
   return (

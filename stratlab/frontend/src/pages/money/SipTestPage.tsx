@@ -12,7 +12,7 @@ import { SIP_LIMITS, SIP_VIEW, sipKept, sipTiles, type SipAsk, type SipSet } fro
 import { TYPED, useViewState } from "../../lib/viewState";
 import { SipPicture } from "../../components/SipPicture";
 import { CalmHead, filterChips, FilterBar, parseCustom, Pick as Choice, ViewControls } from "../../components/viz";
-import { Card, CardHead, DateField, Field, FieldGroup, FormActions, FormGrid, Notes, PlanNote, Seg, Select, TitleNote } from "../../components/kit";
+import { Card, CardHead, DateField, ErrorState, Field, FieldGroup, FormActions, FormGrid, Notes, PlanNote, Seg, Select, TitleNote } from "../../components/kit";
 import { useEvenPairs } from "../../lib/evenPairs";
 import { type Reply, SipResults, SipTiles } from "./SipParts";
 import "./sip.css";
@@ -72,6 +72,7 @@ export function SipTestPage() {
   const [extra, setExtra] = useState(sipKept("extra", first.extra));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [search, setSearch] = useState(0);                      // one more: look the stock up again after a search that couldn't be read
   const [res, setRes] = useState<Reply | null>(null);
   const [asked, setAsked] = useState<SipAsk | null>(null);      // the settings the result is of, not the form's
   const [used, setUsed] = useState<SipSet | null>(null);
@@ -87,8 +88,8 @@ export function SipTestPage() {
       const hit = r.find((i) => i.symbol === wanted && (i.type === "EQ" || i.type === "ETF")) ?? null;
       if (hit) { setPicks((p) => (p.length ? p : [{ id: hit.id, symbol: hit.symbol, name: hit.name ?? "", weight: 100 }])); setAgain((n) => n + 1); }
       else setProblem(`${wanted} isn't a stock or ETF StratLab has. Press Into to pick one.`);
-    }).catch(() => setProblem("The search couldn't be read just now. Press Into to pick a stock or ETF."));
-  }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
+    }).catch(() => setProblem("The search couldn't be read just now. Try again, or press Into to pick a stock or ETF."));
+  }, [wanted, search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = (i: Instrument) => {
     if (i.type !== "EQ" && i.type !== "ETF") { setProblem(`${i.symbol} isn't a stock or ETF. A SIP test takes shares and ETFs only.`); return; }
@@ -187,7 +188,8 @@ export function SipTestPage() {
       </FilterBar>
       <SipPicture drawn={res && asked ? { ask: asked, legs: res.legs, result: res.result, lump: res.lump_sum, until: res.window.to < res.history.to ? res.result.end : undefined } : null} also={view.also} unit={view.unit}
         note={problem || stale || (res?.notes ?? []).length > 0 ? <>
-          {problem && <p className="k-small k-down" role="alert">{problem}</p>}
+          {problem && (res ? <p className="k-small k-down" role="alert">{problem}</p>
+            : <ErrorState title="No test to show yet" action={/^\S+ isn't a stock/.test(problem) ? undefined : { label: "Try again", onClick: () => { setProblem(null); if (picks.length) setAgain((n) => n + 1); else setSearch((n) => n + 1); } }}>{problem}</ErrorState>)}
           {stale && res && <p className="k-small k-muted" role="status" data-testid="sip-stale">This result is of {res.legs.map((l) => l.symbol).join(", ")}; run the test again for the stocks picked now.</p>}
           {(res?.notes ?? []).length > 0 && <Notes label="About this result" testId="sip-note" items={res!.notes ?? []} />}
         </> : undefined}

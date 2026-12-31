@@ -47,19 +47,21 @@ test("every old address still opens its own page in the menu, and every old entr
 test("the landing page has no teaser counts and one public header, the same list as every public page and index.html's", async () => {
   const login = read("src/pages/Login.tsx");
   assert.doesNotMatch(login, /\{items\.length - shown\} more|\{rest\} more|\$\{FAQ\.length - 5\} more|more Trade tools/);
-  assert.match(login, /const NAV_LINKS = PUBLIC_MENU;/);
+  // (changed on purpose, 30 Dec 2026, the approved pictures 61 and 115: Tax joined the menu, About and Contact stand in the footer's box; one foot, SiteFoot, on every public page)
+  assert.equal((login.match(/<MenuLinks \/>/g) ?? []).length, 2);
   const { PUBLIC_MENU } = await import("../src/components/PublicFrame.tsx").catch(() => ({ PUBLIC_MENU: null }));
   const frame = read("src/components/PublicFrame.tsx");
-  const list = [...frame.matchAll(/\["(\/[a-z]*)", "([A-Za-z]+)"\]/g)].map((m) => [m[1], m[2]]).filter(([h]) => h !== "/");
+  const list = [...frame.matchAll(/\["(\/[a-z/-]*)", "([A-Za-z]+)"\]/g)].map((m) => [m[1], m[2]]).filter(([h]) => h !== "/");
   const boot = read("index.html").match(/<nav class="boot-nav" aria-label="Site">(.*?)<\/nav>/)[1];
-  assert.deepEqual([...boot.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), list.slice(0, 8));
+  assert.deepEqual([...boot.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), list);
+  assert.deepEqual(list.map(([, t]) => t), ["Companies", "Themes", "Library", "Tax", "Plans", "Blog", "Help"]);
   const server = read("../backend/app/stock_pages.py").match(/PUBLIC_MENU = \(([\s\S]*?)\)\n/)[1];
-  assert.deepEqual([...server.matchAll(/\("([^"]+)", "([^"]+)"\)/g)].map((m) => [m[1], m[2]]), list.slice(0, 8));
+  assert.deepEqual([...server.matchAll(/\("([^"]+)", "([^"]+)"\)/g)].map((m) => [m[1], m[2]]), list);
   void PUBLIC_MENU;
   // one promise in the hero, who it is for, and a real result anyone can open without signing in
   assert.match(login, /<h1 className="serif lp-h1">Is your trading idea <em>skill<\/em> or luck\?<\/h1>/);
   // (changed on purpose, conv101 P4: the real result opened is one that held up, explained on its own page, else the library)
-  assert.match(login, /<Link className="btn quiet lp-cta-2" to=\{to\} data-testid="hero-proof">\{words\}<\/Link>/);
+  assert.match(login, /<Link className="link" to=\{to\} data-testid="hero-proof">\{words\}<\/Link>/);   // (changed on purpose, 30 Dec 2026, the overhaul: a link beside the one main button)
   assert.match(login, /const \[to, setTo\] = useState\("\/library"\);/);
   assert.doesNotMatch(read("src/styles.css"), /\.lp-cta-2 \{ display: none; \}|, \.lp-cta-2 \{ display: none; \}/, "a phone keeps the way to a real result");
   // the hero's samples start with one that held up

@@ -42,7 +42,7 @@ export function JournalPicture({ ts, s, cur, view: f, set, rows, locked, foot, o
         <span className="k-small k-muted">{signed(s.gross)} before {m(s.charges)} of charges{s.charges_pct != null ? ` (${s.charges_pct}%)` : ""}</span>
         <PairLines rows={[["Won", `${s.wins} of ${s.n}${s.win_rate == null ? "" : `, ${s.win_rate}%`}`], ["Average win", <span className={s.avg_win ? "up" : undefined}>{m(s.avg_win)}</span>], ["Average loss", <span className={s.avg_loss ? "down" : undefined}>{m(s.avg_loss == null ? null : Math.abs(s.avg_loss))}</span>],
           [`Won for ${cur === "INR" ? "₹" : "$"}1 lost`, s.profit_factor == null ? (s.wins ? "No losses" : "–") : money(s.profit_factor, cur, 2)], ["Losses in a row", `${st.longest_loss}${st.current.kind === "loss" ? `, now ${st.current.n}` : ""}`],
-          ["A trade on average", signed(s.expectancy)], ["Deepest fall", <>{s.max_dd ? m(-s.max_dd) : "none"}{s.max_dd && s.max_dd_pct != null ? `, ${s.max_dd_pct}% of capital` : ""}</>]]} />
+          ["A trade on average", signed(s.expectancy)], ["Worst fall", <>{s.max_dd ? m(-s.max_dd) : "none"}{s.max_dd && s.max_dd_pct != null ? `, ${s.max_dd_pct}% of capital` : ""}</>]]} />
       </section>
       <div className="jp-draw">
         <div className="viz-headline"><h2>Running profit</h2>

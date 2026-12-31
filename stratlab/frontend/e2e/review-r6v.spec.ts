@@ -45,12 +45,13 @@ test("a library strategy states its checks, buy and hold, its dates and its univ
   expect(eyebrow.toLowerCase().split("20 of the largest us companies").length - 1, eyebrow).toBe(1);
   // all four checks, each with its result in words; the one not run on a group says so
   const checks = page.getByRole("region", { name: "The four checks" }).or(page.locator("section.pub-checks"));
-  await expect(checks.locator("h3")).toHaveText([/^Unseen (years|months)$/, "Nearby settings", "Bad-luck drawdown", "Enough trades"]);   // months on a test under ~3 years (R38)
-  await expect(checks.locator(".k-card", { hasText: "Nearby settings" })).toContainText("Not run");
+  // (changed on purpose, 30 Dec 2026, the approved picture 114: the checks are the shared rows, and the library's list is cards)
+  await expect(checks.locator(".kb-row .kb-words > b")).toHaveText([/^Unseen (years|months)$/, "Nearby settings", "Bad-luck drawdown", "Enough trades"]);   // months on a test under ~3 years (R38)
+  await expect(checks.locator(".kb-row", { hasText: "Nearby settings" })).toContainText("Not run");
   // the library's row for the same strategy: the same label as the page's headline starts with (a table row since TABLES
   // EVERYWHERE, owner 4 Nov; it was a card)
   await page.goto("/library");
-  const card = page.locator(".lib-table tbody tr:not(.k-detail-row)", { hasText: entry.name.split(" · ")[0] }).filter({ hasText: "20 of the largest US companies" }).first();
+  const card = page.getByTestId("rule-cards").locator("> li").filter({ hasText: entry.name.split(" · ")[0] }).filter({ hasText: "20 of the largest US companies" }).first();
   await expect(card.locator(".badge").first()).toHaveText(v.label);
   // the shortfall against buy and hold leads when there is one (R6V-005, round 7); the label follows it
   expect(v.fact_headline.toLowerCase()).toContain(v.label.toLowerCase());
@@ -106,7 +107,7 @@ test("the landing's drawings stay inside their cards at phone width (R6V-006)", 
   // there; the drawings are checked at the narrowest width that still shows them
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await open(page, "/");
-  const cards = page.locator(".lp-checks .lp-card");
+  const cards = page.locator(".lp-checks .lp-check");          // (changed on purpose, 30 Dec 2026: the four are tiles of one card)
   await expect(cards.first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".lp-checks .lp-art").first()).toBeHidden();
   await noSideways(page);

@@ -213,7 +213,8 @@ def test_promises_no_figure_settles_lead_as_cards_never_as_tiles_of_noughts(buil
     some = [p.model_copy(update={"result": "pending", "actual": ""}) for p in m.management.promises][:3]
     sec = MG.management(Ctx(m.model_copy(update={"management": m.management.model_copy(update={"promises": some})}), audience="admin"))
     lead = sec.blocks[0]
-    assert lead.kind == "event_line" and [x["name"]["text"] for x in lead.meta["items"]] == [p.what for p in some]
+    assert lead.kind == "event_line" and [x["name"]["text"] for x in lead.meta["items"]] == \
+        [p.what for p in sorted(some, key=lambda p: p.said_on, reverse=True)]                   # (changed on purpose, ov r1: the latest said first)
     assert not any(b.kind == "kpi_tiles" for b in sec.blocks)
     assert not any(b.id == "promises" for b in sec.blocks)                  # every promise is on a card: no second list of them
 

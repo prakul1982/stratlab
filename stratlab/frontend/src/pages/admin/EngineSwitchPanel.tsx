@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { fmtDateTime, IST } from "../../lib/format";
-import { Badge, Card, CardHead, ConfirmDialog, DataTable, Select, Skeleton, type Column } from "../../components/kit";
+import { Badge, ConfirmDialog, DataTable, Select, type Column } from "../../components/kit";
 import { MODES, auditText, buildText, findingsText, globalLine, gradeText, modeText, servedText, shownMode, whyText, type KnownIssueRow, type KnownIssues, type SwitchAudit, type SwitchRow, type Switches } from "./engines";
+
+import { ServedTag, Serving } from "./Serving";
 
 /* Admin → Decks and library → Theme decks (theme engine release 3, app/theme_engine/switch.py): how each theme is served and the engine's
  * grade (the whole gate), and the owner's switches: a theme's mode, the mode for every theme and one-click rollback, for a theme or for
@@ -41,7 +43,7 @@ export function EngineSwitchPanel({ onLoad }: { onLoad?: (s: Switches) => void }
   };
   const cols: Column<SwitchRow>[] = [
     { key: "t", header: "Theme", rowHeader: true, wrap: true, cell: (r) => <>{r.theme} ({r.region}){r.held && <> <Badge tone="warn" dot={false}>Held</Badge></>}{r.urgent && <> <Badge tone="warn" dot={false}>Urgent</Badge></>}</> },
-    { key: "m", header: "Served", wrap: true, cell: (r) => `${modeText(r.mode)} (${whyText(r.why)})${r.serve ? `; ${servedText(r.serve)}` : ""}` },
+    { key: "m", header: "Served", wrap: true, cell: (r) => <span className="k-stack k-tight"><ServedTag serve={r.serve} mode={r.mode} /><span className="k-note">{[r.why === "default" && r.serve ? "" : `${modeText(r.mode)} (${whyText(r.why)})`, r.serve ? servedText(r.serve) : ""].filter(Boolean).join("; ")}</span></span> },
     { key: "b", header: "Grade", cell: (r) => gradeText(r.v2) },
     { key: "s", header: "Builds", wrap: true, cell: (r) => <>{`${r.streak} passing in a row${r.strict ? ", industry layers only" : ""}${r.last_why ? `; ${r.last_why}` : ""}`}
       {/* admin209: how long the last one took; a build over a minute names its stages (perf211) */}
@@ -67,29 +69,25 @@ export function EngineSwitchPanel({ onLoad }: { onLoad?: (s: Switches) => void }
     { key: "w", header: "Why", wrap: true, cell: (r) => r.why || "–" },
   ];
   return (
-    <Card label="Themes: how each is served" testId="engine-switch">
-      <CardHead title="Themes: how each is served" info="How each theme's page, deck and guide are served. Newest serves the engine's build (one with a serious problem gives way to the last passing one); Last good serves only the last build that passed its checks and builds nothing new. Roll back serves a theme, or every theme, its last passing build only at once; a theme with none answers that it is not ready." />
-      {!s ? <Skeleton label="Reading the switches" lines={3} /> : (
-        <>
-          <p className="k-small" data-testid="engine-switch-global">{globalLine(s)}</p>
-          <div className="k-toolbar">
-            <Select label="Every theme" value={shownMode(s.all?.mode)} disabled={busy} options={MODES}
-              onChange={(v) => void send("/admin/theme-engine/mode", "PUT", { scope: "all", mode: v }, `Every theme set to ${modeText(v)}.`)} />
-            {s.rollback_all
-              ? <button type="button" className="btn quiet sm" disabled={busy} onClick={() => void send("/admin/theme-engine/rollback", "DELETE", undefined, "The rollback is lifted.")}>Lift the rollback</button>
-              : <button type="button" className="btn quiet sm danger" disabled={busy} onClick={() => setAsk({ scope: "all" })} data-testid="engine-switch-rollback-all">Roll back every theme</button>}
-          </div>
-          {issues && issues.themes.length > 0 && <DataTable label="Served with known issues, worst first" columns={issueCols} rows={issues.themes} rowKey={(r) => `${r.region}:${r.theme_id}`} stack />}
-          {s.themes.length > 0 && <DataTable label="Themes and their engines" columns={cols} rows={s.themes} rowKey={(r) => `${r.region}:${r.theme_id}`} stack />}
-          {s.audit.length > 0 && <DataTable label="Changes, newest first" columns={auditCols} rows={s.audit.slice(0, 15)} rowKey={(a, i) => `${a.at}-${i}`} />}
-        </>
-      )}
+    <>
+      <Serving one="theme" many="themes" title="Theme decks" list="Every theme" testId="engine-switch" lineTestId="engine-switch-global" ready={!!s} waiting="Reading the switches"
+        info="How each theme's page, deck and guide are served. Newest serves the engine's build (one with a serious problem gives way to the last passing one); Last good serves only the last build that passed its checks and builds nothing new. Roll back serves a theme, or every theme, its last passing build only at once; a theme with none answers that it is not ready."
+        line={s ? globalLine(s) : ""} rows={s?.themes ?? []} nameOf={(r) => r.theme} table={(rows) => <DataTable label="Themes and their engines" columns={cols} rows={rows} rowKey={(r) => `${r.region}:${r.theme_id}`} stack />}
+        all={s && <div className="k-toolbar">
+          <Select label="Every theme" value={shownMode(s.all?.mode)} disabled={busy} options={MODES}
+            onChange={(v) => void send("/admin/theme-engine/mode", "PUT", { scope: "all", mode: v }, `Every theme set to ${modeText(v)}.`)} />
+          {s.rollback_all
+            ? <button type="button" className="btn outline sm" disabled={busy} onClick={() => void send("/admin/theme-engine/rollback", "DELETE", undefined, "The rollback is lifted.")}>Lift the rollback</button>
+            : <button type="button" className="btn outline sm danger" disabled={busy} onClick={() => setAsk({ scope: "all" })} data-testid="engine-switch-rollback-all">Roll back every theme</button>}
+        </div>}
+        issues={issues && { worst: issues.themes.map((r) => ({ ...r, name: r.theme })), table: <DataTable label="Served with known issues, worst first" columns={issueCols} rows={issues.themes} rowKey={(r) => `${r.region}:${r.theme_id}`} stack /> }}
+        changes={{ n: Math.min(15, s?.audit.length ?? 0), table: <DataTable label="Changes, newest first" columns={auditCols} rows={(s?.audit ?? []).slice(0, 15)} rowKey={(a, i) => `${a.at}-${i}`} stack /> }} />
       {ask && (
         <ConfirmDialog title={ask.scope === "all" ? "Serve every theme its last passing build only?" : `Serve ${ask.row.theme} its last passing build only?`} confirmLabel="Roll back"
           onConfirm={rollback} onClose={() => setAsk(null)} busy={busy}>
           {ask.scope === "all" ? "Every theme is served its last passing build at once, whatever else is set, and nothing new is built; a theme with none answers that it is not ready. Lift the rollback here when you're ready." : "The theme is served its last passing build at once and nothing new is built for it; with none, it answers that it is not ready."}
         </ConfirmDialog>
       )}
-    </Card>
+    </>
   );
 }

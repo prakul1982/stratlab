@@ -54,7 +54,7 @@ export function HoldingsPicture({ rows, narrowed, said, session, rate, history, 
     { k: "In gain", v: t.priced ? `${t.up} of ${t.priced}` : "–" },
     { k: spanName(span) === "Every day held" ? "Over the days drawn" : `Over ${spanName(span).toLowerCase()}`, v: run ? pct(run.change, 1) : "–", cls: run ? tone(run.change) : undefined },
     { k: `${(against ?? index[0])?.name ?? "The index"} then`, v: twinRun == null ? "–" : pct(twinRun, 1), cls: tone(twinRun) },
-    { k: "Deepest fall", v: run ? pct(run.fall, 1) : "–", cls: run ? tone(run.fall) : undefined },
+    { k: "Worst fall", v: run ? pct(run.fall, 1) : "–", cls: run ? tone(run.fall) : undefined },
     { k: "The five largest", v: t.top5 == null ? "–" : pctPlain(t.top5, 0) },
   ];
   return (

@@ -159,7 +159,10 @@ class _Builder:
         """A company's name as it is filed; one filed in capitals ("NVIDIA CORP") in ordinary case, as the deck prints it."""
         name = self.m.companies[s].company.name or s
         words = [w for w in name.split() if len(w) > 4]
-        return text(short_name(name) if words and all(w.isupper() for w in words) else name)
+        from ...deckkit.text import clean_name
+        from ...stock_pages import as_written
+        # ov r1 ("Dreamfolks Services" on the workbook's sheets, "DreamFolks Services" in the deck): the one table of names companies write their own way
+        return text(short_name(name) if words and all(w.isupper() for w in words) else clean_name(as_written(name) or name))
 
     def evidence(self, s: str) -> str:
         kinds = {e.kind for e in self.m.companies[s].decision.evidence}
@@ -195,7 +198,7 @@ class _Builder:
     def med(self, key: str, part: str | None, what: str = "MEDIAN", floor: int = MIN_N, count: str = "") -> str:
         """A part's median (or lowest, highest) of a measure by the model's rules: "–" with no figure, "few" under three."""
         name, rows = NAME_OF[key], self.f(NAME_OF[key], part)
-        got = f"ROUND({what}(IF({rows},{name})),{4 if KIND_OF[key] in ('pct', 'chg') else 2})"
+        got = f"ROUND({what}(IF({rows},{name})),{6 if KIND_OF[key] in ('pct', 'chg') else 4})"          # (ov r1: once, where it is shown: rounded here to two decimals, 24.5475 read 24.6x beside the deck's 24.5x)
         inner = f'IF(SUM({rows})=0,"{fmt.DASH}",IF(SUM({rows})<{MIN_N},"{fmt.TOO_FEW}",{got}))'
         return f'IF({count}<{floor},"{fmt.TOO_FEW}",{inner})' if count and floor > MIN_N else inner
 
@@ -292,7 +295,7 @@ class _Builder:
         for j, k in enumerate(self.has):
             name = NAME_OF[k]
             rows = f"(Shown=1)*{self.f(name, None)}"
-            self.live(sh, HEAD_ROW - 1, lead + 1 + j, f'IF(SUM({rows})=0,"{fmt.DASH}",ROUND(MEDIAN(IF({rows},{name})),{4 if KIND_OF[k] in ("pct", "chg") else 2}))',
+            self.live(sh, HEAD_ROW - 1, lead + 1 + j, f'IF(SUM({rows})=0,"{fmt.DASH}",ROUND(MEDIAN(IF({rows},{name})),{6 if KIND_OF[k] in ("pct", "chg") else 4}))',
                       self.fmt_of(KIND_OF[k]), bold)
         sh.set(3, 1, "Blue on yellow is yours to change: set Counted to No and the company leaves every total and median. Words in a figure's cell "
                      "(n.m., n.a., a mark) are left out of the medians.", S_SUB)
@@ -553,7 +556,7 @@ class _Builder:
                     if y is not None:
                         labels.setdefault(y, {})[p.label] = labels.setdefault(y, {}).get(p.label, 0) + 1
         ys = sorted(labels)[-5:]
-        head = {y: max(sorted(labels[y]), key=lambda t: labels[y][t]) for y in ys}
+        head = A.year_heads({y: labels[y] for y in ys})
         cc = {y: 2 + i for i, y in enumerate(ys)}
         n = len(ys)
         sh = self.sheet("Five years", "BF8F00", f"{self.m.header.name}: {number_word(n)} years, part by part",
@@ -683,7 +686,7 @@ class _Builder:
         ys = sorted(labels)[-5:]
         if len(ys) < 2:
             return
-        head = {y: max(sorted(labels[y]), key=lambda t: labels[y][t]) for y in ys}
+        head = A.year_heads({y: labels[y] for y in ys})
         kinds = [(k, t) for k, t in (("sales", f"Revenue ({self.inh})"), ("ebitda", "EBITDA margin"), ("net", "Net margin"))
                  if any(y in ys for s in got.values() for y in s.get(k) or {})]
         sh = self.sheet("Company years", "BF8F00", f"{m.header.name}: each company's own years",
@@ -775,7 +778,7 @@ class _Builder:
                 fit(sh, row, what, 40 + 13 * (wide - 6))
                 self.live(sh, row, wide - 2, f"COUNT({rng})", "#,##0", S_LABEL, k["ref"] + "#n", array=False)
                 sh.set(row, wide - 1, k["of"], X.Style(fmt="#,##0"))
-                sh.set(row, wide, LIB.PERIOD_TEXT.get(k["period"], k["period"]), X.Style(color=INK, align="center"))
+                sh.set(row, wide, LIB.period_text(k), X.Style(color=INK, align="center"))
             row = first - 1
             for c, h in enumerate(["Company", "Symbol", "Part"] + [text(lens._measure(k)) for k in keep], 1):
                 sh.set(row, c, h, S_HEAD_L if c <= 3 else S_HEAD)

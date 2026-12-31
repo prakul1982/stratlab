@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 
 from ....theme_engine.contracts import Block, DocSection
 from ....theme_engine.docs import spec as S
+from ....theme_engine.narrative.text import ends_none
+from ....stock_pages import plain_industry
 from ...contracts import CompanyModel
 from .. import refs as R
 
@@ -15,8 +17,11 @@ LENDERS = frozenset({"banks", "nbfc"})
 INSURERS = frozenset({"insurance", "life_insurance", "mortgage_insurance"})
 DISCLAIMER = ("For information only: reported figures, filed facts and the company's own words, with their sources. Not investment advice, "
               "not a recommendation and not a valuation.")
-AI_USE = ("How AI was used: AI read the company's documents and wrote the description of the business in plain words; it wrote no figure. "
-          "Every figure comes from the stored filings and closes, worked out once and checked against its source.")
+_FIGURES = "Every figure comes from the stored filings and closes, worked out once and checked against its source."
+AI_USE = "How AI was used: AI read the company's documents and wrote the description of the business in plain words; it wrote no figure. " + _FIGURES
+# ov252: said only where it is so: a deck with no such description has words AI read from the company's documents (its customers, risks or plans), or none
+AI_READ = "How AI was used: AI read the company's documents for what they say of its customers, risks and plans; it wrote no figure. " + _FIGURES
+AI_NONE = "How AI was used: no words in this deck are written by AI. " + _FIGURES
 
 # cdeck3b (builder A's rating-letter read, figures/ratings.read_letters): said where a rating in the model was read from the agency's letter
 AI_LETTERS = (" Where a rating filing's summary named no action, AI read the agency's rating letter; a read is kept only when the sentence it "
@@ -38,11 +43,14 @@ def annual_printed(model, audience: str = "") -> bool:
 
 
 def ai_use(model, audience: str | None = None) -> str:
-    """The AI-use line (S3: on the cover and the method page): AI_USE, and the rating letters' read when a rating of the model came from one
+    """The AI-use line (S3: on the cover and the method page): AI_USE where the deck prints a description AI wrote, else AI_READ or AI_NONE, and the rating letters' read when a rating of the model came from one
     (source_ref.kind "rating_letter_ai"). The method page (`audience` given) adds the annual report's read when a check this reader gets
     rests on it; the cover keeps its line as it was (a longer cover line moves the paginator, cdeck3b)."""
     read = any(getattr(r.source_ref, "kind", "") == LETTER_KIND for r in getattr(model, "ratings", []) or [] if r.source_ref is not None)
-    return AI_USE + (AI_LETTERS if read else "") + (AI_ANNUAL if audience is not None and annual_printed(model, audience) else "")
+    from .opening import _about
+    b = model.business
+    use = AI_USE if _about(Ctx(model)) else AI_READ if b.customers or b.drivers or b.risks_named or b.capex_plans else AI_NONE
+    return use + (AI_LETTERS if read else "") + (AI_ANNUAL if audience is not None and annual_printed(model, audience) else "")
 
 
 @dataclass
@@ -116,6 +124,17 @@ def safe(ctx: Ctx, ref: str) -> dict:
     return S.safe_cell(ctx.model, ref, R)
 
 
+def stated(ctx: Ctx, ref: str) -> dict:
+    """A table's cell: the figure, or the mark of why there is none. ov r1 (Nano Nuclear: a margin of minus thousands of per cent stood as "–", "not
+    stored"): one that is not meaningful or does not apply says so."""
+    if R.usable(ctx.model, ref):
+        return cell(ctx, ref)
+    try:
+        return text(said if (said := R.display(ctx.model, ref)) in ("n.m.", "n.a.") else "–")
+    except R.UnknownRef:
+        return text("–")
+
+
 def usable(ctx: Ctx, ref: str) -> bool:
     return R.usable(ctx.model, ref)
 
@@ -129,6 +148,12 @@ def text(t: str, **kw) -> dict:
     return S.text_cell(t, **kw)
 
 
+def sec_industry(name: str) -> str:
+    """The SEC's industry title as a reader says it (stock_pages.plain_industry), without what it says it is not (ov r1: "Biological products, (no diagnostic
+    substances)", printed inside a bracket of its own)."""
+    return re.sub(r"\s*,?\s*\((?:no|not|except)\b[^)]*\)", "", plain_industry(name), flags=re.I)
+
+
 def name_cell(ctx: Ctx, sym: str) -> dict:
     from ...narrative.headlines import short_name
     return {"text": short_name(ctx.model, sym), "name": sym}
@@ -137,8 +162,14 @@ def name_cell(ctx: Ctx, sym: str) -> dict:
 def quoted(t: str, src: str = "filing") -> dict:
     """Another's words printed as they are (a filing's title, a holder's name): never read for a figure of ours (theme spec PROPER).
     sweep198: words the store kept cut, with an ellipsis at their end, are printed to their last whole clause (uncut)."""
-    from ...words import uncut
-    return {"text": uncut(str(t or "")), "outlet": src}
+    from ...words import rejoined, uncut
+    return {"text": rejoined(uncut(str(t or ""))), "outlet": src}
+
+
+def cell_words(t: str | None) -> str:
+    """ov r1 ("promoter (Bank or financial institution)", "planned"): a cell's words start with a capital, as every other cell's do."""
+    t = str(t or "").strip() or "–"
+    return t if t[1:2].isupper() else t[:1].upper() + t[1:]
 
 
 
@@ -203,6 +234,8 @@ def sentences(t: str) -> list[str]:
     t = str(t or "")
     out, at = [], 0
     for m in _SENTENCE.finditer(t):
+        if ends_none(t[max(at, m.end() - 24):m.end()], t[m.end():m.end() + 40]):          # ov r1: "Innodata Inc." alone on its cover, of "Innodata Inc. (Nasdaq: INOD) is ..."
+            continue
         if m.end() > at:
             out.append(t[at:m.end()])
             at = m.end()
@@ -306,6 +339,13 @@ def dated(ctx: Ctx) -> list[dict]:
     """"at the 15 Dec 2026 close": a price's or a multiple's date (S4), the header's cell (the words close around it, so no line ends on
     a joining word once its figure is set aside: N3)."""
     return [{"text": "at the "}, cell(ctx, "header:prices_as_of"), {"text": " close"}] if usable(ctx, "header:prices_as_of") else []
+
+
+def years_behind(ctx: Ctx, rid: str) -> list[str]:
+    """ov r1 (Sun Pharma: "Sales grew +7.5% a year over ten years" over six bars that grew 11.8% a year): the years a growth rate stands on, its base
+    year to its last ("sales_cagr_10y": eleven year-ends)."""
+    m = re.search(r"_(\d+)y$", rid)
+    return ctx.years[-int(m[1]) - 1:] if m else ctx.years
 
 
 def series(ctx: Ctx, prefix: str, labels: list[str]) -> list[float]:

@@ -391,7 +391,8 @@ test("positioning: participants, cash flows, PCR, the chain by strike and the hi
   const [lo, sh] = (split.match(/[\d.]+(?=%)/g) ?? []).map(Number);
   expect(lo + sh).toBeCloseTo(100, 1);
   const sidesRow = main.getByTestId("part-figs").locator("tbody tr").filter({ has: page.getByTestId("sides-fig") });
-  await expect(sidesRow).toContainText(/long share\s*[\d.]+%\s*[\d.]+% short/);        // VR1-070: the long share as the figure, the short side in its note
+  // VR1-070: the long share as the figure, the short side in its note (changed on purpose, 30 Dec 2026: on a phone the note stands under its item, before the figure)
+  await expect(sidesRow).toContainText(info.project.name === "phone" ? /long share\s*[\d.]+% short.*[\d.]+%$/ : /long share\s*[\d.]+%\s*[\d.]+% short/);
   await expect(sidesRow).toContainText(/[+−][\d.]+ pts from the previous trading day/);
   // a figure is three rows shared with its neighbours (label, number, note): nothing in one draws over the next
   const overlaps = await main.locator(".k-stat").evaluateAll((figs) => figs.flatMap((f) => {
@@ -419,7 +420,8 @@ test("positioning: participants, cash flows, PCR, the chain by strike and the hi
   for (const n of ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "SENSEX"]) await expect(pcr.locator(`tr[data-pcr="${n}"]`)).toBeVisible({ timeout: 30_000 });
   await expect(pcr.locator('tr[data-pcr="NIFTY"]').getByTestId("pcr-expiry")).toHaveText(/\d/);     // the expiry, under the index's name
   // both tables fit their cards without a sideways swipe on a laptop
-  const wide = await main.locator("[data-testid=part-table], [data-testid=pcr-table]").evaluateAll((ts) => ts.map((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth));
+  const wide = await main.locator("[data-testid=part-table], [data-testid=pcr-table]").evaluateAll((ts) => ts.map((t) => { const w = t.querySelector(".k-tbl-wrap") as HTMLElement, box = t.closest(".behind-body, .kb-card, .viz-card")!; return Math.max(w.scrollWidth - w.clientWidth, Math.round(w.getBoundingClientRect().right - box.getBoundingClientRect().right)); }));
+  // (changed on purpose, 30 Dec 2026: a table in an opened part reaches 10px into its box's padding, so it is measured against that box)
   if (info.project.name === "desktop") expect(wide.every((w) => w <= 1), `tables wider than their cards: ${wide}`).toBe(true);
   const facts = main.getByTestId("chain-facts");
   await expect(facts.getByText("Max pain, near the money")).toBeVisible({ timeout: 30_000 });   // DB-012

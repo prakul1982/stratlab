@@ -87,7 +87,8 @@ test("view as: a locked page under Free, unlocked under Pro, banner on every pag
   await expect(page.getByText("Everything in Admin")).toBeVisible({ timeout: 30_000 });
   await expect(banner(page)).toContainText("Viewing as Free");
   await page.goto("/admin/people/view-as");
-  await expect(page.getByRole("heading", { level: 1, name: "See it as a plan" })).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026: the page is "Accounts", its part "See it as a plan")
+  await expect(page.getByRole("heading", { level: 2, name: "See it as a plan" })).toBeVisible({ timeout: 30_000 });
   await expect(banner(page)).toContainText("Viewing as Free");
   const card = page.getByRole("region", { name: "View as a plan" });
   await expect(card.getByRole("radio", { name: "Free" })).toBeChecked();

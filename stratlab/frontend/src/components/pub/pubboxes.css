@@ -1,0 +1,18 @@
+/* The boxes that open on the public pages (PubBoxes.tsx): the kit's box and panel (kit/blocks/blocks.css .kb-box, .kb-panel) on the browser's own `details`, the same rules as
+ * the server's pages (backend page_blocks.STYLE .kbs, .kbx). The row of boxes stays as it is, and what one holds shows under its row at full width; a browser
+ * without ::details-content opens the box in its place, at full width. */
+.pub-boxes { display: grid; gap: 12px; min-width: 0; } .pub-all { justify-self: end; }
+.kbs { display: grid; grid-auto-flow: row dense; gap: 12px; min-width: 0; } .kbx { min-width: 0; grid-column: span var(--s, 1); scroll-margin-top: 90px; } .kbx[open] { grid-column: 1 / -1; }
+.pub-box { display: flex; align-items: center; gap: 12px; height: 100%; min-width: 0; min-height: 68px; padding: 12px 16px; border: 1px solid var(--box-line); border-radius: var(--r-card); background: var(--box); color: var(--ink); text-align: left; cursor: pointer; list-style: none; scroll-margin-top: 90px;
+  transition: border-color 160ms var(--ease), background 160ms var(--ease); }
+.pub-box::-webkit-details-marker { display: none; } .pub-box:hover { border-color: var(--press); } .pub-box:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; } .kbx[open] > .pub-box { border-color: var(--blue); background: var(--on-box); }
+.kbx[open] > .pub-box > .kb-turn { transform: rotate(180deg); } .pub-box h3 { margin: 0; font: 600 15px/1.4 var(--sans); letter-spacing: 0; } .pub-box .behind-n { margin-left: 7px; font: 400 13.5px var(--sans); color: var(--muted); } .pub-box .kb-words > em { font-style: normal; }
+.pub-pane { margin-top: 12px; border: 1px solid var(--blue); background: var(--card); } .pub-pane > p { margin: 0; max-width: 80ch; line-height: 1.6; color: var(--ink-2); }
+@supports selector(::details-content) {
+  .kbs > .kbx { display: contents; } .kbs > .kbx > .pub-box { grid-column: span var(--s, 1); } .kbs > .kbx::details-content { display: none; }
+  .kbs > .kbx[open]::details-content { display: block; grid-column: 1 / -1; min-width: 0; content-visibility: visible; } .kbs .pub-pane { margin-top: 0; }
+}
+@media (max-width: 900px) and (min-width: 641px) { .kbs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .kbs > .kbx { --s: 1 !important; } .kbs > .kbx:last-child:nth-child(odd) { --s: 2 !important; } }
+@media (max-width: 640px) { .kbs { grid-template-columns: minmax(0, 1fr) !important; gap: 10px; } .kbs > .kbx { --s: 1 !important; } .pub-box { min-height: 62px; padding: 10px 13px; } }
+/* on paper nothing can be pressed: what every box holds is printed under its name */
+@media print { .kbs, .kbs > .kbx { display: block !important; } .kbx { margin-bottom: 12px; } .kbs > .kbx::details-content { display: block !important; content-visibility: visible !important; } .pub-box { break-inside: avoid; } }

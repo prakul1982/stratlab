@@ -527,6 +527,27 @@ def _abroad_home(lay: str, c: dict, names: list[str]) -> tuple[str, str] | None:
     return to, f"it is based abroad, and “{to}” is the theme's part for those"
 
 
+# ---------- those that build homes ----------
+_HOMES_PART = re.compile(r"\bhome-? ?build\w*|\bhouse-? ?build\w*|\bhome construction\b", re.I)
+_NOT_ITS = r"(?:(?!\b(?:to|for|serv\w+|suppl\w+|products?|materials?|software|loans?|lender)\b)[^.;])"          # within one clause, of its own work
+_BUILDS_HOMES = re.compile(rf"\b(?:is|are|as) (?:an?|one of the|the|among the)\b{_NOT_ITS}{{0,80}}\b(?:home-? ?builders?|home-construction compan(?:y|ies))\b(?! (?:suppl|product|custom))|"
+                           rf"\b(?:design|build|construct)\w*\b{_NOT_ITS}{{0,60}}\b(?:sale of|sells?|selling|market)\b{_NOT_ITS}{{0,120}}\bhomes?\b|"
+                           r"\b(?:designs?|develops?|constructs?),? (?:and )?(?:constructs?|builds?)\b(?:(?!\b(?:products?|materials?|software|suppl\w+)\b)[^.;]){0,180}\bhomes?\b|"
+                           r"\b(?:offers?|builds?) (?:an? )?(?:wide )?(?:variety|range|selection) of home styles\b", re.I)
+HOMES_HEAD = 420               # characters of its own words read for what it builds
+_LUXURY = re.compile(r"\bluxury\b|\bcustom homes?\b", re.I)
+
+
+def _builder_home(lay: str, w: str, names: list[str]) -> tuple[str | None, str] | None:
+    """ov r1 (the Homebuilders theme: PulteGroup, "the third-largest home-construction company in the United States", Toll Brothers and LGI Homes among the
+    makers of building products, Hovnanian among the mortgage lenders): one whose own words say it builds and sells homes stands in a part of those."""
+    if _HOMES_PART.search(lay) or not (parts := [n for n in names if _HOMES_PART.search(n)]) or not (m := _BUILDS_HOMES.search(w[:HOMES_HEAD])):
+        return None
+    dear = [n for n in parts if _LUXURY.search(n)]
+    to = dear[0] if dear and _LUXURY.search(w[:HOMES_HEAD]) else next((n for n in parts if n not in dear), parts[0])
+    return to, f"its own words say it builds homes (“{_said(m)}”), and “{lay}” is another line of work"
+
+
 def home(layer: str, c: dict, words: str | None, theme: str, names: list[str], money=None) -> tuple[str | None, str] | None:
     """(the name of the part it belongs in, why) for a company in a part of the theme it can't be of; (None, why) when the theme has no part for
     it; None when it is where it belongs or nothing it says shows otherwise. `names`: the theme's parts; `money(c)`: its latest year's (revenue, margin)."""
@@ -541,6 +562,8 @@ def home(layer: str, c: dict, words: str | None, theme: str, names: list[str], m
         got = _chip_home(lay, c, w, names)
     if got is None and DRUG_THEME.search(str(theme or "")):
         got = _drug_home(lay, c, w, names, money)
+    if got is None:
+        got = _builder_home(lay, w, names)
     return got
 
 
@@ -668,7 +691,8 @@ def needs_words(theme: str) -> bool:
 
 # a part's words that say it is empty ("No companies are placed here.", the live Indian banks page's line for the eight small finance banks placed there
 # after the line was written) or speak of one company ("This company makes cement ...", on a part of four) describe no part that holds companies
-NOT_A_PART = re.compile(r"^(?:No|Not any|There (?:are|is) no)\s+(?:companies|company|members?)\b|^(?:This|The) (?:company|firm)\b|\bplaced here\b", re.I)
+NOT_A_PART = re.compile(r"^(?:No|Not any|There (?:are|is) no)\s+(?:companies|company|members?)\b|^(?:This|The) (?:company|firm)\b|\bplaced here\b|"
+                        r"\b(?:layer|part|stage|segment|category) is (?:empty|blank)\b", re.I)
 
 
 def described(vc: list[dict]) -> list[dict]:

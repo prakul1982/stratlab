@@ -55,7 +55,7 @@ test("visitor /plans: the start-up frame is the Plans page, and nothing moves wh
   const gate = new Promise<void>((ok) => { go = ok; });
   await page.route(/\/assets\/Login-[\w-]+\.js$/, async (r) => { await gate; await r.continue().catch(() => undefined); });
   await page.goto("/plans", { waitUntil: "commit" });
-  const frame = page.locator("section.boot-plans[data-boot]");
+  const frame = page.locator("[data-boot] > section.boot-plans");
   await expect(frame).toBeVisible({ timeout: 30_000 });
   await expect(frame.locator(".lp-price")).toHaveCount(3);
   await expect(frame.getByRole("heading", { name: "Plans and prices", level: 1 })).toBeVisible();

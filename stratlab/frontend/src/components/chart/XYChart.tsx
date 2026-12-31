@@ -247,7 +247,7 @@ export function XYChart(p: XYChartProps) {
     return out.length >= 2 && out.length <= 4 ? out : [];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [legendOn, W, series, hidden, vals, in0, in1]);
-  const padL = Math.max(30, Math.min(96, Math.max(0, ...yLabels.map((l) => textWidth(l))) + 10));
+  const padL = Math.max(30, Math.min(96, Math.max(0, ...yLabels.map((l) => labelWidth(l, 12))) + 10));
   // marker labels take one row above the plot, or two when there are several (one that would overlap moves up a row)
   const labelled = xMarkers.filter((m) => m.label).length;
   const padT = PAD.t + (p.split != null && p.splitNotes ? 20 : 0) + (labelled ? (labelled > 1 ? 28 : 14) : 0);

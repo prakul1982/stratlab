@@ -156,6 +156,14 @@ def count_in(v) -> str:
 NIL = "nil"               # ov252: an amount filed as nothing is said so, never "₹0.0 cr" (HDFC Life's interest paid, ITC's borrowings)
 
 
+def _small(a, v, sign: str, unit: str) -> str:
+    """ov r1 (InflaRx: "sales of <EUR 0.1 m"; K G Denim: a net profit of "−<₹0.1 cr"): an amount that rounds to 0.0 to two decimals, as a small multiple
+    is; one too small for that in words, for it stands in sentences as often as in tables (a loss keeps the sign's form)."""
+    if two := _half_up(a, 2):
+        return f"{sign}{_group(two, 2)}{unit}"
+    return f"{'<' if v < 0 else 'under '}{sign}0.01{unit}"
+
+
 def inr_cr(v) -> str:
     """An amount in ₹ crore: "₹4,512 cr", "₹9.5 cr" (under 10), "₹2.34 lakh cr" from 1 lakh crore."""
     if v is None:
@@ -166,7 +174,7 @@ def inr_cr(v) -> str:
     if _half_up(a, 0) >= Decimal(LAKH):
         text = f"₹{_group(_half_up(a / LAKH, 2), 2)} lakh cr"
     elif 0 < a and _half_up(a, 1) == 0:        # (a filed amount that is not nil is never printed as nil)
-        text = "<₹0.1 cr"
+        text = _small(a, v, "₹", " cr")
     elif a < 10:
         text = f"₹{_group(_half_up(a, 1), 1)} cr"
     else:
@@ -187,7 +195,7 @@ def usd_m(v) -> str:
     elif _half_up(a, 0) >= 1000:
         text = f"${_group(_half_up(a / 1000, 1), 1)} bn"
     elif 0 < a and _half_up(a, 1) == 0:
-        text = "<$0.1 m"
+        text = _small(a, v, "$", " m")
     elif 0 < a and _half_up(a, 1) < 10:
         text = f"${_group(_half_up(a, 1), 1)} m"
     else:

@@ -18,7 +18,7 @@ export function ReturnLine({ fund, plan, period }: { fund: string; plan: FundPla
       <p className="nav-say">{f ? <><Signed value={f.change} fmt={(x) => pct(x, 2)} /> from {fmtDate(p[0][0])} to {fmtDate(p[p.length - 1][0])}{f.yearly != null && <>, <b>{pct(f.yearly, 2)}</b> a year</>}</> : <span className="k-muted" role="status">{word}</span>}</p>
       <div className="nav-box">{f && <Lines days={p.map((x) => x[0])} lines={[{ id: "nav", name: "NAV", values: p.map((x) => x[1]), tone: "s1", fill: true }]} base={{ value: p[0][1] }} fmt={money} label={`NAV of the ${plan.plan} plan`}
         facts={(i) => <span>{pct((p[i][1] / p[0][1] - 1) * 100, 2)} since the first day</span>} testId="nav-lines" />}</div>
-      <p className="k-small k-muted nav-foot">{f && <>Highest {money(f.hi[1])} on {fmtDate(f.hi[0])}, lowest {money(f.lo[1])} on {fmtDate(f.lo[0])}{f.fall.pct < 0 ? <>, deepest fall {pct(f.fall.pct, 1)} from {fmtDate(f.fall.from)} to {fmtDate(f.fall.to)}</> : null}. The benchmark and the category have no daily figures here.
+      <p className="k-small k-muted nav-foot">{f && <>Highest {money(f.hi[1])} on {fmtDate(f.hi[0])}, lowest {money(f.lo[1])} on {fmtDate(f.lo[0])}{f.fall.pct < 0 ? <>, worst fall {pct(f.fall.pct, 1)} from {fmtDate(f.fall.from)} to {fmtDate(f.fall.to)}</> : null}. The benchmark and the category have no daily figures here.
         {!/growth/i.test(plan.option) && " This option pays income out, which its NAV falls by."}</>}</p>
     </div>
   );

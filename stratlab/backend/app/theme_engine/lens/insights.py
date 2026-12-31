@@ -28,10 +28,10 @@ def _is(model, layer_id: str) -> str:
 def _metric(model: ThemeModel, layer_id: str) -> str:
     """The margin a layer is ranked on: EBITDA margin, or return on assets for lenders (they file no EBITDA)."""
     a = model.aggregates.get(f"layer:{layer_id}:ebitda:median")
-    if a is not None and a.value is not None:
+    if a is not None and a.value is not None and not refs.thin(model, a):       # ov r1: a part whose median prints "few" is ranked nowhere
         return "ebitda"
     b = model.aggregates.get(f"layer:{layer_id}:roa:median")
-    return "roa" if b is not None and b.value is not None else ""
+    return "roa" if b is not None and b.value is not None and not refs.thin(model, b) else ""
 
 
 def _co_value(model: ThemeModel, sym: str, key: str):
@@ -79,8 +79,25 @@ def _layer_rankings(model: ThemeModel) -> list[Insight]:
     return out
 
 
+NAMED = 3                        # parts a sentence names before its point
+
+
+def _why_out(model: ThemeModel, fam: str, out: list[str]) -> str:
+    """ov r1 ("Leaving out Specialty alloys, aggregates and nuclear fuel, ..." with no reason given): why the parts left out are."""
+    if any(family_of(model, x) == fam for x in model.layers if x.def_.id in out):
+        return ""
+    return " (another line of business)" if len(out) == 1 else " (other lines of business)"
+
+
+def _of_family(fam: str) -> str:
+    """ov r1 (Automotive: "Of the four parts compared", said of seven): which parts, by the business their companies share."""
+    from ..docs.sections.lens import family_companies, family_name
+    return "of " + family_companies(fam) if family_name(fam) else "compared"
+
+
 def _family_rankings(model: ThemeModel) -> list[Insight]:
     """Layers of one family ranked on their median margin (two or more layers of the family with a median)."""
+    from ..narrative.text import number_word
     out = []
     fams: dict[str, list[str]] = {}
     for x in model.layers:
@@ -96,11 +113,24 @@ def _family_rankings(model: ThemeModel) -> list[Insight]:
                 continue
             order = sorted(vals, key=lambda k: (-vals[k], k))
             hi, lo = order[0], order[-1]
+            # ov r1 ("Of the parts in one line of business, ... the lowest, 5.7%", beside a part of another business at 3.9%): the parts set side by side are named
+            word = METRIC_WORDS[m]
+            others = [x.def_.id for x in model.layers if x.def_.id not in vals and (a := model.aggregates.get(f"layer:{x.def_.id}:{m}:median")) is not None and a.value is not None and not refs.thin(model, a)]
+            figs = "{agg:layer:" + hi + ":" + m + ":median}", "{agg:layer:" + lo + ":" + m + ":median}"
+            if others:
+                if len(vals) == 2:
+                    text = "{layer:" + hi + "} has a higher median " + word + " than {layer:" + lo + "}, " + figs[0] + " against " + figs[1]
+                else:
+                    # the shorter list is named: the parts compared, or the ones left out; else how many are
+                    named, out_ = [f"{{layer:{x}}}" for x in ids if x in vals], [f"{{layer:{x}}}" for x in others]
+                    start = ("Of " + ", ".join(named[:-1]) + " and " + named[-1] if len(named) <= NAMED else
+                             "Leaving out " + " and ".join(out_) + _why_out(model, fam, others) if len(out_) < NAMED else f"Of the {number_word(len(named))} parts " + _of_family(fam))
+                    text = start + ", {layer:" + hi + "} has the highest median " + word + ", " + figs[0] + ", and {layer:" + lo + "} the lowest, " + figs[1]
+            else:
+                text = "Of the parts with a median, {layer:" + hi + "} has the highest median " + word + ", " + figs[0] + ", and {layer:" + lo + "} the lowest, " + figs[1]
             out.append(Insight(id=f"family:{fam or 'other'}:{m}", kind="ranking", family=fam,
                                data_refs=[f"layer:{hi}:{m}:median", f"layer:{lo}:{m}:median"],
-                               text="Of the parts in one line of business, {layer:" + hi + "} has the highest median " + METRIC_WORDS[m]
-                                    + ", {agg:layer:" + hi + ":" + m + ":median}, and {layer:" + lo + "} the lowest, {agg:layer:" + lo + ":" + m
-                                    + ":median}"))
+                               text=text))
     return out
 
 

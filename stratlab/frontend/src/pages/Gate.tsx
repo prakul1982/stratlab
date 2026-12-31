@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { keptPass } from "../lib/share";
 import { Card, CardHead } from "../components/kit/Card";
-import { LinkCard } from "../components/kit/LinkCard";
+import { BoxRow } from "../components/kit/blocks";
 import { PageHeader } from "../components/kit/PageHeader";
 import { Google } from "../components/IconsLite";
 import { PublicFrame } from "../components/PublicFrame";
@@ -25,8 +25,8 @@ import { SignInFrame } from "../components/SiteFrame";
 // conv101 (P1): /new for a visitor: one of the library's rule sets tried right here, no sign-in (its code loads only on this address)
 const GuestTry = lazy(() => import("../components/GuestTry").then((m) => ({ default: m.GuestTry })));
 
-const SignInButton = ({ label = "Continue with Google" }: { label?: string }) => (
-  <button type="button" className="btn lp-cta" onClick={() => void signIn()}><Google />{label}</button>
+const SignInButton = ({ label = "Continue with Google", second }: { label?: string; /** under a page's own main button */ second?: boolean }) => (
+  <button type="button" className={`btn lp-cta${second ? " outline" : ""}`} onClick={() => void signIn()}><Google />{label}</button>
 );
 
 type PublicCompany = { region: string; symbol: string; name: string; page: string };
@@ -69,7 +69,7 @@ export function SignInGate() {
   // Get the app is readable signed out: putting StratLab on the home screen needs no account (DI-029)
   if (loc.pathname.replace(/\/$/, "") === "/app") return (
     <PublicFrame className="gate">
-      <PageHeader eyebrow="StratLab" title="Get the app" lede="Put StratLab on your phone's home screen, with its own icon and full screen. Sign in once it opens, and turn on notifications in it." />
+      <PageHeader title="Get the app" lede="Put StratLab on your phone's home screen, with its own icon and full screen. Sign in once it opens, and turn on notifications in it." />
       <Card label="Install StratLab">
         <CardHead title="Install StratLab" level={2} />
         <InstallSteps ios={/iphone|ipad|ipod/i.test(navigator.userAgent)} phone={onPhone()} />
@@ -88,7 +88,6 @@ export function SignInGate() {
   if (guestNew) return <GuestNewFirst email={email} search={loc.search} />;
   return (
     <SignInFrame>
-      <span className="eyebrow">StratLab</span>
       <h1 className="serif lp-h1 lp-own-h1">{title}</h1>
       <p className="serif lp-lede">{none ? `StratLab has no company page at this address. Check the symbol, or ${how} to search every listed company.`
           : unfinished ? `${UNFINISHED_SIGNIN} This page opens once you're in.`
@@ -129,8 +128,8 @@ function GuestNewFirst({ email, search }: { email: boolean; search: string }) {
     if (at && (at.top > window.innerHeight * 0.6 || at.top < 0)) document.getElementById("try")?.scrollIntoView({ behavior: "instant" });
   }, [search]);
   return (
-    <SignInFrame>
-      <span className="eyebrow">StratLab · free, no sign-up</span>
+    <SignInFrame solo>
+      <span className="lp-over">Free, no sign-up</span>
       <h1 className="serif lp-h1 lp-own-h1">Test a trading rule on a real stock</h1>
       <p className="serif lp-lede">Pick a rule, pick a stock, press Run. StratLab tests it on five years of real prices after every charge, and says whether the result looks like skill or luck.</p>
       <section id="try" className="stack g12 gt-try-first" aria-label="Try it now, no sign-in" data-testid="gate-try">
@@ -141,7 +140,7 @@ function GuestNewFirst({ email, search }: { email: boolean; search: string }) {
       <section className="stack g12" aria-labelledby="gate-next" data-testid="gate-next">
         <h2 id="gate-next" className="serif lp-h3">Next: save it, try your own rule, get alerts</h2>
         <p className="small muted">A free account keeps your tests, lets you write your own rule in plain words and sends alerts, and a new one has Pro free for 7 days. No card.</p>
-        <div className="row wrap g12"><SignInButton label="Sign up free with Google" /></div>
+        <div className="row wrap g12"><SignInButton label="Sign up free with Google" second /></div>
         <EmailSignIn />
       </section>
       <p className="small muted">Google sign-in reads only your name and email address{email ? "; email sign-in reads only your email address" : ""}. By continuing you agree to the <Link className="link" to="/terms">Terms</Link> and <Link className="link" to="/privacy">Privacy policy</Link>. <Link className="link" to="/">What is StratLab?</Link></p>
@@ -155,7 +154,7 @@ export function NotFound({ signedIn }: { signedIn: boolean }) {
   useDocTitle("Page not found");          // its own tab title (signed out, VisitorApp titles it the same way)
   const body = (
     <>
-      <PageHeader eyebrow="Not found" title="Page not found"
+      <PageHeader title="Page not found"
         lede={<>There's no page at <span className="gate-path">{loc.pathname}</span>. The address may be mistyped, or the page has moved.</>} />
       {signedIn ? (
         <>
@@ -164,10 +163,10 @@ export function NotFound({ signedIn }: { signedIn: boolean }) {
             <Link className="btn quiet" to="/">Go to My space</Link>
           </div>
           <div className="gate-links" aria-label="Places to go">
-            <LinkCard to="/trade" title="Trade">Test trading ideas and paper trade them.</LinkCard>
-            <LinkCard to="/invest" title="Invest">Research any Indian or US company.</LinkCard>
-            <LinkCard to="/money" title="Money">Holdings, tax and what you own.</LinkCard>
-            <LinkCard to="/help" title="Help">The tour, search and how to reach a person.</LinkCard>
+            <BoxRow icon="pulse" tint="orange" to="/trade" name="Trade">Test trading ideas and paper trade them.</BoxRow>
+            <BoxRow icon="building" tint="blue" to="/invest" name="Invest">Research any Indian or US company.</BoxRow>
+            <BoxRow icon="wallet" tint="gold" to="/money" name="Money">Holdings, tax and what you own.</BoxRow>
+            <BoxRow icon="question" tint="purple" to="/help" name="Help">The tour, search and how to reach a person.</BoxRow>
           </div>
         </>
       ) : (
@@ -177,10 +176,10 @@ export function NotFound({ signedIn }: { signedIn: boolean }) {
             <Link className="btn" to="/">Go to the StratLab home page</Link>
           </div>
           <nav className="gate-links" aria-label="Places to go">
-            <LinkCard to="/pricing" title="Plans">What Free, Basic and Pro include and cost.</LinkCard>
-            <LinkCard to="/faq" title="Questions">Advice, real trades, options, invites and your data.</LinkCard>
-            <LinkCard to="/library" title="Strategy library">StratLab's own strategies with the verdict each earned.</LinkCard>
-            <LinkCard to="/contact" title="Contact us">Questions reach a person.</LinkCard>
+            <BoxRow icon="coins" tint="gold" to="/pricing" name="Plans">What Free, Basic and Pro include and cost.</BoxRow>
+            <BoxRow icon="question" tint="purple" to="/faq" name="Questions">Advice, real trades, options, invites and your data.</BoxRow>
+            <BoxRow icon="check" tint="green" to="/library" name="Strategy library">StratLab's own strategies with the verdict each earned.</BoxRow>
+            <BoxRow icon="mail" tint="blue" to="/contact" name="Contact us">Questions reach a person.</BoxRow>
           </nav>
           <p className="k-small k-muted">Looking for a company? Public company pages are at <span className="gate-path">/stocks/in/SYMBOL</span> for India and <span className="gate-path">/stocks/us/SYMBOL</span> for the US, for example <a className="link" href="/stocks/in/TCS">TCS</a> or <a className="link" href="/stocks/us/AAPL">AAPL</a>.</p>
         </>

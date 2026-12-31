@@ -339,13 +339,13 @@ def public_page(region: str) -> str:
                     f"<tbody>{trs}</tbody></table></div>")
     other = "us" if r == "in" else "in"
     if not v["pending"]:
-        body.append(f'<div class="card mv-cta"><p><b>Every row of each list, any index and a smallest market value, with a CSV download, are on '
+        body.append(f'<div class="card mv-cta after"><p><b>Every row of each list, any index and a smallest market value, with a CSV download, are on '
                     f'the Basic plan.</b> <a class="btn" href="{site}/invest/movers?region={region}">See the full lists</a></p></div>')
-    body.append(f'<p class="small">See the <a href="/stocks/{other}/movers">{WHERE["US" if r == "in" else "IN"]} market movers</a>. '
+    body.append(f'<p class="small" data-source>See the <a href="/stocks/{other}/movers">{WHERE["US" if r == "in" else "IN"]} market movers</a>. '
                 f'<a href="{site}/status">When each dataset was last updated</a>.</p>')
     style = ("<style>.mv td[data-dir=up]{color:var(--up)}.mv td[data-dir=down]{color:var(--down)}.mv td:first-child{white-space:normal;min-width:180px}"
-             "@media (min-width:641px){.mv table{table-layout:fixed}.mv th:first-child{width:46%}}.mv td:first-child .muted{font-size:13px;margin-left:4px}.links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}"
-             ".links a{display:inline-flex;align-items:center;min-height:44px}.mv-cta p{margin:0;display:flex;flex-wrap:wrap;gap:12px;align-items:center}</style>")
+             "@media (min-width:641px){.mv table{table-layout:fixed}.mv th:first-child{width:46%}}.mv td:first-child .muted{font-size:13px;margin-left:4px}"
+             ".mv-cta p{margin:0;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;max-width:none}</style>")
     title = page_title(f"{where} market movers: gainers, losers, most traded")
     desc = (f"{group} on {day}, at prices read during that session (the day's closes are being read again): the top gainers and losers, the "
             "most traded stocks, volume spikes and 52-week highs and lows." if v.get("unsettled") and not v["pending"] else

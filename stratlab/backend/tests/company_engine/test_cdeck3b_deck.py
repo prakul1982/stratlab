@@ -197,7 +197,8 @@ def test_the_ai_use_line_names_a_rating_letter_read_by_ai_where_one_was():
     from app.company_engine.docs.sections import base
     from app.theme_engine.contracts import SourceRef
     m = F3.example()
-    assert base.ai_use(m) == base.AI_USE
+    # (changed on purpose, 30 Dec 2026, ov252: the example stores no description, so the line no longer says that AI wrote one)
+    assert not m.business.summary and base.ai_use(m) in (base.AI_READ, base.AI_NONE) and "wrote the description" not in base.ai_use(m)
     r = Rating(date="2025-05-20", agency="CARE Ratings", rating="CARE D", action="withdrawn",
                source_ref=SourceRef(kind="rating_letter_ai", ref="https://x/letter.pdf", as_of="2025-05-20"))
     m2 = m.model_copy(update={"ratings": [r]})

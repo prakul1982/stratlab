@@ -35,17 +35,18 @@ test("DK-005: the comparison tables share their column widths, and Free's one se
 test("DK-004, DK-008: /plans is one heading and one line with the public header; Library and Companies are in every public menu", async () => {
   const login = read("src/pages/Login.tsx");
   // (updated on purpose, NAV3/LIVE9A-019: every page of the landing file, /plans and the landing page alike, carries the public menu)
-  assert.match(login, /const NAV_LINKS = PUBLIC_MENU;/);
+  // (changed on purpose, 30 Dec 2026, the approved pictures 61 and 115: Tax joined the menu, About and Contact stand in the footer's box; one foot, SiteFoot, on every public page)
+  assert.equal((login.match(/<MenuLinks \/>/g) ?? []).length, 2);
   assert.match(login, /<Pricing top=\{plansOnly \? \{ heading: heading \?\? "Plans and prices", error \} : undefined\} \/>/);
   assert.doesNotMatch(login, /lp-sec-plans/);
   const { PUBLIC_MENU } = await import("../src/components/PublicFrame.tsx").catch(() => ({ PUBLIC_MENU: null }));
   const frame = read("src/components/PublicFrame.tsx");
-  assert.match(frame, /\["\/library", "Library"\],\s*\["\/stocks", "Companies"\]/);
+  assert.match(frame, /\["\/stocks", "Companies"\], \["\/themes", "Themes"\], \["\/library", "Library"\]/);
   assert.match(frame, /<SiteLinks \/><LegalLinks \/>/);
-  assert.match(login, /<SiteLinks \/>/);
+  assert.match(login, /<SiteFoot>/);
   void PUBLIC_MENU;
   // (updated on purpose, AS1: the server's menu is one list, PUBLIC_MENU, the same as the app's public frame)
-  assert.match(read("../backend/app/stock_pages.py"), /\("\/library", "Library"\), \("\/stocks", "Companies"\)/);
+  assert.match(read("../backend/app/stock_pages.py"), /\("\/stocks", "Companies"\), \("\/themes", "Themes"\), \("\/library", "Library"\)/);
 });
 
 test("DK-006: /plans is indexed with its own address, listed in the sitemap, and not sent a noindex header", async () => {
@@ -83,8 +84,9 @@ test("DK-008, DK-009, DK-011: real company pages linked from Invest, the pause b
   assert.ok(login.indexOf('className="lp-demo-pause"') < login.indexOf('className="lp-demo-stack"'), "the pause button is above the card, not under it");
   assert.match(login, /<Link className="link" to="\/contact">the Contact page<\/Link> reaches a person/);
   assert.match(login, /heading === "Help"/);
-  assert.match(login, /<Head eyebrow="Questions and contact" title="Help" h1>/);
-  assert.match(read("src/styles.css"), /\.lp-faq-head \{ position: sticky;/);
+  assert.match(login, /<Head title="Help" h1>/);   // (changed on purpose, 30 Dec 2026, the overhaul: no small capitals over a page's title)
+  // (changed on purpose, 30 Dec 2026, the overhaul: the questions are boxes in one card under its own heading, so no heading has to follow a long list down the page)
+  assert.match(login, /const questionBoxes = \(\): PubBox\[\]/);
 });
 
 test("DK-014, DK-015: the library says its result once per card, sums the list from its data, and offers only filters with something behind them", async () => {

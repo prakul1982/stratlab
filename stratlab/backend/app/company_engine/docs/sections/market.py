@@ -9,7 +9,7 @@ from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import drawn as DR
 from .. import refs as R
-from .base import Ctx, card_cols, cell, name_cell, quoted, raw, section, text, top_line, usable
+from .base import Ctx, card_cols, cell, cell_words, name_cell, quoted, raw, sec_industry, section, stated, text, top_line, usable
 from .opening import BASIS_LABEL, basis
 
 # us211: how a US company's peers are chosen (figures/us_peers), by the last step taken
@@ -50,9 +50,42 @@ def _scatter_axes(ctx: Ctx, b: str, cols: list[str] | None = None) -> tuple[str,
     return default
 
 
+def _barred(order: list[str], has: dict[str, list[str]], sym: str) -> list[str]:
+    """ov r1 (Paccar, PayPal, Ocugen: the P/E of two of ten peers, none of the company's own, one of them in the company's colour): the measures for the
+    peers' bars, best first: one that the company and two or more peers have, then the one the most peers have (GrowHub: the ROCE of three of its ten where six have an
+    EBITDA margin), then any two; as given within each."""
+    return sorted(order, key=lambda k: (0, 0) if sym in has[k] and len(has[k]) >= 3 else (1, -len(has[k])) if len(has[k]) >= 3 else (2, 0))
+
+
 # cfix193: the peers page's finding with no multiple of the company's own: one of its returns or margins against the peers' median
 HEAD_WORDS = {"roce": "ROCE", "roe": "ROE", "ebitda_margin": "EBITDA margin", "net_margin": "net margin",
               "sales_cagr_5y": "sales growth over five years"}
+
+
+def _who(every: int, with_it: int) -> str:
+    """ov r1 (Kiniksa: ten peers in its medians, nine bars, and nothing said): whose bars these are, with how many of the peers have one where not all do."""
+    from ....theme_engine.narrative.text import number_word
+    if with_it >= every or not with_it:
+        return "its peers"
+    return f"the {number_word(with_it)} of its {number_word(every)} peers with the figure"
+
+
+def _bars(ctx: Ctx, syms: list[str], k: str, median: bool = False):
+    """One figure of the company and its peers, a bar a company with it; None with fewer than two. `median`: only the peers its median counts."""
+    m, sym = ctx.model, ctx.sym
+    every, out = len([s for s in syms if s != sym]), R.out_of_median(m, k) if median else []
+    syms = [s for s in syms if s not in out]
+    items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}"), "own": s == sym} for s in syms
+             if usable(ctx, f"co:{s}:{k}")]
+    if len(items) < 2:
+        return None
+    what = BASIS_LABEL[k][0] if k in BASIS_LABEL else _label(k, ctx)
+    own = any(i.get("own") for i in items)        # ov252 (Wheeler REIT, its own market value held): the chart is of its peers then
+    who = _who(every, len(items) - own)
+    if out:
+        who = who.replace("with the figure", "in the median")
+    return S.visual("share_bars", "peer_bars", f"{what} of the company and {who}" if own else f"{what} of {who}",
+                    {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top" + ("; its own is marked." if own else "."), min_h=2.0)
 
 
 def peers(ctx: Ctx):
@@ -69,8 +102,7 @@ def peers(ctx: Ctx):
         return None
     x, y = _scatter_axes(ctx, b, [k for k, _l in cols])
     syms = [sym] + [p.symbol for p in members]
-    rows = [S.row(s, {"name": name_cell(ctx, s), **{k: (cell(ctx, f"co:{s}:{k}") if usable(ctx, f"co:{s}:{k}") else {"text": "–"})
-                                                     for k, _l in cols}}) for s in syms]
+    rows = [S.row(s, {"name": name_cell(ctx, s), **{k: stated(ctx, f"co:{s}:{k}") for k, _l in cols}}) for s in syms]
     table = S.table("peer_table", "The company and its peers", [S.col("name", "Company")] + [S.col(k, lab, True) for k, lab in cols], rows,
                     "Market value and multiples " + _close_words(ctx) + "; other figures for each company's latest filed year.", priority=2)
     # the company's dot is its own colour, named in the key ("<its name>", "Peers"): cfix191, it was keyed "self" once the company had
@@ -87,7 +119,12 @@ def peers(ctx: Ctx):
             dropped.append({"member": s, "why": f"no {_label(x, ctx)} or {_label(y, ctx)} stored"})
     blocks = []
     xl, yl = _label(x, ctx), _label(y, ctx)
-    if len(pts) >= 3:
+    # ov r1 (RenovoRx, priced on its book value with no return stored: circles of four of its ten peers and not of itself): where the company has the
+    # multiple and no circle, the bars show it beside every peer that has it; nor (Embecta: three circles for its ten peers) where it has neither
+    # and fewer than half of its peers have both
+    drawn_ = any(p.get("me") for p in pts)
+    alone = not drawn_ and (usable(ctx, f"co:{sym}:{y}") or len(pts) * 2 < len(members))
+    if len(pts) >= 3 and not alone:
         # cfix191 (the live MARUTI deck's "P/E (%)"): each axis names its own measure's unit (a multiple "x", a return "%"), never the
         # chart's one default unit for both
         blocks.append(S.visual("scatter", "peer_scatter", f"{yl} against {xl}", {"points": pts, "x_label": _axis(ctx, x, xl),
@@ -98,16 +135,10 @@ def peers(ctx: Ctx):
                                f"A dot a company: across, its {xl.lower() if not xl[:2].isupper() else xl}; up, its "
                                f"{yl.lower() if not yl[:2].isupper() else yl}. " + _marked(ctx, pts, x, y), min_h=3.2))
     else:
-        for k in [b] + [k for k, _l in cols if k != b]:          # the family's multiple, else the first measure two or more have
-            items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}"),
-                      **({"own": True} if s == sym else {})} for s in syms
-                     if usable(ctx, f"co:{s}:{k}")]
-            if len(items) >= 2:
-                what = BASIS_LABEL[k][0] if k in BASIS_LABEL else _label(k, ctx)
-                own = any(i.get("own") for i in items)        # ov252 (Wheeler REIT, its own market value held): the chart is of its peers then
-                blocks.append(S.visual("share_bars", "peer_bars", f"{what} of the company and its peers" if own else f"{what} of its peers",
-                                       {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top" + ("; its own is marked." if own else "."),
-                                       min_h=2.0))
+        order = list(dict.fromkeys([*([y] if alone and usable(ctx, f"co:{sym}:{y}") else []), b, *(k for k, _l in cols)]))          # the family's multiple, else the first measure two or more have
+        for k in _barred(order, {k: [s for s in syms if usable(ctx, f"co:{s}:{k}")] for k in order}, sym):
+            if (bars := _bars(ctx, syms, k)) is not None:
+                blocks.append(bars)
                 break
     blocks.append(table)
     med_rows = []
@@ -115,7 +146,7 @@ def peers(ctx: Ctx):
         for k, lab in cols:
             if k == "cap" or not usable(ctx, f"co:peers:{k}"):
                 continue
-            med_rows.append(S.row(k, {"m": text(lab), "own": cell(ctx, f"co:{sym}:{k}") if usable(ctx, f"co:{sym}:{k}") else {"text": "–"},
+            med_rows.append(S.row(k, {"m": text(lab), "own": stated(ctx, f"co:{sym}:{k}"),
                                       "med": cell(ctx, f"co:peers:{k}"), "n": cell(ctx, f"co:peers:{k}#n")}))
     if med_rows:
         named = _digit_name(ctx)
@@ -124,6 +155,8 @@ def peers(ctx: Ctx):
                               _basis_words(ctx, with_name=not named), priority=3))
         if named:           # sweep198: an industry named with a digit ("2/3 Wheelers") is printed as a name, never as a bare number (C1)
             blocks.append(S.words("peer_basis", _basis_spans(ctx), priority=3))
+        if out := _left_out(ctx, [k for k, _l in cols]):
+            blocks.append(S.words("peer_out", out, priority=2))
     else:
         blocks.append(S.words("peer_note", [{"text": "Too few peers with figures to print a median (three are needed). "}, *_basis_spans(ctx)],
                               priority=3))
@@ -132,7 +165,7 @@ def peers(ctx: Ctx):
     if link := [t for t in m.themes if t.name]:
         t = next((x for x in link if x.counted), link[0])
         blocks.append(S.words("theme_link", [{"text": f"Part of the {t.name} theme" + (f", in its {t.layer_name} part" if t.layer_name else "")
-                                                       + ": its deck compares the whole part.", **({"url": t.url} if t.url else {})}], priority=3))
+                                                       + (": its deck compares the whole part." if t.layer_name else ": its deck compares the whole theme."), **({"url": t.url} if t.url else {})}], priority=3))
     measures = list({k: top_line(ctx, HEAD_WORDS[k]) for k in [x, *HEAD_WORDS] if k in HEAD_WORDS and k in dict(cols)}.items())   # the scatter's first
     head = H.peers(m, sym, b, METRIC_WORDS.get(b, "earnings"), measures) if m.peers.enough else H.first(
         m, [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:{b}"), " " + METRIC_WORDS.get(b, "earnings") + " at the close of ",
@@ -141,6 +174,11 @@ def peers(ctx: Ctx):
         [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:cap"), " at the close of ", H.Ref("header:prices_as_of"),
          "; its peers are compared below"])
     head = head or [{"text": H.short_name(m, sym), "name": sym}, {"text": " and its peers, figure by figure"}]       # ov252: never the page's bare name (D5)
+    # ov r1 (Affirm: "Its net margin was 45.3%, against a peer median of 17.0%" over bars of market value, neither figure on the page): the bars are of the
+    # figure the title sets beside the peers' median
+    said = next((g[1] for c in head if (g := re.fullmatch(r"co:peers:(\w+)", str(c.get("ref") or "")))), None)
+    if blocks[0].id == "peer_bars" and said and said in dict(cols) and (bars := _bars(ctx, syms, said, median=True)) is not None:
+        blocks[0] = bars
     if blocks[0].id == "peer_scatter":
         # deck241 (the approved deck pictures): the circles take a page, titled by where the company stands among them; the table behind them
         # is a page of its own under the title this page had. The web page keeps its scatter, its table and that title together
@@ -161,6 +199,13 @@ ACROSS_WORDS = {"roce": "earns more on the money in the business", "roe": "earns
                 "sales_cagr_5y": "grew its sales faster", "net_margin": "keeps more of its sales as profit", "ebitda_margin": "keeps more of its sales as operating profit"}
 
 
+def _in_words(label: str) -> str:
+    """A measure's label inside a sentence: "Sales growth, five years" -> "five-year sales growth"; an acronym keeps its capitals."""
+    head, _, years = label.partition(", ")
+    head = head[:1].lower() + head[1:] if head[1:2].islower() else head
+    return f"{years.split()[0]}-year {head}" if years.endswith(" years") else head
+
+
 def _circles(ctx: Ctx, pts: list[dict], dropped: list[dict], x: str, y: str) -> dict:
     """deck241: what the peers' circles print beside the points: how to read the two ways and the size, the multiple's short name, the unit of
     the return, and who is not drawn and why."""
@@ -169,14 +214,20 @@ def _circles(ctx: Ctx, pts: list[dict], dropped: list[dict], x: str, y: str) -> 
     up = f"Higher up costs more for each {coin} of {UP_WORDS[y]}." if y in UP_WORDS else f"Higher up has the higher {yl}."
     across = f"Further right {top_line(ctx, ACROSS_WORDS[x])}." if x in ACROSS_WORDS else f"Further right has the higher {xl}."
     sized = sum(1 for p in pts if p.get("size")) == len(pts)
-    size = " A bigger circle is worth more." if sized else " A bigger circle is worth more; the smallest have no market value stored." if any(
-        p.get("size") for p in pts) else ""
+    size = " A bigger circle is worth more." if sized else " A bigger circle is worth more." if any(p.get("size") for p in pts) else ""
     missing: list[dict] = []
     gone = [d["member"] for d in dropped]
     if gone:
-        missing.append({"text": f"Not drawn, with no {xl} or {yl} stored: "})
+        missing.append({"text": f"Not drawn, with no {_in_words(xl)} or no {yl}: "})
         for i, s in enumerate(gone):
             missing += [{"text": " and " if i == len(gone) - 1 else ", "}] if i else []
+            missing.append({"text": H.short_name(ctx.model, s), "name": s})
+        missing.append({"text": "."})
+    # ov r1 ("the smallest have no market value stored", of three small companies that have one): the ones without are named
+    if bare := [p["symbol"] for p in pts if not p.get("size")] if size and not sized else []:
+        missing.append({"text": (" " if missing else "") + "Drawn at the smallest size, with no market value stored: "})
+        for i, s in enumerate(bare):
+            missing += [{"text": " and " if i == len(bare) - 1 else ", "}] if i else []
             missing.append({"text": H.short_name(ctx.model, s), "name": s})
         missing.append({"text": "."})
     own = R.kind_of_figure(x, getattr(_own(ctx, x), "unit", "") or "")
@@ -205,6 +256,48 @@ def _short_of(ctx: Ctx, b: str, cols: list, n: int) -> str:
     have = "None" if not k else "Only " + number_word(k)
     return (f"{have} of its {number_word(n)} peers {'has' if k <= 1 else 'have'} {'an' if b == 'ev_ebitda' else 'a'} {lab} ({SHORT_WHY.get(b, 'the figures it needs are not stored for the others')}), "
             f"so no median of it is printed: three are needed.")
+
+
+def _left_out(ctx: Ctx, keys: list[str]) -> list[dict]:
+    """ov r1 (the medians' "Peers with it" said six under a table that prints seven net margins, with no word why): the peers whose printed figure is in
+    no median, each with its measures, and the reason; [] when every printed figure is in one."""
+    by: dict[str, list[str]] = {}
+    why: dict[str, None] = {}
+    for k in keys:
+        for s in R.out_of_median(ctx.model, k) if usable(ctx, f"co:peers:{k}") else []:
+            by.setdefault(s, []).append(HEAD_WORDS.get(k, _label(k, ctx)))
+            why[_out_why(R.peer(ctx.model, s).figures.get(k))] = None
+    if not by:
+        return []
+    said: list[dict] = [{"text": "Printed in the table and not in the medians: "}]
+    for i, (s, ks) in enumerate(by.items()):
+        said += [{"text": " and " if i == len(by) - 1 else ", "}] if i else []
+        said += [{"text": H.short_name(ctx.model, s), "name": s}, {"text": f" ({' and '.join(ks) if len(ks) < 3 else ', '.join(ks)})"}]
+    said_why = [w for w in why if w] + ([CHECKED] if "" in why else [])
+    first = said_why[0]
+    who = ("Its {}" if len(by) == 1 else "The {} of each").format("figure" if first == CHECKED else "profit")
+    rest = [("its figure " if w == CHECKED else "") + w for w in said_why[1:]]
+    return [*said, {"text": f". {who} {', or '.join([first, *rest])}."}]
+
+
+CHECKED = "is under a check of ours"
+
+
+def _out_why(fv) -> str:
+    """ov r1 (United Credit's peers: three with losses, each said to hold "a gain from outside the business"): why a peer's printed figure is in no
+    median, from the figure's own state and flags, in words that follow "its profit"; "" for any other check of ours."""
+    from ....intel.theme_data import NO_EBITDA
+    from ....theme_engine.figures.marks import mark_of
+    if mark_of(fv) == "gain":
+        return "holds a gain from outside the business"
+    if mark_of(fv) != "unreconciled":
+        return ""
+    note = " ".join(fv.flags)
+    if NO_EBITDA in note:
+        return "has no operating profit stored to check it against"
+    if " above EBITDA (" in note:
+        return "is above the operating profit with " + ("only a part of it explained" if "covers part of it" in note else "nothing stored to explain it")
+    return "does not agree with the other lines it filed"
 
 
 def _marked(ctx: Ctx, pts: list[dict], x: str, y: str) -> str:
@@ -246,9 +339,14 @@ def _basis_spans(ctx: Ctx) -> list[dict]:
     BAJAJ-AUTO, EICHERMOT, HEROMOTOCO, TVSMOTOR and OLAELEC's industry "2/3 Wheelers" printed as words failed C1 (P0)."""
     kind, _, what = (ctx.model.peers.basis or "").partition(":")
     if kind == "industry" and what:
-        return [{"text": "Peers: companies of the same industry ("}, {"text": what, "name": what},
+        return [{"text": "Peers: companies of the same industry ("}, {"text": _industry(ctx, what), "name": _industry(ctx, what)},
                 {"text": "), the company itself left out of every median."}]
     return [{"text": _basis_words(ctx)}]
+
+
+def _industry(ctx: Ctx, name: str) -> str:
+    """ov r1 ("Commercial Banks, Nec"): the peers' industry as a reader knows it, the SEC's title of it without its "not elsewhere classified"."""
+    return sec_industry(name) if ctx.model.header.region == "US" else name
 
 
 def _basis_words(ctx: Ctx, with_name: bool = True) -> str:
@@ -257,7 +355,7 @@ def _basis_words(ctx: Ctx, with_name: bool = True) -> str:
     if kind == "near":
         return "Peers: " + (w := NEAR_WORDS.get(what, NEAR_WORDS["industry"]))[:1].lower() + w[1:] + " The company itself is left out of every median."
     if kind == "industry" and what and with_name:
-        return f"Peers: companies of the same industry ({what}), the company itself left out of every median."
+        return f"Peers: companies of the same industry ({_industry(ctx, what)}), the company itself left out of every median."
     if kind == "theme":
         return "Peers: the companies counted in the same part of its theme, the company itself left out of every median."
     return "Peers: companies of the same industry, the company itself left out of every median."
@@ -285,7 +383,7 @@ def _named_only(ctx: Ctx):
               "value": raw(ctx, f"named:pct@{i}"), "cell": cell(ctx, f"named:pct@{i}")} for i, h in got]
     blocks = [S.visual("share_bars", "named_bars", "Holders of one per cent or more", {"items": items, "top_n": len(items)},
                        "A bar a holder, the largest at the top: its stake as filed in the shareholding pattern.", min_h=2.6)]
-    rows = [S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(h.kind or "–"), "pct": cell(ctx, f"named:{i}:pct"),
+    rows = [S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(cell_words(h.kind)), "pct": cell(ctx, f"named:{i}:pct"),
                                  "chg": cell(ctx, f"named:{i}:change_pts") if usable(ctx, f"named:{i}:change_pts") else {"text": "–"},
                                  "q": text(h.quarter or "–")}) for i, h in got]
     blocks.append(S.table("named_holders", "The holders, their stakes and the change on the quarter", [S.col("who", "Holder"),
@@ -334,7 +432,7 @@ def ownership(ctx: Ctx):
     for i, h in enumerate(m.ownership.named[:10]):
         if not usable(ctx, f"named:{i}:pct"):
             continue
-        rows.append(S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(h.kind or "–"), "pct": cell(ctx, f"named:{i}:pct"),
+        rows.append(S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(cell_words(h.kind)), "pct": cell(ctx, f"named:{i}:pct"),
                                          "chg": cell(ctx, f"named:{i}:change_pts") if usable(ctx, f"named:{i}:change_pts") else {"text": "–"},
                                          "q": text(h.quarter or "–")}))
     if rows:
@@ -360,7 +458,7 @@ EVENTS_MOST = 12
 CARDS_MOST = 6                   # cards on the page (the rest are in the appendix's list)
 CARDS_FULL = 9                   # as many when two or more of them have no second line
 CARD_WORDS = 64
-LIST_WORDS = 56
+LIST_WORDS = 90
 
 
 GENERIC = frozenset({"general", "updates", "general updates", "others", "other"})
@@ -391,13 +489,21 @@ def _same_words(a: str, b: str) -> bool:
 def card_name(label: str) -> str:
     """R211 ("Shareholder meeting: Shareholders meeting" on HDFC Bank's filings page): a kind whose subject says the kind again is the kind."""
     kind, _, subject = " ".join(str(label or "").split()).partition(": ")
-    return kind if subject and _same_words(kind, subject) else " ".join(str(label or "").split())
+    return kind if subject and (_same_words(kind, subject) or subject.strip().lower() in GENERIC) else " ".join(str(label or "").split())
 
 
 def says_nothing(label: str, t: str) -> bool:
     """deep206deck: a filing classed only as another update whose title names no subject ("Other update: General"): kept in the appendix's
     list, never one of the page's cards while a filing that says what happened is there to take its place."""
     return str(label or "").lower().startswith("other update") and not card_sub(label, t)
+
+
+def listed(e) -> str:
+    """ov r1: a filing in the list: its kind and its own title, as on its card ("Acquisition" alone, or "Outcome of Board Meeting" twice, didn't say of
+    what); another update is its title."""
+    name = card_name(e.label) or e.kind.replace("_", " ").capitalize()
+    sub = card_sub(name, e.text or "")
+    return sub if sub and name.lower().startswith("other update") else f"{name}: {sub}" if sub else name
 
 
 def _cut(t: str, n: int) -> str:
@@ -433,7 +539,7 @@ def events(ctx: Ctx):
                        {"items": [{k: v for k, v in x.items() if k not in ("on", "key")} for x in items], "cols": 2 if joined else card_cols(len(items))},
                        "Each card is one filing with the exchange: its date, what kind it is and its own title.", min_h=2.4)]
     blocks = DR.lead(DR.filings(items), blocks)          # rel247: the same filings on a line of dates
-    rows = [S.row(f"e{i}", {"date": cell(ctx, f"event:{i}:date"), "what": quoted(_cut(e.text or e.label or e.kind, LIST_WORDS), "filing"),
+    rows = [S.row(f"e{i}", {"date": cell(ctx, f"event:{i}:date"), "what": quoted(_cut(listed(e), LIST_WORDS), "filing"),
                             "link": {"text": "Filing", "url": e.source.ref} if e.source and e.source.ref.startswith("http") else {"text": "–"}})
             for i, e in evs]
     blocks.append(S.table("events_table", "The filings, with links", [S.col("date", "Date"), S.col("what", "Filing"), S.col("link", "Source")],

@@ -25,6 +25,24 @@ def with_fallback(fv: FigureValue, index_row: dict | None, symbol: str, region: 
                                  "source": SourceRef(kind="index", ref=f"{region}:{symbol}", hash=fv.source.hash, as_of=at)})
 
 
+def top_known(caps: dict[str, float | None], revenue: dict[str, float | None], k: int = 3) -> bool:
+    """Whether the k largest can be told: no member without a market value is among the k largest by revenue. ov r1 (Telecom: "three largest, share 98.8%" of Tower
+    infrastructure, whose third-largest company by revenue has no market value, beside "a large company has no market value stored")."""
+    big = sorted((s for s, v in revenue.items() if v), key=lambda s: -revenue[s])[:k]
+    return all(caps.get(s) for s in big)
+
+
+SPEAKS = 0.5          # the share of the members' revenue that the companies with a market value must have
+
+
+def speaks(caps: dict[str, float | None], revenue: dict[str, float | None]) -> bool:
+    """Whether a part's total market value speaks for it. ov r1 (US insurance brokers: "market value $2.4 m" of three companies, the smallest one's alone; the two
+    with 99% of the part's revenue have none stored): the companies with one make at least half of the part's revenue."""
+    known = sum(v for s, v in revenue.items() if v and v > 0 and caps.get(s))
+    every = sum(v for v in revenue.values() if v and v > 0)
+    return every <= 0 or known >= SPEAKS * every
+
+
 def completeness(caps: dict[str, float | None], revenue: dict[str, float | None]) -> tuple[bool, list[str]]:
     """(complete, the members missing a market value that make the total incomplete). `caps` and `revenue` by symbol, over the members the
     total is of. A member with neither figure is of unknown size: it is listed by the caller, and makes the total incomplete only when the
