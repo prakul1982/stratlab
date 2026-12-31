@@ -39,7 +39,7 @@ export function HoldingsPicture({ rows, narrowed, said, session, rate, history, 
     : !r.kind || r.kind === "stock" ? `/research/${marketOf(r)}/${encodeURIComponent(r.symbol)}` : `?show=list&q=${encodeURIComponent(r.symbol)}`);
   const blocks = cells.map((b): Block => {
     const v = view.color === "day" ? b.day : view.color === "period" ? b.period : b.gain, one = view.group === "none", r = b.rows[0];
-    return { id: b.id, name: b.name, href: link(b.id, r), size: b.size, value: v, lines: [v == null ? (view.color === "gain" ? "No buy price" : "No figure") : pct(v, 1), pctPlain(b.share, 1)], foot: one ? undefined : `${b.rows.length} holding${b.rows.length === 1 ? "" : "s"}`,
+    return { id: b.id, name: b.name, href: link(b.id, r), size: b.size, value: v, lines: [v == null ? (b.rows.every((x) => x.price == null) ? "No price yet" : view.color === "gain" ? "No buy price" : "No figure") : pct(v, 1), pctPlain(b.share, 1)], foot: one ? undefined : `${b.rows.length} holding${b.rows.length === 1 ? "" : "s"}`,
       facts: [...(one ? [["Company", b.full] as [string, string]] : [["Holdings", b.rows.map((x) => x.symbol).join(", ")] as [string, string]]), ["Worth", inr(b.worth)], ["Share", pctPlain(b.share, 1)], ["Gain since bought", b.gain == null ? "–" : pct(b.gain, 1)], ["Last session", b.day == null ? "–" : pct(b.day, 2)],
         ...(b.period == null ? [] : [[`Over ${spanName(span).toLowerCase()}`, pct(b.period, 1)] as [string, string]]), ...(one ? [["Sector", r.sector], ["Account", accountOf(r)]] as [string, string][] : [])] };
   });

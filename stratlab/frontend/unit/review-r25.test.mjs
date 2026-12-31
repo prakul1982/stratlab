@@ -116,3 +116,7 @@ test("31 Dec 2026: a company whose results are missing doesn't say they are belo
   assert.match(read("src/pages/HoldingsPage.tsx"), /\{r\.pnl > 0 \? "\+" : ""\}\{money\(r\.pnl, cur\(r\), 0\)\}/);
   assert.match(read("src/components/holdpic.css"), /\.hold-year \{ margin-inline-start: 0; width: 56px; \}/);
 });
+
+test("31 Dec 2026: a holding with no price today says so in the picture, not that its buy price is missing", () => {
+  assert.match(read("src/components/HoldingsPicture.tsx"), /b\.rows\.every\(\(x\) => x\.price == null\) \? "No price yet" : view\.color === "gain" \? "No buy price"/);
+});
