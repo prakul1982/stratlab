@@ -17,6 +17,7 @@ import { AlertButton } from "../components/AlertForm";
 import { ClosedTrades } from "../components/paper/ClosedTrades";
 import { daysRun } from "../lib/paperTrades";
 import { PaperList } from "../components/paper/PaperList";
+import { filledAt } from "../lib/orderTime";
 import { SessionPicture, SessionSwitch, todayTile, useDeepest, usePaperFacts } from "../components/paper/SessionPicture";
 import { gainText } from "../lib/paperView";
 import { HELP } from "../lib/help";
@@ -186,8 +187,9 @@ function SessionView({ sid }: { sid: string }) {
   const s = snap.strategy;
   const gain = a.equity - a.capital, cents = Math.abs(gain) < 100 ? 2 : 0, open = a.qty > 0, short = a.side === "short";
   const away = (x: number) => (snap.last_price ? `, ${pct((x / snap.last_price - 1) * 100, 1)} from the price` : "");
-  const opened = open ? [...orders].reverse().find((e) => e.side && e.pnl == null)?.t ?? deep.row?.since ?? null : null, px = running ? snap.last_price : a.valued_at ?? snap.last_price;
-  const ran = daysRun(snap.started_at, running ? Date.now() : snap.stopped_at ?? Date.now()), todays = running ? todayTile(facts, deep.row, cur || "INR", a.capital) : null;
+  const opener = open ? [...orders].reverse().find((e) => e.side && e.pnl == null) : null, since = opener?.t ?? deep.row?.since ?? null,
+    opened = open && since ? filledAt(since, opener ? opener.why : "Entry rule", snap.strategy.tf, tz, marketClose) : null, px = running ? snap.last_price : a.valued_at ?? snap.last_price;
+  const ran = daysRun(snap.started_at, running ? Date.now() : snap.stopped_at ?? Date.now()), todays = running ? todayTile(facts, deep.row, cur || "INR", a.capital, a.equity) : null;
   // the notebook it was started from, by its name and what it trades, as the notebook finds its session; none when two of them fit
   const from = (notebooks ?? []).filter((n) => n.name === snap.name && (n.instrument as { id?: string } | null)?.id === inst.id), region = inst.market === "US" ? "US" as const : inst.market === "IN" && inst.type !== "INDEX" ? "IN" as const : null;
   const flip = short ? -1 : 1, sold = short ? "sold short" : "bought";
@@ -236,7 +238,7 @@ function SessionView({ sid }: { sid: string }) {
         </Box>
       </div>
 
-      <ClosedTrades events={orders} total={a.trades} cur={cur} tz={tz} intraday={intraday} market={inst.market} name="paper session closed trades" />
+      <ClosedTrades events={orders} total={a.trades} cur={cur} tz={tz} intraday={intraday} tf={snap.strategy.tf} close={marketClose} market={inst.market} name="paper session closed trades" />
 
       <TradeBoxes page="paper-session" label="More about this session" rows={[
         { id: "chart", icon: "candles", tint: "teal", name: running ? "Live chart" : "Chart", testId: "sess-chart", what: snap.last_price != null ? `${inst.symbol} at ${price(snap.last_price, cur)}, with your orders` : "Its candles, with your orders", now: priceHead && <span data-testid="sess-price">{priceHead}</span>, body: () => (

@@ -10,7 +10,7 @@ from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
 from . import statements
-from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, sec_industry, section, text, top_line, usable, year_table
+from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, sec_industry, section, stated, text, top_line, usable, year_table
 
 GAP_WORDS = {"not_disclosed": NOT_FOUND_IN, "not_read_yet": "not read yet", "not_filed_in_market": "not filed in this market",
              "source_unavailable": "its source could not be read", "too_few_peers": ""}          # ov r1 (Ulta, of nine peers: "Left out ...: Banco Santander: too few peers to compare"): each such gap says it in its own words
@@ -62,8 +62,8 @@ def method(ctx: Ctx):
             if _family_median(ctx) else ""))}))
     rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
         "Growth is compound a year between the years named, worked out, as ratios are, before amounts are rounded. Years and quarters carry "
-        "the month they end in. Marks: n.m. not meaningful (a tiny base, a profit above the sales, or a loss of more than twice the sales), n.a. not applicable, – not stored (never a zero), few: too few for "
-        "a median.")}))
+        "the month they end in. Marks: n.m. not meaningful (a base that is tiny or a loss, a profit above the sales, or a loss of more than twice the sales), n.a. not applicable, – not stored (never a zero), few: too few for "
+        "a median." + later_words(*later_bases(m)))}))
     rows.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model, ctx.audience))}))
     ar_row = annual_row(ctx)
     if ar_row is not None:
@@ -233,6 +233,34 @@ def _said(text: str) -> str:
     return f", which says {text[len(lead):]}" if text.startswith(lead) else f": {text}"
 
 
+MULTIPLE_APART = 0.1      # a later profit or equity this share away from the year's makes the multiple another than the one the printed figures give
+
+
+def _last(m, line: str):
+    v = (m.statements.lines.get(line) or [None])[-1]
+    return v if v is not None and v.usable() and v.value > 0 else None
+
+
+def later_bases(m) -> tuple[bool, bool]:
+    """ov r1 (Alector: a P/B of 15.6x beside a market value of $481 m and a year-end equity of $79 m, 6.1 times apart; Renasant: a P/E of 9.1x beside
+    $3.0 bn and a year's profit of $181 m, 16.6 times apart): whether today's P/E, and its P/B, stand on a figure later than the last full year's, and one
+    far enough from it that the reader's own division gives another multiple."""
+    v, n, cap = m.valuation, m.newest, m.valuation.cap
+    if not m.statements.years:
+        return False, False
+    profit, worth = _last(m, "profit_owners") or _last(m, "profit"), _last(m, "net_worth")
+    pe = bool(v.pe is not None and v.pe.usable() and v.pe_on == "ttm" and cap is not None and cap.usable() and profit
+              and (cap.unit, cap.currency) == (profit.unit, profit.currency) and abs(cap.value / profit.value / v.pe.value - 1) > MULTIPLE_APART)
+    pb = bool(v.pb is not None and v.pb.usable() and n.at and n.at != m.statements.years[-1].label and (n.equity or 0) > 0 and worth
+              and abs(n.equity / worth.value - 1) > MULTIPLE_APART)
+    return pe, pb
+
+
+def later_words(pe: bool, pb: bool, whose: str = "the full year's") -> str:
+    on = ["P/E stands on the last twelve months' earnings"] * pe + [f"P/B {'' if pe else 'stands '}on the newest balance sheet filed"] * pb
+    return f" {' and '.join(on)}, later than {whose}." if on else ""
+
+
 def _family_median(ctx: Ctx) -> bool:
     """Whether one of the industry's measures prints beside its family's median."""
     from .lens import measures
@@ -337,7 +365,7 @@ def appendix(ctx: Ctx):
         qs = qs[-QUARTER_COLS:]
         lines = [(what, "sales"), ("Net profit", "profit"), ("EBITDA margin", "opm"), ("Operating margin", "operating_margin"), (OTHER_INCOME, "other_income"),
                  ("Earnings a share", "eps"), (f"{what} on a year before", "sales_yoy"), ("Profit on a year before", "profit_yoy")]
-        rows = [S.row(f, {"line": text(lab), **{f"q{i}": safe(ctx, f"q:{f}@{q}") if usable(ctx, f"q:{f}@{q}") else {"text": "–"}
+        rows = [S.row(f, {"line": text(lab), **{f"q{i}": stated(ctx, f"q:{f}@{q}")
                                                 for i, q in enumerate(qs)}})
                 for lab, f in lines if any(usable(ctx, f"q:{f}@{q}") for q in qs)]
         blocks.append(S.table("app:quarters", f"Every {half_years.word(m.quarterly.months)} stored", [S.col("line", "Line")] + [S.col(f"q{i}", q, True) for i, q in enumerate(qs)],

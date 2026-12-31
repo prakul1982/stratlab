@@ -1149,7 +1149,7 @@ class Context:
         s = self.snaps.get(symbol) or {}
         last, last_at = (s.get("price"), s.get("price_at")) if s.get("price") is not None else self.official(symbol)
         return {"cap": s.get("market_cap"), "band": band_of(self.region, s), "sector": s.get("sector"), "last": last,
-                "last_at": last_at, "fo": symbol in self.fos, "indices": [name for pid, (name, mem) in self.sets.items() if symbol in mem],
+                "last_at": last_at, "last_live": bool(s.get("price_last")), "fo": symbol in self.fos, "indices": [name for pid, (name, mem) in self.sets.items() if symbol in mem],
                 "q": ({"sales": s.get("q_sales"), "profit": s.get("q_profit"), "of": s.get("q_of")} if s.get("q_sales") is not None or s.get("q_profit") is not None else None)}
 
     def passes(self, r: dict, size=(), sector: str = "", index: str = "", fo: bool = False) -> bool:
@@ -1305,7 +1305,7 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", today: date | 
                          and (not q or q in r["symbol"] or q in str(r.get("name") or "").upper())) if keep(r)]
     after.sort(key=lambda r: (r["date"], -(r["cap"] or 0), r["symbol"]))
     # the page's own short list carries what a row of the two weeks does (the redesign, 30 Dec 2026: one look for every row); the Calendar's long one stays small
-    keys = ("symbol", "name", "date", "when", "purpose", "url", "mine", *(("region", "cap", "last", "last_at", "band", "sector", "fo", "q", "moves", "mv_days") if later_rows <= LATER_ROWS else ()))
+    keys = ("symbol", "name", "date", "when", "purpose", "url", "mine", *(("region", "cap", "last", "last_at", "last_live", "band", "sector", "fo", "q", "moves", "mv_days") if later_rows <= LATER_ROWS else ()))
     later = {"total": len(after), "rows": [{k: r.get(k) for k in keys} for r in after[:max(0, min(later_rows, MAX_ROWS))]]}
     unknown = sum(1 for r in window if r["band"] is None)       # said whatever the filters (CX2: sizes adding to 9 under "10 companies")
     return {"region": region, "scope": scope, "today": today.isoformat(), "updated_at": cal["at"], "weeks": weeks, "later": later,

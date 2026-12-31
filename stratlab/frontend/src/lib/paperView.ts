@@ -141,3 +141,7 @@ const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "E
 export const inWord = (n: number) => NUMBERS[n] ?? String(n);
 /** A gain or a loss in money, with its sign: "+₹3,258", "−$120", "₹0". */
 export const gainText = (v: number | null | undefined, cur?: string | null, dp = 0): string => { const s = money(v, cur, dp); return (v ?? 0) > 0 && /[1-9]/.test(s) ? `+${s}` : s; };
+
+/** What a session made today at its account's value now: the day's figure is read with every session's, once in 30 seconds, and the account every 3, so a trade just closed read
+ * "Today ₹0" beside "Made so far −₹1,011". */
+export const dayNow = (today: number, was: number | null | undefined, now: number | null | undefined): number => (was == null || now == null ? today : today + now - was);

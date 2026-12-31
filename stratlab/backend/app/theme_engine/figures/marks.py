@@ -27,8 +27,8 @@ MARKS: dict[str, tuple[str, str]] = {
     "unreconciled": ("Not reconciled", "the company's own filed lines do not give it; left out of every median"),
     "check": ("Under check", "held for a check (an invalid calculation, distress, a price or market value its company page does not "
                    "agree with, a measure outside its range); left out of every median"),
-    "unusual": ("Unusual", "kept in the figures: a return beyond plus or minus one hundred per cent, a net margin above "
-                     "the EBITDA margin, or a margin that moved more than fifteen points on the year; the row says which"),
+    "unusual": ("Unusual", "kept in the figures: a return beyond plus or minus one hundred per cent, growth from a tiny first year, "
+                     "a net margin above the EBITDA margin, or a margin that moved more than fifteen points on the year; the row says which"),
 }
 STATES: list[tuple[str, str]] = [
     ("n.m.", "not meaningful: outside its business family's bounds (a margin beyond plus or minus one hundred per cent of revenue), so "
@@ -36,8 +36,8 @@ STATES: list[tuple[str, str]] = [
     ("n.a.", "not applicable: a lender files no EBITDA margin; a company with no profit has no P/E"),
     ("n.c.", "not comparable: filed on another basis than its part's"),
     ("–", "not stored: the figure is missing, never a zero"),
-    ("few", "fewer than three companies have the figure, or a few that are a small part of their group: too few to compare, so no median is "
-            "printed; each company's own figure is in its row"),
+    ("few", "fewer than three companies have the figure, or a few that are a small part of their group (for growth together, less than "
+            "seventy per cent of its revenue): too few to compare, so no median is printed; each company's own figure is in its row"),
 ]
 NOTE_MAX = 16                 # words of a check's own reason in its note (whole words, never an ellipsis)
 

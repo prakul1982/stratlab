@@ -189,7 +189,8 @@ def appendix(ctx: Ctx) -> DocSection | None:
         for i, (label, syms) in enumerate(floor_rows):
             grp += names_rows(m, f"floor:{i}", label[:-len(FLOOR_WHY)].rstrip(": "), syms)
         blocks.append(S.table("listed_floor", "Smaller companies listed with a part, under the size and quality floor: in no total",
-                              [S.col("group", "Part"), S.col("names", "Companies")], grp, appendix=True))
+                              # round 38: the heading says why (an appendix table's title is not drawn), as the pages that send the reader here say it does
+                              [S.col("group", "Part, and under the size and quality floor"), S.col("names", "Companies")], grp, appendix=True))
     blocks.insert(0, notes_block(ctx, marked))
     return S.section("appendix", "appendix", "Appendix", H.for_section("appendix", m), blocks)
 

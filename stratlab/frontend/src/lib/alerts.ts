@@ -22,6 +22,8 @@ export type AnyAlert = StockAlert | RuleAlert;
 export interface AlertsPage {
   active: AnyAlert[]; triggered: AnyAlert[]; limit: number; count: number; channels: string[];
   email: string | null; email_confirmed: boolean; /** the IPO reminders that are on; null for none */ ipos?: IpoReminders | null;
+  /** the trend scan's daily alerts that are on: set on that page, and not part of the count above */
+  scans?: { id: string; name: string }[];
 }
 export interface IpoReminder { id: string; name: string; market: "IN" | "US"; kind: "open" | "close" | "allotment" | "listing" | null; date: string | null; expected: boolean }
 export interface IpoReminders { on: boolean; markets: ("IN" | "US")[]; allowed: boolean; plan: string; issues: IpoReminder[] }

@@ -153,8 +153,11 @@ def _custom_detail(ctx: Ctx, conds: list, i: int, live: bool) -> str:
     return f"{at} {_f(px)}: " + "; ".join(parts) if parts else ""
 
 
+SAVED_KEY = "scancustom:"          # app_settings: scancustom:<uid> = [{id, name, region, rules, within}]
+
+
 def _saved_key(uid: str) -> str:
-    return f"scancustom:{uid}"
+    return SAVED_KEY + uid
 
 
 def saved(uid: str) -> list[dict]:
@@ -189,6 +192,23 @@ def remove_custom(uid: str, sid: str) -> list[dict]:
     items = [x for x in saved(uid) if x["id"] != sid]
     db.set_setting(_saved_key(uid), json.dumps(items, separators=(",", ":")))
     return items
+
+
+def own_rules(uid: str, market: str, ids: list[str]) -> list[dict]:
+    """The scans of this market a person kept, among `ids`, in the shape of a preset ({id, name, text, conds, within}): what the daily alert runs
+    beside the ready-made rules. One whose rules can no longer be worked out is left out, never the others."""
+    out = []
+    for x in saved(uid) if any(i not in BY_ID for i in ids) else []:
+        if x["id"] not in ids or x["id"] in BY_ID or x.get("region", "IN") != market:
+            continue
+        try:
+            conds = custom_conds(x.get("rules"))
+        except RuleError as e:
+            print("scan alert: a kept scan's rules:", str(e)[:100])
+            continue
+        out.append({"id": x["id"], "name": str(x.get("name") or "Your own scan"), "text": "Your rules: " + "; ".join(cond_words(c) for c in conds) + ".",
+                    "conds": conds, "within": custom_within(x.get("within")), "own": True})
+    return out
 
 
 def listing() -> list[dict]:
@@ -317,7 +337,7 @@ def _trend_days(ctx: Ctx, i: int) -> dict:
 
 
 def evaluate(bars: list[dict], through: str | None = None, only: list[str] | None = None, live: bool = False, custom: tuple[list, int] | None = None,
-             market: str | None = None) -> dict | None:
+             market: str | None = None, own: list[dict] | None = None) -> dict | None:
     """Every preset's answer for one stock's daily candles (up to the day `through`, "YYYY-MM-DD"):
     {"as_of", "price", "chg", "matches": {id: {"days_ago", "day", "detail"}}}. None when there are too few candles.
     A preset matches when all its conditions held on one of its last `within` candles; the latest such candle counts."""
@@ -336,7 +356,8 @@ def evaluate(bars: list[dict], through: str | None = None, only: list[str] | Non
         return None
     out = {"as_of": str(rows[-1]["t"])[:10], "price": close, "chg": (close / prev - 1) * 100 if prev > 0 else None, "matches": {}}
     # a person's own rules (custom: the conditions and how many candles back a match may be) are one more "preset", worked out the same way
-    todo = [{"id": CUSTOM, "within": custom[1], "conds": custom[0]}] if custom else PRESETS
+    # (`own`: the scans a person kept, own_rules(), beside the presets asked for, all from this one read of the candles)
+    todo = [{"id": CUSTOM, "within": custom[1], "conds": custom[0], "own": True}] if custom else [*PRESETS, *(own or [])]
     for p in todo:
         if only is not None and p["id"] not in only:
             continue
@@ -347,7 +368,7 @@ def evaluate(bars: list[dict], through: str | None = None, only: list[str] | Non
                 if squeeze is not None and not squeeze[i]:
                     continue
                 if all(eval_cond(ctx, c, i) for c in p["conds"]):
-                    detail = _custom_detail(ctx, p["conds"], i, live) if custom else _detail(p["id"], ctx, i, live, market)
+                    detail = _custom_detail(ctx, p["conds"], i, live) if p.get("own") else _detail(p["id"], ctx, i, live, market)
                     out["matches"][p["id"]] = {"days_ago": back, "day": str(rows[i]["t"])[:10], "detail": detail,
                                                **(_trend_days(ctx, i) if p["id"] == "st_s2" else {})}
                     break

@@ -29,6 +29,7 @@ test("Remind me of an IPO: the reminder is found again on Alerts, with the date 
   expect((await set(["in-mksons"])).ok()).toBeTruthy();
   const errors = await open(page, "/alerts", "Your stock alerts", as(n)), box = page.getByTestId("alerts-ipos");
   await expect(box).toContainText("M. K. Sons Fine Jewels Limited"); await expect(box).toContainText("Opens for bidding"); await expect(box).toContainText("in 3 days");
+  await expect(page.getByText("No alert on a single share")).toBeVisible(); await expect(page.getByText("No alerts on", { exact: true })).toHaveCount(0);
   await sane(page, errors);
   if (info.project.name === "phone") await touchable(page);
   await box.getByRole("link", { name: /M\. K\. Sons/ }).click();

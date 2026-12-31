@@ -8,7 +8,7 @@ from .... import half_years
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import drawn as DR
-from .base import Ctx, cell, group, raw, section, series, text, top_line, us_line, usable, year_table, years_behind, years_with
+from .base import Ctx, cell, group, raw, section, series, stated, text, top_line, us_line, usable, year_table, years_behind, years_with
 
 DEFERRED_WHY = "not a page of a lender's or an insurer's deck: its own pages (asset quality, funding and capital; or solvency and persistency) take its place"
 
@@ -100,7 +100,7 @@ def margins(ctx: Ctx):
         rid = prefix.split(":", 1)[1]
         own, med = f"co:{ctx.sym}:{rid}", f"co:peers:{rid}"
         if usable(ctx, own):
-            rows.append(S.row(rid, {"m": text(name), "own": cell(ctx, own), "peers": cell(ctx, med) if usable(ctx, med) else {"text": "–"}}))
+            rows.append(S.row(rid, {"m": text(name), "own": cell(ctx, own), "peers": stated(ctx, med)}))
     # cfix191: the company's yearly ratios now print as its own figure (docs/refs.own_figure), so the table is drawn only where a peers'
     # median stands beside one (a column no row fills is D16, and "beside the peers' median" with none says nothing)
     if rows and any(r["cells"]["peers"].get("ref") for r in rows):

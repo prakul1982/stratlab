@@ -9,7 +9,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import drawn as DR
-from .base import CARDS_MIN, Ctx, cell, group, quoted, raw, section, text, usable
+from .base import CARDS_MIN, Ctx, cell, group, quoted, raw, section, stated, text, usable
 
 OTHER_WORDS = {"grant": "Shares granted by the company", "exercise": "Options exercised or share units settled", "tax": "Shares withheld for tax",
                "gift": "Gifts", "other": "Other transfers"}
@@ -170,7 +170,7 @@ def returned(ctx: Ctx):
     for name, ref in (("Dividends paid", "ret:dividends"), ("Shares bought back", "ret:buybacks"), ("Returned in all", "ret:total"), (against[1], against[0]),
                       ("Returned, share of " + against[1].lower(), "ret:of_profit" if lender else "ret:of_fcf")):
         if any(usable(ctx, f"{ref}@{y}") for y in labels):
-            rows.append(S.row(ref, {"line": text(name), **{f"y{i}": cell(ctx, f"{ref}@{y}") if usable(ctx, f"{ref}@{y}") else text("–") for i, y in enumerate(labels)}}))
+            rows.append(S.row(ref, {"line": text(name), **{f"y{i}": stated(ctx, f"{ref}@{y}") for i, y in enumerate(labels)}}))
     blocks.append(S.table("returned_years", "Year by year", [S.col("line", "Line")] + [S.col(f"y{i}", y, True) for i, y in enumerate(labels)], rows,
                           ("Free cash flow is cash from operations less capital spending; " if not lender else "") + "a dash is a line the year's report does not state.", priority=2))
     if usable(ctx, "ret:share_change"):           # over the table, so the paginator never sends the one line to another page

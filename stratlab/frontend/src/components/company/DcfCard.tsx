@@ -3,8 +3,8 @@ import { api } from "../../lib/api";
 import { unread, type Unread } from "../../lib/http";
 import { cashYears, debtParts, plainYears, shade, steps, type CashYear, type Step } from "../../lib/dcfPicture";
 import { bigMoney, fmtDate, money } from "../../lib/format";
-import { TYPED, useInputs, useViewState } from "../../lib/viewState";
-import { around, bookAround, bookOpening, bookValue, dcf, full, fullAround, fullOpening, GROWTH, opening, startSales, type BookFacts, type BookInputs, type DcfAnswer, type DcfFacts, type DcfInputs, type FullInputs, type FullRow } from "../../lib/dcf";
+import { TYPED, useInputs, useViewState, writeInputs } from "../../lib/viewState";
+import { around, bookAround, bookOpening, bookValue, dcf, full, fullAround, fullOpening, LIMITS, opening, startSales, type BookFacts, type BookInputs, type DcfAnswer, type DcfFacts, type DcfInputs, type FullInputs, type FullRow } from "../../lib/dcf";
 import { Card, CardHead, DataTable, Disclosure, ReadFailed, Seg, Working, type Column } from "../kit";
 import { CompanyWorkbookButton } from "../CompanyWorkbookButton";
 import { InputRow } from "./InputRow";
@@ -51,13 +51,17 @@ const useSwitches = () => {
   return [{ held: s.held === "yes", filed: s.filed === "yes" }, set] as const;
 };
 
+/** The multiple's box goes up to today's own where that is over the usual most. */
+const mostTimes = (open: ReturnType<typeof fullOpening>) => Math.max(LIMITS.full.multiple[1], open.inputs.multiple);
+const upTo = ([min, max]: readonly [number, number]) => ({ min, max });
+
 /** Both views keep what was set in them while the other is open. */
 function Dcf({ f, name }: { f: DcfFacts; name: string }) {
   const { view, set: look, reset: unlook } = useViewState("company-dcf", VIEW, ALLOWED);
   const [open] = useState(() => opening(f));
-  const [x, setX] = useInputs<DcfInputs>("dcf", open.inputs);
+  const [x, setX] = useInputs<DcfInputs>("dcf", open.inputs, undefined, LIMITS.basic);
   const [wide] = useState(() => fullOpening(f));
-  const [y, setY] = useInputs<FullInputs>("dcffull", wide.inputs, FULL_WORDS);
+  const [y, setY] = useInputs<FullInputs>("dcffull", wide.inputs, FULL_WORDS, { ...LIMITS.full, multiple: [0, mostTimes(wide)] });
   const [{ held, filed }, flip] = useSwitches(), setHeld = (v: boolean) => flip((o) => ({ ...o, held: v ? "yes" : "no" })), setFiled = (v: boolean) => flip((o) => ({ ...o, filed: v ? "yes" : "no" }));
   const own = f.other_investments ?? 0;
   const count = (yes: boolean) => {
@@ -81,7 +85,7 @@ function Dcf({ f, name }: { f: DcfFacts; name: string }) {
     { key: "f", header: "Free cash flow", numeric: true, cell: (r) => amount(r.fcf), csv: (r) => Math.round(r.fcf) }, { key: "t", header: "Worth today", numeric: true, cell: (r) => amount(r.today), csv: (r) => Math.round(r.today) }];
   return (
     <section className="dcf" id="co-dcf" data-testid="dcf" aria-label="Value it yourself">
-      <FilterBar label="The sum" end={<><CompanyWorkbookButton region={f.region} symbol={f.symbol} name={name} lead />
+      <FilterBar label="The sum" end={<><CompanyWorkbookButton region={f.region} symbol={f.symbol} name={name} lead typed={{ dcf: writeInputs(open.inputs, x), dcffull: writeInputs(wide.inputs, y) }} />
         <button type="button" className="btn quiet sm" disabled={!changed} onClick={reset}>Reset</button></>}>
         <Pick label="Sum" value={view.dsum} fallback="basic" onChange={(v) => look({ dsum: v })} options={[{ value: "basic", label: "Basic" }, { value: "full", label: "Full" }]} />
         {own > 0 && <Pick label={`Investments of ${say(own)}`} value={held ? "yes" : "no"} fallback="no" onChange={(v) => count(v === "yes")} options={[{ value: "no", label: "Leave out" }, { value: "yes", label: "Count as cash" }]} />}
@@ -118,7 +122,7 @@ function Dcf({ f, name }: { f: DcfFacts; name: string }) {
             {own > 0 && <p data-testid="dcf-investments"><b>Its investments.</b> {held ? "Counted as cash in the sum" : "Not in the sum"}: {amount(own)} ({f.unit}) of {f.investments ? "long-term " : ""}investments on its balance sheet of {f.balance_at}. Part of them may not be easy to turn into cash.</p>}
             {cashWords(f) && <p><b>Borrowings and cash.</b> {cashWords(f)}.</p>}
             <p><b>Free cash flow.</b> Cash from operations less capital spending, both as filed.{f.capex_note ? ` ${f.capex_note}` : ""}</p>
-            <p><b>The Excel model.</b> Both sums, Basic and Full, are in the file, filled in with {name}'s figures. Every formula is live, so change anything.</p>
+            <p><b>The Excel model.</b> Both sums, Basic and Full, are in the file, filled in with {name}'s figures, and with yours where you changed one here: its first sheet lists them. Every formula is live, so change anything.</p>
           </HowMade>) },
       ]} />
       <p className="k-note">Your assumptions, your answer: StratLab doesn't put a value on any share. A small change in the rates moves the result a lot. Not investment advice.</p>
@@ -129,7 +133,7 @@ function Dcf({ f, name }: { f: DcfFacts; name: string }) {
 /** Release 226: a bank, a lender or an insurer, on its book value: the Excel model's basic sheet for one (its full one is in the file). */
 function Book({ f, name }: { f: BookFacts; name: string }) {
   const [open] = useState(() => bookOpening(f));
-  const [x, setX] = useInputs<BookInputs>("dcf", open.inputs), [{ filed }, flip] = useSwitches(), setFiled = (v: boolean) => flip((o) => ({ ...o, filed: v ? "yes" : "no" }));
+  const [x, setX] = useInputs<BookInputs>("dcf", open.inputs, undefined, LIMITS.book), [{ filed }, flip] = useSwitches(), setFiled = (v: boolean) => flip((o) => ({ ...o, filed: v ? "yes" : "no" }));
   const set = (k: keyof BookInputs) => (v: number) => setX((o) => ({ ...o, [k]: v }));
   const changed = (Object.keys(x) as (keyof BookInputs)[]).some((k) => x[k] !== open.inputs[k]);
   const out = bookValue(x), amount = amounts(f), show = open.priced || changed, say = big(f);
@@ -140,7 +144,7 @@ function Book({ f, name }: { f: BookFacts; name: string }) {
   const first = out ? out.equity - x.book - out.tail : 0;
   return (
     <section className="dcf" id="co-dcf" data-testid="dcf" aria-label="Value it yourself">
-      <FilterBar label="The sum" end={<><CompanyWorkbookButton region={f.region} symbol={f.symbol} name={name} lead />
+      <FilterBar label="The sum" end={<><CompanyWorkbookButton region={f.region} symbol={f.symbol} name={name} lead typed={{ dcf: writeInputs(open.inputs, x), dcffull: "" }} />
         <button type="button" className="btn quiet sm" disabled={!changed} onClick={() => setX(open.inputs)}>Reset</button></>}>
         <Pick label="Filed figures" value={filed ? "own" : "filed"} fallback="filed" onChange={(v) => setFiled(v === "own")} options={[{ value: "filed", label: "As filed" }, { value: "own", label: "Change them" }]} />
       </FilterBar>
@@ -149,11 +153,11 @@ function Book({ f, name }: { f: BookFacts; name: string }) {
           <div className="viz-part dcf-side">
             <Answer f={f} share={out?.share ?? null} tailPct={out?.tailPct ?? 0} waiting={!show} bad="The cost of equity must be above the growth forever." opens={opensAt(open.priced, open.inputs.g1, "growth and return on equity")} />
             <div className="cw-tool-inputs">
-              <InputRow name="Return on equity" unit="%" value={x.roe} min={-10} max={60} step={0.1} onChange={set("roe")} hint={open.roeFrom} />
-              <InputRow name="Book value growth a year, years 1 to 5" unit="%" value={x.g1} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g1")} />
-              <InputRow name="Book value growth a year, years 6 to 10" unit="%" value={x.g2} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g2")} />
-              <InputRow name="Cost of equity" unit="%" value={x.rate} min={4} max={25} step={0.1} onChange={set("rate")} hint="The return you want a year" />
-              <InputRow name="Growth forever after" unit="%" value={x.forever} min={0} max={10} step={0.1} onChange={set("forever")} hint="Below the cost of equity" />
+              <InputRow name="Return on equity" unit="%" value={x.roe} {...upTo(LIMITS.book.roe)} step={0.1} onChange={set("roe")} hint={open.roeFrom} />
+              <InputRow name="Book value growth a year, years 1 to 5" unit="%" value={x.g1} {...upTo(LIMITS.book.g1)} step={0.1} onChange={set("g1")} />
+              <InputRow name="Book value growth a year, years 6 to 10" unit="%" value={x.g2} {...upTo(LIMITS.book.g2)} step={0.1} onChange={set("g2")} />
+              <InputRow name="Cost of equity" unit="%" value={x.rate} {...upTo(LIMITS.book.rate)} step={0.1} onChange={set("rate")} hint="The return you want a year" />
+              <InputRow name="Growth forever after" unit="%" value={x.forever} {...upTo(LIMITS.book.forever)} step={0.1} onChange={set("forever")} hint="Below the cost of equity" />
               {filed && <InputRow name={`Book value, ${last}`} unit={f.unit} value={x.book} min={open.inputs.book * 0.5} max={open.inputs.book * 2} step={1} free onChange={set("book")} />}
             </div>
           </div>
@@ -171,7 +175,7 @@ function Book({ f, name }: { f: BookFacts; name: string }) {
           <HowMade>
             <p><b>The sum.</b> {name} is a bank, a lender or an insurer, so it isn't valued on free cash flow: its cash moves with its loans, deposits and policies. This sum starts from its book value (what shareholders own on its balance sheet) and adds what the book earns above the return you want, for ten years and after them, brought back to today. Every assumption is yours.</p>
             {f.growth_note && <p data-testid="dcf-growth-note"><b>The growth it opens at.</b> {f.growth_note}</p>}
-            <p><b>The Excel model.</b> This sum and a fuller one are in the file, filled in with {name}'s figures. Every formula is live, so change anything.</p>
+            <p><b>The Excel model.</b> This sum and a fuller one are in the file, filled in with {name}'s figures, and with yours where you changed one here: its first sheet lists them. Every formula is live, so change anything.</p>
           </HowMade>) },
       ]} />
       <p className="k-note">Your assumptions, your answer: StratLab doesn't put a value on any share. A small change in the return on equity or the cost of equity moves the answer a lot. Not investment advice.</p>
@@ -254,11 +258,11 @@ function BasicIn({ f, open, x, setX, filed }: { f: DcfFacts; open: ReturnType<ty
   const set = (k: keyof DcfInputs) => (v: number) => setX((o) => ({ ...o, [k]: v }));
   return (
       <div className="cw-tool-inputs">
-        <InputRow name="Sales growth a year, years 1 to 5" unit="%" value={x.g1} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g1")} />
-        <InputRow name="Sales growth a year, years 6 to 10" unit="%" value={x.g2} min={GROWTH.min} max={GROWTH.max} step={0.1} onChange={set("g2")} />
-        <InputRow name="Free cash flow, share of sales" unit="%" value={x.margin} min={-10} max={60} step={0.1} onChange={set("margin")} hint={/^a round/.test(open.marginFrom) ? open.marginFrom.replace(/^a/, "A") : `Filed: ${open.marginFrom}`} />
-        <InputRow name="Discount rate" unit="%" value={x.rate} min={4} max={25} step={0.1} onChange={set("rate")} hint="The return you want a year" />
-        <InputRow name="Growth forever after" unit="%" value={x.forever} min={0} max={10} step={0.1} onChange={set("forever")} hint="Below the discount rate" />
+        <InputRow name="Sales growth a year, years 1 to 5" unit="%" value={x.g1} {...upTo(LIMITS.basic.g1)} step={0.1} onChange={set("g1")} />
+        <InputRow name="Sales growth a year, years 6 to 10" unit="%" value={x.g2} {...upTo(LIMITS.basic.g2)} step={0.1} onChange={set("g2")} />
+        <InputRow name="Free cash flow, share of sales" unit="%" value={x.margin} {...upTo(LIMITS.basic.margin)} step={0.1} onChange={set("margin")} hint={/^a round/.test(open.marginFrom) ? open.marginFrom.replace(/^a/, "A") : `Filed: ${open.marginFrom}`} />
+        <InputRow name="Discount rate" unit="%" value={x.rate} {...upTo(LIMITS.basic.rate)} step={0.1} onChange={set("rate")} hint="The return you want a year" />
+        <InputRow name="Growth forever after" unit="%" value={x.forever} {...upTo(LIMITS.basic.forever)} step={0.1} onChange={set("forever")} hint="Below the discount rate" />
         {filed && <>
           <InputRow name={`Sales, ${startSales(f).of}`} unit={f.unit} value={x.sales} min={x.sales > 0 ? open.inputs.sales * 0.5 : 0} max={open.inputs.sales * 2} step={1} free onChange={set("sales")} />
           <InputRow name="Borrowings less cash" unit={f.unit} value={x.netDebt} min={-Math.abs(open.inputs.sales)} max={Math.abs(open.inputs.sales)} step={1} free onChange={set("netDebt")}
@@ -274,19 +278,19 @@ function FullIn({ part, f, open, x, setX, out, filed }: { part: "sales" | "rates
   type Num = { [K in keyof FullInputs]: FullInputs[K] extends number ? K : never }[keyof FullInputs];
   const set = (k: Num) => (v: number) => setX((o) => ({ ...o, [k]: v }));
   const from = open.from, s0 = open.inputs.sales;
-  const row = (k: Num, name: string, min: number, max: number, hint?: string) => <InputRow name={name} unit="%" value={x[k]} min={min} max={max} step={0.1} onChange={set(k)} hint={hint} />;
+  const row = (k: Exclude<Num, "cap" | "shares">, name: string, hint?: string) => <InputRow name={name} unit="%" value={x[k]} {...upTo(LIMITS.full[k])} step={0.1} onChange={set(k)} hint={hint} />;
   if (part === "sales") return (
       <div className="cw-tool-inputs">
         <h3 className="k-sub">Sales and what is left of them</h3>
-        {row("g1", "Sales growth a year, years 1 to 5", GROWTH.min, GROWTH.max)}
-        {row("g2", "Sales growth a year, years 6 to 10", GROWTH.min, GROWTH.max)}
-        {row("margin", "EBITDA margin", -20, 90, from.margin)}
-        {row("tax", "Tax rate", 0, 60, from.tax)}
+        {row("g1", "Sales growth a year, years 1 to 5")}
+        {row("g2", "Sales growth a year, years 6 to 10")}
+        {row("margin", "EBITDA margin", from.margin)}
+        {row("tax", "Tax rate", from.tax)}
         <Disclosure summary="Depreciation, capital spending and working capital">
-          {row("dep", "Depreciation, share of sales", 0, 60, from.dep)}
-          {row("capex", "Capital spending, share of sales, year 1", 0, 80, from.capex)}
-          {row("capexEnd", "Capital spending by year ten", 0, 80, "Starts at depreciation and a fifth more")}
-          {row("wc", "Working capital, share of each year's new sales", -40, 60, from.wc)}
+          {row("dep", "Depreciation, share of sales", from.dep)}
+          {row("capex", "Capital spending, share of sales, year 1", from.capex)}
+          {row("capexEnd", "Capital spending by year ten", "Starts at depreciation and a fifth more")}
+          {row("wc", "Working capital, share of each year's new sales", from.wc)}
         </Disclosure>
       </div>
   );
@@ -294,16 +298,16 @@ function FullIn({ part, f, open, x, setX, out, filed }: { part: "sales" | "rates
     <div className="viz-part dcf-rates" data-testid="dcf-rates">
       <div className="cw-tool-inputs wide">
         <h3 className="k-sub">The discount rate: {out ? pct(out.rate) : "–"}</h3>
-        {row("rf", "Risk-free rate", 0, 15, "A round number: government bonds")}
-        <InputRow name="Beta" unit="x" value={x.beta} min={0} max={3} step={0.1} onChange={set("beta")} hint="1 moves with the market" />
-        {row("erp", "Extra return asked of shares", 0, 15, `A round number. Cost of equity: ${out ? pct(out.coe) : "–"}`)}
-        {row("kd", "Cost of borrowing, before tax", 0, 25, from.kd)}
+        {row("rf", "Risk-free rate", "A round number: government bonds")}
+        <InputRow name="Beta" unit="x" value={x.beta} {...upTo(LIMITS.full.beta)} step={0.1} onChange={set("beta")} hint="1 moves with the market" />
+        {row("erp", "Extra return asked of shares", `A round number. Cost of equity: ${out ? pct(out.coe) : "–"}`)}
+        {row("kd", "Cost of borrowing, before tax", from.kd)}
       </div>
       <div className="cw-tool-inputs">
         <h3 className="k-sub">The years after year ten</h3>
         <Seg label="The years after year ten" value={x.after} onChange={(v) => setX((o) => ({ ...o, after: v as FullInputs["after"] }))} options={[{ value: "growth", label: "Growth forever" }, { value: "exit", label: "Exit multiple" }]} />
-        {x.after === "growth" ? row("forever", "Growth forever after", 0, 10, "Below the discount rate")
-          : <InputRow name="EV/EBITDA at year ten" unit="x" value={x.multiple} min={0} max={Math.max(60, open.inputs.multiple)} step={0.1} onChange={set("multiple")} hint="Starts at today's, on its filed figures" />}
+        {x.after === "growth" ? row("forever", "Growth forever after", "Below the discount rate")
+          : <InputRow name="EV/EBITDA at year ten" unit="x" value={x.multiple} min={0} max={mostTimes(open)} step={0.1} onChange={set("multiple")} hint="Starts at today's, on its filed figures" />}
         <Seg label="Each year's cash counted at" value={x.timing} onChange={(v) => setX((o) => ({ ...o, timing: v as FullInputs["timing"] }))} options={[{ value: "end", label: "Cash at year end" }, { value: "mid", label: "Mid-year" }]} />
       </div>
         {filed && <div className="cw-tool-inputs all">

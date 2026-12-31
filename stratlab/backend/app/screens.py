@@ -302,6 +302,8 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
            # a foreign company's page (a 20-F filer, depositary shares): a US company's peers aren't foreign filers (R10V-007)
            "foreign": bool(f["foreign"]) if region == "US" and f.get("foreign") is not None else None,
            "price_at": str(f.get("price_at") or "")[:10] or None, "built_at": f.get("built_at")}
+    if price is not None and not stock_pages.is_close(f):
+        out["price_last"] = True                 # rx260: a trade read during that day, not its close: every table that says "Last close" says so
     # LIVE16A-005: the currency a US-listed company reports in when it isn't the dollar (a foreign filer), and today's dollars for one unit of
     # it, for the results page, which printed Alibaba's RMB 270 billion revenue as "$270.00 billion"
     cur = str(f.get("report_currency") or "").upper()
@@ -356,7 +358,7 @@ def note_page(region: str, symbol: str, facts: dict | None) -> None:
 # every stored page to the newest close in the evening, but the index (the themes, the screens, the peers, the watchlist's facts) took
 # the new prices only at its next gathering. Now each page the job moves tells the index, which takes the page's own price, market value,
 # P/E, yield and distance from the high at once: one small entry a company, dropped once a gathering has them.
-PRICE_FIELDS = ("price", "price_at", "market_cap", "pe", "div_yield", "from_high")
+PRICE_FIELDS = ("price", "price_at", "price_last", "market_cap", "pe", "div_yield", "from_high")
 _priced: dict[str, dict[str, tuple[float, dict]]] = {}
 
 
@@ -451,7 +453,8 @@ def build_index(region: str, store: bool = True) -> dict:
         # an Indian page whose range and trend still count a business split off within the year as a fall (demergers.level): built again (once)
         due = due or (stock_pages.level_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
         # Release 236: a page built before today's rules for EBITDA (US) and capex (India): built again (once), behind the pages with stale numbers
-        rule = not due and stock_pages.figure_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
+        # round 38: and a US page whose P/B is on the year's book value, built before it was the newest quarter's
+        rule = not due and (stock_pages.figure_rule_due(facts) or stock_pages.book_rule_due(facts)) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
         # Release 230: a business of some size with a price and no market value (McDonald's, SBI Cards)
         # after the pages behind their company's report, before every other
         gap = rule or not due and stock_pages.cap_gap_due(facts, started - (ages[sym] or 0))

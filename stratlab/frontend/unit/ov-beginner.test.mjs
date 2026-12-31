@@ -73,3 +73,9 @@ test("an issue with no bids yet says it in one line under its dates, never in ha
   assert.match(read("components/ipo/IpoCard.tsx"), /\{!drawn && bids\}/);
   assert.match(read("pages/IpoPage.tsx"), /<EmptyBox [^>]*name="Bidding has not opened"/);
 });
+
+test("with an IPO reminder on, no page says no alert is on", async () => {
+  const { noneOn } = await import("../src/lib/alertPage.ts");
+  assert.equal(noneOn([], "No alerts on", { on: false, issues: [{ id: "x" }] }), "No alert on a single share"); assert.equal(noneOn([], "No alerts on", null), "No alerts on");
+  for (const p of ["pages/AlertsPage.tsx", "pages/MineCells.tsx"]) assert.match(read(p), /noneOn\(page\.scans, "[^"]+", page\.ipos\)/, p);
+});

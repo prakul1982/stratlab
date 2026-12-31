@@ -299,6 +299,8 @@ def mark_overlaps(scene: Scene, tol: float = 0.01) -> list[str]:
     names = [" ".join(it.lines) for it in scene.items if isinstance(it, Text) and it.role == "label" and any(ln.strip() for ln in it.lines)]
     dots = [it.box() for it in scene.items if isinstance(it, Circle)]
     leaders = [(it.x1, it.y1, it.x2, it.y2) for it in scene.items if isinstance(it, Line) and it.role == "leader"]
+    # ov r37: a name written inside its circle is a name too (a line ran through "P/B 8.8x")
+    named = [*zip(labels, names), *((it.ink(), " ".join(it.lines)) for it in scene.items if isinstance(it, Text) and it.role == "inside" and any(ln.strip() for ln in it.lines))]
     if not dots:                       # the scatters and the lines (a bar chart's own label leaders are its placement's)
         return []
     out = []
@@ -306,7 +308,7 @@ def mark_overlaps(scene: Scene, tol: float = 0.01) -> list[str]:
         if any(b.overlaps(d, tol) for d in dots):
             out.append(f"label '{n[:40]}' covers a dot")
     for i, ld in enumerate(leaders):
-        for b, n in zip(labels, names):
+        for b, n in named:
             own = abs(min(max(ld[2], b.x), b.right) - ld[2]) < 0.02 and abs(min(max(ld[3], b.y), b.bottom) - ld[3]) < 0.02
             if not own and seg_hits_box(*ld, b, tol):
                 out.append(f"a leader line runs through label '{n[:40]}'")

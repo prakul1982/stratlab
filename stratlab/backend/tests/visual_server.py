@@ -492,6 +492,8 @@ def theme_pages(mp):
         hit = stock_pages.find("IN", sym)
         if hit:
             main.stock_page_store.get("IN", hit[0], hit[1])
+    if hit := stock_pages.find("US", "AAPL"):                    # the US demo theme's one company
+        main.stock_page_store.get("US", hit[0], hit[1])
 
 
 def doc_search_world():
@@ -753,6 +755,7 @@ def screen_index():
             end = P.session_clock(None, market)
             f = {"region": region, "symbol": sym, "name": P.name_of(sym) or sym, "industry": [P.sector_of(sym) or "Diversified"],
                  "price": price, "high52": co["range52"]["high"], "low52": co["range52"]["low"], "price_at": end.date().isoformat(),
+                 "price_basis": "last" if end < end.replace(hour=P.SESSION[market][1][0], minute=P.SESSION[market][1][1], second=0, microsecond=0) else "close",      # read while the market trades: no close yet
                  "stage": 1 + i % 4, "red_flags": (i % 5 == 0) * 2 if region == "IN" else None, "filings": [],
                  "built_at": f"{today}T12:00:00+00:00"}
             page = main.research_hub.screener.company(sym) if region == "IN" else None

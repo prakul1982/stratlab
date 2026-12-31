@@ -15,7 +15,7 @@ from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
 from .. import drawn as DR
-from .base import Ctx, cell, quoted, raw, section, source_words, usable
+from .base import Ctx, cell, quoted, raw, section, source_words, stated, usable
 
 PERIODS_MOST = 6                 # bars on the page
 TABLE_PERIODS = 4
@@ -154,7 +154,7 @@ def _table(ctx: Ctx, ps):
         for k, (fld, pi, _lab, rows) in enumerate(cols_def):
             si = next((si for si, s in rows if _key(s.name) == _key(n)), None)
             ref = f"seg:{fld}@{pi}.{si}" if si is not None else ""
-            cells[f"c{k}"] = cell(ctx, ref) if ref and usable(ctx, ref) else {"text": "–"}
+            cells[f"c{k}"] = stated(ctx, ref) if ref else {"text": "–"}
         out.append(S.row(_key(n), cells))
     word = {"revenue": "Revenue", "share": "Share"}[f]
     of, title = _of(ctx, f)

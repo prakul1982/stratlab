@@ -1,3 +1,4 @@
+import { sectorName } from "./sectorName";
 import { fits, parseCustom } from "../components/viz/chips";
 import { MARKS, scanNotes } from "./scanNotes";
 import type { Region } from "./research";
@@ -41,7 +42,7 @@ export function filterRows(rows: GridRow[], f: ScanPage): GridRow[] {
   const t = f.q.trim().toUpperCase();
   return rows.map((r) => ({ ...r, matches: held(r, f) })).filter((r) => {
     const n = Object.keys(r.matches).length;
-    return (!t || r.symbol.includes(t) || (r.name ?? "").toUpperCase().includes(t)) && (!f.sec || (r.sector || "Other") === f.sec)
+    return (!t || r.symbol.includes(t) || (r.name ?? "").toUpperCase().includes(t)) && (!f.sec || sectorName(r.sector) === f.sec)
       && (f.show === "all" ? true : f.scan ? !!r.matches[f.scan] && (f.show !== "two" || n > 1) : n > (f.show === "two" ? 1 : 0));
   });
 }
@@ -99,3 +100,6 @@ export function saidOnce(rows: GridRow[]): { rows: GridRow[]; notes: string[] } 
   const words = new Map(keys.map(([r, id], i) => [`${r.symbol} ${id}`, MARKS.reduce((t, m) => t.replace(m, ""), said.details[i] ?? "")]));
   return { rows: rows.map((r) => ({ ...r, matches: Object.fromEntries(Object.entries(r.matches).map(([id, m]) => [id, [m[0], m[1], words.get(`${r.symbol} ${id}`) ?? m[2]] as Match])) })), notes: said.notes };
 }
+/** The rules a daily alert can watch: the ready-made ones, then the scans the person keeps for the market shown, said to be theirs. */
+export const alertScans = (made: { id: string; name: string }[], own: { id: string; name: string }[] | undefined): { id: string; name: string }[] =>
+  [...made.map(({ id, name }) => ({ id, name })), ...(own ?? []).filter((x) => !made.some((s) => s.id === x.id)).map((x) => ({ id: x.id, name: `${x.name}, your own` }))];

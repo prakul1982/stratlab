@@ -292,6 +292,7 @@ def _item(label, value, unit="x", note=None):
 
 TTM_YOY = "Last 12 months vs the 12 before"
 TTM = "Last 12 months"
+NOT_MEANINGFUL = 1000.0          # as stock_pages.NOT_MEANINGFUL: a change beyond ±1,000% is arithmetic on next to nothing
 
 
 def _latest_yoy(s: dict, what: str) -> dict:
@@ -302,6 +303,8 @@ def _latest_yoy(s: dict, what: str) -> dict:
     out = _item("Latest YoY", ly.get(what), "%±", of)
     if of:
         out["period"] = of
+    if out["value"] is not None and abs(out["value"]) > NOT_MEANINGFUL:          # ov r35, as the public page and the decks say it (Avidbank: +60,640.0%)
+        out |= {"value": None, "text": "n/m", "note": "Not meaningful: the same period a year before is next to nothing"}
     return out
 
 
