@@ -197,13 +197,15 @@ test("the menu stays still under a press: letters that arrive between the press 
   const link = side(page).getByRole("link", { name: "Results", exact: true }), at = () => link.evaluate((e) => Math.round(e.getBoundingClientRect().top));
   await expect(link).toBeInViewport();
   await page.addStyleTag({ content: ".sidebar .side-sub a { margin-bottom: 40px; }" });        // the rows grow, as they do with the page's own letters
+  // the phone's menu has finished sliding in (on a slow machine it was still on its way)
+  await page.locator(".sidebar").evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))));
   const box = (await link.boundingBox())!;
   await page.mouse.move(box.x + 30, box.y + box.height / 2);
   await page.mouse.down();
   const before = await at();
   await page.evaluate(() => (window as unknown as { arrive: () => void }).arrive());
   await page.waitForTimeout(200);
-  expect(Math.abs((await at()) - before)).toBeLessThanOrEqual(2);        // the drawer's own last pixel; it used to jump 80
+  expect(await at()).toBe(before);        // it used to jump 80
   await page.mouse.up();
   await expect(page).toHaveURL(/\/research\/results$/);
 });
