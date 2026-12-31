@@ -137,7 +137,7 @@ def text(market_name: str, day: str, rows: list[dict]) -> str:
             extra = [f"{sig['late']} late" if sig["late"] else "", f"{sig['refused']} refused" if sig["refused"] else ""]
             extra = [x for x in extra if x]
             lines.append(f"- Signals: {sig['received']} arrived" + (f" ({', '.join(extra)}; see the session's signal log)" if extra else ""))
-    lines += ["", "Paper trading only: no real orders. Turn this report off in Settings → Notifications → Alerts."]
+    lines += ["", "Paper trading only, with pretend money. Turn this report off in Settings → Notifications → What to send."]
     return "\n".join(lines)
 
 

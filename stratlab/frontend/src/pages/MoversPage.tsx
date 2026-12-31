@@ -237,7 +237,7 @@ export function MoversPage() {
                     </BehindPart>) },
                 { id: "made", name: "How these figures are made", what: "the closes read, the usual volume, and the 52-week marks", body: () => (
                   <HowMade>
-                    <p>The day's biggest gainers and losers, the most traded, volume spikes and new 52-week highs and lows, from each stock's daily close.</p>
+                    <p>The biggest gainers and losers over the period you pick, the most traded, volume spikes and new 52-week highs and lows, from each stock's daily close.</p>
                     <p>A volume spike is a day above the stock's own average volume of its last 20 sessions. A 52-week high or low counts from the exchange's own day highs and lows of the past year.</p>
                     <p>{DEMERGER_LINE}</p>
                     <p><a className="link" href="/status">When each dataset was last updated</a></p>

@@ -78,7 +78,7 @@ test("the 7-day trial line is in the calculator card, right under its button, on
 });
 
 test("a sign-up line under a live answer, quick mode only, never with the full result's sign-up card", () => {
-  assert.equal(W.TAX_INSTANT_SIGNUP_LINE, "Free account: the full-year schedule, reminders and ITR-ready sheets. 7 days of Pro free, no card.");
+  assert.equal(W.TAX_INSTANT_SIGNUP_LINE, "Free account: an email before each due date. First 7 days: every tax tool too. No card.");
   // (changed on purpose, calc179: not under the example's answer, which is not the visitor's)
   assert.match(page, /\{instant\.s === "ok" && !instant\.ex && !done && \(/);
   assert.match(page, /onClick=\{\(\) => void signup\("google", "instant"\)\} data-testid="tax-instant-signup"><Google \/>Continue with Google<\/button>/);

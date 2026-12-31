@@ -37,7 +37,7 @@ export function AlertSettingsCard() {
   // server can send by them; the phone is on the Get the app page)
   const edited = (ch.telegram && alerts.tg.trim() !== (me.alerts.telegram_chat_id || "")) || (ch.email && alerts.email.trim() !== (me.alerts.email || ""));
   // LIVE14B-014: an empty box means the sign-in address, which still needs confirming like any other (the hint said it simply worked)
-  const ways = [ch.telegram && "save a Telegram chat ID", ch.email && (!alerts.email.trim() && me.email ? "confirm the email you sign in with, or save another and confirm it" : "save an email address and confirm it"),
+  const ways = [ch.telegram && "save a Telegram chat ID", ch.email && "save an email address and confirm it",
     ch.push && "turn on phone notifications"].filter(Boolean) as string[];
   const testWhy: string | null = !canReport ? "Send a test is part of the Basic plan, with the reports and messages."
     : edited ? "Save your changes first; the test goes to what is saved."
@@ -97,13 +97,13 @@ export function AlertSettingsCard() {
         <form id="alert-form" className="set-bare" aria-label="Alerts" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <SetBoxes n={[ch.email, ch.telegram, ch.push].filter(Boolean).length}>
             {/* empty, alerts go to the address you sign in with: said in the box, so an empty box doesn't read as "no email" (DP2-030) */}
-            {ch.email && <SetBox icon="mail" tint="blue" name="Email" line={alerts.email.trim() ? "Alerts go to this address" : "Empty: it goes to your sign-in email"} tag={me.alerts.email_off ? <Tag tint="orange">Off</Tag> : undefined}>
-              <Field label="Email" optional wide type="email" value={alerts.email} disabled={!canReport} maxLength={200} placeholder={me.email ? "Your sign-in email" : ""}
-                hint={!alerts.email.trim() && me.email ? "Empty: alerts go to the email you sign in with, once it is confirmed." : undefined} error={emailErr}
+            {ch.email && <SetBox icon="mail" tint="blue" name="Email" line={alerts.email.trim() ? "Alerts go to this address" : "No address saved here"} tag={me.alerts.email_off ? <Tag tint="orange">Off</Tag> : undefined}>
+              <Field label="Email" optional wide type="email" value={alerts.email} disabled={!canReport} maxLength={200} placeholder="name@example.com"
+                hint={!alerts.email.trim() ? "Paper trade messages, the daily report, and scan, filing and holder alerts need an address here. Left empty, price alerts, reminders and newsletters go to your sign-in email." : undefined} error={emailErr}
                 onChange={(e) => { setAlerts({ ...alerts, email: e.target.value }); setEmailErr(null); }} />
               {me.alerts.email_off && <p data-testid="alert-emails-off">Alert emails are off: you used the unsubscribe link in one.{" "}
                 {me.alerts.email && <button type="button" className="link" disabled={!canReport} onClick={() => void save(true)}>Turn alert emails back on</button>}</p>}
-              <p>Newsletters and follow emails use your sign-in email.</p>
+              {alerts.email.trim() && <p>Newsletters go here too. Emails about companies you follow, tips and receipts go to your sign-in email.</p>}
             </SetBox>}
             {ch.telegram && <SetBox icon="bolt" tint="purple" name="Telegram" line={tgState === "verified" ? <span data-testid="telegram-verified">Verified</span> : tgState === "confirm" ? "Waiting for its code" : tgState === "unsaved" ? "Not saved yet" : "Not set up"} tag={tgState === "verified" ? <Tag tint="green">On</Tag> : undefined}>
               <Field label="Telegram chat ID" optional wide value={alerts.tg} disabled={!canReport} inputMode="numeric" maxLength={40} placeholder="Your chat ID" onChange={(e) => setAlerts({ ...alerts, tg: e.target.value })} />
@@ -138,7 +138,7 @@ export function AlertSettingsCard() {
           <TipsSwitch />
         </SetBoxes>
         {/* which alerts are chosen elsewhere: an alert email's "Manage emails" opens the page its alerts were set on, and the rest land here (R69-002) */}
-        <p className="k-small k-muted k-hint-line" data-testid="alert-where">Price alerts, scan and filing alerts, event and money reminders and screen emails are each turned on or off on their own page.{ch.email ? " Their emails all go to the address above." : ""}</p>
+        <p className="k-small k-muted k-hint-line" data-testid="alert-where">Price alerts, scan and filing alerts, event and money reminders and screen emails are each turned on or off on their own page.{ch.email ? " Their emails go to the address above when one is saved." : ""}</p>
       </Card>
     </>
   );

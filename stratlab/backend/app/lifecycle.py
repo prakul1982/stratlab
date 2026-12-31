@@ -71,16 +71,14 @@ DECK_UNTIL_DAY = 7                                       # ...to this one (a swe
 
 # the inactive email's "what's new": (title, one line, where in the app)
 WHATS_NEW = [
+    ("My space", "Your holdings, watchlist, the dates ahead and your alerts on one page, arranged your way.", "/mine"),
+    ("Heatmap and movers", "A whole market as tiles, and the day's biggest moves, in India and the US.", "/invest/heatmap"),
     ("Newsletters", "A Market Brief for India and the US after each close, and My Stocks: what changed for the "
                     "companies you follow.", "/news"),
     ("Full company analysis", "Growth, margins, capex and cash flow from the reported numbers, with a read of the company's "
                           "own presentations and calls.", "/research"),
     ("Filings and red flags", "Fund raises, pledges, resignations and defaults your watchlist companies reported to "
                               "the exchange.", "/research/filings"),
-    ("Sector rotation", "Which sectors moved between quadrants on the rotation chart, down to each sector's stocks.",
-     "/research/rotation"),
-    ("Companies listed only on BSE", "Search, charts, backtests and paper trading take them by BSE symbol or code.",
-     "/research"),
 ]
 
 BACKGROUND = True                # tests turn this off to send in the calling thread

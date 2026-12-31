@@ -85,7 +85,7 @@ def test_the_sitemap_lists_public_pages_only_with_about(w):
     locs = re.findall(r"<loc>([^<]+)</loc>", pages)
     site = locs[0].rstrip("/")
     paths = [u[len(site):] or "/" for u in locs]
-    assert "/about" in paths and ("/about", "2026-11-13") in site_pages.PAGES
+    assert "/about" in paths and ("/about", "2026-12-31") in site_pages.PAGES
     assert not [p for p in paths if stock_pages.APP_PATH.match(p)]
     for name in ("blog", "themes", "directory"):
         assert not [u for u in re.findall(r"<loc>([^<]+)</loc>", c.get(f"/sitemaps/{name}.xml").text) if stock_pages.APP_PATH.match(u)], name

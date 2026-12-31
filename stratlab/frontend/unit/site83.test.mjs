@@ -109,7 +109,7 @@ test("LIVE20B-005 / 007 / 009 / 008: one 'too few', one 'over', 'the trade journ
 
 test("LIVE20B-012 / 006: the no-JS plans words say a dollar figure, not today's rate; the watchlist says Close once the market has shut", () => {
   const seo = read("src/content/seo.ts");
-  assert.match(seo, /"Prices are in Indian rupees, with a dollar figure beside each, and the payment is charged in rupees\./);
+  assert.match(seo, /"Prices are shown in Indian rupees or US dollars, and the Plans page says which you pay in\./);
   assert.doesNotMatch(seo, /beside each at today's rate/);
   assert.match(read("src/pages/WatchlistPage.tsx"), /const at = shut \? "Close" : quoteAt\(q\.at, tz\);/);
 });

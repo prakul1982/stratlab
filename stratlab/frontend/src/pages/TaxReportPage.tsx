@@ -407,7 +407,7 @@ function TaxReportPageInner() {
               {!!rep.unit_notes?.length && <><h3 className="k-sub">ETFs, REITs, InvITs and gold bonds</h3>
                 <ul className="k-list muted" aria-label="ETF, REIT, InvIT and gold bond rules">{rep.unit_notes.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
               {has && <>
-                <p>Your trades are stored with your account only, used for this page, and never shared. Delete them at any time.</p>
+                <p>Your trades are stored with your account only, used only for your own pages (such as this one, Tax tools and X-ray), and never shared. Delete them at any time.</p>
                 <button type="button" className="btn danger k-btn-end" onClick={() => setAsking(true)}><Trash size={16} />Delete my tax data</button></>}
             </HowMade>) },
         ]} />)}

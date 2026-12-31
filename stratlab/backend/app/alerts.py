@@ -383,7 +383,7 @@ ALERT_UNSUB_WORDS = "Turn off alert and reminder emails"
 
 def manage_path(path: str) -> str | None:
     """The page an email's "Manage emails" opens: the page its link goes to when the reader chose the alert there, else
-    None (Settings → Notifications → Alerts)."""
+    None (Settings → Notifications → Where messages go)."""
     return path if any(path == p or path.startswith(p + "?") or path.startswith(p + "#") for p in CHOSEN_ON) else None
 
 
