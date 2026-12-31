@@ -164,12 +164,24 @@ test("the sidebar fits a short laptop, a tablet drawer and a phone drawer: slim 
     // (updated on purpose, LIVE8B-027: one market open is named, "Crypto open")
     await expect(side.getByRole("button", { name: / open$/ })).toBeVisible({ timeout: 30_000 });
     const at = `${vp.width}x${vp.height}`;
-    const m = await side.evaluate((aside) => {
+    const sizes = () => side.evaluate((aside) => {
       const h = (sel: string) => aside.querySelector(sel)!.getBoundingClientRect();
       const nav = aside.querySelector(".side-groups")!;
       return { top: h(".side-top").height, foot: h(".side-foot").height, footBottom: h(".side-foot").bottom, nav: nav.clientHeight,
         asideOverflow: aside.scrollHeight - aside.clientHeight, navSideways: nav.scrollWidth - nav.clientWidth, width: aside.getBoundingClientRect().width };
     });
+    // (Release 260, on purpose) from 901 to 1180px the menu starts as its strip: the strip is held to its own room first, then opened and held to every
+    // budget below, as before
+    if (vp.width > 900 && vp.width <= 1180) {
+      const strip = await sizes();
+      expect(strip.width, `${at}: the strip's width`).toBeLessThanOrEqual(80);
+      expect(strip.footBottom, `${at}: the strip's foot is on the screen`).toBeLessThanOrEqual(vp.height + 1);
+      expect(strip.nav, `${at}: the strip's menu keeps its room`).toBeGreaterThanOrEqual(300);
+      expect([strip.asideOverflow, strip.navSideways], `${at}: only the strip's menu scrolls, and never sideways`).toEqual([0, 0]);
+      await side.getByRole("button", { name: "Show the menu" }).click();
+      await expect.poll(async () => (await sizes()).width).toBeGreaterThan(200);
+    }
+    const m = await sizes();
     // (changed on purpose, side97, owner 26 Nov: "b looks good") the Calendar is a menu entry under the home again, so the header and
     // menu budgets are the ones before cal94
     expect(m.top, `${at}: the header stays slim`).toBeLessThanOrEqual(vp.touch ? 230 : 200);
