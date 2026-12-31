@@ -12,9 +12,10 @@ on:
 #   - put the "report" label on the draft: the whole set runs once and lists what fails in the jobs' logs and artifacts, without a red
 #     check. Such a run never merges anything: the merge job below doesn't start from a draft's run.
 # Only the newest push to a pull request is tested: a newer push cancels the run still going for the one before it. A label's run has a
-# group of its own, so a label put on never cancels the tests.
+# group of its own, so a label put on never cancels the tests, and so has a draft's push, which tests nothing: made in the same second as
+# "ready for review", its empty run cancelled the real one (31 Dec 2026).
 concurrency:
-  group: tests-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && format('-label-{0}', github.run_id) || '' }}
+  group: tests-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && format('-label-{0}', github.run_id) || '' }}${{ github.event.action != 'labeled' && github.event.pull_request.draft && format('-draft-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 # the test jobs only read the code; the merge job below asks for what it needs itself
