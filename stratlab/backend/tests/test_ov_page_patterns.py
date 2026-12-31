@@ -62,7 +62,7 @@ def held():
         try:
             work()
         except Slow:
-            pass
+            return LIMIT
         finally:
             signal.setitimer(signal.ITIMER_VIRTUAL, 0)
         return time.process_time() - t
