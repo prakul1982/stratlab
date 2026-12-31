@@ -19,9 +19,12 @@ export const COMING_KINDS: EvKind[] = ["holiday", "rbi", "india", "us", "budget"
 export function inMarket(e: Pick<MarketEvent, "kind" | "market">, region: "IN" | "US"): boolean {
   return (e.kind === "us" || e.market === "US") === (region === "US");
 }
-/** A US event on New York's clock: its own day and time there. Others as they are. */
-export function usClock<T extends Pick<MarketEvent, "date" | "time" | "us_date" | "us_time">>(e: T): T {
-  return e.us_date ? { ...e, date: e.us_date, time: e.us_time ?? e.time } : e;
+/** A US event on New York's clock: its own day and time there. Others as they are. A Friday 14:00 decision is Saturday in India: the weekend mark, and its
+ * sentence in the detail, are of India's day and go with it (Invest home, US: "US Fed decision, Fri 20 Nov (exchanges closed)", a day New York trades). */
+export function usClock<T extends Pick<MarketEvent, "date" | "time" | "us_date" | "us_time"> & { weekend?: string; detail?: string }>(e: T): T {
+  if (!e.us_date) return e;
+  const out = { ...e, date: e.us_date, time: e.us_time ?? e.time }, off = [0, 6].includes(new Date(`${e.us_date}T12:00:00Z`).getUTCDay());
+  return e.weekend && !off ? { ...out, weekend: undefined, detail: e.detail?.replace(/\s*This day is a \w+day, so the exchanges are closed\.$/, "") } : out;
 }
 
 /** The market events ahead, as every "Coming up" lists them (LIVE3-015: the Invest home kept one expiry and left out a holiday
