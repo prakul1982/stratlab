@@ -14,7 +14,7 @@ from app.theme_engine.contracts import FigureValue
                                            ((72.7,), "Its profit is an unusual share")])
 def test_peers_that_lost_money_are_not_said_to_have_a_profit(monkeypatch, margins, said):
     """Ladderup Finance: Salem Erode at −136.2% and TruCap at −136.1%, "The profit of each is an unusual share of its revenue"."""
-    peers = {f"P{i}": N(figures={"net_margin": FigureValue(key="net_margin", value=v, unit="%", state="check", flags=["not reconciled: " + theme_data.NO_EBITDA])})
+    peers = {f"P{i}": N(figures={"net_margin": FigureValue(key="net_margin", value=v, unit="%", state="check", flags=["not_reconciled", "not reconciled: " + theme_data.NO_EBITDA])})
              for i, v in enumerate(margins)}
     monkeypatch.setattr(market.R, "out_of_median", lambda m, k: list(peers))
     monkeypatch.setattr(market.R, "peer", lambda m, s: peers[s])
