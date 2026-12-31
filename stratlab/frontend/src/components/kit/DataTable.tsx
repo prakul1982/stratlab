@@ -14,7 +14,7 @@ import { Info } from "../ui";
 import { textOf } from "./Card";
 import { istToday, minusNode } from "../../lib/format";
 import { snapToEnd } from "../../lib/phoneFit";
-import { columnOf, csvName, type CsvValue } from "../../lib/csv";
+import { columnOf, csvName, plainNumber, type CsvValue } from "../../lib/csv";
 import { downloadCsv } from "../../lib/csvDownload";
 import { Download } from "../IconsLite";
 import { ReportFigure, useReportScope } from "./ReportFigure";
@@ -113,12 +113,22 @@ export function cellText(node: ReactNode, depth = 0, ask = true): string {
   return sub && inner ? ` · ${inner}` : inner;
 }
 
+/** The unit a column's own CSV figures are in, read from the cells they stand for: "Your return" written 17.31 beside "17.3%" is "Your return (%)" (31 Dec 2026: a fund's file
+ * named no unit). None where the file's figure is not the one shown (a value in crores beside one in rupees). */
+function unitOf(values: CsvValue[], shown: () => string[]): string {
+  const own = values.map((v) => (typeof v === "string" ? plainNumber(v) : typeof v === "number" ? v : null));
+  if (!own.some((v) => v != null)) return "";
+  const of = columnOf(shown()), near = / \((%|points)\)/.test(of.suffix) ? 0.11 : 1;
+  const same = of.suffix && of.values.every((x, i) => own[i] == null || x == null || (typeof x === "number" && Math.abs(x - own[i]!) <= near));
+  return same && of.values.some((x, i) => typeof x === "number" && own[i] != null) ? of.suffix : "";
+}
+
 /** EXPORT: a table as the header and rows of its CSV: every column but the buttons, by `csv` where the column gives it, else by what the
  * cell shows (columnOf: a column of "12.5%" is a column of numbers named "… (%)"). */
 export function tableCsv<R>(columns: Column<R>[], rows: R[]): { head: string[]; rows: CsvValue[][] } {
   const cols = columns.filter((c) => !c.action && c.csv !== null).map((c) => {
     const name = c.csvHeader ?? c.cardLabel ?? ((typeof c.header === "string" ? c.header : textOf(c.header).trim()) || c.key);
-    if (c.csv) { const f = c.csv; return { name, values: rows.map((r) => f(r)) }; }
+    if (c.csv) { const f = c.csv, values = rows.map((r) => f(r)); return { name: name + (c.csvHeader || /\(/.test(name) ? "" : unitOf(values, () => rows.map((r) => cellText(c.cell(r))))), values }; }
     const { suffix, values } = columnOf(rows.map((r) => cellText(c.cell(r))));
     return { name: name + suffix, values };
   });

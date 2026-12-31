@@ -42,7 +42,7 @@ DISCLAIMER = ("What happened, from your own transactions and public NAVs. Hindsi
 ASSUMPTIONS = [
     "Your return is the XIRR of every purchase, redemption and dividend paid out in the scheme, with today's value as the last "
     "flow while you still hold units.",
-    "The fund's return is its NAV from the day of your first purchase to today (or to your last redemption when you hold "
+    "The fund's return is its NAV from the day of your first purchase to its latest NAV (or to your last redemption when you hold "
     "nothing), as a yearly rate. It is what one rupee kept in the fund throughout earned, whatever the timing of your money.",
     "The gap in rupees is your value (with what you took out) less what the same purchases and redemptions would come to at "
     "the fund's yearly rate. Positive means your timing added to the fund's return; negative means it took away.",
@@ -302,7 +302,9 @@ def scheme_behaviour(s: dict, row: dict, w: dict, data: dict, today: str, last_t
            "idcw": "idcw" in s["name"].lower() or "dividend" in s["name"].lower(), "short_span": False, "full": full}
     first = ins[0] if ins else None
     if first:
-        end = today if held else (outs[-1]["d"] if outs else None)
+        # to the NAV's own day, as the XIRR beside it is (mf.holdings, DG-026): ended at today, a buy held two months under a NAV three days old read
+        # as points gained or lost by timing with nothing in rupees behind them (31 Dec 2026)
+        end = min(w["info"][k].get("nav_date") or today, today) if held else (outs[-1]["d"] if outs else None)
         start_nav = first.get("n") or next((p[1] for p in reversed(hist or []) if p[0] <= first["d"]), None)
         end_nav = nav_now if held else (outs[-1].get("n") if outs else None)
         if end and start_nav and end_nav:

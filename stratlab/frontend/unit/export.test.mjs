@@ -12,6 +12,8 @@ test("a cell: numbers stay numbers, text is quoted only when it must be, a formu
   assert.equal(csvCell(0.1 + 0.2), "0.3");                       // rounded to 12 significant digits
   assert.equal(csvCell(-0), "0");
   assert.equal(csvCell(NaN), "");
+  assert.equal(csvCell("−1.51"), "-1.51");                      // a minus figure kept as text is a number, not a formula
+  assert.equal(csvCell("-1+2"), "'-1+2");
   assert.equal(csvCell(Infinity), "");
   assert.equal(csvCell(null), "");
   assert.equal(csvCell(undefined), "");
@@ -56,7 +58,11 @@ test("a column of percents or of rupees is a column of numbers with the unit in 
   assert.deepEqual(columnOf(["12.5%", "−3.0%", "–", "▲ 1.2%"]), { suffix: " (%)", values: [12.5, -3, null, 1.2] });
   assert.deepEqual(columnOf(["₹1,234", "₹56.50", ""]), { suffix: " (₹)", values: [1234, 56.5, null] });
   assert.deepEqual(columnOf(["$12.50", "−$3"]), { suffix: " ($)", values: [12.5, -3] });
-  assert.deepEqual(columnOf(["₹925 cr", "₹1.51 lakh cr"]), { suffix: "", values: ["₹925 cr", "₹1.51 lakh cr"] });
+  // (changed on purpose, 31 Dec 2026: a column of crores is numbers a sheet can add, not words)
+  assert.deepEqual(columnOf(["₹925 cr", "₹1.51 lakh cr", "▼ −₹770 cr", "–"]), { suffix: " (₹ cr)", values: [925, 151000, -770, null] });
+  assert.deepEqual(columnOf(["+2.5 pts", "−30.1 pts"]), { suffix: " (points)", values: [2.5, -30.1] });
+  assert.deepEqual(columnOf(["12.4x", "1.0×", ""]), { suffix: " (times)", values: [12.4, 1, null] });
+  assert.deepEqual(columnOf(["₹925 cr", "not filed"]).suffix, "");
   assert.deepEqual(columnOf(["12", "1,200", "–"]), { suffix: "", values: [12, 1200, null] });
   assert.deepEqual(columnOf(["–", "–"]), { suffix: "", values: [null, null] });
 });

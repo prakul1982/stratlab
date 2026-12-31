@@ -147,13 +147,14 @@ def test_behaviour_for_a_sip_that_stopped_and_a_sale_after_a_fall(w, hist):
     assert d["full"] is True and d["pending"] == 0 and d["last_txn"] == "2024-08-15"
     s = d["schemes"][0]
     assert s["held"] is True and s["from"] == "2022-01-10" and s["start_nav"] == 10 and s["end_nav"] == 25
-    # 10 to 25 from Jan 2022 to today
-    years = (date.fromisoformat(d["as_of"]) - date(2022, 1, 10)).days / 365
+    # 10 to 25 from Jan 2022 to the NAV's own day (changed on purpose, 31 Dec 2026: this held the fund's return to today beside an XIRR to the NAV's day)
+    assert s["to"] <= d["as_of"] and s["to"] == c.get("/money/mutual-funds", headers=PRO).json()["schemes"][0]["nav_date"]
+    years = (date.fromisoformat(s["to"]) - date(2022, 1, 10)).days / 365
     assert s["fund"] == pytest.approx(2.5 ** (1 / years) - 1, abs=1e-4)
     assert s["xirr"] is not None and s["gap_pp"] == pytest.approx((s["xirr"] - s["fund"]) * 100, abs=0.01)
     # the gap in rupees: today's ₹27,500 less the same flows at the fund's rate
     flows = [("2022-01-10", -10000), ("2022-02-05", -1000), ("2022-03-05", -1000), ("2022-05-05", -1000), ("2022-06-06", -1000), ("2024-08-15", 6000)]
-    assert s["gap_rupees"] == pytest.approx(27500 - B.grown(flows, s["fund"], d["as_of"]), abs=1)
+    assert s["gap_rupees"] == pytest.approx(27500 - B.grown(flows, s["fund"], s["to"]), abs=1)
     sip = s["sip"]
     assert sip["months_paid"] == 4 and sip["missed"] == ["2022-04"] and sip["longest_run"] == 2 and sip["stopped"] is True
     # sold at 20 with the high at 24 on 3 Jun 2024: a 16.7% fall; the 300 units are worth ₹7,500 today
@@ -171,6 +172,16 @@ def test_behaviour_for_a_sip_that_stopped_and_a_sale_after_a_fall(w, hist):
     text = json.dumps(d).lower()
     for word in ("should", "recommend", "switch to", "don't stop", "better"):
         assert word not in text
+
+
+def test_one_purchase_has_no_timing_to_gain_or_lose(w, hist):
+    """You and the fund are measured to one day: with a single buy both returns are the same, however old the latest NAV is."""
+    c = w["client"]
+    c.delete("/money/mutual-funds", headers=PRO)
+    one = {**sipper(), "rows": [("10-Aug-2026", "Purchase - via Internet", "24,000.00", "1,000.000", "24.0000", "1,000.000")], "close": "1,000.000", "cost": "24,000.00", "value": "25,000.00"}
+    assert upload(c, statement(one)).status_code == 200
+    s = c.get("/money/mutual-funds/behaviour", headers=PRO).json()["schemes"][0]
+    assert s["xirr"] is not None and s["gap_pp"] == pytest.approx(0, abs=0.02) and s["gap_rupees"] == pytest.approx(0, abs=1)
 
 
 def test_without_history_the_statement_navs_find_the_high(w, hist, monkeypatch):
