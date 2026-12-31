@@ -102,7 +102,7 @@
 .kb-row .kb-tags { max-width: 100%; } .kb-row .kb-tags .kb-tag { white-space: normal; }
 /* a sum of five boxes: the figures stay on one line each */
 @media (min-width: 901px) { .kb-sum:has(> :nth-child(5)), .kb-sum:has(> :nth-child(5)) .kb-sumcell { column-gap: 8px; } .kb-sum:has(> :nth-child(5)) .kb-tile { padding-inline: 12px; } .kb-sum:has(> :nth-child(5)) .kb-big { font-size: 20px; white-space: nowrap; } }
-@media (max-width: 1100px), (pointer: coarse) { .kb-tile > .kb-k > a { display: inline-flex; align-items: center; min-height: 32px; } .kb-k .k-term { padding-block: 8px; } }   /* a finger high, on any touch screen; a row's name needs none of it: the whole row is pressed (30 Dec 2026: it stood 5px off the line under it) */
+@media (max-width: 1100px), (pointer: coarse) { .kb-tile > .kb-k > a { display: inline-flex; align-items: center; min-height: 32px; } .kb-k .k-term { padding-block: 8px; margin-block: -8px; } }   /* a finger high, on any touch screen; a row's name needs none of it: the whole row is pressed (30 Dec 2026: it stood 5px off the line under it) */
 @media (max-width: 640px) {
   .kb-slim > .kb-words { flex: 999 1 170px; } .kb-slim > .kb-tools { flex: 1 0 auto; } .kb-slim > .kb-tools > .btn { flex: 1 0 auto; }   /* the words keep a readable width, the button goes under them */
   .kb-row:has(> .kb-tools > .kb-turn:only-child) { padding-right: 38px; } .kb-row > .kb-tools:has(> .kb-turn:only-child) { position: absolute; top: 22px; right: 12px; flex: none; }   /* the arrow of a row that opens: at the right edge, level with its name */
