@@ -14,7 +14,7 @@ import { track } from "../../lib/analytics";
 import { rupees } from "../../lib/rupees";
 import { Card, ConfirmDialog, DateField, DataTable, Delta, EmptyState, ErrorState, Field, FormActions, FormGrid, Notice, Notes, PlanNote, Select, Skeleton, TilePicker, useRange, type Column, type TileGroup } from "../../components/kit";
 import { download as saveFile } from "../../lib/share";
-import { MemberScope } from "../../components/MemberScope";
+import { MemberScope, useOnePerson } from "../../components/MemberScope";
 import { BoxRow, FigureLine, FigureTiles, IndexBars, Rows, ShareBoxes, SlimRow, SplitBar, SumRow, sharesOf, type Tint } from "../../components/kit/blocks";
 import { iconOfClass, tintOfClass } from "../../lib/owned";
 import { sortRows, type SortWay } from "../../lib/sortRows";
@@ -324,6 +324,7 @@ function PrepayBox({ loan, onClose }: { loan: Row; onClose: () => void }) {
 }
 
 function NetWorthPageInner() {
+  const one = useOnePerson();
   const { fail, notify, me } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -488,7 +489,7 @@ function NetWorthPageInner() {
         info="What you own minus what you owe: your stocks from My Holdings and mutual funds from your statement (both added on their own), plus the deposits, provident funds, gold, property and loans you add here. Each value shows how it's worked out and the date it's as of. Arithmetic on what you enter, not advice. Only you can see it, and you can delete it at any time." infoLabel="How this is worked out">
         {/* MO-2 (owner, 25 Oct): adding is the page's main action, so a full-size button at the top, not a small one in a card. (Owner, 29 Dec: one button; every kind is in its box.) */}
         {view ? <span className="nw-add">
-          <button type="button" className="btn" onClick={() => openAdd()}><Plus size={16} />Add an entry</button>
+          <button type="button" className="btn" disabled={!one} onClick={() => openAdd()}><Plus size={16} />Add an entry</button>
         </span> : error ? undefined : (
           // LIVE21B-008: the button's row is drawn with the page's first frame, the button held until the entries are read: the row came in at
           // 4.9-5.5 s live with the totals and moved everything under the lede 33 px (CLS 0.116 for a Free account)

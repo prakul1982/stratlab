@@ -226,7 +226,7 @@ function ConnectionCheck() {
           add({ t: "AI strategy builder", s: "warn", d: `Couldn't run the AI test: ${(e as Error).message}` });
         }
       }
-      add({ t: "Your account", s: "pass", d: `${planLabel(me)} plan, ${u.backtests_used} Backtests this month` });
+      add({ t: "Your account", s: "pass", d: `${planLabel(me)} plan, ${u.backtests_used} ${u.backtests_used === 1 ? "backtest" : "backtests"} this month` });
     } catch (e) { fail(e); } finally { setChecking(false); setRan(new Date().toISOString()); }
   };
 

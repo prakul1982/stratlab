@@ -24,7 +24,7 @@ import { importLine, mfLockLine } from "../../lib/mfImport";
 import { useAskedFy, useTellFy } from "../../lib/useFy";
 import { PlanInline } from "../../components/PlanInterest";
 import { InboxButton, InboxPanel, useInbox } from "../../components/InboxPanel";
-import { MemberScope } from "../../components/MemberScope";
+import { MemberScope, useOnePerson } from "../../components/MemberScope";
 
 /* /money/mutual-funds: the Consolidated Account Statement read into every scheme's value at the latest NAV, what went in,
  * the gain and XIRR, the mix by category, and capital gains for each financial year. Built from the kit (components/kit).
@@ -92,7 +92,8 @@ function MutualFundsPageInner() {
   const phone = usePhone();
   const [uploading, setUploading] = useState(false);      // the title row's box with the upload in it
   const [bench, setBench] = useState<Benches | null>(null), [noBench, setNoBench] = useState(false);
-  const [box, setBox] = useInbox(), [mail, setMail] = useState(false);      // the statement inbox: its button in the title row, its panel under it
+  const one = useOnePerson();
+  const [box, setBox] = useInbox(one), [mail, setMail] = useState(false);      // the statement inbox: its button in the title row, its panel under it
   const { view: f, set, reset } = useViewState("my-funds", FUND_VIEW, FUND_ALLOWED, ["q"]);
 
   const show = useCallback((v: View) => {
@@ -163,8 +164,8 @@ function MutualFundsPageInner() {
   const navWhen = t?.nav_dates ? (t.nav_dates[0] === t.nav_dates[1] ? dateOnly(t.nav_dates[0]) : `${dateOnly(t.nav_dates[0])} to ${dateOnly(t.nav_dates[1])}`) : null;
   // the costs and the habits are read once for the whole page; each scheme's row and the totals both take from them (MF-1)
   const version = view ? `${view.updated_at}|${view.txns}` : "";
-  const costs = useFundCosts(version, !!view && held.length > 0);
-  const habits = useFundBehaviour(version, !!view);
+  const costs = useFundCosts(version, one && !!view && held.length > 0);
+  const habits = useFundBehaviour(version, one && !!view);
   // each scheme beside its own index: the published record of its plan (lib/myFunds), read again when the schemes change
   useEffect(() => {
     if (!schemes.length) return;
@@ -282,7 +283,7 @@ function MutualFundsPageInner() {
         info="Your value, what you put in, the gain, XIRR, each scheme beside its index, your mix by category, and capital gains for each financial year. Only you can see your funds, and you can delete them at any time." infoLabel="What this page shows">
         <InboxButton box={box} open={mail} onOpen={setMail} />
         {ready && !some ? <button type="button" className="viz-pick pop-btn" data-filled="" onClick={pickFile}><Upload size={16} />Upload a statement</button>
-          : <PopButton label="Upload your statement" text="Upload a statement" icon={<Upload size={16} />} wide filled disabled={!ready} at={[uploading, setUploading]} testId="mf-upload">
+          : <PopButton label="Upload your statement" text="Upload a statement" icon={<Upload size={16} />} wide filled disabled={!ready || !one} at={[uploading, setUploading]} testId="mf-upload">
               <div className="hold-box" data-arrange="off"><CardHead title="Upload your statement" info={uploadInfo} />{uploadForm}</div></PopButton>}
       </CalmHead>
       {mail && box && <InboxPanel box={box} set={setBox} what="funds" />}
