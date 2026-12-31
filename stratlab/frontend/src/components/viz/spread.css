@@ -37,7 +37,8 @@
 .viz-filters > .k-field { position: relative; flex: 1 1 200px; max-width: 320px; min-width: 0; gap: 0; }
 .viz-filters > .k-field > .k-label-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .viz-filters > .k-field .k-input { min-height: 36px; height: 36px; border-radius: 9px; font-size: 13.5px; }
-@media (max-width: 640px) { .viz-filters > .k-field { flex: 1 1 100%; max-width: none; } .viz-filters > .k-field .k-input { min-height: 44px; height: 44px; font-size: 16px; } }
+@media (max-width: 640px) { .viz-filters > .k-field { flex: 1 1 100%; max-width: none; } .viz-filters > .k-field:has(+ .viz-more) { flex: 1 1 200px; }   /* a box with only the filters' button after it shares its line: the button came late and pushed the page down */
+  .viz-filters > .k-field .k-input { min-height: 44px; height: 44px; font-size: 16px; } }
 
 /* a part that scrolls inside its own height (Scroller.tsx) */
 .viz-scroll { min-width: 0; overflow-y: auto; scrollbar-width: thin; }

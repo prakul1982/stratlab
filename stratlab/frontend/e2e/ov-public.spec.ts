@@ -103,3 +103,40 @@ test("an address that isn't there says so and offers the places people look for,
   for (const [name, to] of [["Plans", "/pricing"], ["Strategy library", "/library"], ["Contact us", "/contact"]]) await expect(page.locator(`main a[href="${to}"]`, { hasText: name }).first()).toBeVisible();
   await fits(page, phone, errors);
 });
+
+test("no empty strip on a phone or a computer: a page ends one card's distance above the box of links, and the plans' words take their own height", async ({ page }, info) => {
+  const phone = info.project.name === "phone";
+  for (const path of ["/library", "/plans", "/terms", "/about", "/tax/advance-tax", "/stocks/in/RELIANCE", "/stocks", "/blog", "/ipo/in"]) {
+    await visit(page, path, /./);
+    await settle(page);
+    // from the last thing drawn above the links' box to the box
+    const gap = await page.evaluate(() => {
+      const top = document.querySelector("footer .foot-box, footer .fbox")!.getBoundingClientRect().top;
+      const inScroll = (e: Element) => { for (let p = e.parentElement; p && p.tagName !== "MAIN"; p = p.parentElement) if (getComputedStyle(p).overflowY !== "visible") return true; return false; };
+      const seen = Array.from(document.querySelectorAll("main *")).filter((e) => !inScroll(e) && !e.closest("details:not([open]) > :not(summary)") && getComputedStyle(e).position !== "absolute" && getComputedStyle(e).position !== "fixed").map((e) => e.getBoundingClientRect()).filter((r) => r.height > 1 && r.width > 1 && r.bottom <= top + 1);
+      return Math.round(top - Math.max(...seen.map((r) => r.bottom)));
+    });
+    expect(gap, path).toBeGreaterThanOrEqual(12);
+    expect(gap, path).toBeLessThanOrEqual(48);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+  if (!phone) return;
+  await visit(page, "/plans", /./);
+  await settle(page);
+  for (const n of await page.locator(".lp-plan-note").all()) expect((await n.boundingBox())!.height, "one line of words").toBeLessThan(30);
+});
+
+test("on paper nothing can be pressed: what a shut box holds is printed, on a page the server draws and on one the app draws", async ({ page }) => {
+  for (const path of ["/stocks/in/RELIANCE", "/library", "/tax/advance-tax"]) {
+    await visit(page, path, /./);
+    await settle(page);
+    const shut = page.locator("main details.kbx:not([open])");
+    expect(await shut.count(), `${path}: there is a shut box`).toBeGreaterThan(0);
+    await page.emulateMedia({ media: "print" });
+    // everything under the box's own head has a height on the paper
+    const heights = await shut.evaluateAll((all) => all.map((d) => { const kids = [...d.children].filter((c) => c.tagName !== "SUMMARY"); return Math.round(Math.max(0, ...kids.map((c) => c.getBoundingClientRect().height))); }));
+    expect(Math.min(...heights), `${path}: ${heights.join(", ")}`).toBeGreaterThan(8);
+    await page.emulateMedia({ media: "screen" });
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+});

@@ -23,7 +23,7 @@ import { Card } from "../components/kit";
 import { AxisBars, circleName, Facts, filterChips, FilterBar, FindBox, fits, holdsOf, Lead, parseCustom, Pick, PickMany, Plot, useCompaniesRow, ViewControls, type Drawn, type Mark } from "../components/viz";
 import { moodOldTime, usePulseMood } from "./PulseMood";
 import { DATED, DateTile, BoxRow, Rows } from "../components/kit/blocks";
-import { Figures } from "../components/invest/Figures";
+import { Figures, upDown, type InvestFigure } from "../components/invest/Figures";
 import "../components/invest/invest.css";
 import "./home.css";
 
@@ -116,7 +116,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
   const flow = mood?.flows?.rows.find((r) => r.day === mood.flows?.as_of) ?? mood?.flows?.rows[mood.flows.rows.length - 1], b = mood?.breadth;
   const counts = mood && countsFigure(b, mood.today), half = mood && half50Figure(b, mood.session);
   const net = (label: string, v: number): Figure => ({ label, value: crore(Math.abs(v)), note: `net ${v < 0 ? "sold" : "bought"} on ${day(flow!.day)}`, tone: v > 0 ? "up" : v < 0 ? "down" : undefined });
-  const figures: Figure[] = [...indexFigures(levels, region), ...(counts ? [counts] : [])];
+  const figures: InvestFigure[] = [...indexFigures(levels, region), ...(counts ? [upDown(counts)] : [])];
   // under what moved the index: the day's money where the market publishes it, else how wide the move was
   const more: Figure[] = flow ? [net("Foreign funds", flow.fii), net("Indian funds", flow.dii)] : [...(half ? [half] : []),
     ...(mood?.compare ? [{ label: `${mood.compare.index}'s usual day`, value: `${mood.compare.avg_abs.toFixed(2)}%`, note: `up or down, over ${mood.compare.days} sessions` }] : [])];

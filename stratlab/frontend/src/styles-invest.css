@@ -261,6 +261,9 @@
   .res-days .k-table thead th:nth-child(6) { width: 13.5%; } .res-days .k-table thead th { white-space: nowrap; }
   /* the quarter in two lines: both growths, then the quarter they are of */
   .res-days .res-q { grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; } .res-days .res-q .k-note { grid-column: 1 / -1; }
+  .res-days .res-q .k-note { white-space: nowrap; }
+  /* without the market value (a narrow table) its room goes to the quarter, so "previous quarter, to Jun 2026" stays on one line */
+  @container (max-width: 899px) { .res-days .k-table thead th:nth-child(5) { width: 26.5%; } }
   .res-days .res-co { min-width: 0; max-width: none; }
 }
 

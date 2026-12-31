@@ -1,6 +1,7 @@
 /* The landing, /plans, /help, /faq and the sign-in pages in the shared boxes (the overhaul, 30 Dec 2026: the approved pictures 61 and 111). Every part is one outlined card on
  * the page's own paper; the bands, the ruled ground and the lists under hairlines are gone. In the site's first stylesheet (entry.tsx), because the start-up
  * frames draw the hero, the sign-in card and the policies from the HTML before any code is here. */
+.lp[data-boot] { min-height: 0; }   /* a start-up frame stands under its own header, not in it */
 .lp .lp-wrap.lp-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .lp .lp-sec { padding: 0; margin: 16px 0; background: none; border: 0; } .lp .lp-sec-first { padding-top: clamp(28px, 4vw, 44px); }
 .lp .lp-card { border-color: var(--box-line); border-radius: 16px; padding: 20px; }
@@ -106,3 +107,9 @@
 .lp-over { font: 500 14px/1.5 var(--sans); color: var(--muted); }
 /* the line over a public page's title, in the page's own letters (no small capitals over a title) */
 :is(.lp, .pub-main, [data-boot]) .eyebrow { font: 500 14px/1.5 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+/* on a phone, words that hold the place of a control fill it, or take no more than their own height: "Prices are per month" stands in the row kept for the monthly and
+   yearly switch as a strip of the switch's own height (so nothing moves when the prices come), and "Opens soon" is one line in its card, not a button's height of nothing */
+@media (max-width: 640px) {
+  .lp-period > span.small:first-child { justify-content: center; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); color: var(--ink-2); }
+  .lp-plan-note { min-height: 0; }
+}

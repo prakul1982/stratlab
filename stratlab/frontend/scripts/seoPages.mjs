@@ -134,7 +134,9 @@ export function heroFrame(template, { heading, summary, after = "", fonts = [] }
   if (!b) throw new Error("index.html has no start-up block");
   const h1 = text(heading).replace(/\bskill\b/, "<em>skill</em>");
   const words = (summary ?? []).map((p) => `<p class="boot-text">${text(p)}</p>`).join("\n");
-  const frame = `<div class="lp-hero ruled boot-hero" data-boot>\n<div class="lp-wrap lp-hero-grid"><div class="stack g22 lp-hero-copy">\n`
+  // (in the landing's own frame, class "lp", as the app draws it: the hero's rules in components/pub/landing.css hold inside it alone, and the heading was
+  // drawn 44px here and 40px a moment later, 31 Dec 2026)
+  const frame = `<div class="lp" data-boot>\n<div class="lp-hero ruled boot-hero">\n<div class="lp-wrap lp-hero-grid"><div class="stack g22 lp-hero-copy">\n`
     + `<span class="eyebrow lp-eyebrow-hero boot-js">${text(HERO_EYEBROW)}</span>\n<h1 class="serif lp-h1">${h1}</h1>\n<p class="serif lp-lede boot-js">${text(HERO_LEDE)}</p>\n`
     // (changed on purpose, rel109 merging lane-ux128: the frame is the hero as the app now draws it: the sample result line under the lede (shown on a phone in
     // the eyebrow's place), the try-out first, then the sign-in pair in one quieter row, then the verdict link)
@@ -145,7 +147,7 @@ export function heroFrame(template, { heading, summary, after = "", fonts = [] }
     + `<p class="small muted lp-new boot-js">New to shares? <a class="link" href="/help#words">Learn the words</a> or <a class="link" href="/stocks">see a company</a>.</p>\n<p class="small muted boot-js">${text(HERO_SMALL)}</p>\n`
 
     + `${words}${after.replace(/<ul class="boot-links">/, '<ul class="boot-links boot-text">')}\n${b[1].replace('class="boot-foot"', 'class="boot-foot boot-text"')}\n`
-    + `</div><div class="boot-demo" aria-hidden="true"></div></div>\n</div>`;
+    + `</div><div class="boot-demo" aria-hidden="true"></div></div>\n</div>\n</div>`;
   return template.replace(block, () => frame);
 }
 
@@ -175,7 +177,7 @@ export function loginFrame(template, { heading, summary, signup = false }) {
   const lede = text(w.lede).replace(" or your email address", '<span data-boot-or> or your email address</span>');
   const small = text(w.small).replace("; email sign-in reads only your email address", '<span data-boot-or>; email sign-in reads only your email address</span>');
   const words = (summary ?? []).map((p) => `<p class="boot-text">${text(p)}</p>`).join("\n");
-  const frame = `<section id="top" class="lp-hero ruled boot-login" data-boot>\n<div class="lp-wrap lp-hero-grid lp-hero-solo lp-in"><div class="stack g22 lp-hero-copy lp-card lp-in-card">\n`
+  const frame = `<div class="lp" data-boot>\n<section id="top" class="lp-hero ruled boot-login">\n<div class="lp-wrap lp-hero-grid lp-hero-solo lp-in"><div class="stack g22 lp-hero-copy lp-card lp-in-card">\n`
     + `<nav class="lp-in-switch" aria-label="Sign in or sign up"><a href="/login"${signup ? "" : ' aria-current="page"'}>Sign in</a><a href="/signup"${signup ? ' aria-current="page"' : ""}>Sign up</a></nav>\n<h1 class="serif lp-h1 lp-own-h1">${text(heading)}</h1>\n<p class="serif lp-lede">${lede}</p>\n`
     + `<div class="row wrap g12"><button type="button" class="btn lp-cta" data-boot-google disabled>${GOOGLE_SVG}Continue with Google</button></div>\n`
     + `<div class="email-signin" data-boot-email><p class="email-signin-or" aria-hidden="true"><span>or</span></p><form class="email-signin-form" novalidate>`
@@ -183,7 +185,7 @@ export function loginFrame(template, { heading, summary, signup = false }) {
     + `<input id="boot-email" class="k-input" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="boot-email-help" type="email" name="email">`
     + `<button type="submit" class="btn outline" disabled>Email me a code</button></div><span id="boot-email-help" class="small muted">We email a one-time code and link. No password.</span></form></div>\n`
     + `<p class="small muted">${small}<a class="link" href="/terms">Terms</a> and <a class="link" href="/privacy">Privacy policy</a>.</p>\n`
-    + `${words}\n${b[1].replace('class="boot-foot"', 'class="boot-foot boot-text"')}\n</div>${signInWhy()}</div>\n</section>`;
+    + `${words}\n${b[1].replace('class="boot-foot"', 'class="boot-foot boot-text"')}\n</div>${signInWhy()}</div>\n</section>\n</div>`;
   // LIVE17B-001: read from the head, first, at high priority, and run (defer) once the frame is parsed and before the app's own module: at
   // the end of the body, async, it came behind the app's chunks and the frame's buttons waited until 3.6 s
   const early = '<script src="/signin-early.js" defer fetchpriority="high"></script>';
@@ -222,7 +224,7 @@ export function plansFrame(template, { heading, summary, after = "" }) {
       + list(p).replace('class="lp-plan-list"', 'class="lp-plan-list boot-wide"') + `</div>`;
   };
   const words = (summary ?? []).map((p) => `<p class="boot-text">${text(p)}</p>`).join("\n");
-  const frame = `<section id="pricing" class="lp-sec lp-sec-first boot-plans" data-boot aria-busy="true">\n<div class="lp-wrap stack g32">\n`
+  const frame = `<div class="lp lp-wide" data-boot>\n<section id="pricing" class="lp-sec lp-sec-first boot-plans" aria-busy="true">\n<div class="lp-wrap stack g32">\n`
     + `<div class="lp-head"><h1 class="serif lp-h2 lp-page-h1">${text(heading)}</h1><span class="lp-skel lp-skel-p lp-skel-p-one" data-boot-js></span></div>\n`
     + `${words}${after.replace(/<ul class="boot-links">/, '<ul class="boot-links boot-text">')}\n`
     + `<div class="lp-period" data-boot-js><span class="lp-skel lp-skel-seg"></span><span class="lp-skel lp-skel-cur"></span></div>\n`
@@ -231,7 +233,7 @@ export function plansFrame(template, { heading, summary, after = "" }) {
     + `<div class="lp-faq lp-all-features" data-boot-js><details><summary>Every feature, plan by plan</summary><p class="small muted">Opening the lists…</p></details></div>\n`
     + `<p class="small muted lp-center" data-boot-js>${text(HERO_TRUST)}</p>\n`
     + `<p class="small muted" data-boot-js>Slide decks are on Basic and Pro. </p>\n<span class="lp-skel lp-skel-fine" data-boot-js></span>\n`
-    + `${b[1].replace('class="boot-foot"', 'class="boot-foot boot-text"')}\n</div>\n</section>`;
+    + `${b[1].replace('class="boot-foot"', 'class="boot-foot boot-text"')}\n</div>\n</section>\n</div>`;
   // with email sign-in off in /config.js, signin-early.js marks the page and the email ways go (index.html), as on /login
   const early = '<script src="/signin-early.js" defer fetchpriority="high"></script>';
   const head = '<script src="/config.js"></script>';
