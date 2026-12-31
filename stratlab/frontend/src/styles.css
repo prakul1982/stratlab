@@ -532,6 +532,8 @@ td.num, .num { font-family: var(--sans); }
   font: 400 13.5px/1.5 var(--sans); letter-spacing: 0; text-transform: none; text-align: left; white-space: normal;
 }
 .info-pop b { color: var(--on-ink); }
+.info-words, .info-words > span { display: block; } .info-words { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--on-ink) 25%, transparent); } .info-words > span { margin-top: 6px; }
+.info-pop:has(.info-words) { width: min(380px, calc(100vw - 24px)); max-height: min(520px, calc(100vh - 24px)); }
 .info-pop a, .info-pop a:hover { color: var(--on-ink); text-decoration: underline; }   /* (A11Y-008) the box is ink with light text: the page's blue link on it is 2:1 */
 
 /* ---------- exchange surveillance flags: small, factual, not alarming ---------- */

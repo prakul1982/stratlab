@@ -134,3 +134,13 @@ test("on a phone Columns and Sort share a line where both fit", async ({ page, v
   const bar = page.locator(".behind-bar", { hasText: "Coming up" }), a = await bar.locator(".viz-many").first().boundingBox(), b = await bar.locator(".k-sort-by").first().boundingBox();
   expect(Math.abs(a!.y - b!.y)).toBeLessThan(6);
 });
+
+test("the (i) of a page's title tells the short names that page shows, India and US", async ({ page }) => {
+  for (const [path, ready, words] of [["/research/IN/RELIANCE", "The past year", ["P/E:", "Debt to equity:"]], ["/research/US/AAPL", "The past year", ["P/E:"]], ["/trade/positioning", "Where the NIFTY options are", ["Max pain:", "Strike:"]]] as const) {
+    await open(page, path, ready);
+    await page.locator("main .k-page-head .info-btn").first().click();
+    for (const w of words) await expect(page.locator(".info-pop .info-words")).toContainText(w);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".info-pop")).toHaveCount(0);
+  }
+});

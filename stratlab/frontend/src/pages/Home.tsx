@@ -224,7 +224,8 @@ export function NewNotebook({ hide = [] }: { hide?: string[] }) {
   };
   return (
     <div className="k-page">{/* the same 1080px column as every app page (VR1-040: a 920px column ended 160px short of the rest) */}
-      <CalmHead eyebrow="Trade · Strategies" title="What trading idea do you want to test?" lede="Free to try. No code.">
+      <CalmHead eyebrow="Trade · Strategies" title="What trading idea do you want to test?" lede="Free to try. No code."
+        info="Say an idea in your own words. It becomes exact rules you can read and change, tried on past prices. Past results don't tell you what comes next." infoLabel="About this page">
         {!hide.includes("import") && <button type="button" className="btn outline sm" onClick={() => { setImporting(true); window.setTimeout(() => importRef.current?.scrollIntoView({ behavior: scrollBehavior() }), 50); }}>
           <Upload size={16} />Import a strategy
         </button>}
