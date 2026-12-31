@@ -67,8 +67,10 @@ test("RC2A-010: a lock names the rupee price a plan is charged, the local amount
 test("RC2A-021, 022: a scan says which price its rows hold", () => {
   // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
   const scans = read("src/pages/TrendScanPage.tsx");
-  assert.match(scans, /on today's last price/);
-  assert.match(scans, /on the last whole session/);
+  // (moved, 31 Dec 2026: the words of a match are lib/trendScan.ts's matchAgo, held by scan70.test.mjs)
+  const words = read("src/lib/trendScan.ts");
+  assert.match(words, /on today's last price/);
+  assert.match(words, /on the last whole session/);
   assert.match(scans, /data-testid="scan-live-note">The session is still going/);
   assert.match(scans, /the list of \{cur\.as_of\}/);
 });

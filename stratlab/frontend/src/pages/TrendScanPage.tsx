@@ -14,7 +14,7 @@ import { SCAN_LIST } from "../lib/scanList";
 import { scanningText } from "../lib/scanText";
 import { stageDaysText } from "../lib/stageDays";
 import { STAGES_EXPLAINED } from "../lib/stageNote";
-import { COLOUR, countsOf, dotTone, filterRows, HELD, kindOf, orderRows, ORDER, OWN, saidOnce, SCAN_FILTERS, SCAN_PAGE, shortRule, SHOW, toldOf, withOwn, type GridOut, type GridRow, type ScanInfo } from "../lib/trendScan";
+import { bestMatch, COLOUR, countsOf, dotTone, filterRows, HELD, kindOf, matchAgo, orderRows, ORDER, OWN, saidOnce, SCAN_FILTERS, SCAN_PAGE, shortRule, SHOW, toldOf, withOwn, type GridOut, type GridRow, type ScanInfo } from "../lib/trendScan";
 import type { Cond } from "../lib/types";
 import { TYPED, useViewState } from "../lib/viewState";
 import { buildIdea } from "../components/IdeaComposer";
@@ -47,7 +47,6 @@ const STAGE_NAME: Record<number, string> = { 1: "Stage 1 · basing", 2: "Stage 2
 // what the Stage and the Supertrend say together: in the download, and in the list, where the two are said beside it
 const SIGNAL: Record<string, ["ok" | "plain", string, string]> = { fresh: ["ok", "Fresh Stage 2 + Supertrend", "Fresh"], st_s2: ["ok", "In Stage 2 + Supertrend", "Already in it"], stage2: ["plain", "Stage 2, Supertrend down", "Stage 2 only"] };
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`, codeOf = (e: unknown) => (e as Error & { code?: string }).code ?? "";
-const ago = (n: number, mode?: "live" | "whole") => (n === 0 ? (mode === "live" ? "on today's last price" : mode === "whole" ? "on the last whole session" : "on the latest close") : `${n} session${n === 1 ? "" : "s"} before it`);
 const counts = (within: number) => (within === 1 ? "The latest close" : `Any of the last ${within} closes`);
 
 /** "Scanning 50 stocks… 12 s": the scan reports no progress, so the count and the time spent so far; and, after a few seconds, why the day's first one takes longer (R86-005). */
@@ -97,7 +96,7 @@ export function ScanPage() {
   const all = useMemo(() => saidOnce(withOwn(out?.rows ?? [], own?.rows ?? null)), [out, own]);
   const rows = useMemo(() => orderRows(filterRows(all.rows, view), ids, view), [all, f, picked, ids]); // eslint-disable-line react-hooks/exhaustive-deps
   const n = useMemo(() => countsOf(rows, ids), [rows, ids]), everyone = useMemo(() => filterRows(all.rows, { ...f, scan: "", show: "all" }), [all, f]), told = useMemo(() => toldOf(everyone), [everyone]), nameOf = (id: string) => shortRule(lines.find((l) => l.id === id)?.name ?? id);
-  const money = (r: GridRow, v: number) => price(v, r.currency ?? (region === "IN" ? "INR" : "USD")), mode = out?.live ? "live" as const : undefined;
+  const money = (r: GridRow, v: number) => price(v, r.currency ?? (region === "IN" ? "INR" : "USD"));
   const cols = useMemo(() => rows.filter((r) => f.show === "all" || Object.keys(r.matches).length).map((r): GridCol => ({ id: r.symbol, short: r.symbol, name: r.name && r.name !== r.symbol ? `${r.name} (${r.symbol})` : r.symbol, href: `/research/${region}/${encodeURIComponent(r.symbol)}`,
     on: Object.fromEntries(Object.keys(r.matches).map((id) => [id, dotTone(r, id, f.col)])),
     facts: [...Object.entries(r.matches).map(([id, m]) => `${nameOf(id)}, ${fmtDate(m[1], { year: false })}`), ...(Object.keys(r.matches).length ? [] : ["Meets none of the rules"]), `${money(r, r.price)}${r.chg == null ? "" : `, ${pct(r.chg, 2)} on the day`}`] })), [rows, f.col, f.show, region]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -131,12 +130,12 @@ export function ScanPage() {
     } catch (e) { fail(e); }
   };
 
-  const best = (r: GridRow) => (picked && r.matches[picked] ? r.matches[picked] : Object.values(r.matches).sort((a, b) => a[0] - b[0])[0]), st2 = picked === "st_s2";
+  const best = (r: GridRow) => bestMatch(r, picked), st2 = picked === "st_s2";
   const move = (v: number | null | undefined) => (v == null ? <span className="k-muted">–</span> : <Signed value={v}>{pct(v, 1)}</Signed>);
   const table: Column<GridRow>[] = [
     { key: "s", header: "Company", rowHeader: true, wrap: true, csv: (r) => r.symbol, sortValue: (r) => r.symbol, cell: (r) => <><Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}><b>{r.symbol}</b></Link>{r.name && r.name !== r.symbol && <span className="k-sub-line">{r.name}</span>}</> },
     { key: "r", header: "Rules met", wrap: true, lead: true, csv: (r) => Object.keys(r.matches).map(nameOf).join("; "), sortValue: (r) => Object.keys(r.matches).length, cell: (r) => <span className="ts-met">{ids.filter((id) => r.matches[id]).map((id) => <Tag key={id} tint={RULE_TINT[kindOf(id)]}>{nameOf(id)}</Tag>)}{!ids.some((id) => r.matches[id]) && <span className="k-muted">None</span>}</span> },
-    { key: "m", header: "Matched on", tight: false, csv: (r) => best(r)?.[1] ?? null, sortValue: (r) => best(r)?.[1] ?? null, cell: (r) => { const b = best(r); return b ? <>{asOf(b[1])}<span className="k-sub-line">{ago(b[0], b[0] === 0 && picked === "volume_surge" && out?.whole_session ? "whole" : mode)}</span></> : "–"; } },
+    { key: "m", header: "Matched on", tight: false, csv: (r) => best(r)?.m[1] ?? null, sortValue: (r) => best(r)?.m[1] ?? null, cell: (r) => { const b = best(r); return b ? <>{asOf(b.m[1])}<span className="k-sub-line">{matchAgo(b.m[0], b.id, { live: out?.live, own: own?.live, whole: !!out?.whole_session && picked === "volume_surge" })}</span></> : "–"; } },
     { key: "p", header: "Price", numeric: true, csv: (r) => r.price, sortValue: (r) => r.price, cell: (r) => <>{money(r, r.price)}{r.chg != null && <span className="k-sub-line"><Delta value={r.chg}>{pct(r.chg, 2)}</Delta></span>}</> },
     { key: "hi", header: "Under its high", numeric: true, tight: false, csvHeader: "Price vs 52-week high (%)", csv: (r) => r.from_high ?? null, sortValue: (r) => r.from_high ?? null, cell: (r) => move(r.from_high) },
     { key: "ma", header: "Over 200-day", numeric: true, tight: false, csvHeader: "Price vs 200-day average (%)", csv: (r) => r.over_200 ?? null, sortValue: (r) => r.over_200 ?? null, cell: (r) => move(r.over_200) },
@@ -204,7 +203,7 @@ export function ScanPage() {
             </ViewControls>}>
           <div className={`ts-picture${busy && out ? " ts-busy" : ""}`} aria-busy={busy || undefined}>
             {scan && <p className="k-small" data-testid="scan-rule">{scan.text} <span className="k-muted">{scan.within === 1 ? "Counts as a match when it held on the latest close." : `Counts as a match when it held on any of the last ${scan.within} closes.`}</span></p>}
-            {own?.rules && (picked === OWN || !picked) && <p className="k-small" data-testid="custom-rules-said">Your own rules: {own.rules.join("; ")}. <span className="k-muted">{own.within === 1 ? "A match is a stock where they held on the latest candle." : `A match is a stock where they held on any of the last ${own.within} candles.`}</span></p>}
+            {own?.rules && (picked === OWN || !picked) && <p className="k-small" data-testid="custom-rules-said">Your own rules: {own.rules.join("; ")}. <span className="k-muted">{own.within === 1 ? "A match is a stock where they held on the latest candle." : `A match is a stock where they held on any of the last ${own.within} candles.`}{own.live && !out?.live ? " The session is still going, so today's candle is the last price so far, not a close." : ""}</span></p>}
             {!out ? <div className="ts-wait"><PictureWait high={high} label="Reading which rules each company meets" />{busy && <Scanning count={cur?.count} />}</div>
               : !cols.length ? <EmptyState title="No company matches this now" action={chips.length ? { label: "Clear filters", onClick: clear } : undefined}>{chips.length ? "Try another rule, or fewer filters." : `None of the ${out.checked} companies read meets any of the rules.`}</EmptyState>
               : <RuleGrid testId="scan-grid" lines={lines.map((l) => ({ id: l.id, name: l.name, count: n[l.id] ?? 0 }))} cols={cols} label={`${cols.length} companies and the rules each meets: ${lines.map((l) => `${l.name} ${n[l.id] ?? 0}`).join(", ")}. The list below has every one.`} />}

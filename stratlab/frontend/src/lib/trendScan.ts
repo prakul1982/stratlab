@@ -79,6 +79,19 @@ export function withOwn(rows: GridRow[], own: OwnRow[] | null): GridRow[] {
     ...own.filter((o) => !known.has(o.symbol)).map((o) => ({ symbol: o.symbol, name: o.name, currency: o.currency, price: o.price, chg: o.chg, as_of: o.as_of, matches: { [OWN]: at.get(o.symbol)! } }))];
 }
 
+/** A row's match to date it by: the picked rule's, or the newest of any. */
+export function bestMatch(r: GridRow, picked: string): { id: string; m: Match } | null {
+  const id = picked && r.matches[picked] ? picked : Object.keys(r.matches).sort((a, b) => r.matches[a][0] - r.matches[b][0])[0];
+  return id ? { id, m: r.matches[id] } : null;
+}
+
+/** What a match stands on. A person's own rules are read as they are run, the ready-made ones after the close, so while a session is going the two differ:
+ * a match of today's candle is on its last price so far, never on a "close" (31 Dec 2026: own rules run at 11:00 said "28 Oct, on the latest close"). */
+export function matchAgo(n: number, id: string, on: { live?: boolean; own?: boolean; /** judged on the last whole session: a rule on a day's volume */ whole?: boolean }): string {
+  if (n > 0) return `${n} session${n === 1 ? "" : "s"} before it`;
+  return on.whole && id !== OWN ? "on the last whole session" : (id === OWN ? on.own : on.live) ? "on today's last price" : "on the latest close";
+}
+
 /** LIVE14B-009: what the numbers of several rows say in the same words (the special sessions their averages count) is said once, under the list. */
 export function saidOnce(rows: GridRow[]): { rows: GridRow[]; notes: string[] } {
   const keys = rows.flatMap((r) => Object.keys(r.matches).map((id) => [r, id] as const)), said = scanNotes(keys.map(([r, id]) => r.matches[id][2]));
