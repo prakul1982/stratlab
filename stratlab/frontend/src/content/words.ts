@@ -12,7 +12,7 @@ export const FIRST_WORDS: Word[] = [
   { word: "Net profit", group: "company", text: "What is left of the sales after every cost, interest and tax." },
   { word: "EBITDA margin", group: "company", text: "What is left of each ₹100 of sales after the running costs, before interest, tax and the yearly charge for wear on machines and buildings." },
   { word: "P/E", group: "prices", text: "The share price divided by one share's profit over the last four quarters. A P/E of 20 means the price is 20 years of that profit. A company with a loss has none." },
-  { word: "ROE (return on equity)", group: "company", text: "The year's profit as a percent of the money its owners have in the company. At 15%, every ₹100 of theirs earned ₹15." },
+  { word: "ROE (return on equity)", group: "company", text: "The year's profit as a percent of the money its owners have in the company. At 15%, ₹1,000 of theirs earned ₹150 in the year." },
   { word: "Debt to equity", group: "company", text: "What the company has borrowed for each rupee of its owners' money. 0.5 means 50 paise borrowed for each rupee." },
   { word: "Dividend", group: "prices", text: "A part of the profit paid out to shareholders in cash, so much for each share." },
   { word: "Index (NIFTY 50, SENSEX, S&P 500)", group: "prices", text: "A list of large companies followed as one number. When NIFTY 50 is up 1%, its 50 companies together are worth 1% more than the day before." },
