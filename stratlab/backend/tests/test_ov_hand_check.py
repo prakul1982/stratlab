@@ -167,3 +167,24 @@ def test_a_split_already_in_the_years_figures_is_not_taken_again():
     split = [{"date": "2026-04-06", "numerator": 25, "denominator": 1}]
     assert us_long.split_factor({"annual_filed": "2026-02-18"}, split) == 25
     assert us_long.split_factor({"annual_filed": "2026-02-18", "eps_counts_to": "2026-04-28"}, split) == 1
+
+
+# ---------- the last word: two totals ----------
+def test_two_totals_with_nothing_to_choose_between_them_are_left_out_and_said():
+    """A figure that is not the total filed for the same period, with no sum of the statement, excise duty or interest to say why, is not shown."""
+    f = facts(Revenues=y(80.0) + y(70.0, 2024), **{CONTRACTS: y(100.0, day="2026-11-04") + y(70.0, 2024)}, NetIncomeLoss=y(9.0) + y(8.0, 2024))
+    two = set()
+    got = sec.revenue(f, "annual", "USD", two)
+    assert set(got) == {"2024-12-31"} and two == {"2025-12-31"}
+    p = page(f)
+    assert p["pl"]["rows"]["Sales"] == [70.0, None] and p["pl"]["rows"]["Net Profit"] == [8.0, 9.0] and p["sales_two_ways"] == ["Dec 2025"]
+    assert "Dec 2025: the reports give two different totals" in p["sales_note"]
+
+
+@pytest.mark.parametrize("more, want", [
+    (dict(ExciseAndSalesTaxes=20.0), 80.0),                                      # the difference is the excise duty: the total net of it, as before
+    (dict(CostsAndExpenses=88.0, OperatingIncomeLoss=12.0), 100.0),              # the statement's own sum is the larger one
+    (dict(CostsAndExpenses=68.0, OperatingIncomeLoss=12.0), 80.0)])
+def test_a_difference_the_statement_explains_is_no_doubt(more, want):
+    f = facts(Revenues=y(80.0), **{CONTRACTS: y(100.0)}, **{c: y(v) for c, v in more.items()})
+    assert annual(f) == want
