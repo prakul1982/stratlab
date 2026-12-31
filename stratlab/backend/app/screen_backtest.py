@@ -683,10 +683,18 @@ def period(req: dict, limits: dict, region: str, today: date) -> tuple[str | Non
         raise BacktestError(f"A test needs at least {MIN_DAYS} days between its first and last day.")
     top = limits.get("years")
     if top and a < today - timedelta(days=int(top * 365.25) + 1):
-        raise PlanError(f"Your plan tests the last {top} years. Basic goes to 10 and Pro to the full history.")
+        raise PlanError(years_said(top, (today - a).days / 365.25))
     if a < first_day(region, today):
         raise BacktestError(f"The days held start on {_day(first_day(region, today))}: give that day or a later one.")
     return a.isoformat(), b.isoformat()
+
+
+def years_said(top: int, asked: float) -> str:
+    """How far back the reader's plan tests, and the plan that tests as far back as they asked: a Basic reader was told "Basic goes to 10"."""
+    from .plans import PLANS
+    basic = PLANS["basic"]["screen_backtest_years"]
+    more = f"Basic goes to {basic} and Pro to the full history." if top < basic and asked <= basic else "Pro goes to the full history."
+    return f"Your plan tests the last {top} years. {more}"
 
 
 def clean(req: dict, limits: dict, today: date | None = None) -> dict:
@@ -724,7 +732,7 @@ def clean(req: dict, limits: dict, today: date | None = None) -> dict:
     if years < 1 or years > MAX_YEARS:
         raise BacktestError(f"Test between 1 and {MAX_YEARS} years.")
     if top and years > top:
-        raise PlanError(f"Your plan tests the last {top} years. Basic goes to 10 and Pro to the full history.")
+        raise PlanError(years_said(top, years))
     start, end = period(req, limits, region, today or date.today())
     rank_by = req.get("rank_by") or "traded_value"
     if rank_by not in RANK_EXTRA and rank_by not in [r["id"] for r in rank_fields(got["fields"])]:
