@@ -23,3 +23,9 @@ test("Movers: a filter that rules a list out shows the list it asks for, and a l
   assert.equal(M.listFor("gainers", { ...f, mv: "2" }), "gainers"); assert.equal(M.listFor("traded", { mv: "down", wk: "nl", vol: "under" }), "traded");
   assert.deepEqual(M.pickList("gainers", { ...f, mv: "down" }), { list: "gainers", mv: "" }); assert.deepEqual(M.pickList("losers", { ...f, mv: "down" }), { list: "losers" });
 });
+
+test("the Screener's column, its sort and its columns list give the price one name", async () => {
+  const { readFileSync } = await import("node:fs"), page = readFileSync(new URL("../src/pages/Screens.tsx", import.meta.url), "utf8");
+  assert.match(page, /c\.id === "price" \? \{ \.\.\.c, label: priceHead \}/);
+  assert.equal(page.match(/"Last (close|price)"/g).length, 1, "the plain name is typed once, in the list of columns");
+});

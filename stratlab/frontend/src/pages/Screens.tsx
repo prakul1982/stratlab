@@ -265,18 +265,18 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
   // the US column is a kind of business read off the company's SEC industry (us149: Semiconductors, Software, Banks), not a market sector (R13S-015)
   const sectorName = region === "US" ? "Industry" : "Sector";
   const moved: Col[] = owns.map((id) => ({ id, label: ownName(id), cell: (r) => heat(r[id], 120) }));
+  const priceHead = lastHead(out?.rows ?? []);
   const at = COLS.findIndex((c) => c.id === "price");
-  const cols = [...COLS.slice(0, at), ...moved, ...COLS.slice(at)].filter((c) => !c.india || region === "IN").map((c) => (c.id === "sector" ? { ...c, label: sectorName, short: region === "US" ? "Industry" : undefined } : c));
+  const cols = [...COLS.slice(0, at), ...moved, ...COLS.slice(at)].filter((c) => !c.india || region === "IN").map((c) => (c.id === "sector" ? { ...c, label: sectorName, short: region === "US" ? "Industry" : undefined } : c.id === "price" ? { ...c, label: priceHead } : c));
   const full = !!saved && saved.count >= saved.limit;
   const help = meta?.help ?? {};
   // the first seven columns (and the one sorted by) fit a laptop; the rest are one click away
   const more = useMoreColumns("screens", Math.max(0, cols.length - owns.length - 7));
-  const priceHead = lastHead(out?.rows ?? []);
   const tableCols: Column<ScreenRow>[] = cols.map((c) => c.id === "name"
     ? { key: c.id, header: c.short ?? c.label, rowHeader: true, wrap: true, sortable: true, cell: (r: ScreenRow) => (
       <><Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}>{r.name}</Link><span className="k-sub-line k-note">{r.symbol}{r.sector && <span className="scr-sector"> · {r.sector}</span>}</span>
         {r.surveillance && r.surveillance.length > 0 && <> <SurvBadges region={region} symbol={r.symbol} codes={r.surveillance} /></>}</>) }
-    : { key: c.id, header: c.id === "price" ? priceHead : c.short ?? c.label, numeric: !c.text, sortable: true, cell: (r: ScreenRow) => {
+    : { key: c.id, header: c.short ?? c.label, numeric: !c.text, sortable: true, cell: (r: ScreenRow) => {
       if (c.id !== "price" || r.price == null) return c.cell(r, region);
       // a row whose close is of another day than the header's says its own day (R7O-004)
       const line = lastLine(r, priceHead, out?.as_of);

@@ -102,7 +102,7 @@ test("Trend scan: a reader's own kept scan takes an alert as the ready-made rule
   await page.getByTestId("scan-alert-rule").selectOption(id);
   await page.getByTestId("scan-alert").click();
   await expect(page.getByTestId("scan-alert")).toHaveText("Turn off");
-  await expect(page.getByTestId("scan-alert-rule").locator("option:checked")).toHaveText("Over its 50-day line (on)");
+  await expect(page.getByTestId("scan-alert-rule").locator("option:checked")).toHaveText("Over its 50-day line, your own (on)");
   await page.goto("/alerts");
   await expect(page.getByTestId("alerts-scans")).toContainText("1 trend scan alert is on");
   await expect(page.getByTestId("alerts-scans")).toContainText("Over its 50-day line");
