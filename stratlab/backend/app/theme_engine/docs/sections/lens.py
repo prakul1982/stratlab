@@ -53,6 +53,15 @@ def family_companies(fam: str) -> str:
     return n if fam in _ARE or n.endswith("companies") else f"{n} companies".strip()
 
 
+def any_company(m, rows: list[dict]) -> str:
+    """Whom these measures, found for none of the lens's family, are missing for: "any company counted", or the family's own companies where one of another
+    family has one of them. ov r1 (Capital markets: "Not stored for any company counted: ROE, P/E", with two of another family that have both)."""
+    sp = LIB.get(m.lens.family)
+    read = [k for k in (sp.kpis if sp else []) if k.id in {r["id"] for r in rows}]
+    found = any((v := LIB.figure_of(c.figures, k)) is not None and v.usable() for c in m.companies.values() if c.decision.counted() for k in read)
+    return f"any of the theme's {family_companies(m.lens.family)}" if found else "any company counted"
+
+
 def kpi_rows(ctx: Ctx) -> list[dict]:
     """The theme family's KPIs with their status (model.lens.kpi_status, lens/library)."""
     # (a stored theme's definitions are read again: LIB.means, so one built before a definition was put right prints today's)
@@ -73,7 +82,7 @@ def extended_figure(ctx: Ctx, k: dict) -> list[dict]:
     if k["status"] == "populated" and refs.usable(m, k["ref"]):
         return [{"text": " Median "}, S.ref_cell(m, k["ref"]), {"text": ", "}] + _of_spans(ctx, k["ref"]) + \
             [{"text": f", {LIB.period_text(k).lower()}, {LIB.source_text(k).lower()}."}]
-    return [{"text": " Not stored for any company counted."}]
+    return [{"text": f" Not stored for {any_company(m, [k])}."}]
 
 
 def _measure(k: dict) -> str:
@@ -113,7 +122,7 @@ def tile_order(m, pop: list[dict]) -> list[dict]:
     return sorted(pop, key=lambda k: (not refs.usable(m, k["ref"]), not k.get("core", True)))
 
 
-def not_disclosed_note(names: list[str], wider: int = 0, found: list[str] | None = None) -> str:
+def not_disclosed_note(names: list[str], wider: int = 0, found: list[str] | None = None, whom: str = "any company counted") -> str:
     """The measures no company counted has stored, in one line (named, never shown as a figure; what each is: in the appendix). ov r1
     (Renewable energy: "found so far: 4 of the 14", and six named as not stored): the family's wider measures not stored are counted with them; `found`: the wider ones that are, which no row here shows (Ports and
     shipping: "found so far: 3 of the 15" over a table of two): "ten of twelve wider ones"."""
@@ -121,7 +130,7 @@ def not_disclosed_note(names: list[str], wider: int = 0, found: list[str] | None
         return ""             # every main measure found: a line on the wider ones alone would only take a page to itself
     n = len(found or [])
     more = "" if not wider else f"{T.number_word(wider)} of {T.number_word(wider + n)} wider ones" if n else f"{T.number_word(wider)} wider measure{'' if wider == 1 else 's'}"
-    return "Not stored for any company counted: " + ", ".join(names) + ((", and " if len(names) > 1 else " and ") + more if more else "") + "." + (
+    return f"Not stored for {whom}: " + ", ".join(names) + ((", and " if len(names) > 1 else " and ") + more if more else "") + "." + (
         f" The wider measure{'' if n == 1 else 's'} found {'is' if n == 1 else 'are'} in the appendix." if n and not wider else "")
 
 
@@ -179,8 +188,9 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
                        [S.col("kpi", "Measure"), S.col("what", "What it is")], out, priority=3, appendix=True)
     nd = [k for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)]
     lost = lambda k: not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)      # noqa: E731
-    note = not_disclosed_note([_measure(k) for k in nd], sum(1 for k in kpi_rows(ctx) if not k.get("core", True) and lost(k)),
-                              [k["name"] for k in kpi_rows(ctx) if not k.get("core", True) and k["status"] == "populated"])
+    wider = [k for k in kpi_rows(ctx) if not k.get("core", True)]
+    note = not_disclosed_note([_measure(k) for k in nd], sum(1 for k in wider if lost(k)), [k["name"] for k in wider if k["status"] == "populated"],
+                              any_company(m, nd + [k for k in wider if lost(k)]))
     if not out:
         return None
     return S.table(bid, f"{family_name(m.lens.family)}: the measures the companies disclose",

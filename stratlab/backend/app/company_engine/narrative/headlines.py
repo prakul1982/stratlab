@@ -320,6 +320,14 @@ def method(model, sym: str) -> list[dict] | None:
                  ["Built from ", Count("model:years", " year", " years"), " of filed figures to ", Ref("header:figures_as_of")])
 
 
+def _above(model, Y: str, what: str, other: str) -> list:
+    """Net profit set above another line of the year. ov r1 (Amj Land: "Net profit of ₹15 cr is above the operating profit (EBITDA) of ₹15 cr"): two amounts
+    that print the same are said once."""
+    net = f"st:profit@{Y}"
+    same = R.display(model, net) == R.display(model, other)
+    return ["Net profit of ", Ref(net), " in ", Y, f" is above {what}", *([] if same else [" of ", Ref(other)])]
+
+
 def business(model, sym: str, Y: str) -> list[dict] | None:
     cost, sales = Ref(f"st:expenses@{Y}"), Ref(f"st:sales@{Y}")
     c, s = (R.value(model, x.id) if R.usable(model, x.id) else None for x in (cost, sales))
@@ -336,11 +344,9 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
                   ", on sales of ", Ref(f"st:sales@{Y}")] if out == "other_income" else None,
                  ["Of the profit before tax of ", Ref(f"st:pbt@{Y}"), " in ", Y, ", ", Ref(f"st:other_income@{Y}"),
                   " came from other income and one-offs"] if out == "other_most" else None,
-                 ["Net profit of ", Ref(f"st:profit@{Y}"), " in ", Y, " is above the operating profit (EBITDA) of ", Ref(f"st:ebitda@{Y}")]
-                 if out == "ebitda" and not lost(model, f"st:ebitda@{Y}") else None,
-                 ["Net profit of ", Ref(f"st:profit@{Y}"), " in ", Y, " is above the profit before tax of ", Ref(f"st:pbt@{Y}")]
-                 if out == "after_tax" and not lost(model, f"st:pbt@{Y}") else None,
-                 ["Net profit of ", Ref(f"st:profit@{Y}"), " in ", Y, " is above the year's sales of ", Ref(f"st:sales@{Y}")] if out == "sales" else None,
+                 _above(model, Y, "the operating profit (EBITDA)", f"st:ebitda@{Y}") if out == "ebitda" and not lost(model, f"st:ebitda@{Y}") else None,
+                 _above(model, Y, "the profit before tax", f"st:pbt@{Y}") if out == "after_tax" and not lost(model, f"st:pbt@{Y}") else None,
+                 _above(model, Y, "the year's sales", f"st:sales@{Y}") if out == "sales" else None,
                  [*costs,
                   Made(", and profit before tax was ", f"st:pbt@{Y}", ", and the loss before tax was ")],
                  ["On ", Ref(f"st:sales@{Y}"), " of sales in ", Y, Made("", f"st:pbt@{Y}", " the loss before tax was ")] if lost(model, f"st:pbt@{Y}") else

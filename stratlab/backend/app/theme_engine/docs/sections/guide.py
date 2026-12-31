@@ -292,7 +292,7 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
     from .lens import NUMBERS_IDS, sector_lens
     m = ctx.model
     secs = sector_lens(ctx, NUMBERS_IDS, "The numbers that matter") or []
-    from .lens import kpi_rows, too_few
+    from .lens import any_company, kpi_rows, too_few
     rows = kpi_rows(ctx)
     if rows:                 # design round 1: what each measure means, with its median or "not disclosed" (it ran to the appendix)
         # lens174 (owner, 16 Dec): the lens page shows the core measures; the guide's cards carry the extended ones: every extended
@@ -307,21 +307,21 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
         cards = [k for k in rows if k["id"] in ids]
         rest = [k["name"] for k in rows if k["id"] not in ids]
         rest_core = [k["name"] for k in rows if k["id"] not in ids and k.get("core", True) and secs and shown_(k)]
-        rest_gone = [k["name"] for k in rows if k["id"] not in ids and k.get("core", True) and not (secs and shown_(k))]          # ov r1 (US REITs: "On the pages before this one: Debt / EBITDA", on none of them)
-        rest_ext = [k["name"] for k in rows if k["id"] not in ids and not k.get("core", True) and not shown_(k)]
+        rest_gone = [k for k in rows if k["id"] not in ids and k.get("core", True) and not (secs and shown_(k))]          # ov r1 (US REITs: "On the pages before this one: Debt / EBITDA", on none of them)
+        rest_ext = [k for k in rows if k["id"] not in ids and not k.get("core", True) and not shown_(k)]
         rest_ext_shown = [k["name"] for k in rows if k["id"] not in ids and not k.get("core", True) and shown_(k)]
         line = " ".join(x for x in (
             # ov r1 (Public sector banks: "On the pages before this one: ..." with no measure's page before it): said only where the lens has its page
             ("On the pages before this one: " + ", ".join(rest_core) + ".") if rest_core else "",
-            ("Also read, and not stored for any company counted: " + ", ".join(rest_gone) + ".") if rest_gone else "",
-            ("Wider measures not stored for any company counted: " + ", ".join(rest_ext) + ".") if rest_ext else "",
+            (f"Also read, and not stored for {any_company(m, rest_gone)}: " + ", ".join(k["name"] for k in rest_gone) + ".") if rest_gone else "",
+            (f"Wider measures not stored for {any_company(m, rest_ext)}: " + ", ".join(k["name"] for k in rest_ext) + ".") if rest_ext else "",
             ("Wider measures disclosed, with no room for a card here: " + ", ".join(rest_ext_shown) + ".") if rest_ext_shown else "") if x)
         items = []
         for k in cards:
             ok = k["status"] == "populated" and usable(ctx, k["ref"])
             items.append({"key": k["id"], "title": S.text_cell(k["name"]), "text": S.text_cell(k["definition"]),
                           "sub": [{"text": "Median "}, S.ref_cell(m, k["ref"])] if ok else
-                          [{"text": "Found for too few companies to compare" if too_few(m, k) else "Not found for any company counted"}]})
+                          [{"text": "Found for too few companies to compare" if too_few(m, k) else f"Not found for {any_company(m, [k])}"}]})
         secs.append(S.section("numbers_means", "numbers", "The numbers that matter",
                               H.headline("lens_means_main" if rest else "lens_means", m),
                               [S.visual("icons", "numbers_means", "What each measure means", {"items": items, "cols": 3 if len(items) <= 9 else 4},
@@ -371,7 +371,7 @@ def _stored(ctx: Ctx, fig: str) -> list | None:
     prints it: its lens row's ref when usable from three companies or more; None when StratLab stores no such median."""
     if not fig:
         return None
-    from .lens import kpi_rows, too_few
+    from .lens import any_company, kpi_rows, too_few
     for k in kpi_rows(ctx):
         if str(k.get("id")) == fig and k.get("status") == "populated" and usable(ctx, k["ref"]) and not too_few(ctx.model, k):
             return [{"text": "Industry median "}, S.ref_cell(ctx.model, k["ref"])]

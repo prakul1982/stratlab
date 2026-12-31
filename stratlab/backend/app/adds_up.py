@@ -569,6 +569,21 @@ def _above_pbt(d, ln, m):
         return f"{a:g} is not above {b:g}"
 
 
+@claim(r"[Nn]et profit of <(\d+)>[^<]* is above (?:the )?(operating profit \(EBITDA\)|profit before tax|year's sales)(?! of <)")
+def _above_unsaid(d, ln, m):
+    a, y = ln.v(m[1]), ln.cells[int(m[1])]["ref"].split("@")[-1]
+    b = d.v(f"st:{ {'o': 'ebitda', 'p': 'pbt', 'y': 'sales'}[m[2][0]]}@{y}")
+    if a is not None and b is not None and a <= b:
+        return f"{a:g} is not above {b:g}"
+
+
+@claim(r"<(\d+)>[^<.;]* is (above|below) [^<.;]*<(\d+)>")
+def _printed_apart(d, ln, m):
+    a, b = ln.cells[int(m[1])], ln.cells[int(m[3])]
+    if a.get("text") == b.get("text") and a["ref"] != b["ref"]:
+        return f"“{a.get('text')}” is {m[2]} an amount that prints the same"
+
+
 @claim(r"^(Other income and one-offs were half or more of|Other income and one-offs were at least the whole|Net profit was above the operating profit|Net profit was above the year's whole sales)"
        r"[^:]*? in (\w{3} \d{4}): that year's")
 def _outside(d, ln, m):

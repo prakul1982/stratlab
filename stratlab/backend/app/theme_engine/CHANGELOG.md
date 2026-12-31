@@ -101,6 +101,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.
 - 2026-12-31, round 23, under the same versions: a company of the deck keeps its page to itself (two short ones no longer share one: IndiGo's figures stood unnamed under
   "Revenue at GMR Airports").
+- 2026-12-31, round 25, under the same versions: "Not stored for any company counted" is said only where no company counted has the measure; where one of another family
+  has it, the line names the family it reads ("any of the theme's exchanges and brokers").
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 
