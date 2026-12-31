@@ -12,7 +12,7 @@ import { FactBoxes, FigureLine, SlimRow, Tag } from "../../components/kit/blocks
 import { SwitchBox } from "../../components/Switch";
 import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns, useOpenRow } from "../../components/viz";
 import { fyRole, movedYearNote, openFy } from "../../lib/fy";
-import { useAskedFy } from "../../lib/useFy";
+import { useAskedFy, useTellFy } from "../../lib/useFy";
 import { usePersisted } from "../../lib/persist";
 import { useEvenPairs } from "../../lib/evenPairs";
 import { useViewState } from "../../lib/viewState";
@@ -90,7 +90,7 @@ function DividendsTab({ at, picks }: Slots) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  const asked = useAskedFy();             // a link's year ("?fy=2026", from My Holdings) is the year it opens on
+  const tellFy = useTellFy(), asked = useAskedFy();             // a link's year ("?fy=2026", from My Holdings) is the year it opens on
   const fyNow = useRef<number | null>(null);            // the year shown, read where a reply lands (no state set inside another's updater)
   fyNow.current = fy;
   const show = useCallback((d: Dividends, fresh = false) => {
@@ -175,7 +175,7 @@ function DividendsTab({ at, picks }: Slots) {
   return (
     <>
       {upload}
-      {y && <Actions at={picks}><Pick label="Tax year" testId="tools-year" value={String(y.fy)} onChange={(x) => { setFy(Number(x)); setMovedFrom(null); }} options={yearOptions(v.years, v.current_fy).map((o) => ({ ...o, value: String(o.value) }))} /></Actions>}
+      {y && <Actions at={picks}><Pick label="Tax year" testId="tools-year" value={String(y.fy)} onChange={(x) => { setFy(Number(x)); tellFy(Number(x), { tab: "dividends" }); setMovedFrom(null); }} options={yearOptions(v.years, v.current_fy).map((o) => ({ ...o, value: String(o.value) }))} /></Actions>}
       {v.locked && <PlanNote>Dividends by company, with the TDS expected and the US tax withheld, are on the Basic plan.</PlanNote>}
       {note && <p className="k-small" role="status" data-testid="dividends-read">{note}</p>}
       {(v.checking ?? 0) > 0 && <div data-testid="dividends-checking"><Working small label="Collecting the rest of your stocks' dividends…" /></div>}
@@ -227,7 +227,7 @@ function AdvanceTab({ at, picks, onTab }: Slots & { onTab: (t: Tab) => void }) {
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
   const [fy, setFy] = useState<number | null>(null);
-  const asked = useAskedFy();
+  const tellFy = useTellFy(), asked = useAskedFy();
   const { view: f, set } = useViewState("tax-advance", ADVANCE_VIEW, ADVANCE_ALLOWED, ["regime"]);
   const [exempt, setExempt] = useState<Ltcg | null>(), openRow = useOpenRow("tax-advance");
   const [tall, setTall] = usePersisted<number>("stratlab.tools.high.v2", 760);          // as tall as this account's picture was last time, so nothing under it moves
@@ -313,14 +313,14 @@ function AdvanceTab({ at, picks, onTab }: Slots & { onTab: (t: Tab) => void }) {
     <>
       {remindBtn}
       <Actions at={picks}>
-        <Pick label="Tax year" testId="tools-fy" value={String(v.fy)} onChange={(x) => setFy(Number(x))} options={[v.current_fy, v.current_fy - 1].map((x) => ({ value: String(x), label: `FY ${x}-${String(x + 1).slice(2)}${x === v.current_fy ? " (this year)" : ""}` }))} />
+        <Pick label="Tax year" testId="tools-fy" value={String(v.fy)} onChange={(x) => { setFy(Number(x)); tellFy(Number(x), { tab: "advance" }); }} options={[v.current_fy, v.current_fy - 1].map((x) => ({ value: String(x), label: `FY ${x}-${String(x + 1).slice(2)}${x === v.current_fy ? " (this year)" : ""}` }))} />
         {!v.empty && <Pick label="Regime" testId="tools-regime" value={regime} fallback={saved} options={[{ value: "new", label: "New" }, { value: "old", label: "Old" }]} onChange={(x) => set({ regime: x === saved ? "" : x })} />}
       </Actions>
       {/* DH-021: the shares of the year's tax are shown on every plan (below); what Pro adds is said as itself */}
       {v.locked && <PlanNote>Taking off your TDS and payments, the amount still due by each date and the interest under sections 234A, 234B and 234C are on the Pro plan.</PlanNote>}
       {/* DH-020: a year before still owes tax: said at the top, with a way to it */}
       {v.owed && v.owed.fy !== v.fy && (
-        <Notice label="Tax still unpaid" action={{ label: `Show ${v.owed.label}`, onClick: () => setFy(v.owed!.fy) }}>
+        <Notice label="Tax still unpaid" action={{ label: `Show ${v.owed.label}`, onClick: () => { setFy(v.owed!.fy); tellFy(v.owed!.fy, { tab: "advance" }); } }}>
           <b>{v.owed.label}: {inr(v.owed.total)} still unpaid</b>, with the interest on it. Self-assessment tax is paid before the return is filed (section 140A); the return's due date is {dateOnly(v.owed.due)}.
         </Notice>
       )}

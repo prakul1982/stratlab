@@ -12,7 +12,7 @@ import { BoxRow, DateTile, EmptyBox, FactBoxes, FigureTiles, type IconName, Icon
 import { CalmHead, Pick } from "../../components/viz";
 import { AGE_TEXT, type Cell, type Glance, isFigure, type Line, linesText, noteLook, plainSheet, type Sheet, whichReturn } from "../../lib/itr";
 import { fyLink, movedYearNote } from "../../lib/fy";
-import { useAskedFy } from "../../lib/useFy";
+import { useAskedFy, useTellFy } from "../../lib/useFy";
 import { dateOnly, inr, minus } from "../../lib/format";
 import { featureName } from "../../lib/gates";
 import { PLAN_NAME } from "../../lib/plans";
@@ -146,7 +146,7 @@ function ItrExportPageInner() {
   const [getting, setGetting] = useState<Format | null>(null);
 
   const [movedFrom, setMovedFrom] = useState<number | null>(null);      // the empty year it opened past, if it did
-  const asked = useAskedFy();             // a link's year ("?fy=2025") is the year it opens on
+  const tellFy = useTellFy(), asked = useAskedFy();             // a link's year ("?fy=2025") is the year it opens on
   const one = useCallback((fy?: number) => api<View>(`/money/itr${fy ? `?fy=${fy}` : ""}`), []);
   /** A year picked by hand opens as it is. */
   const load = useCallback((fy: number) => {
@@ -193,7 +193,7 @@ function ItrExportPageInner() {
     <div className="k-page itr-page" data-plan-notes="own">
       <CalmHead eyebrow="Money · Tax" title="Your return, ready for your CA" label="ITR export"
         info="Schedule 112A scrip by scrip, Schedule CG, dividends, intraday and F&O turnover, tax paid, foreign income and Schedule FA, to download as a spreadsheet or one PDF for your CA. What the return needs beyond them is under Not in the file. Only you can see these figures." infoLabel="What is in the schedules">
-        <Pick label="Tax year" testId="itr-fy" value={String(loadingFy ?? v?.fy ?? "")} disabled={!v} onChange={(x) => { load(Number(x)); }}
+        <Pick label="Tax year" testId="itr-fy" value={String(loadingFy ?? v?.fy ?? "")} disabled={!v} onChange={(x) => { load(Number(x)); tellFy(Number(x)); }}
           options={v ? v.years.map((y) => ({ value: String(y), label: `${fyLabel(y)} (AY ${y + 1}-${String(y + 2).slice(2)})` })) : [{ value: "", label: "…" }]} />
       </CalmHead>
 

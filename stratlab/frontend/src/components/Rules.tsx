@@ -352,15 +352,15 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
       { l: { t: "ema", p: 20 }, op: closesShort ? "xa" : "xb", r: { t: "ema", p: 50 } },
       { l: { t: "rsi", p: 14 }, op: closesShort ? "xb" : "xa", r: { t: "num", v: closesShort ? 30 : 70 } },
     ];
-    const choices = common.filter((c, i, all) => all.findIndex((x) => JSON.stringify(x) === JSON.stringify(c)) === i);
     const say = (c: Cond) => `${refName(c.l)} ${opSay(c.op)} ${c.r.t === "num" ? c.r.v : refName(c.r)}`;
+    const choices = common.filter((c, i, all) => all.findIndex((x) => say(x) === say(c)) === i);          // one reading, one choice, however the rule was written down
     return (
       <Pop title={label} label={`+ ${label}`} cls="add-rule" plain>
         {(close) => (
           <div className="k-stack">
             <b className="k-small">{closesShort ? "Buy back when…" : "Sell when…"}</b>
             {choices.map((c, i) => (
-              <button key={say(c)} type="button" className="btn quiet sm" onClick={() => { addRule(key, c); close(); }}>
+              <button key={say(c)} type="button" className="btn quiet sm k-choice-btn" onClick={() => { addRule(key, c); close(); }}>
                 {say(c)}{i === 0 && turn.length ? " (the entry turning back)" : ""}
               </button>
             ))}

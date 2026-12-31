@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Close } from "../IconsLite";
 import { firstFocus, trapTab } from "../../lib/focusTrap";
@@ -147,10 +147,20 @@ export function Dialog({ title, onClose, children, wide, sheet, fallback, label,
 /** A popover's focus: into `panel` when it opens (its first `[role=menuitem]`, field or button, else the panel), Esc
  * and a click outside close it, and focus goes back to `trigger` when it closes with focus inside it or lost. */
 export function usePopover(open: boolean, setOpen: (v: boolean) => void, trigger: RefObject<HTMLElement | null>, panel: RefObject<HTMLElement | null>,
-  { focusInto = true, outside }: { focusInto?: boolean; outside?: RefObject<HTMLElement | null> } = {}) {
+  { focusInto = true, outside, keepIn = true }: { focusInto?: boolean; outside?: RefObject<HTMLElement | null>; /** false: the menu picks its own side */ keepIn?: boolean } = {}) {
   const close = useRef(setOpen);
   close.current = setOpen;
   const was = useRef(false);
+  // it stays on the screen, whatever its button stands beside: past the right edge it moves back by what is over, never past the left one (31 Dec 2026: "+ Add exit
+  // rule", a link at the end of its row, opened an editor a third of which was outside the page)
+  useLayoutEffect(() => {
+    const p = open && keepIn ? panel.current : null;
+    if (!p) return;
+    const r = p.getBoundingClientRect(), wide = document.documentElement.clientWidth;
+    const by = r.right > wide - 8 ? Math.max(8 - r.left, wide - 8 - r.right) : r.left < 8 ? 8 - r.left : 0;
+    if (Math.abs(by) >= 1 && getComputedStyle(p).position === "absolute") p.style.translate = `${Math.round(by)}px 0`;
+    return () => { p.style.translate = ""; };
+  }, [open, panel, keepIn]);
   useEffect(() => {
     if (open) {
       was.current = true;

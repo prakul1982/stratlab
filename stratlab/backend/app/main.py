@@ -2091,6 +2091,11 @@ def export_strategy(req: SaveStrategyReq, profile=Depends(current_profile)):
 TRADE_COLUMNS = ("symbol", "side", "opened", "closed", "qty", "entry_price", "exit_price", "pnl_after_costs", "return_pct", "why_closed")
 
 
+def _px(v):
+    """A price as a file holds it: a ten-thousandth is the smallest step any market here quotes in, bar coins worth less than one."""
+    return round(v, 4) if isinstance(v, float) and abs(v) >= 1 else v
+
+
 def trades_csv(exp: dict) -> str:
     """One experiment's trades as CSV, oldest first: the rows its verdict page lists (a still-open one valued at the last
     close, with no close time), in the instrument's own currency. Plain values, no formulas: a cell starting with = + - @
@@ -2106,7 +2111,7 @@ def trades_csv(exp: dict) -> str:
         qty, entry, pnl = t.get("qty") or 0, t.get("entry") or 0, t.get("pnl") or 0
         ret = round(pnl / (qty * entry) * 100, 4) if qty and entry else t.get("ret")
         w.writerow([safe(x) for x in (t.get("symbol") or inst.get("symbol") or "", t.get("side") or "long", t.get("entry_t") or "",
-                                      t.get("exit_t") or "", qty, entry, t.get("exit"), round(pnl, 2), ret,
+                                      t.get("exit_t") or "", qty, _px(entry), _px(t.get("exit")), round(pnl, 2), ret,
                                       t.get("why") if t.get("exit_t") else "Still open: valued at the last close")])
     return buf.getvalue()
 

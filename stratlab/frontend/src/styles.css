@@ -863,6 +863,7 @@ ul.orders li { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseli
   background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .18); }
 .more-pop button { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px;
   padding: 9px 10px; border-radius: 8px; cursor: pointer; text-align: left; }
+.more-gap { flex: none; width: 15px; }
 .more-pop button:hover, .more-pop button:focus-visible { background: var(--chip); outline: none; }
 .more-pop button.danger { color: var(--orange-ink); }
 .more-pop[hidden] { display: none; }
@@ -2239,6 +2240,8 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 .k-sec-chev { width: 8px; height: 8px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(2px) rotate(-135deg); transition: transform .15s; }
 .k-sec-fold[aria-expanded="false"] .k-sec-chev { transform: translateY(-2px) rotate(45deg); }
 .k-sec-menu { position: relative; z-index: 1; }
+/* open, its choices lie over the rows and tags of its own section too */
+.k-sec-menu:has(.more-pop) { z-index: 6; }
 .k-sec-pop { left: auto; right: 0; min-width: 160px; }
 .k-sec-pop button.off { color: var(--muted); opacity: .55; cursor: default; }
 .k-sec-pop button.off:hover { background: transparent; }

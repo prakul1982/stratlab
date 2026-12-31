@@ -21,7 +21,7 @@ import { CostHow, CostNotes, costLock, costOf, costsShown, CostsPart, ter, useFu
 import { allFalls, BehaviourHow, BehaviourNotes, behaviourLock, behaviourShown, behaviourOf, fallCols, FallsTable, HabitsPart, hasGap, timingCols, timingRows, TimingTable, useFundBehaviour } from "./FundBehaviour";
 import { movedYearNote, openFy } from "../../lib/fy";
 import { importLine, mfLockLine } from "../../lib/mfImport";
-import { useAskedFy } from "../../lib/useFy";
+import { useAskedFy, useTellFy } from "../../lib/useFy";
 import { PlanInline } from "../../components/PlanInterest";
 import { InboxButton, InboxPanel, useInbox } from "../../components/InboxPanel";
 import { MemberScope } from "../../components/MemberScope";
@@ -86,7 +86,7 @@ function MutualFundsPageInner() {
   const [result, setResult] = useState<ImportReply | null>(null);
   const [fy, setFy] = useState<number | null>(null);
   const [movedFrom, setMovedFrom] = useState<number | null>(null);      // the empty year it opened past, if it did
-  const asked = useAskedFy();             // a link's year ("?fy=2025") is the year it opens on
+  const tellFy = useTellFy(), asked = useAskedFy();             // a link's year ("?fy=2025") is the year it opens on
   const [asking, setAsking] = useState(false);
   const resetFile = useRef<() => void>(() => undefined);
   const phone = usePhone();
@@ -371,7 +371,7 @@ function MutualFundsPageInner() {
           b && falls.length > 0 && { id: "mf-falls", name: "Sold after a fall", what: `redemptions ${b.fall_pct}% or more under the fund's high`, count: falls.length, icon: "line", tint: "red", csv: { name: "mutual funds sold after a fall", label: "Sold after a fall", columns: fallCols(true), rows: falls }, body: () => <BehindPart label="Sold after a fall"><FallsTable b={b} /></BehindPart> },
           { id: "mf-gains", open: "wide", name: "Capital gains by year", count: view.gains?.years.length || undefined, what: "each tax year's gains, how they are taxed, and dividends paid out", csv: { name: "mutual fund gains by rate", label: "Gains by rate", columns: bucketCols, rows: y?.buckets ?? [] }, body: () => (
             <BehindPart label="Capital gains by year" tools={(view.gains?.years.length ?? 0) > 0 ? (
-              <Pick label="Financial year" value={String(fy ?? "")} onChange={(x) => { setFy(Number(x)); setMovedFrom(null); }}
+              <Pick label="Financial year" value={String(fy ?? "")} onChange={(x) => { setFy(Number(x)); tellFy(Number(x)); setMovedFrom(null); }}
                 options={view.gains!.years.map((x) => ({ value: String(x.fy), label: `${x.label}${x.fy === view.gains!.current_fy ? " (this year)" : ""}` }))} />) : undefined}>
               {/* the limit it lifts is named, as on Plans (DP2-012: the lock didn't say Free keeps 5 funds; LIVE11B-008: only once the schemes held reach it) */}
               {!view.gains_allowed && <PlanNote>{mfLockLine(held.length, LIMITS.free.mf_schemes, view.gains_plan)}</PlanNote>}
