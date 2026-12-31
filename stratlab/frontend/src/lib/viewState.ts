@@ -64,14 +64,17 @@ export function useViewState<T extends ViewChoices>(key: string, defaults: T, al
 /* The figures a reader types into a sum (31 Dec 2026: a reload lost all of them, and a shared address opened the sum at its first figures). They stand in the
  * address, only the ones that differ from where the sum opens, as `name~figure` one after another: never kept on the device, as they are of one company. */
 export type SumInputs = Record<string, number | string>;
-/** Where the address leaves a sum: its opening figures with the address's own over them. A name the sum hasn't, a figure that is none, or a word it doesn't offer is left out. */
-export function readInputs<T extends object>(open: T, said: string | null, words: { [K in keyof T]?: readonly string[] } = {}): T {
+/** The figures a sum's boxes take, by name: [least, most]. */
+export type InputLimits = Readonly<Record<string, readonly [number, number]>>;
+/** Where the address leaves a sum: its opening figures with the address's own over them. A name the sum hasn't, a figure that is none, or a word it doesn't offer is left out;
+ * with `limits`, so is a figure no box of the page would take. */
+export function readInputs<T extends object>(open: T, said: string | null, words: { [K in keyof T]?: readonly string[] } = {}, limits?: InputLimits): T {
   const out = { ...open } as SumInputs, first = open as SumInputs;
   for (const part of (said ?? "").split("_")) {
     const [k, v] = [part.slice(0, part.indexOf("~")), part.slice(part.indexOf("~") + 1)];
     if (!Object.keys(first).includes(k) || v === "") continue;
     if (typeof first[k] === "string") { if ((words as Record<string, readonly string[] | undefined>)[k]?.includes(v)) out[k] = v; }
-    else if (Number.isFinite(Number(v))) out[k] = Number(v);
+    else if (Number.isFinite(Number(v)) && (!limits || (limits[k] && Number(v) >= limits[k][0] && Number(v) <= limits[k][1]))) out[k] = Number(v);
   }
   return out as T;
 }
@@ -79,9 +82,9 @@ export const writeInputs = <T extends object>(open: T, now: T): string => Object
   .map((k) => `${k}~${typeof (now as SumInputs)[k] === "number" ? Number(((now as SumInputs)[k] as number).toPrecision(12)) : (now as SumInputs)[k]}`).join("_");
 
 /** A sum's figures as state, in the address under `name` a moment after the last change (a slider moves many times a second). */
-export function useInputs<T extends object>(name: string, open: T, words?: { [K in keyof T]?: readonly string[] }): [T, Dispatch<SetStateAction<T>>] {
+export function useInputs<T extends object>(name: string, open: T, words?: { [K in keyof T]?: readonly string[] }, limits?: InputLimits): [T, Dispatch<SetStateAction<T>>] {
   const put = usePut();
-  const [x, setX] = useState<T>(() => readInputs(open, new URLSearchParams(window.location.search).get(name), words));
+  const [x, setX] = useState<T>(() => readInputs(open, new URLSearchParams(window.location.search).get(name), words, limits));
   const said = writeInputs(open, x);
   useEffect(() => {
     const at = window.setTimeout(() => put((q) => { if ((q.get(name) ?? "") === said) return false; if (said) q.set(name, said); else q.delete(name); return true; }), 300);

@@ -6,6 +6,7 @@ import { deckWhenReady, DeckNotReady } from "../lib/deckReady";
 import { companyWorkbookLock } from "../lib/account";
 import { companyDeckOpen, passAnswers } from "../lib/deckPass";
 import { download } from "../lib/share";
+import { ownFigures, workbookPath, type OwnFigures } from "../lib/workbookPath";
 import { DownloadNote, Working } from "./kit";
 import { DeckPassDialog, useDeckPass } from "./DeckPass";
 import { Download } from "./Icons";
@@ -15,8 +16,9 @@ import { Download } from "./Icons";
  * /research/deep/{symbol}/workbook). Built from the version the deck is drawn from; while that version is being built the server answers 202
  * {"preparing", "retry_after"} and the kit's bar shows while the button asks again (lib/deckReady's waits), never an error at once. A
  * company deck's plan rules: on a plan without company decks the button says where it is; it counts as that company's deck of the month. */
-export function CompanyWorkbookButton({ region, symbol, name, lead }: { region: "IN" | "US"; symbol: string; name: string;
-  /** the calculator's own, by name, first in its row over the inputs (Release 229; web246: at the top right, as every page button) */ lead?: boolean }) {
+export function CompanyWorkbookButton({ region, symbol, name, lead, typed }: { region: "IN" | "US"; symbol: string; name: string;
+  /** the calculator's own, by name, first in its row over the inputs (Release 229; web246: at the top right, as every page button) */ lead?: boolean;
+  /** the reader's own figures of "Value it yourself", as its address holds them; a button elsewhere on the company's page reads them from the address */ typed?: OwnFigures }) {
   const { me, refreshMe } = useApp();
   const [making, setMaking] = useState(false);
   const [preparing, setPreparing] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export function CompanyWorkbookButton({ region, symbol, name, lead }: { region: 
     if (locked) { if (pass) setOffer(companyWorkbookLock()); else setError(companyWorkbookLock()); return; }
     setMaking(true); setError(null);
     try {
-      const path = `/research/deep/${encodeURIComponent(symbol)}/workbook${region === "US" ? "?region=US" : ""}`;
+      const path = workbookPath(region, symbol, typed ?? ownFigures(window.location.search));
       const blob = await deckWhenReady(() => api<Response>(path, { raw: true }),
         { onWait: () => setPreparing(`Preparing ${name}'s Excel model: building its figures`) });
       download(blob, deckFileName(`${name} model`, "xlsx"));
