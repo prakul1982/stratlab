@@ -4,6 +4,7 @@ Used for index levels, charts, Indian quotes when Kite is offline, and as the
 data source for US, UK, European, Japanese and forex backtests."""
 import time
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -216,6 +217,8 @@ class Yahoo(Source):
         # (symbol, timeframe) -> (when the source answered, days, the chart): mem257, its candles by column (app/columns.py), and bounded in
         # bytes in the caches' one budget (500 companies' two years, as dicts, were over 100 MB outside it)
         self._recent = TTLCache(max_items=500, max_bytes=20 * 1024 * 1024)
+        self.bse_name = lambda code: None       # main.py's: a BSE scrip code -> its trading symbol
+        self._named: dict[str, str] = {}        # "508571.BO" -> the symbol the source has it under (only those found by name)
 
     def check(self, r: httpx.Response):
         # a symbol the source has never heard of is answered 404: a wrong symbol, not a fault (RC1-004: Compare with "ZZZZ" said
@@ -223,6 +226,26 @@ class Yahoo(Source):
         if r.status_code == 404:
             raise NotFound(self.name, "No prices found for that symbol. Check it and try again.")
         super().check(r)
+
+    def _history(self, symbol: str, params: dict, ttl: float, host: str = "") -> tuple[dict, float]:
+        """(a symbol's price history as the source answers it, when it answered). ov257 (live, 28-31 Dec: no chart overnight for some fifty BSE
+        companies a night, "No prices found for that symbol"): the source knows some BSE companies by their trading symbol only, not by
+        their six-digit code, so one it doesn't know by code is asked for by name (`bse_name`), and by that name from then on."""
+        path = f"{host}/v8/finance/chart/"
+        known = self._named.get(symbol)
+        try:
+            return self.fetch(path + (known or symbol), params, ttl=ttl, with_time=True)
+        except NotFound:
+            code = symbol[:-3]
+            name = None if known or not (symbol.endswith(".BO") and len(code) == 6 and code.isdigit()) else self.bse_name(code)
+            if not name or name == code:
+                raise
+            got = self.fetch(f"{path}{quote(name)}.BO", params, ttl=ttl, with_time=True)
+            res = ((got[0] or {}).get("chart") or {}).get("result") or [{}]
+            if len(res[0].get("timestamp") or []) < 2:            # the name is known, and no history kept under it
+                raise
+            self._named[symbol] = f"{quote(name)}.BO"
+            return got
 
     RECENT_FOR = 12 * 3600       # the longest any caller reuses a chart for (`ttl`)
     WINDOW = 760                 # days of daily candles fetched when looking an instrument up (scan and rotation need ~700)
@@ -265,9 +288,7 @@ class Yahoo(Source):
         end = now - now % step + step
         params = {"interval": interval, "period1": end - days * 86400, "period2": end,
                   "includePrePost": "false", "events": "div,splits"}
-        path = f"{OTHER_HOST if fresh else ''}/v8/finance/chart/{symbol}"
-        data, at = self.fetch(path, params,
-                              ttl=ttl if ttl is not None else (1800 if tf == "1d" else 60), with_time=True)
+        data, at = self._history(symbol, params, ttl if ttl is not None else (1800 if tf == "1d" else 60), OTHER_HOST if fresh else "")
         res = ((data or {}).get("chart") or {}).get("result") or []
         if not res:
             err = ((data or {}).get("chart") or {}).get("error") or {}
@@ -340,8 +361,8 @@ class Yahoo(Source):
         {"dividends": [{"date", "amount"}], "splits": [{"date", "numerator", "denominator"}]}. Past ex-dates only."""
         now = int(time.time())
         end = now - now % 3600 + 3600
-        data = self.fetch(f"/v8/finance/chart/{symbol}", {"interval": "1d", "period1": end - days * 86400, "period2": end,
-                                                          "includePrePost": "false", "events": "div,splits"}, ttl=12 * 3600)
+        data, _ = self._history(symbol, {"interval": "1d", "period1": end - days * 86400, "period2": end, "includePrePost": "false",
+                                         "events": "div,splits"}, 12 * 3600)
         res = ((data or {}).get("chart") or {}).get("result") or []
         if not res:
             raise SourceError(self.name, f"No price history for {symbol}.")

@@ -9403,6 +9403,15 @@ def _load_bse_map():
             pass
 
 
+def bse_name(code: str) -> str | None:
+    """A BSE-only company's trading symbol by its scrip code, from the saved list."""
+    _load_bse_map()
+    return str((_bse_map.get(code) or {}).get("ts") or "").strip().upper() or None
+
+
+research_hub.yahoo.bse_name = bse_name
+
+
 def bse_code(sym: str) -> str | None:
     """The BSE scrip code when `sym` is a company listed only on BSE (its six-digit code, or its BSE symbol);
     None for an NSE company."""
