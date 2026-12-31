@@ -62,6 +62,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-30, round 13, under the same versions: a rank among peers says when some with the figure stand outside the median; three years' growth of the net profit has its
   tile where there are no five; every promise is in the appendix where none is settled; a gap is told once and in plain words; a description's cut list ends at the item with
   its "and"; the workbook tells a multiple's source as the close and the statements; a comparison of different year-ends never says "in the same year".
+- 2026-12-31, round 14, under the same versions: a peer's loss counts up to twice its sales, as the company's own does; "n.m." says what it is by that rule; the peers' bars, where
+  the company has no figure, are of what most of them have and none wears its colour; the note on one-off gains stands only beside a figure they lift; a comparison leaves out a
+  column with no figure and a table of names alone; "all four of these".
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

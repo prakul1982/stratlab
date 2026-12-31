@@ -280,9 +280,9 @@ def table(cmp: Cmp, bid: str, title: str, cols_def: list[tuple[str, str, object]
             cells[cid] = cell_of(cmp, s, fn(s))
         rows.append(S.row(s, cells))
     # ov r1 (KLA, Applied Materials and Lam Research: "Not stored" down the whole of Capex and Free cash flow): a column with a figure for no company is left out
-    kept = [c for c in cols_def if any(not isinstance(r["cells"][c[0]], dict) or r["cells"][c[0]].get("text") not in ("Not stored", "n.a.") for r in rows)]
+    kept = [c for c in cols_def if any(not isinstance(r["cells"][c[0]], dict) or r["cells"][c[0]].get("text") not in ("Not stored", "n.a.", "–") for r in rows)]
     if not kept:          # (Phillips 66, Valero and Marathon Petroleum: three pages of a table with the companies' names and nothing beside them)
-        return None
+        return None          # (CSX, Norfolk Southern and Union Pacific: "–" down every growth rate, and three names under their bars)
     if len(kept) < len(cols_def):
         cols_def = kept
         for r in rows:
@@ -683,12 +683,14 @@ def face(cmp: Cmp):
     most = max(leads.values())
     best = [s for s in cmp.syms if leads[s] == most]
     word = "larger" if two else "largest"
+    # ov r1 (Union Pacific: "has the largest figure on four of these four")
+    on = f"all {number_word(n)} of these" if most == n else f"{number_word(most)} of these {number_word(n)}"
     if not most or len(best) == len(cmp.syms) > 2:
         head = name_spans(cmp, cmp.syms) + [{"text": f", the same {number_word(n)} measures side by side"}]
     elif len(best) == 1:
-        head = name_spans(cmp, best) + [{"text": f" has the {word} figure on {number_word(most)} of these {number_word(n)}"}]
+        head = name_spans(cmp, best) + [{"text": f" has the {word} figure on {on}"}]
     else:
-        head = name_spans(cmp, best) + [{"text": f" each have the {word} figure on {number_word(most)} of these {number_word(n)}"}]
+        head = name_spans(cmp, best) + [{"text": f" each have the {word} figure on {on}"}]
     yr = year_of(cmp, "st:sales")
     sub = ("Each pair of bars is on its own scale, and the longer bar is the larger figure." if two else
            "Each row is on its own scale: the longest bar is the largest figure.") + " Larger is not always better." + (
@@ -1212,7 +1214,7 @@ def method(cmp: Cmp, warning: str):
                        "From each company's stored filings to this comparison: nothing is read live and no figure is written by AI.", min_h=1.6)]
     defs = [("reading", "Reading the figures", "Growth is compound a year between the years named. Years and quarters are labelled by the month "
              "they end in; two companies' years ending within half a year of each other share a column, both named. Marks: n.m. not "
-             "meaningful (a tiny base), n.a. not a measure of the company's business, – not stored (never a zero)."),
+             "meaningful (a tiny base, a profit above the sales, or a loss of more than twice the sales), n.a. not a measure of the company's business, – not stored (never a zero)."),
             ("units", "Units", "Amounts in each company's own unit (in the table of the companies); percentages and multiples as filed or worked out once.")]
     # (the companies' industries are said on the first page, with what can't be compared and why: the definitions stay short, so they
     # share this page with how it is made and the sources)

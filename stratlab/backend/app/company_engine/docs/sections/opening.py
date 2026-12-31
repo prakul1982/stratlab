@@ -60,7 +60,7 @@ def _about(ctx: Ctx) -> str:
     """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
     advice line bans (S1: AI's words are ours)."""
     from ....theme_engine.narrative.text import figures_in
-    from ....theme_engine.narrative.blurbs import by_its_letters, by_name, garbled, headless, lines_of, named, not_business, of_another_subject, stopped, tidy, under_which_name, unheaded
+    from ....theme_engine.narrative.blurbs import by_its_letters, by_name, garbled, headless, lines_of, named, not_business, of_another_subject, of_its_group, stopped, tidy, under_which_name, unheaded
     from .base import sentences
     s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
     m_name = ctx.model.header.name or name
@@ -74,8 +74,13 @@ def _about(ctx: Ctx) -> str:
         first and region != "IN" and of_another_subject(x, m_name, ctx.sym))          # (an Indian company's text is written of the company)
     # gold196 (the recaptured MSFT, 19 Dec: "... Fiscal 2026 revenue was $331.8 billion, up 18%." after two sentences of what it does, and
     # the whole description was dropped from the cover and the business page): its leading sentences that carry no figure are kept
-    kept = ""
+    kept, read, theirs = "", "", False
     for x in sentences(t):
+        said_of = headless(x, m_name)          # (and what follows a line on the group is of the group until the company is named again)
+        theirs = of_its_group(said_of, read, m_name) or theirs and not said_of.lower().startswith((name.split()[0].lower() + " ", "the company", "company "))
+        read += x + " "
+        if theirs:
+            continue
         if figures_in(x) or banned_in(x):
             break
         x = headless(x, m_name)                  # ov r1 (UltraTech: "... across globe. Market Position: UltraTech Cement, is the world's largest ...")

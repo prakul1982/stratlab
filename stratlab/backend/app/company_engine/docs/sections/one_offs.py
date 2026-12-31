@@ -4,6 +4,7 @@ on equity of 48.5% with no note): the overview's rule for a lifted quarter (inte
 quarter or the year, one sentence a page. A lender's or an insurer's other income is its business: neither has the note."""
 from __future__ import annotations
 
+import re
 from statistics import median
 
 from ....theme_engine.contracts import DocSection
@@ -83,6 +84,8 @@ def with_note(ctx: Ctx, sec: DocSection) -> DocSection:
     t = note(ctx, sec.kind)
     if t and t.endswith("behind the P/E.") and "P/E" not in sec.model_dump_json():
         return sec          # ov r1 (Hindustan Unilever's P/B page): a page with no P/E on it has nothing that profit lifted
+    if t and sec.kind == "peers" and "not from the business alone" in t and not re.search(r"co:[^:\"]+:(?:net_margin|roe|pe)\b", sec.model_dump_json()):
+        return sec          # ov r1 (GMR Power & Urban Infra: a page of price to book alone)
     at = next((i for i, b in enumerate(sec.blocks) if b.kind != "text"), None)
     if not t or at is None:
         return sec

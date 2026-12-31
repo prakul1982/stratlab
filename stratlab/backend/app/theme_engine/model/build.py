@@ -181,6 +181,14 @@ def theme_id_of(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", str(name or "").lower()).strip("-") or "theme"
 
 
+def _own_margins(figs: dict[str, CompanyFigures], members: list[str], k: str) -> dict[str, list[FigureValue]]:
+    """{member: its yearly margins} for a part's margin together over the years: only the members whose latest one the page's other figures count. ov r1
+    (Indian Pharma's smaller exporters: 6.5% together in the table and −0.8% at the end of the line two pages on, which counted Vivimed's −218%, n.m. in
+    the table)."""
+    counted = lambda s: (f := figs[s].figures.get(k)) is None or f.usable()          # noqa: E731
+    return {s: figs[s].history.get(k) or [] for s in members if s in figs and counted(s)}
+
+
 def _own_words(c: Company | None, d: MembershipDecision) -> str:
     """What a company says of itself in the model: its name, its official industry, its segments and the words it was placed by."""
     return " ".join([*((c.name, *c.industry_path, *(x.name for x in c.segments)) if c else ()), *(e.text for e in d.evidence)])
@@ -230,10 +238,10 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
             p = _Pool(scope, whole, seg, figs, attrs, link, all_rev)
             ids += keep(_sums(p, unit) + _figure_aggs(p, any(is_lender(s) for s in whole)))
             s_ = A.margin_series(scope, "ebitda", {s: figs[s].history.get("sales") or [] for s in whole if s in figs},
-                                 {s: figs[s].history.get("ebitda") or [] for s in whole if s in figs})
+                                 _own_margins(figs, whole, "ebitda"))
             series[s_.id] = s_
             n_ = A.margin_series(scope, "net", {s: figs[s].history.get("sales") or [] for s in whole if s in figs},
-                                 {s: figs[s].history.get("net") or [] for s in whole if s in figs})
+                                 _own_margins(figs, whole, "net"))
             series[n_.id] = n_
             r_ = A.sum_series(scope, "sales", {s: figs[s].history.get("sales") or [] for s in whole if s in figs})
             series[r_.id] = r_
@@ -256,10 +264,10 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
     keep([A.count(scope, "members", whole + seg, of=len([d for d in decisions.values() if d.role != "excluded"]))])
     keep(_sums(p, unit) + _figure_aggs(p, any(is_lender(s) for s in whole)))
     s_ = A.margin_series(scope, "ebitda", {s: figs[s].history.get("sales") or [] for s in whole if s in figs},
-                         {s: figs[s].history.get("ebitda") or [] for s in whole if s in figs})
+                         _own_margins(figs, whole, "ebitda"))
     series[s_.id] = s_
     n_ = A.margin_series(scope, "net", {s: figs[s].history.get("sales") or [] for s in whole if s in figs},
-                         {s: figs[s].history.get("net") or [] for s in whole if s in figs})
+                         _own_margins(figs, whole, "net"))
     series[n_.id] = n_
     r_ = A.sum_series(scope, "sales", {s: figs[s].history.get("sales") or [] for s in whole if s in figs})
     series[r_.id] = r_

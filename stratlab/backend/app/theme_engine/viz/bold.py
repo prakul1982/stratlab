@@ -176,7 +176,7 @@ def value_map(groups: list[dict], *, w: float, h: float, title: str = "", how: s
             else:
                 its.append({"v": v, "name": said(i.get("name")), "display": said(i.get("display")) or said(i.get("value"))})
         if its:
-            shown.append({"v": sum(i["v"] for i in its), "name": said(g.get("name")), "share": a_share(g.get("share")), "items": its})
+            shown.append({"v": sum(i["v"] for i in its), "name": said(g.get("name")), "share": a_share(g.get("share")), "tiny": said(g.get("share")) in ("0.0%", "0%"), "items": its})
     if not shown:
         return sc
     if narrow(w):
@@ -243,7 +243,9 @@ def value_map(groups: list[dict], *, w: float, h: float, title: str = "", how: s
             if it["display"] and y2 + ms.lh(vz) <= q.bottom - 0.04 and ms.width(it["display"], vz) <= tw:
                 put(sc, q.x + pad, y2, it["display"], vz, color=ink, role="value")
     order = sorted(shown, key=lambda g: -g["v"])
-    rest = [f"{g['name']} {g['share']}".strip() for i, g in enumerate(order) if i not in said_]
+    # ov r1 (US Space and satellites: "Satellite imagery and data providers 1.2%, Space components and defense electronics."): among shares, a
+    # part too small to print one says so
+    rest = [f"{g['name']} {g['share'] or ('under 0.1%' if g['tiny'] else '')}".strip() for i, g in enumerate(order) if i not in said_]
     tail = "A box too small for a name is in the list of every company at the back." if small else ""
     words = (("The other parts" if said_ else "The parts") + ", the largest first: " + ", ".join(rest) + ". " if rest else "") + line
     room = 2 * ms.lh(SMALL)
@@ -270,7 +272,7 @@ def profit_pool(parts: list[dict], *, w: float, h: float, title: str = "", how: 
     ps.sort(key=lambda p: -p["e"])
     gone = [f"{said(p.get('name'))} {said(p.get('profit'))}".strip() for p in parts if said(p.get("name")) in {d.member for d in sc.dropped}]
     if gone:
-        box = note(sc, box, "Not drawn, no operating profit: " + ", ".join(gone) + ".")
+        box = note(sc, box, "Not drawn, no operating profit: " + ", ".join(gone) + ". Each share is of the parts drawn.")   # ov r1: 94.9% beside two parts with losses
     if not ps:
         return sc
     if narrow(w):

@@ -294,7 +294,7 @@ _NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|
                            r"^(?:has|have) (?:received|filed|applied|been (?:given|granted|awarded|conferred|notified))\b|^The (?:Ministry|Government|Govt|Reserve Bank)\b|"
                            # ov r1 (Murano: "has a national footprint and international outreach ..."; Studio City: "conducts its principal activities through its subsidiaries")
                            r"^(?:has|have) an? (?:[\w-]+ ){0,3}(?:footprint|presence|reach|outreach)\b|^conducts? (?:its|our) (?:\w+ )?(?:activities|business|operations) through\b(?![^.]*, which (?:is|are) an? )|"
-                           r"^(?:is|was) sponsored by\b|^has been in business$|^has been an? (?:publicly traded company|\w+ in the industry)$|^(?:manufactures|makes|sells|trades|and|in|its|,|\s)+products$|"
+                           r"^(?:is|was) sponsored by\b|^(?:is|are) trusted by\b[^,;]*$|^has been in business$|^has been an? (?:publicly traded company|\w+ in the industry)$|^(?:manufactures|makes|sells|trades|and|in|its|,|\s)+products$|"
                            r"\bdoing business as\b|\bis an? (?:\w+ )+corporation\W*$|"
                            r"\bare (?:both )?affiliates of\b|\bParentage\b|^(?:is )?currently a part of\b|^This (?:segment|division)\b|"          # Singer India, Tejas Networks, Boeing
                            r"\bis an? (?:\w+[ -]){0,3}(?:subsidiary|partnership|entity|company) through which\b|"          # Regency Centers, L.P. "is a subsidiary through which ..."
@@ -328,6 +328,21 @@ def stopped(s: str, name: str = "") -> bool:
     return bool(re.search(_STOPPED, re.sub(r"^(?:The )?[Cc]ompany\s+", "", _without_name(s, name).strip(" ,.")))) and not re.search(r"\b(?:presently|currently|now|today)\b", s)
 
 
+_A_GROUP = re.compile(r"\b(?:The )?((?:[A-Z][\w&.'’-]*\s+){1,4})[Gg]roup\b")
+_THE_GROUP = re.compile(r"^The [Gg]roup\b")
+
+
+def of_its_group(sentence: str, before: str, name: str) -> bool:
+    """ov r1 (GMR Power & Urban Infra: "GMR Group is an Indian multinational conglomerate ... The group was founded in 1978."; Adani Total Gas, Tejas Networks): a
+    later sentence about the group a company belongs to, named in it or just before it, is not of the company. (A company that is itself called a group is it.)"""
+    if not before.strip() or re.search(r"\bgroup\b", name, re.I):
+        return False
+    m = _A_GROUP.match(sentence)
+    if m and not re.match(r"(?:The|This|Our)\s*$", m.group(1)) and re.match(r",?\s+(?:is|was|has|comprises|consists|includes|operates)\b", sentence[m.end():]):
+        return True
+    return bool(_THE_GROUP.match(sentence)) and any(not re.match(r"(?:The|This|Our)\s*$", g.group(1)) for g in _A_GROUP.finditer(before))
+
+
 def not_business(s: str, name: str = "") -> bool:
     """Whether a sentence is of a company's name, listing, law or offices and says nothing of what it does (the company deck's own line asks it too)."""
     return _scraped(s) or bool(_NOT_BUSINESS.search(re.sub(r"^['’]s\s+", "", re.sub(r"^We\s+", "", _without_name(s, name).strip(" ,.")))))
@@ -350,7 +365,7 @@ def _not_a_fact(s: str, name: str) -> str:
         return "its name, listing or offices, not what it does"
     if re.match(r"^(?:is|are|was|were|has|have)\b", s, re.I):
         return "cut from its subject"
-    if re.match(r"^(?:is|are|has|have)\s+also\b", bare, re.I):
+    if re.match(r"^(?:is|are|has|have)\s+also\b|^further\b", bare, re.I):          # ov r1 ("Alivus Life Sciences further operates in ...")
         return "leans on a line before it ('is also')"
     if _BOILER.search(s) or _ENGAGED.search(s):
         return "boilerplate"
@@ -565,6 +580,7 @@ def unheaded(text: str) -> str:
     t = undoubled(re.sub(r"\s+([,;]|\.(?=\s|$))", r"\1", re.sub(r"\s{2,}", " ", re.sub(r"\*{2,}", "", t)))).strip()
     t = _HEADING_IN.sub(lambda m: (m.group(1) or ".") + " " if m.start() else "", t)
     t = _HEAD_NEXT.sub(" ", _HEAD_MID.sub(r"\1. ", _HEAD_KNOWN.sub(". ", t)))
+    t = re.sub(r"(?<=[a-z]{2}) Parent (?:Organi[sz]ation|Company) (?=[A-Z][\w ]{1,40} is )(?<!the Parent Company )(?<!its Parent Company )", ". ", t)          # ov r1 (Nila Spaces)
     t = re.sub(r"(?<=\w) -(?=(?:to|of|the)-)", "-", t)          # (Kaynes: "end -to-end")
     t = re.sub(r"^Incorporated in\s*,\s*", "", t)          # (Astron Multigrain: the year is missing in the text itself)
     t = re.sub(r"^Business\.\s+(?=[A-Z])", "", t)          # ov r1: "Business. Shriram Transport Finance Company Ltd is a part of ..."
@@ -927,8 +943,8 @@ _GARBLED = (
     (re.compile(r"\ban? (?:(?!(?:of|and|or|to|for|by|with|from|that|which|in|on|supplier|partner|vendor)\b)[\w-]+ ){0,4}(?:producers|manufacturers|makers|suppliers|exporters|distributors|traders)(?=$|[.,;]| (?:of|in|and)\b)", re.I), "one of a kind told as many"),
 )
 _OWNED = re.compile(r"(?:^|\s)(?:is|are)\s+(?:now\s+)?(?:an?\s+|the\s+)?(?:(?:flagship|holding)\s+company\s+and\s+an?\s+)?(?:part|member|subsidiary|unit|division|company|flagship|associate)\s+(?:company\s+)?(?:of|in)\s+"
-                    r"(?:the\s+)?[A-Z][\w.&\- ]*(?:Group|group|Limited|Ltd|Inc|Corporation)\b\.?$|^(?:belongs|is\s+owned|is\s+promoted)\b|"
-                    r"(?:^|\s)(?:is|are)\s+(?:a\s+)?part\s+of\s+the\s+[\w.&\- ]{2,40}\s+group(?:\s+conglomerate)?,?\s+(?:which|that)\b", re.I)
+                    r"(?:the\s+)?[A-Z][\w.&\- ]*(?:Group|group|Limited|Ltd|Inc|Corporation)\b(?:\s+of\s+(?:companies|industries))?\.?$|^(?:belongs|is\s+owned|is\s+promoted)\b|"
+                    r"(?:^|\s)(?:is|are)\s+(?:a\s+|the\s+)?(?:part|flagship\s+company|flagship)\s+of\s+(?:the\s+)?[\w.&\- ]{2,40}\s+group(?:\s+conglomerate)?,?\s+(?:which|that)\b", re.I)          # ov r1 (Torrent: "the flagship company of Torrent Group which also has presence in power ...")
 
 
 def _common() -> frozenset:
@@ -1207,6 +1223,7 @@ def tidy(text: str) -> str:
     spaces after a full stop and before a bracket put back, and a filing's defined terms in brackets left out."""
     t = re.sub(r"(?<=[a-z]{3})\.(?=[A-Z][a-z])", ". ", str(text or ""))
     t = re.sub(r"(?<=[A-Za-z]{3})\((?=[A-Z]{2,})", " (", t)
+    t = re.sub(r"(?<=[a-z0-9]),(?=[A-Z][a-z]{2})", ", ", t)          # "Incorporated in 2000,Tejas Networks Ltd designs"
     t = re.sub(r"\b(including|such as), (?=[a-z])", r"\1 ", t)          # "maritime-related services including, cargo handling"
     t = re.sub(r"(?<=[a-z]{3})(?: -|- )(?=(?:based|led|focused|driven|owned|related|grade|scale)\b)", "-", t)          # "a trading -led company"
     t = re.sub(r"^((?:(?!\b(?:an?|the|as|by|our|its|this)\b|[.!?] ).)*(?<![\w-])[a-z-]+s) Company(?=\.? *$|\. )", r"\1", t)          # "with secured business loans Company."
