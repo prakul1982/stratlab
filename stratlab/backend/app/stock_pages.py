@@ -3627,11 +3627,11 @@ ul.dir[data-cards] li{padding:0;align-items:stretch}ul.dir[data-cards] a{flex-di
 /* LIVE2-019: with the "0–9" pill the 27 boxes are two rows of 14 and 13 (data-cd), not 13, 13 and one alone; its label stays on one line */
 nav.links[data-cd="14"]{--azd:14}nav.links[data-cd="15"]{--azd:15}nav.links[data-cd="16"]{--azd:16}
 /* VR7-003: on a phone the same letters fill the row (a 44 px box each, the row as wide as the screen) in as many columns as leave the last row nearly
-   full (data-c7 for a screen 375px and wider, data-c6 for a narrower one), not a last row of one or two letters */
+   full (data-c7 for a screen 400px and wider, data-c6 for a narrower one: inside its card seven columns of 44 px need 394px), not a last row of one or two letters */
 nav.links[data-c7="1"]{--az7:1}nav.links[data-c7="2"]{--az7:2}nav.links[data-c7="3"]{--az7:3}nav.links[data-c7="4"]{--az7:4}nav.links[data-c7="5"]{--az7:5}nav.links[data-c7="6"]{--az7:6}nav.links[data-c7="7"]{--az7:7}
 nav.links[data-c6="1"]{--az6:1}nav.links[data-c6="2"]{--az6:2}nav.links[data-c6="3"]{--az6:3}nav.links[data-c6="4"]{--az6:4}nav.links[data-c6="5"]{--az6:5}nav.links[data-c6="6"]{--az6:6}
 @media (max-width:640px){nav.links[data-az]{display:grid;grid-template-columns:repeat(var(--az7,7),minmax(0,1fr));column-gap:4px}nav.links[data-az] a{min-width:0;padding:4px 0}}
-@media (max-width:374px){nav.links[data-az]{grid-template-columns:repeat(var(--az6,6),minmax(0,1fr))}}
+@media (max-width:399px){nav.links[data-az]{grid-template-columns:repeat(var(--az6,6),minmax(0,1fr))}}
 .links a[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 [data-crumbs]{margin:0 0 6px}[data-crumbs] a{color:var(--muted);display:inline-block;padding:4px 0}h1+.muted{font-size:16px;max-width:64ch;margin:0 0 14px}
 form.find{display:flex;gap:8px;flex-wrap:nowrap;margin:16px 0}form.find select,form.find button{flex:none}form.find input,form.find select{min-height:44px;border:1px solid var(--line-2);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);font:inherit}

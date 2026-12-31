@@ -68,6 +68,9 @@ test("VR7-003: A to Z on a phone fills its rows (no last row of one or two lette
     expect(rows.length, `${w}px: rows ${rows}`).toBeGreaterThan(1);
     expect(rows[rows.length - 1], `${w}px: rows ${rows}`).toBeGreaterThanOrEqual(Math.min(3, rows[0]));
     expect(await small(page, "nav[data-az] a")).toEqual([]);
+    // a market with a company under every letter fills as many columns as the width allows: each is still a finger wide
+    await page.locator("nav[data-az]").evaluateAll((all) => all.forEach((n) => { (n as HTMLElement).style.setProperty("--az7", "7"); (n as HTMLElement).style.setProperty("--az6", "6"); }));
+    expect(await small(page, "nav[data-az] a"), `every letter at ${w}px`).toEqual([]);
   }
 });
 
