@@ -675,7 +675,7 @@ def merge_us(old_rows: list[dict], cal: list[dict], today: date) -> list[dict]:
             continue
         rid = "us-" + re.sub(r"[^a-z0-9]+", "-", c["id"].lower()).strip("-")
         held = by_name.get(S.name_key(c["name"]))
-        if held and (c["id"].startswith("name-") or held.startswith("us-name-")):
+        if held and (c["id"].startswith("name-") or held.startswith(("us-name-", "us-sec-"))):
             rid = held                      # one source has no deal number: the company's row, its address and its alerts stay
         row = {"id": rid, "market": "US", "segment": None, "name": c["name"].title() if c["name"].isupper() else c["name"], "symbol": c.get("symbol"),
                "exchange": c.get("exchange"), "currency": "USD", "low": c.get("low"), "high": c.get("high"), "shares": c.get("shares"),
@@ -706,7 +706,7 @@ def merge_us(old_rows: list[dict], cal: list[dict], today: date) -> list[dict]:
     for rid, r in by_id.items():
         if rid in out or r["nkey"] in best or r["nkey"] in withdrawn:
             continue
-        if (r.get("priced") or r.get("filed") or "9999") >= cutoff:
+        if (r.get("priced") or r.get("filed_last") or r.get("filed") or "9999") >= cutoff:
             out[rid] = r
     for r in out.values():
         r.setdefault("seen", today.isoformat())
@@ -1057,10 +1057,14 @@ def refresh_us(calendar, edgar, today: date, now: datetime | None = None, lookup
     # with no month read, the rows stay as they were and the SEC's own filings still bring the offerings that priced
     rows = merge_us(old, cal, today)
     finals = _try(problems, "final prospectuses", lambda: edgar.final_prospectuses(today - timedelta(days=FINALS_DAYS), today), [])
+    drop_not_shares(rows, edgar, problems)
     add_final_prospectuses(rows, finals, edgar, today, problems, check)
+    filed = _try(problems, "registrations to sell shares", lambda: edgar.registrations(today - timedelta(days=FINALS_DAYS), today), [])
+    add_registrations(rows, filed, edgar, today, problems)
     fill_exchanges(rows, edgar, problems)
     n = 0
-    for r in rows:
+    # the row looked up longest ago first: in the list's own order the newest rows took every run's lookups and the ones below them were never read
+    for r in sorted(rows, key=lambda r: str(r.get("docs_checked") or "")):
         if n >= lookups:
             break
         if r.get("docs_checked") and (r.get("docs") and r["docs_checked"] >= (today - timedelta(days=2)).isoformat()
@@ -1070,7 +1074,7 @@ def refresh_us(calendar, edgar, today: date, now: datetime | None = None, lookup
             continue
         n += 1
         before = len(problems)
-        got = _try(problems, f"{MINOR_PREFIX}{r['name'][:30]}", lambda r=r: edgar.docs_for(r["name"], today))
+        got = _try(problems, f"{MINOR_PREFIX}{r['name'][:30]}", lambda r=r: S.offering_docs(edgar.filings(r["cik"])) if r.get("cik") else edgar.docs_for(r["name"], today))
         if len(problems) > before:              # not answered: looked up again at the next run (the job's own retry), not marked read
             if pages is not None:
                 pages.setdefault("failed", []).append(r["name"][:30])
@@ -1102,8 +1106,8 @@ def fill_exchanges(rows: list[dict], edgar, problems: list[str], limit: int = EX
     for r in rows:
         if asked >= limit:
             break
-        if r.get("market") != "US" or r.get("exchange"):
-            continue
+        if r.get("market") != "US" or r.get("exchange") or (r.get("filed_from") == "sec" and not (r.get("priced") or r.get("expected"))):
+            continue                       # (a company that has only filed is on no exchange yet: asking for it left no lookups for the others)
         cik = r.get("cik") or (str(r.get("id") or "")[len("us-sec-"):] if str(r.get("id") or "").startswith("us-sec-") else None)
         if not cik or not str(cik).isdigit():
             continue
@@ -1114,6 +1118,87 @@ def fill_exchanges(rows: list[dict], edgar, problems: list[str], limit: int = EX
             r["exchange"] = SEC_EXCHANGE.get(names[0].lower(), names[0])
             filled += 1
     return filled
+
+
+FILED_KEY = "ipo:us:filed"            # {cik: 1 or 0}: whether a company that filed an S-1 or F-1 is one selling its shares for the first time
+SHARES_LOOKUPS = 10                   # rows known from the SEC alone, checked in one run to be shares
+
+
+def take_docs(row: dict, sub: dict, today: date) -> None:
+    """A row's offer documents, industry and symbol, from its company's own filing list (already read: no search by name for it)."""
+    got = S.offering_docs(sub)
+    if got["docs"]:
+        row["docs"] = [{"kind": d["form"], "form": d["form"], "label": d["form"], "url": d["url"], "link": d.get("link"), "date": d["date"], "source": "sec"}
+                       for d in got["docs"][:6]]
+        row["docs_checked"] = today.isoformat()
+    row["cik"], row["industry"] = got["cik"] or row.get("cik"), got.get("industry") or row.get("industry")
+    row["symbol"] = row.get("symbol") or got.get("symbol")
+
+
+def sec_name(name: str) -> str:
+    """A company's name as the SEC's list gives it (often all in capitals), in the style every other page has it."""
+    from .stock_pages import proper_name
+    return proper_name(name) or name
+
+
+def drop_not_shares(rows: list[dict], edgar, problems: list[str]) -> int:
+    """The rows known from a final prospectus alone are read once against the company's own filing list, and leave when what was sold is not
+    its shares (a bond backed by mortgages: S.sells_shares). Returns how many left."""
+    first, asked, gone = None, 0, []
+    for r in rows:
+        if not str(r.get("id") or "").startswith("us-sec-") or r.get("shares_ok"):
+            continue
+        if asked >= SHARES_LOOKUPS:
+            break
+        asked += 1
+        cik = str(r["id"])[len("us-sec-"):]
+        sub = _try(problems, f"SEC filings of {str(r.get('name') or '')[:30]}", lambda cik=cik: edgar.filings(cik))
+        if sub is None:
+            break                          # the SEC isn't answering: the rest at the next run
+        if S.sells_shares(sub):
+            r["shares_ok"] = 1
+        else:
+            gone.append(r["id"])
+            first = db.json_value(db.get_setting(FIRST_KEY), {}) if first is None else first
+            first[cik] = 0                 # or its prospectus would bring it back while it is among the last month's
+    if gone:
+        rows[:] = [r for r in rows if r["id"] not in gone]
+        db.set_setting(FIRST_KEY, json.dumps(dict(list(first.items())[-400:]), separators=(",", ":")))
+    return len(gone)
+
+
+def add_registrations(rows: list[dict], filed: list[dict], edgar, today: date, problems: list[str]) -> int:
+    """The companies that filed with the SEC to sell their shares for the first time (S-1, F-1) in the last 30 days, that no calendar gave:
+    a row each, under "filed". Both calendars can stand still while they answer: on 31 Dec the newest filing on the list was of 14 Dec, and
+    a company that had filed on the 18th was nowhere. FIRST_LOOKUPS companies a run at most, newest first, each asked about once. Returns how
+    many rows it added."""
+    known = {r["nkey"] for r in rows if r.get("nkey")} | {str(r["cik"]).lstrip("0") for r in rows if r.get("cik")}
+    seen = db.json_value(db.get_setting(FILED_KEY), {})
+    asked, added = 0, 0
+    for f in sorted(filed, key=lambda f: f["date"], reverse=True):
+        key = S.name_key(f["name"])
+        if not key or key in known or f["cik"] in known or f["cik"] in seen:
+            continue
+        if asked >= FIRST_LOOKUPS:
+            break
+        asked += 1
+        sub = _try(problems, f"{MINOR_PREFIX}{f['name'][:30]}", lambda f=f: edgar.filings(f["cik"]))
+        if sub is None:
+            break                          # the SEC isn't answering: the rest at the next run
+        day = S.filed_to_sell(sub)
+        seen[f["cik"]] = int(bool(day))
+        if not day:
+            continue
+        row = {"id": f"us-sec-{f['cik']}", "market": "US", "segment": None, "name": sec_name(f["name"]), "symbol": f.get("symbol"), "exchange": None,
+               "currency": "USD", "filed": day, "filed_last": f["date"], "filed_from": "sec", "nkey": key, "seen": today.isoformat(), "shares_ok": 1}
+        take_docs(row, sub, today)
+        rows.append(row)
+        known |= {key, f["cik"]}
+        added += 1
+    if asked:
+        db.set_setting(FILED_KEY, json.dumps(dict(list(seen.items())[-600:]), separators=(",", ":")))
+    rows.sort(key=lambda r: (r.get("priced") or r.get("expected") or r.get("filed") or "", r["id"]), reverse=True)
+    return added
 
 
 def add_final_prospectuses(rows: list[dict], finals: list[dict], edgar, today: date, problems: list[str], check: list | None = None) -> int:
@@ -1147,7 +1232,7 @@ def add_final_prospectuses(rows: list[dict], finals: list[dict], edgar, today: d
         if row:
             row.update(priced=f["date"], expected=None, priced_from="sec", symbol=row.get("symbol") or f.get("symbol"))
         else:
-            row = {"id": f"us-sec-{f['cik']}", "market": "US", "segment": None, "name": f["name"], "symbol": f.get("symbol"), "exchange": None, "currency": "USD",
+            row = {"id": f"us-sec-{f['cik']}", "market": "US", "segment": None, "name": sec_name(f["name"]), "symbol": f.get("symbol"), "exchange": None, "currency": "USD",
                    "priced": f["date"], "priced_from": "sec", "nkey": key, "seen": today.isoformat()}
             rows.append(row)
             by_key[key] = row
@@ -2144,6 +2229,8 @@ class Job:
             for r in load(m)["rows"]:
                 d = doc_to_read(r)
                 facts = facts_of(d)
+                if r.get("filed_from") == "sec" and stage_of(r, now) == "filed":
+                    continue               # a company that has only filed, known from the SEC alone: its summary is written when someone opens it
                 if d and facts and not summary_of(d) and facts.get("excerpt"):
                     waiting.append((_catch_up_rank(r, now), -int((r.get("open") or r.get("listing") or r.get("priced") or r.get("filed") or "0000").replace("-", "")[:8] or 0), r, d, facts))
         # the issues people are looking at now first, the old listed ones last (item 40)

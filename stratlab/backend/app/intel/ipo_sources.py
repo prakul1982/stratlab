@@ -580,9 +580,35 @@ def first_offering(sub: dict, final_on: str) -> bool:
     quarterly report from before that day (a company already reporting is selling more shares, not going public)."""
     rec = ((sub or {}).get("filings") or {}).get("recent") or {}
     forms, days = rec.get("form") or [], rec.get("filingDate") or []
-    if not forms:
+    if not forms or not sells_shares(sub):
         return False
     return not any(f in SEEN_BEFORE and d < final_on for f, d in zip(forms, days))
+
+
+SHARE_FORMS = ("S-1", "F-1", "S-11", "N-2")      # the registrations a first sale of shares is made on (a company's, a foreign one's, a property trust's, a closed-end fund's)
+NOT_COMPANIES = {"6189", "6221"}                 # the SEC's industry codes of asset-backed securities and of commodity pools
+
+
+def sells_shares(sub: dict) -> bool:
+    """Whether a company's filing list is that of one selling its shares. A bond backed by mortgages or by a utility's charges has a final
+    prospectus too, on a registration of its own (SF-1, SF-3), from an issuer with no annual report before it: BMO Commercial Mortgage
+    Securities and Wheeling Power stood in the list as US offerings that had listed (31 Dec)."""
+    if str((sub or {}).get("sic") or "") in NOT_COMPANIES:
+        return False
+    forms = (((sub or {}).get("filings") or {}).get("recent") or {}).get("form") or []
+    return any(str(f).removesuffix("/A") in SHARE_FORMS for f in forms)
+
+
+def filed_to_sell(sub: dict) -> str | None:
+    """The day a company first filed to sell its shares to the public (its S-1 or F-1), when it is still to do so: None for one already
+    reporting, one whose stock already trades on an exchange, one that asked to withdraw, and one whose shares are not being sold."""
+    rec = ((sub or {}).get("filings") or {}).get("recent") or {}
+    got = list(zip(rec.get("form") or [], rec.get("filingDate") or []))
+    first = min((d for f, d in got if f in ("S-1", "F-1", "S-1/A", "F-1/A")), default=None)
+    if not first or not first_offering(sub, "9999") or any(str(x or "").strip() for x in (sub.get("exchanges") or [])):
+        return None
+    last = max(d for f, d in got if f in ("S-1", "F-1", "S-1/A", "F-1/A"))
+    return None if any(f in ("RW", "424B4", "424B1") and d >= last for f, d in got) else first
 
 
 # ---------- the sources ----------
@@ -650,13 +676,33 @@ class Edgar(Source):
             raise SourceError(self.name, "The SEC sent something that isn't its search answer.", busy=True)
         return efts_hits(got)
 
+    PAGE, PAGES = 100, 5                 # the search answers 100 filings at a time: the later pages are read too, this many at most
+
+    def _filed(self, forms: str, since: date, until: date, ttl: float) -> list[dict]:
+        """Every filing of these forms between two days, by any company: all the pages of the answer. The first page alone was read, and a
+        month with more than 100 filings lost the rest without a word."""
+        out: list[dict] = []
+        for n in range(self.PAGES):
+            ask = {"forms": forms, "dateRange": "custom", "startdt": since.isoformat(), "enddt": until.isoformat()}
+            got = self.fetch("/LATEST/search-index", {**ask, "from": n * self.PAGE} if n else ask, ttl=ttl)
+            if not isinstance(got, dict) or "hits" not in got:
+                raise SourceError(self.name, "The SEC sent something that isn't its search answer.", busy=True)
+            out += efts_hits(got)
+            hits = got.get("hits") or {}
+            total = hits.get("total")
+            total = total.get("value") if isinstance(total, dict) else total
+            if len(hits.get("hits") or []) < self.PAGE or (isinstance(total, int) and total <= (n + 1) * self.PAGE):
+                break
+        return list({h["accession"]: h for h in out}.values())
+
     def final_prospectuses(self, since: date, until: date, ttl: float = 3 * 3600) -> list[dict]:
         """Every final prospectus (424B4, 424B1) filed between two days, by any company: an IPO's last filing, whether or not a
         calendar lists the offering."""
-        got = self.fetch("/LATEST/search-index", {"forms": "424B4,424B1", "dateRange": "custom", "startdt": since.isoformat(), "enddt": until.isoformat()}, ttl=ttl)
-        if not isinstance(got, dict) or "hits" not in got:
-            raise SourceError(self.name, "The SEC sent something that isn't its search answer.", busy=True)
-        return efts_hits(got)
+        return self._filed("424B4,424B1", since, until, ttl)
+
+    def registrations(self, since: date, until: date, ttl: float = 3 * 3600) -> list[dict]:
+        """Every registration to sell shares (S-1, F-1) filed between two days, by any company: an IPO's first public filing."""
+        return self._filed("S-1,F-1", since, until, ttl)
 
     def filings(self, cik: str, ttl: float = 3 * 3600) -> dict:
         got = self.fetch(f"https://data.sec.gov/submissions/CIK{int(cik):010d}.json", None, ttl=ttl)
