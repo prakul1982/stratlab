@@ -104,6 +104,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   bars of the figure its title names (Ryerson, a loss maker).
 - 2026-12-31, round 30, under the same versions: a peer kept out of a median for a loss is said to have an unusual "net result", not "profit" (Ladderup Finance's
   peers Salem Erode and TruCap); an encyclopedia's line shown without its seat is without the comma that closed it ("an American company that supplies").
+- 2026-12-31, round 31, under the same versions: borrowings a company filed at a thousand times their amount are left out, with the ROCE and the debt to equity worked out on
+  them (Solitron Devices' two latest quarterly reports: a ROCE of 0.0%), and so is an amount it has filed at the wrong scale for years (Syndax Pharmaceuticals' depreciation).
 - 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
   figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
   itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.

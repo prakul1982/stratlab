@@ -8,13 +8,17 @@ this rule (stock_pages). Two findings, both read off the company's own other yea
   AND something says that it did not happen: a market value CAP_OVER times smaller than the sales, or the next year back at the old size. The jump alone
   is no proof: a company that was handed a business in a demerger, or came out of its start-up years, can grow as much.
 - one amount: JUMP times the middle of its other years' and more than OVER times the sales and everything on the balance sheet of its own year.
+  Borrowings (ov r31, Solitron Devices: $3,765 million beside an equity of $20 million) besides about a thousand or a million times their other years'
+  (_thousands) and more than OVER times the market value: a loan for a first project can be JUMP times nearly nothing. An equity is never judged so: a
+  small company that sold shares to buy coins had 340 times its own (mF International, 2025).
 
-What is found is left out and said; it is never put right by dividing."""
+What is found is left out and said; it is never put right by dividing. What was worked out on it goes with it (WORKED_ON): the ROCE of 0.0% on those
+borrowings stood after they were gone."""
 from __future__ import annotations
 
 from statistics import median
 
-RULE = 1                        # the rule a stored page was built under (page_due)
+RULE = 2                        # the rule a stored page was built under (page_due)
 JUMP = 200.0
 OVER = 10.0
 CAP_OVER = 50.0                 # sales over the market value, asked only of a year that JUMPed (Universe Pharmaceuticals: 23,498 times; the next of 2,273 companies read: 154)
@@ -72,6 +76,17 @@ def amounts_out(sales: dict, sizes: list[dict], rows: dict[str, dict], gone=()) 
     return out
 
 
+def _thousands(r: float) -> bool:
+    """Whether a ratio is about a thousand or a million: within three times of it, as a company's borrowings move from year to year."""
+    return any(1 / 3 <= r / k <= 3 for k in (1e3, 1e6))
+
+
+def debt_out(sales: dict, debt: dict, sizes: list[dict], cap: float | None = None, gone=()) -> set:
+    """The periods whose borrowings alone are at another scale, each judged against the sales, the other amounts of its own day and the market value."""
+    kept = {p: v for p, v in debt.items() if p not in gone}
+    return {at for _, at in amounts_out(sales, sizes, {"": kept}) if _thousands(_times(kept, at) or 0.0) and not (cap and cap > 0 and abs(kept[at]) <= OVER * cap)}
+
+
 def note(years: list[str]) -> str:
     """What a page and a deck say of the periods left out."""
     if not years:
@@ -104,6 +119,15 @@ def cap_of(p: dict) -> float | None:
     return v / rate if rate else None
 
 
+OWED = ("borrowings", "debt")
+RATIOS_OF = {k: ("roce",) for k in OWED}                   # the yearly ratios of a source's own table that they are in: gone with them
+
+
+def _ratio_cells(table: dict | None, cells: set) -> set:
+    gone = {(w, at) for k, at in cells for w in RATIOS_OF.get(str(k).lower().strip(" +"), ())}
+    return {(str(k), at) for k in ((table or {}).get("rows") or {}) for w, at in gone if str(k).lower().startswith(w)}
+
+
 def _without(table: dict, gone: set, cells: set) -> dict:
     cols = [str(c) for c in table.get("cols") or []]
     keep = [i for i, c in enumerate(cols) if c not in gone]
@@ -132,6 +156,10 @@ def tables_checked(p: dict | None, tables: dict | None = None, cap: float | None
             gone = periods_out(sales, rest, cap, tuple(stocks) if yearly else (), of_year=yearly)
             # one amount: of the results and the cash flows, against the balance sheet of its own year; a quarter has none of its own
             cells = amounts_out(sales, list(stocks.values()) if yearly else [], {k: v for k, v in rest.items() if k not in stocks}, gone)
+            if yearly:
+                owed = {k: v for k, v in stocks.items() if k.lower().strip(" +") in OWED}
+                cells |= {(k, at) for k, v in owed.items() for at in debt_out(sales, v, [w for w in stocks.values() if w is not v], cap, gone)}
+                cells |= _ratio_cells(t.get("ratios_table"), cells)
             if not gone and not cells:
                 continue
             for name in (*group, *(WITH_YEARS if yearly else ())):
@@ -159,6 +187,11 @@ ON_LATEST = ("roe", "roce", "net_margin", "gain_why", "opm", "debt", "debt_equit
              "wc_table", "lender", "q")
 
 
+# ...and what each single amount of that year is in, when it alone is out
+WORKED_ON = {"debt": ("debt", "debt_equity", "roce"), "op": ("opm", "roce"), "dep": ("roce",),
+             "interest": ("interest_cover",), "profit": ("roe", "net_margin", "gain_why", "pe", "eps", "profit_usd")}
+
+
 def cap_of_facts(f: dict | None) -> float | None:
     """A stored page's market value in the unit its years are in (the currency reported in; the market value is in the market's own)."""
     cap, rate = _n((f or {}).get("market_cap")), _n(((f or {}).get("fx") or {}).get("rate"))
@@ -175,23 +208,39 @@ def facts_out(f: dict | None) -> tuple[set, set]:
     cap = cap_of_facts(f)
     held = ("debt", "worth")
     gone = periods_out(sales, rows, cap, held)
-    return gone, amounts_out(sales, [rows[k] for k in held], {k: v for k, v in rows.items() if k not in held}, gone)
+    cells = amounts_out(sales, [rows[k] for k in held], {k: v for k, v in rows.items() if k not in held}, gone)
+    return gone, cells | {("debt", at) for at in debt_out(sales, rows["debt"], [rows["worth"]], cap, gone)}
+
+
+def debt_now_out(f: dict | None) -> bool:
+    """Whether the borrowings a stored page states on its newest balance sheet are at another scale than its years' (as debt_out judges them)."""
+    ys = [y for y in (f or {}).get("years") or [] if isinstance(y, dict) and str(y.get("year") or "")]
+    if len(ys) < 3 or _n(f.get("debt")) is None:
+        return False
+    row = {**{str(y["year"]): y.get("debt") for y in ys}, "now": f["debt"]}
+    return "now" in debt_out({"now": ys[-1].get("sales")}, row, [{"now": ys[-1].get("worth")}], cap_of_facts(f))
 
 
 def facts_checked(f: dict | None) -> dict | None:
     """A stored page's facts without the years and amounts at the wrong scale, and without what was worked out on them; `f` itself when none is."""
     try:
         gone, cells = facts_out(f)
+        now = debt_now_out(f)
     except Exception as e:
         print("figure scale: page not checked:", type(e).__name__, str(e)[:120])
         return f
-    if not gone and not cells:
+    if not gone and not cells and not now:
         return f
     ys = [{**y, **{k: None for k, at in cells if at == str(y.get("year"))}} for y in f["years"] if str(y.get("year")) not in gone]
     out = {**f, "years": ys, "scale_left_out": [str(y.get("year")) for y in f["years"] if str(y.get("year")) in gone]}
     if str(f["years"][-1].get("year")) in gone:
         out.update({k: None for k in ON_LATEST if k in f}, growth={})
         out["currency_note"] = " ".join(x for x in (f.get("currency_note"), note(out["scale_left_out"])) if x)
+    last = str(f["years"][-1].get("year"))
+    worked = {w for k, at in cells if at == last for w in WORKED_ON.get(k, ())} | (set(WORKED_ON["debt"]) if now else set())
+    out.update({k: None for k in worked if k in f})
+    if any(k == "profit" for k, _at in cells) and isinstance(out.get("growth"), dict):          # a growth rate from or to that year
+        out["growth"] = {k: None if k.startswith("profit") else v for k, v in out["growth"].items()}
     return out
 
 
@@ -200,6 +249,6 @@ def page_due(f: dict | None) -> bool:
     if not isinstance(f, dict) or (f.get("scale_rule") or 0) >= RULE:
         return False
     try:
-        return any(facts_out(f))
+        return any(facts_out(f)) or debt_now_out(f)
     except Exception:
         return False

@@ -113,6 +113,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   Energy's, which was not on the page).
 - 2026-12-31, round 30, under the same versions: a company's line under a part's picture, shown without its seat, is without the comma that closed it (Nuclear and
   SMRs: "BWX Technologies is an American company, that supplies nuclear components").
+- 2026-12-31, round 31, under the same versions: a company's borrowings filed at a thousand times their amount are left out of its part's medians, with the ROCE worked out on
+  them (Solitron Devices).
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 
