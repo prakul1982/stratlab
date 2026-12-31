@@ -38,7 +38,7 @@ or a whole industry, and to keep track of what you own and what it means at tax 
   ranks stocks or funds.
 - **Honest backtests.** Every test ends in a plain verdict backed by four checks: unseen data, nearby settings, bad-luck
   drawdown and enough trades.
-- **Paper trading.** StratLab places no real orders and files no tax return.
+- **Paper trading.** StratLab never places a real order and files no tax return.
 - **A picture first, every figure under it.** Each page opens on a drawing of its answer; the tables, the workings and
   how each figure is made are one press away.
 
@@ -154,7 +154,7 @@ and the landing page's e2e test checks the plans it shows against the server's.
 | | Free | Basic | Pro |
 |---|---|---|---|
 | Price (rupee prices include 18% GST) | ₹0 | ₹699 a month (₹4,999 a year) · $8 | ₹1,999 a month (₹19,999 a year) · $20 |
-| Founding-member yearly price (until 31 Dec 2026, 11:59 pm IST or the first 100 paying customers; kept for as long as it renews) | – | – | ₹14,999 a year |
+| Founding-member yearly price (for plans bought by 31 Dec 2026, 11:59 pm IST, or by the first 100 paying customers if that comes sooner; kept for as long as it renews) | – | – | ₹14,999 a year |
 | Student price (with a college email address, or approved by hand) | – | ₹2,499 a year | – |
 | Backtests, each with a verdict | 5 a month | 100 a month | Unlimited |
 | AI strategy builds | 5 a month | 100 a month | Unlimited (a daily safety cap applies) |
@@ -193,8 +193,10 @@ counts above are kept small. Accounts made before the change (`FREE_TIER_CHANGE_
 reads with Refresh, 40 search answers, 5 alerts, 2 screens, groups of 10, the tax report downloads) for 14 days after it, and see a
 one-time notice on Account and My space saying what changes and when; no email is sent.
 
-Invite rewards give free months of Basic. Visitors outside India see prices in their own currency; every payment gets a
-GST invoice.
+A new account starts with 7 days of Pro, free and with no card (once for each email address). Invite rewards give free months of
+Basic, and 5 more backtests each in the month a friend runs a first one. Prices show in rupees or US dollars, and the Plans page
+says which you pay in; every payment gets an invoice. Two things can be bought once, without a plan: the tax pass (₹499, every tax
+tool until 31 October) and one company's deck (₹99, for 30 days).
 
 ## Architecture
 
@@ -266,7 +268,7 @@ Please report security problems privately: see [SECURITY.md](SECURITY.md).
 
 ## Disclaimer
 
-StratLab is a research and paper trading tool. It places no real orders and gives no investment advice, and past
+StratLab is a research and paper trading tool. It never places a real order and gives no investment advice, and past
 backtest results don't predict future returns.
 
 ## License

@@ -486,7 +486,7 @@ def authenticate(request: Request) -> tuple[dict, dict]:
     found = mcp_keys.resolve(bearer(request) or "")
     if not found:
         raise Reply(401, UNAUTHORIZED, "Send a StratLab assistant key as 'Authorization: Bearer slm_…'. Make one in "
-                    "StratLab under Account → AI assistant; a revoked key stops working at once.",
+                    "StratLab on the page Connect an AI assistant (/assistant); a revoked key stops working at once.",
                     headers={"WWW-Authenticate": 'Bearer realm="StratLab"'})
     uid, key = found
     profile = profile_for(uid)

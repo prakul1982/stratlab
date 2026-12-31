@@ -7,14 +7,14 @@ from . import library, library_seed
 # (address, day the page's words last changed)
 PAGES = [
     ("/", "2026-11-04"),
-    ("/plans", "2026-10-24"),
-    ("/faq", "2026-10-08"),
+    ("/plans", "2026-12-31"),
+    ("/faq", "2026-12-31"),
     ("/library", "2026-10-24"),
-    ("/terms", "2026-12-25"),          # rel226: the tax pass runs to 31 October; rel225: email sign-in named; follow211: one company's deck
-    ("/privacy", "2026-12-24"),          # rel225: email sign-in named; follow211: companies followed by email
+    ("/terms", "2026-12-31"),          # rel226: the tax pass runs to 31 October; rel225: email sign-in named; follow211: one company's deck
+    ("/privacy", "2026-12-31"),          # rel225: email sign-in named; follow211: companies followed by email
     ("/refunds", "2026-12-25"),
     ("/contact", "2026-09-26"),
-    ("/about", "2026-11-13"),
+    ("/about", "2026-12-31"),
     ("/tax/advance-tax", "2026-12-03"),          # tax122: the advance-tax try-out landing (frontend/src/content/taxLanding.ts; /tax names it as canonical)
 ]
 

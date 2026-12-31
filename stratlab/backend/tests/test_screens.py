@@ -444,7 +444,8 @@ def test_the_indexer_builds_missing_pages_through_the_ration_then_the_index(w, m
     # updated on purpose (owner 15 Nov, rebuild faster): the two markets are taken in turn, each market's sector-list companies
     # first (RELIANCE, TCS before INFY); the ration of 3 stops the run (was IN's three, then US)
     assert built == ["RELIANCE", "AAPL", "TCS"]
-    assert status["rows"]["IN"] >= 1 and "Busy" in status["last_error"]
+    # updated on purpose (31 Dec 2026: a mail "IN DCL: Busy"): a page the ration left out is said in the job's log, not as its failure
+    assert status["rows"]["IN"] >= 1 and status["last_error"] is None and "busy just then" in status["skipped"][0]
     index = screens.load_index("IN")
     assert {r["symbol"] for r in index["rows"]} <= set(built) and w["ai"].calls == 0
     r = next(r for r in index["rows"])

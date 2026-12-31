@@ -64,7 +64,7 @@ export function NewslettersCard() {
 
   return (
     <Card id="newsletters" label="Newsletters">
-      <CardHead title={<>Newsletters <TitleNote>sent to your sign-in email</TitleNote></>} info={HELP.newsletters} actions={<Link to="/news" className="btn quiet sm">Read past issues</Link>} />
+      <CardHead title={<>Newsletters <TitleNote>by email, each as often as you choose</TitleNote></>} info={HELP.newsletters} actions={<Link to="/news" className="btn quiet sm">Read past issues</Link>} />
       {state === "loading" && <Skeleton label="Loading your newsletter settings" lines={3} />}
       {state === "missing" && <p className="k-small k-muted">Newsletter settings aren't available yet. Check back soon.</p>}
       {state === "error" && <ErrorState title="Couldn't load your newsletter settings" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>They couldn't be read just now.</ErrorState>}

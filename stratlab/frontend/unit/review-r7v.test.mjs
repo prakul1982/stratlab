@@ -65,7 +65,7 @@ test("the library and policy pages have their own h1 and words in the raw HTML, 
   }
   for (const [file, html] of Object.entries(files)) assert.equal(h1s(html).length, 1, file);
   assert.match(files["library/seed-supertrend-us/index.html"], /Enters when the price crosses above the Supertrend \(10, 3\)/);
-  assert.match(files["terms/index.html"], /No real orders are ever placed/);
+  assert.match(files["terms/index.html"], /StratLab never places a real order/);
   assert.match(files["privacy/index.html"], /What StratLab collects and why/);
   // the noscript note is a paragraph, and the page's own words show with scripts off
   assert.match(template, /<noscript>\s*<div class="boot"[^>]*>\s*<p><b>StratLab needs JavaScript\.<\/b><\/p>/);

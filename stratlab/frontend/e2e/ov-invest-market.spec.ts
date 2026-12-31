@@ -117,7 +117,7 @@ test("Mood: each line of the day in a box with its title, and every market of th
 test("Sector rotation: the tiles are the picture's own first, last and count, and the table stands open", async ({ page }, info) => {
   const errors = await open(page, "/research/rotation?region=IN", "Sector rotation", who(2)), rows = page.getByTestId("sr-row");
   await expect(rows.first()).toBeVisible({ timeout: 30_000 });
-  const names = await rows.locator(".sr-name button").allInnerTexts(), n = names.length;
+  const names = await rows.locator(".sr-name button").evaluateAll((all) => all.map((b) => b.getAttribute("aria-label") || "")), n = names.length;       // the full name: a long one is drawn short
   await expect(tile(page, "Led over 1 month")).toContainText(names[0]);
   await expect(tile(page, "Last over 1 month")).toContainText(names[n - 1]);
   await expect(tile(page, "Sectors that rose")).toContainText(`of ${n}`);

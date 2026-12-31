@@ -48,6 +48,17 @@ US_MAP = {
     "risks": [{"text": "Owners keep their phones for longer.", "policy": "", "search": ""}],
 }
 
+# ...and a US theme whose one company this world holds nothing of, for the page of a theme with no figures yet
+US_BARE = {
+    **US_MAP, "sector": "Semiconductors", "summary": "Chip designers have their chips made by others; the newest designs earn the higher margin.",
+    "core": "chips and their design",
+    "sub_themes": [{"name": "Chip designers", "detail": "Designing chips that others make.", "companies": [{"name": "Nvidia", "ticker": "NVDA"}]}],
+    "value_chain": [{"layer": "Chip designers", "description": "Designers sell chips that a foundry makes; the margin follows how new the design is.",
+                     "companies": [{"name": "Nvidia", "ticker": "NVDA"}]}],
+    "tailwinds": [{"text": "Data centres buy more chips for AI work.", "policy": "", "search": ""}],
+    "risks": [{"text": "Chip orders rise and fall with their buyers' budgets.", "policy": "", "search": ""}],
+}
+
 
 def with_industries(rows: list[dict]) -> list[dict]:
     return [{**r, "industry": INDUSTRY[r["symbol"]]} if r.get("symbol") in INDUSTRY else r for r in rows]
@@ -62,7 +73,9 @@ def answer(system: str, text: str) -> str | None:
     if "mapping a sector or theme" in system:
         if SLOW_WORD in text.lower():
             time.sleep(SLOW_SECONDS)
-        return json.dumps(US_MAP if "US-listed companies" in system else MAP)
+        if "US-listed companies" in system:
+            return json.dumps(US_BARE if "semiconductor" in text.lower() else US_MAP)
+        return json.dumps(MAP)
     if "where listed companies belong" in system:
         body = json.loads(text.split("CHECKS:\n", 1)[1])
         return json.dumps({"checks": [{"id": f"{g}|{c['symbol']}", "does": c["symbol"] != "ONGC", "quote": " ".join(c["description"].split()[:9])}

@@ -64,4 +64,4 @@ The layout checker's rules are in [docs/UI_CHECKER.md](../docs/UI_CHECKER.md).
 - European costs cover your brokerage only (no local transaction taxes such as France's), and Japanese costs likewise.
 - Tax figures are estimates to check with a chartered accountant, not tax advice: they cover only the income entered or imported, and StratLab files no return.
 - Options backtests fill at the exchanges' end-of-day prices (NSE's F&O files, and BSE's for SENSEX from 2024), so entries and exits inside the day are only for paper sessions. Group paper trading exits on closed candles; only Indian groups with faster entries enter between candles.
-- This is a paper trading tool: no real orders are placed. If you add live execution later, review SEBI's retail algo trading framework first.
+- This is a paper trading tool: StratLab never places a real order. If you add live execution later, review SEBI's retail algo trading framework first.

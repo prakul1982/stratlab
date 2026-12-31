@@ -145,6 +145,7 @@ def refresh_from_exchange(fetch, market: str = "IN") -> dict:
     state = {"days": days, "at": now, "tried_at": now, "error": None, "latest": max(got), "names": names}
     db.set_setting(AUTO + market, json.dumps(state))
     _extra.pop(market, None)
+    _extra.pop("list", None)
     _holiday_cache.clear()
     return state
 
@@ -176,6 +177,23 @@ def known_until(market: str) -> date | None:
         return None
 
 
+# From this year on, a year the exchange's own list holds is the list's alone. exchange_calendars 4.13.5 (31 Dec 2026) brought India's 2027
+# with it: a holiday the exchange moves later would have stayed shut on its old day too, by the package's copy. The years before are over
+# and keep both (the package knows their one-off closures).
+LIST_ALONE_FROM = 2027
+
+
+def _list_says(day: date) -> bool | None:
+    """Whether the exchange's own list, as last read, has `day` as a trading day; None for a year it doesn't have. Kept for ten minutes."""
+    import time
+    if day.year < LIST_ALONE_FROM:
+        return None
+    hit = _extra.get("list")
+    if not hit or time.time() - hit[0] >= 600:
+        hit = _extra["list"] = (time.time(), {str(d)[:10] for d in auto_status("IN").get("days") or [] if _iso(str(d)[:10])})
+    return day.isoformat() not in hit[1] if any(d[:4] == str(day.year) for d in hit[1]) else None
+
+
 def is_trading_day(market: str, day: date) -> bool:
     if market == "CRYPTO":
         return True
@@ -185,6 +203,8 @@ def is_trading_day(market: str, day: date) -> bool:
         return False
     if market in ("IN", "MCX", "CDS") and day.isoformat() in extra_holidays(market):
         return False
+    if market in LISTED and (open_ := _list_says(day)) is not None:
+        return open_
     cal = _calendar(CODES[market]) if market in CODES else None
     if cal is None:
         return not (market in ("IN", "MCX", "CDS") and (day.month, day.day) in FIXED_IN)

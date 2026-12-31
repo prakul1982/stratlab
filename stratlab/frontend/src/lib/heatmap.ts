@@ -284,6 +284,9 @@ const GROUP_SHORT: Record<string, string> = {
   "Consumer Staples": "Cons. staples", "Communication Services": "Communication", "Construction Materials": "Building materials",
   "Financial Services": "Financials", "Telecommunication": "Telecom", "Metals & Mining": "Metals",
 };
+/** The name a group goes by where its row has one line for it (Sector rotation, 31 Dec 2026: "Fast Moving Consumer Goods" took two on its button): the short one once the full one is
+ * past `most` letters, and there is a short one. The full name stays its label. */
+export const groupOnOneLine = (name: string, most = 22): string => (name.length > most && GROUP_SHORT[name]) || name;
 export function groupWords(name: string, room: number, width: (text: string, weight: number) => number, px = 12): string {
   const fits = (t: string) => (width(t, 600) * px) / 10 <= room;
   return fits(name) || !GROUP_SHORT[name] ? name : GROUP_SHORT[name];

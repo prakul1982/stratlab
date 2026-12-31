@@ -268,7 +268,7 @@ function AdvanceTab({ at, picks, onTab }: Slots & { onTab: (t: Tab) => void }) {
     <Actions at={at}><PopButton label="Advance tax reminders" text={v?.remind ? "Reminders on" : "Remind me"} icon={<Bell size={16} />} on={v?.remind} disabled={!v} testId="tools-remind">
       <div className="hold-box" data-arrange="off">
         {/* how they come is behind the (i) (DP2-013: "Reminders by email and ph…") */}
-        {v && acting === "me" && <FieldGroup label="Reminders" infoLabel="About advance tax reminders" info="By email and phone, 7 days and 1 day before each due date: to your confirmed email address and any phone notifications you set up in Account. Dates only: no amounts are sent.">
+        {v && acting === "me" && <FieldGroup label="Reminders" infoLabel="About advance tax reminders" info="By email and phone, 7 days and 1 day before each due date: to your confirmed email address and any phone you allowed notifications on (Settings → Notifications). Dates only: no amounts are sent.">
           {v.remind_locked
             ? <p className="k-small k-muted" data-testid="advance-remind-locked"><Lock />On the {v.remind_plan ?? "Basic"} plan</p>
             : <Seg label="Advance tax reminders" options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} value={v.remind ? "on" : "off"} onChange={(x) => remind(x === "on")} />}

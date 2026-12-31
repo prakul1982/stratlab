@@ -30,7 +30,9 @@ INDICES = {
 }
 # India's indices on the broker's feed, as its quotes name them: the live level and the day's candle come from there, the
 # way the option chains read NIFTY's spot (R7T-003: the other source's SENSEX stayed at the 8 Oct close after 9 Oct's open)
-KITE_INDEX = {"^NSEI": "NSE:NIFTY 50", "^BSESN": "BSE:SENSEX", "^NSEBANK": "NSE:NIFTY BANK"}
+# ...and so does every other Indian index a tile can show: on 31 Dec the other source still had India VIX at its opening 13.3875 after a close of 13.37
+KITE_INDEX = {"^NSEI": "NSE:NIFTY 50", "^BSESN": "BSE:SENSEX", "^NSEBANK": "NSE:NIFTY BANK", "^CRSLDX": "NSE:NIFTY 500", "^CNXIT": "NSE:NIFTY IT",
+              "^INDIAVIX": "NSE:INDIA VIX"}
 _pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="intel")
 # the index levels' reads have their own: with company pages filling the pool above, an index missed LEVELS_WITHIN (R11E)
 _index_pool = ThreadPoolExecutor(max_workers=6, thread_name_prefix="indices")
@@ -1458,7 +1460,7 @@ class Research:
         session, while Mood had the 81,879.40 +0.95% close); any other symbol gets today's candle while the market trades."""
         if tf != "1d" or until is not None:
             return bars
-        if any(s == symbol for _, s in INDICES.get(region, [])):
+        if any(s == symbol for _, s in INDICES.get(region, [])) or (region == "IN" and symbol in KITE_INDEX):
             return self._with_today(region, symbol, bars, level=True)
         return self._with_today(region, symbol, bars) if forming else bars
 

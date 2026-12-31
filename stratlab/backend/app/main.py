@@ -209,6 +209,8 @@ def warm_caches():
     steps = [("pulse", lambda: [(research_hub.indices_now(r, wait=0), research_hub.headlines_now(r, wait=0)) for r in ("IN", "US")]),
              ("stored company pages", db.warm_mirror),     # read whole once, here rather than on someone's page view
              ("company pages' lists", lambda: [stock_pages.load_lists(r) for r in ("IN", "US")]),      # peers, ranks, A to Z, themes
+             ("IPO lists", lambda: ipo.warm()),            # stored rows only: the first open after a restart waited for them (31 Dec 2026)
+             ("filings", lambda: redflags.warm()),
              ("company list", lambda: isin_list()),         # full names and ISINs, for search by name
              ("instruments", lambda: kite.ready() and kite.search("RELIANCE", False, 1)),
              ("option contracts", lambda: options_data.ready() and options_data.underlyings()),
@@ -1976,7 +1978,7 @@ def send_email_confirmation(profile=Depends(current_profile)):
     """Email a link that confirms the address newsletters would go to."""
     to = alerts.newsletter_email(profile)
     if not to:
-        err(400, "no_email", "Add an email address in Account first.")
+        err(400, "no_email", "Add an email address in Settings, under Notifications, first.")
     if alerts.email_confirmed(profile):
         return {"confirmed": True, "sent_to": None}
     if not alerts.email_ready():

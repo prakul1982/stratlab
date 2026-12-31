@@ -50,7 +50,7 @@ export type PageMeta = {
 // words two or more pages share, written once so the landing page's download carries them once (R17-003: the landing budget)
 const PLANS_SUMMARY = ["StratLab has three plans: Free, Basic and Pro. Free costs nothing and needs no card. Basic and Pro are subscriptions billed monthly or yearly, with higher limits on backtests, AI builds and how many strategies you can paper trade at a time.",
   // LIVE20B-012: the cards show StratLab's own US price beside each (US price $8), not the rupees at today's rate: the no-JS words say neither way
-  "Prices are in Indian rupees, with a dollar figure beside each, and the payment is charged in rupees. You can cancel any time from Account."];
+  "Prices are shown in Indian rupees or US dollars, and the Plans page says which you pay in. You can cancel any time from Account."];
 const CONTACT_LINE = "How to reach StratLab for help, billing and refunds, or a privacy request, with the email address for each.";
 
 export const PAGES: PageMeta[] = [
@@ -69,17 +69,17 @@ export const PAGES: PageMeta[] = [
       "Free to start with no card; Basic and Pro raise the limits.",
       "Browse companies: every Indian and US company page, A to Z, and the NIFTY 50 and S&P 500 lists."] },
   { path: "/pricing", title: withBrand("Plans"),
-    description: "What the Free, Basic and Pro plans include and cost. Prices are in rupees, with the dollar figure beside each, and charged in rupees.", index: true, canonical: "/plans", updated: "2026-10-08",     // the landing page scrolled to its prices: the plans page is the one address for them (R26-006, RC1-011)
+    description: "What the Free, Basic and Pro plans include and cost. Prices are shown in rupees or US dollars.", index: true, canonical: "/plans", updated: "2026-12-31",     // the landing page scrolled to its prices: the plans page is the one address for them (R26-006, RC1-011)
     heading: "Plans and prices",
     summary: PLANS_SUMMARY },
   // /plans: the prices on their own page (the landing page scrolled to them is /pricing). Indexed, with its own address as the canonical
   // one, and listed in the sitemap (DK-006: it was noindex with no canonical, a page the sitemap and the menus point to)
   { path: "/plans", title: withBrand("Plans"),
-    description: "Free, Basic and Pro side by side: what each plan includes and costs, with prices in rupees and about how much each is in dollars, and how to cancel.", index: true, updated: "2026-10-24",
+    description: "Free, Basic and Pro side by side: what each plan includes and costs, with prices in rupees or US dollars, and how to cancel.", index: true, updated: "2026-12-31",
     heading: "Plans and prices",
     summary: PLANS_SUMMARY },
   { path: "/faq", title: withBrand("Questions"),
-    description: "Answers about StratLab: whether it gives tips or places real trades, how the four checks work, options, invite rewards, who can see your money data, and the app.", index: true, updated: "2026-10-08",
+    description: "Answers about StratLab: whether it gives tips or places real trades, how the four checks work, options, invite rewards, who can see your money data, and the app.", index: true, updated: "2026-12-31",
     heading: "Questions" },
   { path: "/library", title: withBrand("Strategy library"),
     description: "StratLab's own trading strategies, each with the rules that were tested, the results after costs and the four checks, shown as they came out on past prices.", index: true, updated: "2026-10-24",
@@ -87,12 +87,12 @@ export const PAGES: PageMeta[] = [
     summary: ["Well-known rule sets that StratLab ran through its own backtest and up to four checks, each shown with the verdict it earned, the ones that failed as plainly as the ones that held up.",
       "Each strategy's page has the rules that were tested, the return after costs beside buy and hold, and the result of each check. A verdict describes the past, not what comes next, and nothing here is investment advice."] },
   { path: "/terms", title: withBrand("Terms"),
-    description: "The terms for using StratLab: what it is, accounts, plans and payment, fair use, what you publish, market data and AI, and liability.", index: true, updated: "2026-12-25",
+    description: "The terms for using StratLab: what it is, accounts, plans and payment, fair use, what you publish, market data and AI, and liability.", index: true, updated: "2026-12-31",
     heading: "Terms of service",
-    summary: ["These terms cover your use of StratLab, the website and app at stratlab.studio. StratLab is a research and education tool: you test trading ideas on past market data and paper trade them with simulated money. No real orders are ever placed, and nothing on StratLab is investment advice.",
+    summary: ["These terms cover your use of StratLab, the website and app at stratlab.studio. StratLab is a research and education tool: you test trading ideas on past market data and paper trade them with simulated money. StratLab never places a real order, and nothing on it is investment advice.",
       "The terms cover your account, plans and payment, fair use, what you publish, market data and AI, liability, ending and changes."] },
   { path: "/privacy", title: withBrand("Privacy"),
-    description: "What StratLab collects and why, who processes it, what your browser stores before and after sign-in, and how to see, correct or delete your data.", index: true, updated: "2026-12-24",
+    description: "What StratLab collects and why, who processes it, what your browser stores before and after sign-in, and how to see, correct or delete your data.", index: true, updated: "2026-12-31",
     heading: "Privacy policy" },
   { path: "/refunds", title: withBrand("Refunds"),
     description: "How to cancel a StratLab plan, the 7-day refund on a plan and how to ask. You can cancel any time from Account.", index: true, updated: "2026-12-25",
@@ -105,7 +105,7 @@ export const PAGES: PageMeta[] = [
   // AS1: /about is a page of its own (content/legal.ts, drawn by LegalPage like the policies and written whole into its HTML): what
   // StratLab is, who runs it, where the figures come from and how they are checked. Indexed, linked from every footer
   // (R10V-005 had kept it out of search results while it only scrolled the landing page to its three spaces)
-  { path: "/about", title: withBrand("About"), description: "What StratLab is and who runs it, where its figures come from and how they are checked, and how to reach it. Facts, not advice.", index: true, updated: "2026-11-13",
+  { path: "/about", title: withBrand("About"), description: "What StratLab is and who runs it, where its figures come from and how they are checked, and how to reach it. Facts, not advice.", index: true, updated: "2026-12-31",
     heading: "About StratLab" },
   // addresses that open the landing page at a place, or ask for sign-in: not pages of their own, so not indexed (the landing page is
   // what search engines list: /features is also kept out, by vercel.json's noindex header). Not indexed, so no canonical address either.
