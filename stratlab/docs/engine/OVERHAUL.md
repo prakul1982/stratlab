@@ -7,11 +7,14 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (31 Dec, 3:40 pm IST; read this first after a restart)
+## Where it stands (31 Dec, 5:20 pm IST; read this first after a restart)
 - LIVE since 2:27 am IST: PR 609, every signed-in page in the new design. Since 8:54 am: PR 613 (Release 256), public pages and Admin. Since 2:58 pm: PR 614
   (Release 257), main 7e6f858: the sample deck back, split-offs taken out of price histories, every total worked out again before a deck leaves.
-- Next: PR 615 (`claude/pages-258`, worktree /home/user/ov-h), head 6dbcae69a, strict run started 3:33 pm. Memory halved in the same local test (718 to 338 MB),
-  135 features walked through, slow-load faults, new front page of the repository. Merge once green, then read the memory and the "held by" line live.
+- LIVE since 5:11 pm IST: PR 615 (Release 258), main de27a5adc: memory work (718 to 338 MB in the same local test), 135 features walked through, slow-load faults,
+  old US tickers inside the app, the repository's front page. To read live after a few hours: the "held by" line (before: 840.8 MB at 3:28 pm). PSKY leads to SKYD
+  only after SKYD's page is next rebuilt (its filings name the old ticker; the record is written at a build).
+- Next: `claude/pages-259` (local, worktree /home/user/ov-main): a nought in a source's candle filled (gold, 30 Dec), then engine rounds and the review's fixes.
+- Creators: no paid promotion (owner, 31 Dec); the offer is the free Pro year only. Next batch picked, goes in when the queue is empty.
 - After it: engine round 30 on (until two clean rounds in a row, `ov-eng`); the whole-site review as a beginner and as an expert (`ov-t`); held work; clean-up last.
 - Daily deck check, 31 Dec 3:55 pm IST: no theme served with known issues. New: VEDL's company page leaves out "What most investors miss" (a line ends on
   "at"). Still served old: JKPAPER (24 Dec), US gold-miner (26 Dec). All three are in engine round 30.
