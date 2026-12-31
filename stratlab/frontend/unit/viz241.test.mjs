@@ -140,8 +140,12 @@ test("one year's high on every period the picture shows: the last year's candles
   assert.equal(Math.max(...few.map((p) => p.h)), 210); assert.equal(few[0].o, 100);
   assert.deepEqual(V.priceSteps(0, 100, 5), [100, 75, 50, 25, 0]);
 });
-test("a page's view: the address wins, then the last visit, then the default; a choice the page no longer has falls back", { skip: !W && "react not loadable here" }, () => {
-  const d = { size: "all", period: "1Y" }, ok = { period: ["1Y", "3Y"] };
-  assert.deepEqual(W.resolveView(d, new URLSearchParams("period=3Y"), { size: "large" }, ok), { size: "large", period: "3Y" });
+test("a page's view: an address that names one is the whole of it, a bare one is the last visit's, then the default; a choice the page no longer has falls back", { skip: !W && "react not loadable here" }, () => {
+  const d = { size: "all", period: "1Y", cols: "" }, ok = { period: ["1Y", "3Y"] }, at = (q, kept) => W.resolveView(d, new URLSearchParams(q), kept, ok);
+  // (changed on purpose, 31 Dec 2026: the reader's own kept filters cut a shared link's rows, and nothing on the link could say so. It read { size: "large", period: "3Y" })
+  assert.deepEqual(at("period=3Y", { size: "large" }), { size: "all", period: "3Y", cols: "" });
+  assert.deepEqual(at("region=US&open=x", { size: "large", period: "3Y" }), { size: "large", period: "3Y", cols: "" }, "what is not this view's names nothing of it");
+  assert.deepEqual(at("period=3Y", { size: "large", cols: "a.b" }), { size: "all", period: "3Y", cols: "a.b" }, "the columns are the reader's own, unless the link names them");
+  assert.equal(at("cols=z", { cols: "a.b" }).cols, "z");
   assert.deepEqual(W.resolveView(d, new URLSearchParams("period=9Y"), { period: "2Y" }, ok), d);
 });

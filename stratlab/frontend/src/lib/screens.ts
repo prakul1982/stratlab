@@ -36,6 +36,7 @@ export interface ScreenRow {
   /** the promoters' share of the company, % (India) */ promoters?: number | null; net_margin: number | null; opm: number | null; debt_equity: number | null;
   roe: number | null; roce: number | null; div_yield: number | null; pe: number | null; stage: number | null; red_flags: number | null;
   price_at: string | null;
+  /** the price is one read on `price_at` while the market traded, not that day's close */ price_last?: boolean;
   /** Release 241: the price's change over a month, three months and a year, and the last day's volume against its 20-day average */
   chg_1m?: number | null; chg_3m?: number | null; chg_1y?: number | null; vol_x?: number | null;
   /** the stock's exchange surveillance flags today (India) */

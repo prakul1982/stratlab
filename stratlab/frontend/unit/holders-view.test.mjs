@@ -50,7 +50,7 @@ test("the drawing beside a name: a fund, a company or body, a person", () => {
 });
 
 test("the few figures under it add up the ones with a price and say how many those are", () => {
-  assert.deepEqual(H.holderSums(rows), { held: 4, worth: 6e9, priced: 2, at: "2026-10-28", cut: 1, most: -0.3, more: 1, fresh: 1, gone: ["EEE"] });
+  assert.deepEqual(H.holderSums(rows), { held: 4, worth: 6e9, priced: 2, at: "2026-10-28", live: false, cut: 1, most: -0.3, more: 1, fresh: 1, gone: ["EEE"] });
   assert.equal(H.holderSums([]).worth, 0);
 });
 

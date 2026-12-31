@@ -1,0 +1,116 @@
+{
+ "maruti": [
+  {
+   "dcf": "g1~14_g2~6.5",
+   "share": 6446.286206367458
+  },
+  {
+   "dcf": "sales~250000_margin~11.5_g1~9_g2~4_rate~10.5_forever~3_netDebt~-1200",
+   "share": 16662.335156417575
+  },
+  {
+   "dcffull": "g1~12_g2~7",
+   "share": 7924.057364899889
+  },
+  {
+   "dcffull": "g1~-20",
+   "share": 2119.7048163245518
+  },
+  {
+   "dcffull": "margin~18_dep~5",
+   "share": 23070.72673770894
+  },
+  {
+   "dcffull": "sales~250000",
+   "share": 16293.809212954326
+  },
+  {
+   "dcffull": "debt~90000_cash~1000",
+   "share": 12802.241726570257
+  },
+  {
+   "dcffull": "after~exit_timing~mid",
+   "share": 31471.224279802223
+  },
+  {
+   "dcffull": "sales~250000_g1~11_g2~6_margin~17_dep~4_tax~24_capex~6_capexEnd~5_wc~3_forever~3.5_rf~7_beta~1.2_erp~5_kd~8_debt~5000_cash~7000_after~exit_multiple~13.5_timing~mid",
+   "share": 18132.98298213617
+  }
+ ],
+ "msft": [
+  {
+   "dcf": "g1~14_g2~6.5",
+   "share": 36.2349088790818
+  },
+  {
+   "dcf": "sales~250000_margin~11.5_g1~9_g2~4_rate~10.5_forever~3_netDebt~-1200",
+   "share": 70.54328920464712
+  },
+  {
+   "dcffull": "g1~12_g2~7",
+   "share": 367.32157145099245
+  },
+  {
+   "dcffull": "g1~-20",
+   "share": 96.82497368960644
+  },
+  {
+   "dcffull": "margin~18_dep~5",
+   "share": 61.34902656856666
+  },
+  {
+   "dcffull": "sales~250000",
+   "share": 339.3014260399948
+  },
+  {
+   "dcffull": "debt~90000_cash~1000",
+   "share": 450.97028388457215
+  },
+  {
+   "dcffull": "after~exit_timing~mid",
+   "share": 755.2600404231197
+  },
+  {
+   "dcffull": "sales~250000_g1~11_g2~6_margin~17_dep~4_tax~24_capex~6_capexEnd~5_wc~3_forever~3.5_rf~7_beta~1.2_erp~5_kd~8_debt~5000_cash~7000_after~exit_multiple~13.5_timing~mid",
+   "share": 76.37783144590675
+  }
+ ],
+ "tatapower": [
+  {
+   "dcf": "g1~14_g2~6.5",
+   "share": 6.560575190257924
+  },
+  {
+   "dcf": "sales~250000_margin~11.5_g1~9_g2~4_rate~10.5_forever~3_netDebt~-1200",
+   "share": 1639.5944292254533
+  },
+  {
+   "dcffull": "g1~12_g2~7",
+   "share": 355.8694695127664
+  },
+  {
+   "dcffull": "g1~-20",
+   "share": -94.8578994216902
+  },
+  {
+   "dcffull": "margin~18_dep~5",
+   "share": 237.6103832278409
+  },
+  {
+   "dcffull": "sales~250000",
+   "share": 1778.0802416361862
+  },
+  {
+   "dcffull": "debt~90000_cash~1000",
+   "share": 282.1256100718353
+  },
+  {
+   "dcffull": "after~exit_timing~mid",
+   "share": 501.7228699876169
+  },
+  {
+   "dcffull": "sales~250000_g1~11_g2~6_margin~17_dep~4_tax~24_capex~6_capexEnd~5_wc~3_forever~3.5_rf~7_beta~1.2_erp~5_kd~8_debt~5000_cash~7000_after~exit_multiple~13.5_timing~mid",
+   "share": 1816.0059216254913
+  }
+ ]
+}

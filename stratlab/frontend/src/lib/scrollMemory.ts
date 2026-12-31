@@ -18,6 +18,16 @@ export function seekPart(hash: string): () => void {
   return () => { over = true; stop?.(); };
 }
 
+/** Where to put the page that was left at `y`, or null to go on waiting. `room`: how far it can scroll now, `still`: how long its height has stood, `waited`: since Back was
+ * pressed. A page that comes back a little shorter (a list whose box is a line lower) is put at its end, not left at its top (31 Dec 2026: Movers, 44px short, opened at the top). */
+export function placeFor(y: number, room: number, still: number, waited: number, more: boolean): number | null {
+  if (room >= y - 2) return y;
+  if (more) return waited < 30_000 ? null : room;
+  return (still >= 600 && y - room <= 240) || waited >= 4000 ? room : null;
+}
+
+const HANDS = ["wheel", "touchstart", "pointerdown", "keydown"];
+
 export function useScrollMemory() {
   const loc = useLocation();
   const nav = useNavigationType();
@@ -46,24 +56,23 @@ export function useScrollMemory() {
     if (!y) return seekPart(loc.hash);
     let stopped = false;
     const stop = () => { stopped = true; };
-    for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) window.addEventListener(ev, stop, { passive: true, capture: true });
+    for (const ev of HANDS) window.addEventListener(ev, stop, { passive: true, capture: true });
     const started = Date.now();
-    let at: number | null = null;
+    let at: number | null = null, tall = -1, since = started;
     const tick = () => {
       if (stopped) return;
-      if (document.documentElement.scrollHeight - window.innerHeight >= y - 2) {
-        if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
-        // what stands above it may still grow a little, and the browser then slides the page along with it: the place is held for half
-        // a second, or the reader moves (All features on a phone came back 30px too low, 30 Dec 2026)
-        at ??= Date.now();
-        if (Date.now() - at < 500) requestAnimationFrame(tick);
-        return;
-      }
+      const high = document.documentElement.scrollHeight, now = Date.now();
+      if (high !== tall) { tall = high; since = now; }
       // F5 (Release 225): a long page drawn in pieces says so (components/theme/usePieces): its place is waited for while they come
-      const waited = Date.now() - started;
-      if (waited < 4000 || (waited < 30_000 && document.querySelector("[data-pieces-left]"))) window.setTimeout(tick, 100);
+      const to = placeFor(y, high - window.innerHeight, now - since, now - started, !!document.querySelector("[data-pieces-left]"));
+      if (to == null) { window.setTimeout(tick, 100); return; }
+      if (Math.abs(window.scrollY - to) > 1) window.scrollTo(0, to);
+      // what stands above it may still grow a little, and the browser then slides the page along with it: the place is held for half
+      // a second, or the reader moves (All features on a phone came back 30px too low, 30 Dec 2026)
+      at ??= Date.now();
+      if (Date.now() - at < 500) requestAnimationFrame(tick);
     };
     tick();
-    return () => { stopped = true; for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) window.removeEventListener(ev, stop, { capture: true }); };
+    return () => { stopped = true; for (const ev of HANDS) window.removeEventListener(ev, stop, { capture: true }); };
   }, [loc.key, nav, loc.hash]);
 }

@@ -115,11 +115,11 @@ test("R11C-007: currency options at their own precision, and a banner without a 
 });
 
 test("R11C-011: an intraday trade's time is its candle, which it filled at the close of", async () => {
-  const { candleSpan } = await import("../src/lib/format.ts");
+  const { candleSpan } = await import("../src/lib/orderTime.ts");
   assert.equal(candleSpan("2026-10-08T09:30:00-04:00", "15m", "America/New_York", "16:00"), "8 Oct, 09:30–09:45");
   assert.equal(candleSpan("2026-10-09T15:15:00+05:30", "1h", "Asia/Kolkata", "15:30"), "9 Oct, 15:15–15:30");   // the session's last
   assert.equal(candleSpan("2026-10-09T00:00:00+05:30", "1d", "Asia/Kolkata"), "9 Oct 2026");
-  assert.match(read("src/components/OrderList.tsx"), /`\$\{candleSpan\(t, tf, tz, close\)\} candle`/);
+  assert.match(read("src/lib/orderTime.ts"), /`\$\{candleSpan\(t, tf, tz, close\)\} candle`/);
 });
 
 test("R11C-002: the stop dialog keeps its promise, and the stopped page says how the position is valued", async () => {

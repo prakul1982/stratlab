@@ -174,6 +174,8 @@ export function readAs(s: Strategy, g: { mentioned: string[]; usedAI: boolean; i
     const stated = said("exit");
     lines.push({ text: `${out} when ${s.exit.map(say).join(" or ")}`, mark: stated ? sure("exit") : "assumed" });
     if (!stated) assumed.push(`The ${short ? "buy-back" : "sell"} rule: your words say when to ${short ? "sell short" : "buy"}, not when to ${short ? "buy back" : "sell"}, so it is the ${short ? "short" : "buy"} rule turning back.`);
+  } else if (!said("exit") && saysHowItEnds(s.risk)) {       // the trailing stop or the time limit is the way out, on its own line below
+    if (saysWhenToSell(words)) lines.push({ text: `${out} by ${endWords(s.risk)}; any other way your words name wasn't read`, mark: "asked" });
   } else if (!said("exit") && (s.entry.length || !words)) lines.push({ text: saysWhenToSell(words) ? `${out}: we couldn't turn your words into a rule` : `${out}: your words give no rule`, mark: "asked" });
   const tfSaid = said("tf");
   lines.push({ text: `${CANDLES[s.tf] ?? s.tf} candles`, mark: tfSaid ? undefined : "assumed" });
@@ -207,10 +209,16 @@ export function defaultExit(s: Pick<Strategy, "entry">): Cond[] {
   return [];
 }
 
+/** Whether the idea itself says how every trade ends: a trailing stop or a time limit. "Buy at a 52-week high, with a 10% trailing stop" is a
+ * whole idea; a sell rule added on top of it closed each trade after two days, so another idea was tested (31 Dec 2026). */
+export const saysHowItEnds = (risk: Pick<Risk, "trail" | "maxBars">): boolean => (risk.trail ?? 0) > 0 || (risk.maxBars ?? 0) > 0;
+/** How it ends, in words: "your 10% trailing stop", "after 20 candles". */
+export const endWords = (risk: Pick<Risk, "trail" | "maxBars">): string => [(risk.trail ?? 0) > 0 ? `your ${risk.trail}% trailing stop` : "", (risk.maxBars ?? 0) > 0 ? `your limit of ${risk.maxBars} candle${risk.maxBars === 1 ? "" : "s"}` : ""].filter(Boolean).join(" or ");
+
 /** A built strategy with the default sell rule filled in when the idea didn't give one, so what the question card
  * shows as the default is what runs. */
 export function withDefaultExit<S extends Strategy>(s: S, mentioned: string[]): S {
-  if (mentioned.includes("exit") || s.exit.length || (s.side ?? "long") !== "long") return s;
+  if (mentioned.includes("exit") || s.exit.length || (s.side ?? "long") !== "long" || saysHowItEnds(s.risk)) return s;
   return { ...s, exit: defaultExit(s) };
 }
 
@@ -516,6 +524,13 @@ export function unplacedNumbers(text: string, s: Strategy, names: (string | null
     if (!have.some((h) => Math.abs(h - v) < 1e-9 * Math.max(1, Math.abs(v)))) seen.add(v);
   }
   return [...seen];
+}
+
+/** The words an exported strategy carries: the reader's own while every number they give is one the rules hold, else the rules as they stand now, in words ("Buy when RSI 14
+ * is below 40"). The file said "RSI 14 is below 35" over a rule of 40. `names`: what the notebook tests on, whose own numbers don't count. */
+export function wordsNow(s: Strategy, names: (string | null | undefined)[] = []): string {
+  const words = s.text ?? "";
+  return !words.trim() || !unplacedNumbers(words, s, names).length ? words : `${ruleLines(s, ["sl"]).join(". ")}.`;
 }
 
 /** What a sentence itself says about the questions the notebook asks ("Stop loss 3%", "No stop loss", "daily candles", a

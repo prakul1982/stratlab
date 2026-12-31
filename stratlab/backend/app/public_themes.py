@@ -330,7 +330,7 @@ def _index_days(region: str) -> dict:
     """e84: {symbol: the close its market value in the screens' index is at (its price day)}."""
     try:
         from . import screens
-        return {r["symbol"]: str(r.get("price_at") or "")[:10] for r in screens.load_index(region).get("rows") or []
+        return {r["symbol"]: str(r.get("price_at") or "")[:10] for r in screens.close_rows(region)
                 if r.get("symbol") and re.match(r"^\d{4}-\d\d-\d\d$", str(r.get("price_at") or "")[:10])}
     except Exception:
         return {}
@@ -388,7 +388,7 @@ def _price_day(region: str, symbols) -> str | None:
     try:
         from . import screens
         want = set(symbols)
-        days = [str(r.get("price_at") or "")[:10] for r in screens.load_index(region).get("rows") or [] if r.get("symbol") in want]
+        days = [str(r.get("price_at") or "")[:10] for r in screens.close_rows(region) if r.get("symbol") in want]
         days = [d for d in days if re.match(r"^\d{4}-\d\d-\d\d$", d)]
         return max(days) if days else None
     except Exception:

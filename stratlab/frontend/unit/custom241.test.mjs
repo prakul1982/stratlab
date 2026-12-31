@@ -6,7 +6,7 @@ import { register } from "node:module";
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
 const { customHolds, customLabel, filterChips, inCustom, parseCustom, readCustom, withUnit } = await import("../src/components/viz/chips.ts");
-const { resolveView, TYPED } = await import("../src/lib/viewState.ts");
+const { readInputs, resolveView, TYPED, writeInputs } = await import("../src/lib/viewState.ts");
 
 test("a typed value is one string, read back as it was typed; a broken one is none", () => {
   assert.deepEqual(parseCustom("c:12..48"), { kind: "range", from: 12, to: 48 }); assert.deepEqual(parseCustom("c:-5.5.."), { kind: "range", from: -5.5, to: null });
@@ -54,4 +54,14 @@ test("it survives the address and the device where a choice allows it, and nothi
 test("one of a unit is said as one: 1 company, 1 day", async () => {
   const { withUnit } = await import("../src/components/viz/chips.ts");
   assert.equal(withUnit(1, "companies"), "1 company"); assert.equal(withUnit(1, "days"), "1 day"); assert.equal(withUnit(60, "companies"), "60 companies");
+});
+
+test("the figures typed into a sum stand in the address: only the changed ones, and nothing broken comes in", () => {
+  const open = { g1: 21.8123456789, rate: 12, after: "growth" }, words = { after: ["growth", "exit"] };
+  assert.equal(writeInputs(open, open), "");
+  const mine = { ...open, rate: 11.5, after: "exit" };
+  assert.equal(writeInputs(open, mine), "rate~11.5_after~exit");
+  assert.deepEqual(readInputs(open, "rate~11.5_after~exit", words), mine);
+  assert.deepEqual(readInputs(open, "rate~-2.25", words), { ...open, rate: -2.25 });
+  for (const bad of [null, "", "rate~x", "rate~", "after~never", "price~3", "toString~1", "rate", "~~_"]) assert.deepEqual(readInputs(open, bad, words), open, String(bad));
 });

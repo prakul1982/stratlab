@@ -140,13 +140,17 @@ def test_a_us_bank_page_built_before_with_a_loss_is_built_again_once():
 LAST = {"symbol": "TINY", "name": "Tiny Ltd", "price": 12.0, "price_at": "2026-10-28", "price_basis": "last", "market_cap": 40.0, "pe": 11.0, "exchange": "BSE"}
 
 
-def test_a_last_trade_is_never_called_a_days_close():
+def test_a_last_trade_is_never_called_a_days_close(monkeypatch):
     """One company priced at the source's last trade, dated today, made a whole theme "prices to the 28 Oct close" at eleven in the morning."""
     assert stock_pages.close_day(LAST) is None and stock_pages.close_day({**LAST, "price_basis": "close"}) == "2026-10-28"
     assert stock_pages.close_day({"price_at": "2026-10-27"}) == "2026-10-27" and stock_pages.close_day(None) is None
     row = screens.row("IN", "TINY", LAST)
-    assert row["price"] == 12.0 and row["price_at"] is None
-    others = [{"price_at": "2026-10-27"}, {"price_at": "2026-10-27"}, row]
+    assert row["price"] == 12.0 and row["price_last"] is True          # the screener says "Price on 28 Oct, not a close" (rx260)
+    monkeypatch.setattr(screens, "load_index", lambda region: {"rows": [{"symbol": "A", "price_at": "2026-10-27"}, {"symbol": "B", "price_at": "2026-10-27"}, row]})
+    others = screens.close_rows("IN")
+    assert [r["price_at"] for r in others] == ["2026-10-27", "2026-10-27", None] and row["price_at"] == "2026-10-28"
+    from app.intel import routes
+    assert [r["price_at"] for r in routes.index_rows("IN")] == ["2026-10-27", "2026-10-27", None]
     assert theme_data.price_day(others) == ("2026-10-27", 0) and screens.rows_as_of(others, None) == ("2026-10-27", "2026-10-27")
 
 

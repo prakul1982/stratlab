@@ -6,7 +6,8 @@ import { register } from "node:module";
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
 globalThis.window ??= { STRATLAB_CONFIG: { API_BASE: "", SUPABASE_URL: "", SUPABASE_ANON_KEY: "" } };
-const { marketState, sessionFeed } = await import("../src/lib/marketHours.ts");
+const { marketState } = await import("../src/lib/marketHours.ts");
+const { sessionFeed } = await import("../src/lib/marketStamps.ts");
 
 const US = { id: "US", tz: "America/New_York", status: "live", hours: { open: "09:30", close: "16:00", days: "Mon–Fri" }, holidays: [] };
 const UK = { id: "UK", tz: "Europe/London", status: "live", hours: { open: "08:00", close: "16:30", days: "Mon–Fri" }, holidays: [] };

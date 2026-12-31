@@ -2281,6 +2281,29 @@ def prefs_view(profile: dict) -> dict:
             "plan": PLANS[FEATURE_PLAN["ipo_alerts"]]["name"], "channels": channels_of(profile), "event_names": EVENTS}
 
 
+def reminders(profile: dict, now: datetime | None = None) -> dict | None:
+    """What the Alerts page says of a person's IPO reminders: the general alert, and each issue asked for on its own page with its next date
+    ahead (31 Dec 2026: a reminder was kept and sent, and the page that lists every alert said "No alerts on"). None when nothing is set."""
+    p = prefs(profile["id"])
+    if not p["on"] and not p["issues"]:
+        return None
+    now = now or _now()
+    today, out = now.astimezone(IST).date().isoformat(), []
+    want = set(p["issues"])
+    for m in ("IN", "US") if want else ():
+        for r in load(m)["rows"]:
+            if r["id"] not in want:
+                continue
+            pub = public(r, now)
+            days = ([("open", r.get("open"), False), ("close", r.get("close"), False), ("allotment", pub.get("allotment"), bool(pub.get("allotment_expected"))),
+                     ("listing", pub.get("listing"), bool(pub.get("listing_expected")))] if m == "IN" else [("listing", r.get("priced") or r.get("expected"), not r.get("priced"))])
+            ahead = [] if r.get("issue_status") or r.get("social") else sorted((d, i, k, e) for i, (k, d, e) in enumerate(days) if d and d >= today)
+            nxt = ahead[0] if ahead else None
+            out.append({"id": r["id"], "name": r["name"], "market": m, "kind": nxt and nxt[2], "date": nxt and nxt[0], "expected": bool(nxt and nxt[3])})
+    out.sort(key=lambda x: (x["date"] is None, x["date"] or "", x["name"]))
+    return {"on": p["on"], "markets": p["markets"], "allowed": allows(profile["_plan"], "ipo_alerts"), "plan": PLANS[FEATURE_PLAN["ipo_alerts"]]["name"], "issues": out}
+
+
 def next_read(market: str, now: datetime, problems: list[str] | None = None, read_at: str | None = None) -> str | None:
     """LIVE20A-007: when the market's list is read next (ISO, with its offset): the job's next slot for that market, or the retry of a read that
     met a busy source when it comes first. The note under a read with problems said "It is read again within the hour" at 08:24 ET, 10.4 h

@@ -301,7 +301,9 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
            "red_flags": _red_count(f) if region == "IN" else None,
            # a foreign company's page (a 20-F filer, depositary shares): a US company's peers aren't foreign filers (R10V-007)
            "foreign": bool(f["foreign"]) if region == "US" and f.get("foreign") is not None else None,
-           "price_at": stock_pages.close_day(f), "built_at": f.get("built_at")}
+           "price_at": str(f.get("price_at") or "")[:10] or None, "built_at": f.get("built_at")}
+    if price is not None and not stock_pages.is_close(f):
+        out["price_last"] = True                 # rx260: a trade read during that day, not its close: every table that says "Last close" says so
     # LIVE16A-005: the currency a US-listed company reports in when it isn't the dollar (a foreign filer), and today's dollars for one unit of
     # it, for the results page, which printed Alibaba's RMB 270 billion revenue as "$270.00 billion"
     cur = str(f.get("report_currency") or "").upper()
@@ -356,7 +358,7 @@ def note_page(region: str, symbol: str, facts: dict | None) -> None:
 # every stored page to the newest close in the evening, but the index (the themes, the screens, the peers, the watchlist's facts) took
 # the new prices only at its next gathering. Now each page the job moves tells the index, which takes the page's own price, market value,
 # P/E, yield and distance from the high at once: one small entry a company, dropped once a gathering has them.
-PRICE_FIELDS = ("price", "price_at", "market_cap", "pe", "div_yield", "from_high")
+PRICE_FIELDS = ("price", "price_at", "price_last", "market_cap", "pe", "div_yield", "from_high")
 _priced: dict[str, dict[str, tuple[float, dict]]] = {}
 
 
@@ -663,6 +665,30 @@ def _read_index(region: str) -> dict:
         _mem[region] = (time.time(), index)
         _changed(region)
     return index
+
+
+_CLOSES: dict = memguard.goes_with("screens index", {})          # region -> (the index's rows it was made from, their mark, the rows of close_rows)
+
+
+def close_rows(region: str) -> list[dict]:
+    """The index's rows for whoever names the close a figure stands on (a theme, a comparison, a deck, a table of peers): the rows themselves, and one
+    priced at a last trade (`price_last`) with no day, since no close is its (ov r43: one such company made a theme say "prices of 28 Oct" at 11:00
+    that day). Made once for the index as it is; read it, never change it."""
+    rows = load_index(region).get("rows") or []
+    if not any(r.get("price_last") for r in rows):
+        return rows
+    mark, hit = (version(region), len(rows)), _CLOSES.get(region)
+    if hit is not None and hit[0] is rows and hit[1] == mark:
+        return hit[2]
+    got = [without_day(r) for r in rows]
+    if version(region) == mark[0]:
+        _CLOSES[region] = (rows, mark, got)
+    return got
+
+
+def without_day(r: dict) -> dict:
+    """A row priced at a last trade, with no day of a close; any other as it is."""
+    return {**r, "price_at": None} if r.get("price_last") else r
 
 
 def as_of(index: dict) -> str | None:

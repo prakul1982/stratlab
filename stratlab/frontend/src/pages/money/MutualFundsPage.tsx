@@ -11,6 +11,7 @@ import "./funds.css";
 import { api, dataUrl } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { ago, dateOnly, inr, pct, pctPlain, signTone, dateOnceIn } from "../../lib/format";
+import { fileLine } from "../../lib/fileLine";
 import { Trash, Upload } from "../../components/Icons";
 import { track } from "../../lib/analytics";
 import { LIMITS } from "../../lib/plans";
@@ -60,7 +61,7 @@ const mixCols: Column<Mix>[] = [{ key: "c", header: "Category", rowHeader: true,
 type Problem = { line?: number; text: string; reason: string };
 /** Each line of an imported file that was left out: its line number, what it said and why (TABLE-SWEEP: all of them, as a table). */
 const problemCols: Column<Problem & { i: number }>[] = [
-  { key: "l", header: "Line", rowHeader: true, numeric: true, cell: (p) => p.line ?? "–" },
+  { key: "l", header: "Where", rowHeader: true, cell: (p) => fileLine(p.line) },
   { key: "t", header: "What it said", wrap: true, cell: (p) => p.text || "–" },
   { key: "r", header: "Why it was left out", wrap: true, cell: (p) => p.reason },
 ];

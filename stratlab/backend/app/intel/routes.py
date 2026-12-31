@@ -1412,7 +1412,7 @@ def index_rows(region: str) -> list[dict]:
     """The screener's stored index of listed companies ({symbol, name, sector, industry}), or none when it can't be read."""
     try:
         from .. import screens
-        return screens.load_index(region).get("rows") or []
+        return screens.close_rows(region)
     except Exception:
         return []
 

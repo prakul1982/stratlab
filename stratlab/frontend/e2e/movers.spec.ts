@@ -111,3 +111,14 @@ test("the movers and the data status page in light and dark: axe finds nothing s
   }
   expect(found, found.join("\n")).toEqual([]);
 });
+
+test("a filter that rules a list out shows the list it asks for, and a list picked is the list shown", async ({ page }) => {
+  const errors = await open(page, "/invest/movers?region=IN&mv=down", "Closes of");
+  await expect(named(page, "NIFTY 500: losers")).toBeVisible();
+  await openRow(page, "lists");
+  await expect(table(page).locator("tbody tr").first()).toBeVisible();
+  await list(page, "Gainers").click();
+  await expect(named(page, "NIFTY 500: gainers")).toBeVisible();
+  await expect(table(page).locator("tbody tr").first()).toBeVisible();
+  await sane(page, errors);
+});

@@ -5,8 +5,9 @@ import { api, dataUrl, type ApiError } from "../lib/api";
 import { numberProblem, problems, qtyProblem, type Limits } from "../lib/validate";
 import { useApp } from "../lib/app";
 import { useMarketRefresh } from "../lib/marketLive";
-import { usTodayNote } from "../lib/marketHours";
+import { usTodayNote } from "../lib/marketStamps";
 import { aFile, ago, asOf as asOfText, dateOnly, daysOld, fmtDate, HOLDINGS_OLD_DAYS, inr, IST, istToday, marketTz, money, pct, price, qty as qtyText, safeHref, signTone, sourceWords, dateOnceIn } from "../lib/format";
+import { fileLine } from "../lib/fileLine";
 import { Modal } from "../components/ui";
 import { NoBreak } from "../components/NoBreak";
 import { Plus, Trash, Upload } from "../components/Icons";
@@ -355,7 +356,7 @@ function HoldingsPageInner() {
     { key: "avg", header: "Average price", numeric: true, cell: (x) => (x.avg == null ? "–" : price(x.avg, x.exchange === "US" ? "USD" : "INR")) },
   ];
   const unmatchedCols: Column<Unmatched & { i: number }>[] = [
-    { key: "line", header: "Line", rowHeader: true, cell: (u) => u.line ?? "–" },
+    { key: "line", header: "Where", rowHeader: true, cell: (u) => fileLine(u.line) },
     { key: "text", header: "What the file says", cell: (u) => u.text || "–" },
     { key: "why", header: "Why", wrap: true, cell: (u) => <span className="k-muted">{u.reason}</span> },
   ];

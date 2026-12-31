@@ -107,8 +107,9 @@ def unseen_check(trades: list[dict], open_trades: list[dict], capital: float, bu
                       f"{who} lost money on the part of the period it hadn't seen: {both}.")
     elif r2 > 0:
         # "the unseen part": the rules were set before the test, so "tuned" would claim a fitting that fixed rules never had (DA-024)
-        status, detail = "pass", ("It kept making money on the unseen part of the period." if who == "It"
-                                  else f"{who} kept making money on the unseen part of the period.")
+        # "kept" only when the part before it made money too (31 Dec 2026: -8.1% on the part it was built on, +0.1% unseen, said "kept making money")
+        status, detail = "pass", (f"{who} kept making money on the unseen part of the period." if r1 > 0 or not b_tr else
+                                  f"{who} made money on the unseen part of the period, though not on the part before it.")
     else:
         status, detail = "fail", f"{who} lost money on the part of the period it hadn't seen."
     return {"id": "unseen", "title": "Unseen data", "status": status, "detail": detail, "data": data}

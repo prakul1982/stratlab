@@ -171,7 +171,7 @@ def against(level: str, view: dict, items: list[dict], mf_data: dict, trades: li
     worth_now = sum(r["value"] for r in rows if r["value"] and r["symbol"].upper() in counted)
     flows = [(d[:10], a) for d, a in got["flows"] + fund["flows"] if a]
     out = {"market": market, "level": level, "as_of": now, "days": [], "value": [], "put_in": [], "index": [], "under": None, "deepest": None, "block": None, "first": None, "last": None,
-           "flat": [], "covers": {"stocks_trades": len(got["trades"]), "stocks_saved": len(got["saved"]), "stocks_left_out": got["skipped"], "funds": fund["count"], "funds_left_out": fund["left_out"]}}
+           "flat": [], "covers": {"stocks_trades": len(got["trades"]), "stocks_saved": len(got["saved"]), "stocks_left_out": got["skipped"] + got["no_cost"], "funds": fund["count"], "funds_left_out": fund["left_out"]}}
     if not flows:
         return out
     first = min(d for d, _ in flows)

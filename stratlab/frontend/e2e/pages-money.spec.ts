@@ -252,8 +252,8 @@ test("tax report: the tax P&L ZIP as the broker gives it, F&O included, checked 
 
   // other income and the regime: saved, and the estimate follows
   let inc = await incomeBox(page);
-  await inc.getByRole("textbox", { name: "Other income", exact: true }).fill("1500000");
-  await inc.getByRole("textbox", { name: "Of which salary", exact: true }).fill("1200000");
+  await inc.getByRole("textbox", { name: "Salary and other income", exact: true }).fill("1500000");
+  await inc.getByRole("textbox", { name: "How much of it is salary", exact: true }).fill("1200000");
   await inc.getByRole("radio", { name: "Old" }).click();
   await expect(inc.getByRole("textbox", { name: "Deductions", exact: true })).toBeVisible();
   await inc.getByRole("textbox", { name: "Deductions", exact: true }).fill("150000");
@@ -300,7 +300,7 @@ test("tax report: the tax P&L ZIP as the broker gives it, F&O included, checked 
   await page.reload();
   await settle(page);
   inc = await incomeBox(page);
-  await expect(inc.getByRole("textbox", { name: "Other income", exact: true })).toHaveValue("15,00,000");          // a saved amount is written the Indian way (RC2B-018)
+  await expect(inc.getByRole("textbox", { name: "Salary and other income", exact: true })).toHaveValue("15,00,000");          // a saved amount is written the Indian way (RC2B-018)
   await expect(inc.getByRole("radio", { name: "60–79", exact: true })).toHaveAttribute("aria-checked", "true");
   await expect(inc.getByRole("radio", { name: "No", exact: true })).toHaveAttribute("aria-checked", "true");
 

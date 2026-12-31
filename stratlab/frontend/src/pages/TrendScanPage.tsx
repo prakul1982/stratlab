@@ -1,3 +1,4 @@
+import { sectorName } from "../lib/sectorName";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TrendWords } from "../components/TrendWords";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -14,7 +15,7 @@ import { SCAN_LIST } from "../lib/scanList";
 import { scanningText } from "../lib/scanText";
 import { stageDaysText } from "../lib/stageDays";
 import { STAGES_EXPLAINED } from "../lib/stageNote";
-import { COLOUR, countsOf, dotTone, filterRows, HELD, kindOf, orderRows, ORDER, OWN, saidOnce, SCAN_FILTERS, SCAN_PAGE, shortRule, SHOW, toldOf, withOwn, type GridOut, type GridRow, type ScanInfo } from "../lib/trendScan";
+import { alertScans, bestMatch, COLOUR, countsOf, dotTone, filterRows, HELD, kindOf, matchAgo, orderRows, ORDER, OWN, saidOnce, SCAN_FILTERS, SCAN_PAGE, shortRule, SHOW, toldOf, withOwn, type GridOut, type GridRow, type ScanInfo } from "../lib/trendScan";
 import type { Cond } from "../lib/types";
 import { TYPED, useViewState } from "../lib/viewState";
 import { buildIdea } from "../components/IdeaComposer";
@@ -38,7 +39,7 @@ const RULE_TINT: Record<ReturnType<typeof kindOf>, Tint> = { up: "green", gold: 
 interface OwnOut { scan: string; name: string; rows: { symbol: string; name: string | null; currency: string | null; price: number; chg: number | null; as_of: string; days_ago: number; day: string; detail: string }[]; matches: number; checked: number;
   as_of: string | null; missing: string[]; problems: string[]; live?: boolean; basis?: "whole_session"; rules?: string[]; within?: number }
 interface SetInfo { id: string; name: string; count: number; stored?: boolean; as_of?: string | null }
-interface ScanSets { sets: SetInfo[]; alerts: boolean; alert_rules?: string[]; channels?: string[]; template: unknown; fresh_days: number; scans?: ScanInfo[] }
+interface ScanSets { sets: SetInfo[]; alerts: boolean; alert_rules?: string[]; channels?: string[]; template: unknown; fresh_days: number; scans?: ScanInfo[]; /** the scans the person keeps for this market, each with an alert of its own to turn on */ own?: { id: string; name: string }[] }
 interface SavedCustom { id: string; name: string; region: Region; rules: Cond[]; within: number }
 
 const RULES = 5, WITHIN = 10;        // the most rules of one's own, and how many candles back they may have held
@@ -47,7 +48,6 @@ const STAGE_NAME: Record<number, string> = { 1: "Stage 1 · basing", 2: "Stage 2
 // what the Stage and the Supertrend say together: in the download, and in the list, where the two are said beside it
 const SIGNAL: Record<string, ["ok" | "plain", string, string]> = { fresh: ["ok", "Fresh Stage 2 + Supertrend", "Fresh"], st_s2: ["ok", "In Stage 2 + Supertrend", "Already in it"], stage2: ["plain", "Stage 2, Supertrend down", "Stage 2 only"] };
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`, codeOf = (e: unknown) => (e as Error & { code?: string }).code ?? "";
-const ago = (n: number, mode?: "live" | "whole") => (n === 0 ? (mode === "live" ? "on today's last price" : mode === "whole" ? "on the last whole session" : "on the latest close") : `${n} session${n === 1 ? "" : "s"} before it`);
 const counts = (within: number) => (within === 1 ? "The latest close" : `Any of the last ${within} closes`);
 
 /** "Scanning 50 stocks… 12 s": the scan reports no progress, so the count and the time spent so far; and, after a few seconds, why the day's first one takes longer (R86-005). */
@@ -97,11 +97,11 @@ export function ScanPage() {
   const all = useMemo(() => saidOnce(withOwn(out?.rows ?? [], own?.rows ?? null)), [out, own]);
   const rows = useMemo(() => orderRows(filterRows(all.rows, view), ids, view), [all, f, picked, ids]); // eslint-disable-line react-hooks/exhaustive-deps
   const n = useMemo(() => countsOf(rows, ids), [rows, ids]), everyone = useMemo(() => filterRows(all.rows, { ...f, scan: "", show: "all" }), [all, f]), told = useMemo(() => toldOf(everyone), [everyone]), nameOf = (id: string) => shortRule(lines.find((l) => l.id === id)?.name ?? id);
-  const money = (r: GridRow, v: number) => price(v, r.currency ?? (region === "IN" ? "INR" : "USD")), mode = out?.live ? "live" as const : undefined;
+  const money = (r: GridRow, v: number) => price(v, r.currency ?? (region === "IN" ? "INR" : "USD"));
   const cols = useMemo(() => rows.filter((r) => f.show === "all" || Object.keys(r.matches).length).map((r): GridCol => ({ id: r.symbol, short: r.symbol, name: r.name && r.name !== r.symbol ? `${r.name} (${r.symbol})` : r.symbol, href: `/research/${region}/${encodeURIComponent(r.symbol)}`,
     on: Object.fromEntries(Object.keys(r.matches).map((id) => [id, dotTone(r, id, f.col)])),
     facts: [...Object.entries(r.matches).map(([id, m]) => `${nameOf(id)}, ${fmtDate(m[1], { year: false })}`), ...(Object.keys(r.matches).length ? [] : ["Meets none of the rules"]), `${money(r, r.price)}${r.chg == null ? "" : `, ${pct(r.chg, 2)} on the day`}`] })), [rows, f.col, f.show, region]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sectors = useMemo(() => { const c = new Map<string, number>(); for (const r of all.rows) c.set(r.sector || "Other", (c.get(r.sector || "Other") ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }, [all]);
+  const sectors = useMemo(() => { const c = new Map<string, number>(); for (const r of all.rows) c.set(sectorName(r.sector), (c.get(sectorName(r.sector)) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }, [all]);
 
   const RULE = [{ value: "", label: "All eight" }, ...scans.map((s) => ({ value: s.id, label: s.name })), { value: OWN, label: "Your own rules" }], SEC = [{ value: "", label: "Any" }, ...sectors.map(([s, c]) => ({ value: s, label: `${s} ${c}` }))];
   const GROUP = (sets?.sets ?? []).filter((s) => usable(s) || s.id === group).map((s) => ({ value: s.id, label: `${s.name}, ${s.count || "not read yet"}` }));
@@ -120,23 +120,23 @@ export function ScanPage() {
       nav(`/n/${nb.id}`);
     } catch (e) { fail(e); }
   };
-  const alertOn = !!sets?.alert_rules?.includes(alertRule);
+  const alertable = alertScans(scans, sets?.own), alertPick = alertable.some((s) => s.id === alertRule) ? alertRule : "st_s2", alertOn = !!sets?.alert_rules?.includes(alertPick);
   const toggleAlert = async () => {
     if (!sets) return;
     try {
-      const r = await api<{ alerts: boolean; alert_rules: string[]; channels?: string[] }>("/research/scan/alerts", { method: "PUT", body: { on: !alertOn, rule: alertRule } });
+      const r = await api<{ alerts: boolean; alert_rules: string[]; channels?: string[] }>("/research/scan/alerts", { method: "PUT", body: { on: !alertOn, rule: alertPick } });
       setSets({ ...sets, alerts: r.alerts, alert_rules: r.alert_rules, channels: r.channels ?? sets.channels });
-      const name = scans.find((s) => s.id === alertRule)?.name ?? "", now = r.alert_rules.includes(alertRule), none = now && r.channels && r.channels.length === 0;      // said both ways, and that it can't reach anyone yet (DE-008)
+      const name = alertable.find((s) => s.id === alertPick)?.name ?? "", now = r.alert_rules.includes(alertPick), none = now && r.channels && r.channels.length === 0;      // said both ways, and that it can't reach anyone yet (DE-008)
       notify(now ? (none ? `${name} alert on. Set up a phone, Telegram or a confirmed email in Settings for it to reach you.` : `${name} alert on: a message after each close when a watchlist stock newly matches.`) : `${name} alert off.`);
     } catch (e) { fail(e); }
   };
 
-  const best = (r: GridRow) => (picked && r.matches[picked] ? r.matches[picked] : Object.values(r.matches).sort((a, b) => a[0] - b[0])[0]), st2 = picked === "st_s2";
+  const best = (r: GridRow) => bestMatch(r, picked), st2 = picked === "st_s2";
   const move = (v: number | null | undefined) => (v == null ? <span className="k-muted">–</span> : <Signed value={v}>{pct(v, 1)}</Signed>);
   const table: Column<GridRow>[] = [
     { key: "s", header: "Company", rowHeader: true, wrap: true, csv: (r) => r.symbol, sortValue: (r) => r.symbol, cell: (r) => <><Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}><b>{r.symbol}</b></Link>{r.name && r.name !== r.symbol && <span className="k-sub-line">{r.name}</span>}</> },
     { key: "r", header: "Rules met", wrap: true, lead: true, csv: (r) => Object.keys(r.matches).map(nameOf).join("; "), sortValue: (r) => Object.keys(r.matches).length, cell: (r) => <span className="ts-met">{ids.filter((id) => r.matches[id]).map((id) => <Tag key={id} tint={RULE_TINT[kindOf(id)]}>{nameOf(id)}</Tag>)}{!ids.some((id) => r.matches[id]) && <span className="k-muted">None</span>}</span> },
-    { key: "m", header: "Matched on", tight: false, csv: (r) => best(r)?.[1] ?? null, sortValue: (r) => best(r)?.[1] ?? null, cell: (r) => { const b = best(r); return b ? <>{asOf(b[1])}<span className="k-sub-line">{ago(b[0], b[0] === 0 && picked === "volume_surge" && out?.whole_session ? "whole" : mode)}</span></> : "–"; } },
+    { key: "m", header: "Matched on", tight: false, csv: (r) => best(r)?.m[1] ?? null, sortValue: (r) => best(r)?.m[1] ?? null, cell: (r) => { const b = best(r); return b ? <>{asOf(b.m[1])}<span className="k-sub-line">{matchAgo(b.m[0], b.id, { live: out?.live, own: own?.live, whole: !!out?.whole_session && picked === "volume_surge" })}</span></> : "–"; } },
     { key: "p", header: "Price", numeric: true, csv: (r) => r.price, sortValue: (r) => r.price, cell: (r) => <>{money(r, r.price)}{r.chg != null && <span className="k-sub-line"><Delta value={r.chg}>{pct(r.chg, 2)}</Delta></span>}</> },
     { key: "hi", header: "Under its high", numeric: true, tight: false, csvHeader: "Price vs 52-week high (%)", csv: (r) => r.from_high ?? null, sortValue: (r) => r.from_high ?? null, cell: (r) => move(r.from_high) },
     { key: "ma", header: "Over 200-day", numeric: true, tight: false, csvHeader: "Price vs 200-day average (%)", csv: (r) => r.over_200 ?? null, sortValue: (r) => r.over_200 ?? null, cell: (r) => move(r.over_200) },
@@ -147,7 +147,7 @@ export function ScanPage() {
     { key: "sp", header: "Supertrend", tight: false, csv: (r) => (r.st_up == null ? null : r.st_up ? "Up" : "Down"), sortValue: (r) => (r.st_up == null ? null : (r.st_up ? 1 : -1) * (r.st_days ?? 0)), cell: (r) => (r.st_up == null ? "–" : <>{r.st_up ? "Up" : "Down"}{r.st_days != null && <span className="k-sub-line">for {days(r.st_days)}</span>}</>) },
     { key: "sg", header: "Signal", csv: (r) => (r.signal ? SIGNAL[r.signal][1] : null), sortValue: (r) => r.signal ?? null, cell: (r) => (r.signal ? <Badge tone={SIGNAL[r.signal][0]} dot={false}>{SIGNAL[r.signal][2]}</Badge> : <span className="k-muted">–</span>) },
     { key: "d", header: "The numbers", wrap: true, sortable: false, csv: (r) => Object.entries(r.matches).map(([id, m]) => `${nameOf(id)}: ${m[2]}`).join("; "), cell: (r) => (picked ? r.matches[picked]?.[2] : ids.filter((id) => r.matches[id]).map((id) => r.matches[id][2]).join("; ")) || "–" },
-    { key: "sec", header: "Sector", wrap: true, csv: (r) => r.industry ?? r.sector ?? null, sortValue: (r) => r.industry ?? r.sector ?? null, cell: (r) => r.industry ?? r.sector ?? "–" },
+    { key: "sec", header: "Sector", wrap: true, csv: (r) => sectorName(r.industry, r.sector), sortValue: (r) => sectorName(r.industry, r.sector), cell: (r) => sectorName(r.industry, r.sector) },
     { key: "cap", header: "Market value", numeric: true, csvHeader: region === "US" ? "Market value ($ million)" : "Market value (₹ cr)", csv: (r) => r.market_cap ?? null, sortValue: (r) => r.market_cap ?? null, cell: (r) => (r.market_cap == null ? "–" : screenCap(r.market_cap, region)) },
   ];
   // one rule picked: its own figures come in and the general ones wait in "Columns"
@@ -175,7 +175,8 @@ export function ScanPage() {
         {pro && !setsFailed && <>
           <button type="button" className="btn quiet" disabled={!small || busy} title={small ? undefined : "This group is read once a day, after the close"} onClick={() => read(true)}>Scan now</button>
           <PopButton label="Build your own rule" text="Build your own rule" icon={<Plus size={16} />} filled wide="form" at={[building, setBuilding]} testId="scan-build">
-            <OwnRules region={region} setRegion={setRegion} sets={sets?.sets ?? []} group={group} onRan={(r, at) => { setOwn(r); set({ scan: OWN, ...(at !== group ? { set: at } : {}) }); setBuilding(false); }} />
+            <OwnRules region={region} setRegion={setRegion} sets={sets?.sets ?? []} group={group} onRan={(r, at) => { setOwn(r); set({ scan: OWN, ...(at !== group ? { set: at } : {}) }); setBuilding(false); }}
+              onKept={(all) => { if (sets) setSets({ ...sets, own: all.filter((x) => x.region === region), alert_rules: sets.alert_rules?.filter((id) => !sets.own?.some((o) => o.id === id) || all.some((x) => x.id === id)) }); }} />
           </PopButton></>}
       </CalmHead>
 
@@ -204,7 +205,7 @@ export function ScanPage() {
             </ViewControls>}>
           <div className={`ts-picture${busy && out ? " ts-busy" : ""}`} aria-busy={busy || undefined}>
             {scan && <p className="k-small" data-testid="scan-rule">{scan.text} <span className="k-muted">{scan.within === 1 ? "Counts as a match when it held on the latest close." : `Counts as a match when it held on any of the last ${scan.within} closes.`}</span></p>}
-            {own?.rules && (picked === OWN || !picked) && <p className="k-small" data-testid="custom-rules-said">Your own rules: {own.rules.join("; ")}. <span className="k-muted">{own.within === 1 ? "A match is a stock where they held on the latest candle." : `A match is a stock where they held on any of the last ${own.within} candles.`}</span></p>}
+            {own?.rules && (picked === OWN || !picked) && <p className="k-small" data-testid="custom-rules-said">Your own rules: {own.rules.join("; ")}. <span className="k-muted">{own.within === 1 ? "A match is a stock where they held on the latest candle." : `A match is a stock where they held on any of the last ${own.within} candles.`}{own.live && !out?.live ? " The session is still going, so today's candle is the last price so far, not a close." : ""}</span></p>}
             {!out ? <div className="ts-wait"><PictureWait high={high} label="Reading which rules each company meets" />{busy && <Scanning count={cur?.count} />}</div>
               : !cols.length ? <EmptyState title="No company matches this now" action={chips.length ? { label: "Clear filters", onClick: clear } : undefined}>{chips.length ? "Try another rule, or fewer filters." : `None of the ${out.checked} companies read meets any of the rules.`}</EmptyState>
               : <RuleGrid testId="scan-grid" lines={lines.map((l) => ({ id: l.id, name: l.name, count: n[l.id] ?? 0 }))} cols={cols} label={`${cols.length} companies and the rules each meets: ${lines.map((l) => `${l.name} ${n[l.id] ?? 0}`).join(", ")}. The list below has every one.`} />}
@@ -217,7 +218,7 @@ export function ScanPage() {
           </Box>
           <div className="ts-alert" role="group" aria-label="The watchlist alert">
             <SlimRow icon="bell" tint="orange" name="Tell me when a watchlist share newly matches" actions={<>
-              <Pick label="Rule" value={alertRule} onChange={setAlertRule} options={scans.map((s) => ({ value: s.id, label: sets?.alert_rules?.includes(s.id) ? `${s.name} (on)` : s.name }))} testId="scan-alert-rule" />
+              <Pick label="Rule" value={alertPick} onChange={setAlertRule} options={alertable.map((s) => ({ value: s.id, label: sets?.alert_rules?.includes(s.id) ? `${s.name} (on)` : s.name }))} testId="scan-alert-rule" />
               <button type="button" className="btn quiet sm" aria-pressed={alertOn} disabled={!sets} onClick={() => void toggleAlert()} data-testid="scan-alert">{alertOn ? "Turn off" : "Turn on"}</button></>}>after each close, on your phone, Telegram or email</SlimRow>
             {!!sets?.alert_rules?.length && sets.channels?.length === 0 && <p className="k-note" data-testid="scan-alert-nowhere">The alert is on, but nothing is set up to reach you: add a phone, Telegram or a confirmed email in <Link className="link" to="/settings#notifications">Settings</Link>.</p>}
           </div>
@@ -258,7 +259,7 @@ export function ScanPage() {
 }
 
 /** "Build your own": up to five rules, all of which must hold, over a small group; kept on the account to run again. The rules are checked here, then by the server, and what is wrong with them is said under them. */
-function OwnRules({ region, setRegion, sets, group, onRan }: { region: Region; setRegion: (r: Region) => void; sets: SetInfo[]; group: string; onRan: (r: OwnOut, group: string) => void }) {
+function OwnRules({ region, setRegion, sets, group, onRan, onKept }: { region: Region; setRegion: (r: Region) => void; sets: SetInfo[]; group: string; onRan: (r: OwnOut, group: string) => void; /** the scans kept now, after one is kept or deleted: each can have its alert */ onKept: (all: SavedCustom[]) => void }) {
   const { fail, notify } = useApp();
   const small = sets.filter((x) => !x.stored && x.count > 0), [at, setAt] = useState(""), on = small.find((x) => x.id === (at || group)) ?? small[0];
   const [conds, setConds] = useState<Cond[]>(kept.conds), [within, setWithin] = useState(kept.within), [words, setWords] = useState(""), [wordsBusy, setWordsBusy] = useState(false), [note, setNote] = useState<string | null>(null), [busy, setBusy] = useState(false);
@@ -290,11 +291,11 @@ function OwnRules({ region, setRegion, sets, group, onRan }: { region: Region; s
     if (!name.trim()) { setNote("Give the scan a name to keep it."); return; }
     try {
       const r = await api<{ items: SavedCustom[] }>("/research/scan/custom", { method: "PUT", body: { name: name.trim(), region, rules: conds, within, id: mineId ?? undefined } });
-      setMine(r.items); setNote(null); notify(`Kept “${name.trim()}”.`);
+      setMine(r.items); onKept(r.items); setNote(null); notify(`Kept “${name.trim()}”.`);
       if (!mineId) setMineId(r.items[r.items.length - 1]?.id ?? null);
     } catch (e) { if (e instanceof Error && e.message) setNote(e.message); else fail(e); }
   };
-  const drop = async (id: string) => { try { const r = await api<{ items: SavedCustom[] }>(`/research/scan/custom/${id}`, { method: "DELETE" }); setMine(r.items); if (mineId === id) { setMineId(null); setName(""); } } catch (e) { fail(e); } };
+  const drop = async (id: string) => { try { const r = await api<{ items: SavedCustom[] }>(`/research/scan/custom/${id}`, { method: "DELETE" }); setMine(r.items); onKept(r.items); if (mineId === id) { setMineId(null); setName(""); } } catch (e) { fail(e); } };
   const load = (x: SavedCustom) => { setConds(x.rules); setWithin(x.within); setName(x.name); setMineId(x.id); setNote(null); if (x.region !== region) { kept = { conds: x.rules, within: x.within }; setRegion(x.region); } };
   return (
     <form className="ts-own" onSubmit={run} data-testid="scan-custom" aria-label="Build your own rule">
@@ -316,7 +317,7 @@ function OwnRules({ region, setRegion, sets, group, onRan }: { region: Region; s
           </div>)}
       </Field>
       {note && <p className="k-field-msg bad" role="alert" data-testid="custom-error">{note}</p>}
-      <Field label="Keep this scan as" hint="You can keep up to 10. Pick one below to run it again.">
+      <Field label="Keep this scan as" hint="You can keep up to 10. Pick one below to run it again, or turn on its alert on this page.">
         {(id, tie) => (
           <div className="k-row ts-words">
             <input id={id} {...tie} className="k-input" value={name} maxLength={60} placeholder="Like: Volume breakout" onChange={(e) => setName(e.target.value)} />
@@ -331,7 +332,7 @@ function OwnRules({ region, setRegion, sets, group, onRan }: { region: Region; s
             { key: "x", header: "", action: true, cell: (x) => <button type="button" className="btn quiet sm" aria-label={`Delete ${x.name}`} onClick={() => setDropping(x)}>Delete</button> }]} />)}
       <button className="btn ts-run" disabled={busy || !on}>{busy ? scanningText(on?.count) : "Run these rules"}</button>
       {dropping && <ConfirmDialog title={`Delete "${dropping.name}"?`} confirmLabel="Delete scan" onClose={() => setDropping(null)} onConfirm={() => { const id = dropping.id; setDropping(null); void drop(id); }}>
-        Its rules go with it. This can't be undone.
+        Its rules go with it, and its alert if that is on. This can't be undone.
       </ConfirmDialog>}
     </form>
   );

@@ -492,6 +492,8 @@ def theme_pages(mp):
         hit = stock_pages.find("IN", sym)
         if hit:
             main.stock_page_store.get("IN", hit[0], hit[1])
+    if hit := stock_pages.find("US", "AAPL"):                    # the US demo theme's one company
+        main.stock_page_store.get("US", hit[0], hit[1])
 
 
 def doc_search_world():

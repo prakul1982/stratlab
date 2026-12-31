@@ -1,3 +1,4 @@
+import { sectorName } from "./sectorName";
 import { fits, parseCustom } from "../components/viz/chips";
 import { gapText, type CasStock, type CasView } from "./closingAuction";
 import { fmtDate } from "./format";
@@ -33,7 +34,7 @@ export function sharesOf(v: CasView): Share[] {
   const n50 = new Set(v.nifty50 ?? []);
   return v.stocks.map((r) => {
     const a = v.about?.[r.symbol], qty = r.final_out ? r.final_qty : r.ieq, buy = buyPart(r);
-    return { ...r, name: a?.name || r.symbol, sector: a?.sector || "Other", industry: a?.industry || a?.sector || "", cap: a?.market_cap ?? null, n50: n50.has(r.symbol), qty, value: r.price == null || qty == null ? null : r.price * qty, buy, side: sideOf(buy) };
+    return { ...r, name: a?.name || r.symbol, sector: sectorName(a?.sector), industry: sectorName(a?.industry, a?.sector), cap: a?.market_cap ?? null, n50: n50.has(r.symbol), qty, value: r.price == null || qty == null ? null : r.price * qty, buy, side: sideOf(buy) };
   });
 }
 /** The day's prices are the auction's own closes: it is over, or an earlier one is shown. */

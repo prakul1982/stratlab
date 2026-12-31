@@ -34,6 +34,21 @@ INDUSTRY = {"TATASTEEL": "Iron & Steel", "JSWSTEEL": "Iron & Steel", "SAIL": "Ir
             "NTPC": "Power Generation", "ONGC": "Oil Exploration & Production"}
 
 
+# the US demo theme: the answer was the Indian steel map whatever was asked, so a US theme opened on steel's words with no company at all. Apple is the one US company
+# this world holds filings of (tests/fake_sec.py), so the theme is what its own words say it makes
+US_THEME = "Smartphones"
+US_MAP = {
+    "sector": US_THEME, "summary": "Phone makers design the handset and have most of it built by others; services sold on the phone earn the higher margin.",
+    "etfs": [], "core": "smartphones and what is sold on them",
+    "sub_themes": [{"name": "Smartphone makers", "detail": "Designing and selling smartphones.", "companies": [{"name": "Apple", "ticker": "AAPL"}]}],
+    "clusters": [], "screen": [],
+    "value_chain": [{"layer": "Smartphone makers", "description": "Phone makers design smartphones and sell them; the margin follows the brand and the parts' cost.",
+                     "companies": [{"name": "Apple", "ticker": "AAPL"}]}],
+    "tailwinds": [{"text": "Phones that run AI on the device give owners a reason to change them.", "policy": "", "search": ""}],
+    "risks": [{"text": "Owners keep their phones for longer.", "policy": "", "search": ""}],
+}
+
+
 def with_industries(rows: list[dict]) -> list[dict]:
     return [{**r, "industry": INDUSTRY[r["symbol"]]} if r.get("symbol") in INDUSTRY else r for r in rows]
 
@@ -47,7 +62,7 @@ def answer(system: str, text: str) -> str | None:
     if "mapping a sector or theme" in system:
         if SLOW_WORD in text.lower():
             time.sleep(SLOW_SECONDS)
-        return json.dumps(MAP)
+        return json.dumps(US_MAP if "US-listed companies" in system else MAP)
     if "where listed companies belong" in system:
         body = json.loads(text.split("CHECKS:\n", 1)[1])
         return json.dumps({"checks": [{"id": f"{g}|{c['symbol']}", "does": c["symbol"] != "ONGC", "quote": " ".join(c["description"].split()[:9])}

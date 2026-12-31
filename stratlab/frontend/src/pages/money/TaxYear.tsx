@@ -8,7 +8,7 @@ import { dateOnly, inr, signTone } from "../../lib/format";
 import { fyLink } from "../../lib/fy";
 import { regimesSaid, type TaxYear } from "../../lib/moneyHome";
 import { gainBars } from "../../lib/taxPicture";
-import { lossLines, nextPayment, notCounted, rateText, REGIME, type AdvanceYear, type Bucket, type Payable, type RegimeSum, type Year } from "../../lib/taxReport";
+import { incomeMissing, lossLines, nextPayment, notCounted, rateText, REGIME, type AdvanceYear, type Bucket, type Payable, type RegimeSum, type Year } from "../../lib/taxReport";
 import { gainLabel, usSharesNote } from "../../lib/usGains";
 import "./tax.css";
 
@@ -58,7 +58,7 @@ function Missing({ y, onIncome }: { y: Year; onIncome: () => void }) {
   return (
     <SlimRow icon="warn" tint="orange" testId="tax-head-missing" name={n > 0 ? notCounted(n) : "Without your salary or other income"}
       actions={<>{n > 0 && <a className="btn quiet sm" href="#tax-check">Which</a>}{!y.inputs.saved && <a className="btn quiet sm" href="#tax-inputs" onClick={onIncome}>Add your income</a>}</>}>
-      {n > 0 ? (y.inputs.saved ? "Their gain isn't in this tax." : "Your salary and other income aren't entered either.") : "The tax is on your sales alone until you add it."}</SlimRow>);
+      {n > 0 ? (y.inputs.saved ? "Their gain isn't in this tax." : <>Your salary and other income aren't entered either. {incomeMissing(y, inr)}</>) : incomeMissing(y, inr)}</SlimRow>);
 }
 
 const under = (r: RegimeSum | null | undefined, label: string) => (r ? [

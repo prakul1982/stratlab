@@ -4,15 +4,17 @@ import { Link, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { aFile, ago, dateOnly, inr, price, qty as qtyText, signTone } from "../lib/format";
+import { fileLine } from "../lib/fileLine";
 import { Download, Trash, Upload, Wallet } from "../components/Icons";
 import { track } from "../lib/analytics";
 import { InputsPanel } from "../components/TaxIncome";
 import { Card, CardHead, ConfirmDialog, DataTable, EmptyState, ErrorState, Notice, Seg, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
-import { movedYearNote, openFy, taxYearEmpty, yearHasTrades } from "../lib/fy";
+import { fyRole, movedYearNote, openFy, otherYears, taxYearEmpty, yearHasTrades } from "../lib/fy";
 import { useAskedFy, useTellFy } from "../lib/useFy";
 import { download as saveFile } from "../lib/share";
 import { TaxesPaidCard } from "../components/TaxesPaid";
 import { FiledReturnCard } from "../components/FiledReturn";
+import { SlimRow } from "../components/kit/blocks";
 import { MemberScope } from "../components/MemberScope";
 import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns, useOpenRow } from "../components/viz";
 import { taxFigure } from "../lib/moneyHome";
@@ -231,7 +233,7 @@ function TaxReportPageInner() {
   const rateRows = y ? [...y.buckets, ...lossLines(y)] : [], lotRows = (rep?.below_cost.rows ?? []).map((r, i) => ({ ...r, i })), usedLoss = (y?.brought_forward ?? []).reduce((n, p) => n + p.used, 0);
   const others = y ? [y.mutual_funds && `${y.mutual_funds.count} of funds`, y.units?.count && `${y.units.count} of ETFs`, y.us?.count && `${y.us.count} of US shares`].filter(Boolean).map(String) : [];
   const problemCols: Column<Problem & { i: number }>[] = [
-    { key: "line", header: "Line", rowHeader: true, cell: (u) => u.line ?? "–" },
+    { key: "line", header: "Where", rowHeader: true, cell: (u) => fileLine(u.line) },
     { key: "text", header: "What the file says", cell: (u) => u.text || "–" },
     { key: "why", header: "Why", wrap: true, cell: (u) => <span className="k-muted">{u.reason}</span> },
   ];
@@ -338,6 +340,9 @@ function TaxReportPageInner() {
           )}
           {result.not_listed.length > 0 && <p className="k-note">No listed company matched {result.not_listed.slice(0, 8).join(", ")}{result.not_listed.length > 8 ? "…" : ""}. Their gains still count, without today's prices or bonus and split data.</p>}
           {result.problems.length > 0 && <DataTable label="Lines left out" columns={problemCols} rows={result.problems.map((u, i) => ({ ...u, i }))} rowKey={(u) => String(u.i)} />}
+          {rep && y && otherYears(rep.years, y.fy).length > 0 && <SlimRow icon="calendar" tint="blue" testId="tax-read-years" name={`This page shows ${y.label}${fyRole(y.fy, rep.current_fy) ? `, ${fyRole(y.fy, rep.current_fy)}` : ""}`}
+            actions={otherYears(rep.years, y.fy).slice(0, 3).map((o) => <button key={o.fy} type="button" className="btn quiet sm" onClick={() => { setFy(o.fy); tellFy(o.fy); setMovedFrom(null); }}>Show {o.label}</button>)}>
+            Your files also have {otherYears(rep.years, y.fy).slice(0, 3).map((o) => `${o.count > 0 ? `${o.count.toLocaleString("en-IN")} sale${o.count === 1 ? "" : "s"}` : "trades"} in ${o.label}${fyRole(o.fy, rep.current_fy) ? ` (${fyRole(o.fy, rep.current_fy)})` : ""}`).join(", ")}.</SlimRow>}
         </div>
       </Card>}
 

@@ -251,8 +251,8 @@ def closes_of(rows: list[dict], facts: dict | None) -> list[str]:
     """[the oldest, the newest] close the rows' prices are at (screens.rows_as_of; the company's own from its stored page); [] with none known."""
     from . import screens, stock_pages
     if rows and isinstance(facts, dict) and facts:
-        rows = [{**rows[0], "price_at": stock_pages.close_day(facts)}, *rows[1:]]
-    first, last = screens.rows_as_of(rows, None)
+        rows = [{**rows[0], "price_at": stock_pages.close_day(facts), "price_last": False}, *rows[1:]]
+    first, last = screens.rows_as_of([screens.without_day(r) for r in rows], None)
     return [first, last] if first and last else []
 
 

@@ -1,4 +1,5 @@
 """feat110: the Portfolio X-ray's arithmetic, worked by hand."""
+from pathlib import Path
 import math
 
 from app import money_mf as mf, xray as X
@@ -141,6 +142,14 @@ def test_stock_flows_trades_saved_cost_and_dividends():
     assert ("2023-01-10", -1005.0) in fl and ("2023-06-01", 600.0) in fl      # 10 x 100 + 5 charges in; 4 x 150 out
     assert ("2023-03-03", -108.0) in fl and ("2024-02-02", -14.0) in fl       # saved cost: 9 x 12, 2 x 7
     assert ("2023-08-01", 30.0) in fl and not any(a in (99.0, 77.0) for _, a in fl)   # an old dividend and one of a stock not counted are left out
+
+
+def test_a_holding_with_no_price_paid_is_not_blamed_on_files_that_dont_add_up():
+    """31 Dec 2026: a stock added by hand without its average price read "Left out (the files don't add up)", with no file at all."""
+    got = X.stock_flows([], {"INFY": {"qty": 8, "avg": None, "since": "2026-10-28"}, "TCS": {"qty": 4, "avg": 3100.0, "since": "2026-10-28"}}, [])
+    assert got["no_cost"] == ["INFY"] and got["skipped"] == [] and got["saved"] == ["TCS"]
+    page = (Path(__file__).parents[2] / "frontend/src/pages/XrayParts.tsx").read_text()
+    assert "no average price saved" in page and "stocks_no_cost" in page
 
 
 def test_build_with_a_fake_chart_and_no_funds():

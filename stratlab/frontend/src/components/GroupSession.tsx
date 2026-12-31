@@ -21,7 +21,7 @@ import { OrderList } from "./OrderList";
 import "../pages/trade/trade.css";
 import "../pages/trade/paper.css";
 import "./paper/session.css";
-import { sessionFeed } from "../lib/marketHours";
+import { sessionFeed } from "../lib/marketStamps";
 
 export interface GroupSnapshot {
   id: string; name: string; kind: "group"; status: "running" | "stopped" | "paused"; stop_reason?: string | null; notice?: string | null;
@@ -103,7 +103,7 @@ export function GroupSession({ snap, facts, onStop, onDelete }: { snap: GroupSna
       <Box title="Open positions" note={String(holding.length)} testId="group-positions" tools={holding.length ? <CsvButton name="paper session open positions" label="Open positions" text="CSV" columns={holdCols} rows={holding} /> : undefined}>
         {holding.length === 0 ? <EmptyBox icon="clock" tint="grey" name={running ? "None right now" : "None"}>{running && `Positions open as the rules fire, up to ${a.max_open} at once.`}</EmptyBox>
           : <DataTable label="Open positions" columns={holdCols} rows={holding} rowKey={(m) => m.id} stack tap />}</Box>
-      <ClosedTrades many events={snap.events} total={a.trades} cur={cur} tz={tz} intraday market={snap.instrument.market} name="paper session closed trades" />
+      <ClosedTrades many events={snap.events} total={a.trades} cur={cur} tz={tz} intraday tf={snap.strategy.tf} close={close} market={snap.instrument.market} name="paper session closed trades" />
       <TradeBoxes page="paper-group" label="More about this session" rows={[
         { id: "orders", icon: "list", tint: "blue", name: "Orders today", testId: "group-orders", count: today.length, what: earlier.length ? `and ${earlier.length.toLocaleString("en-IN")} earlier, with their times` : "Every order, with its time", body: () => (
           <BehindPart label="Orders today">

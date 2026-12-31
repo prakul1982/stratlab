@@ -44,6 +44,10 @@ test("a company's page: three views, and the calculator opens on today's price a
   await rate.fill("14"); await rate.press("Enter");
   await expect(share).not.toHaveText("₹13,450");
   await expect(page.getByTestId("dcf-out")).toContainText(/\d+\.\d% below/);
+  // the Excel model beside it is asked for with what the reader typed
+  await page.route("**/research/deep/TATASTEEL/workbook*", (r) => r.fulfill({ status: 503, json: { error: "x", message: "Not now." } }));
+  const [asked] = await Promise.all([page.waitForRequest(/\/research\/deep\/TATASTEEL\/workbook/), card.getByTestId("dcf-workbook").click()]);
+  expect(new URL(asked.url()).searchParams.get("dcf")).toBe("rate~14");
   await card.getByRole("slider", { name: "Sales growth a year, years 1 to 5" }).press("ArrowRight");
   await expect(card).not.toContainText(/undervalued|overvalued|fair value|cheap/i);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/dcf-${info.project.name}.png`, fullPage: true });
@@ -64,6 +68,11 @@ test("the full calculator opens on today's price too, follows its own inputs, an
   const card = page.getByTestId("dcf"), share = page.getByTestId("dcf-share"), out = page.getByTestId("dcf-out");
   await card.getByRole("textbox", { name: "Discount rate, %" }).fill("14"); await card.getByRole("textbox", { name: "Discount rate, %" }).press("Enter");
   const basic = await share.textContent();
+  // what was typed is in the address, so a reload or a shared link opens the same sum (31 Dec 2026: it opened at its first figures again)
+  await expect(page).toHaveURL(/dcf=rate%7E14|dcf=rate~14/);
+  await page.reload();
+  await expect(share).toHaveText(basic!);
+  await expect(card.getByRole("textbox", { name: "Discount rate, %" })).toHaveValue("14.0");
   await card.getByRole("combobox", { name: "Sum", exact: true }).selectOption({ label: "Full" });      // (changed on purpose, web246: a pick in the row of filters)
   await expect(share).toHaveText("₹13,450");
   await expect(out).toContainText("the same"); await expect(out).toContainText("Discount rate");

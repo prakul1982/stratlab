@@ -80,7 +80,7 @@ test("the parts under the picture, the three files and Your income", async ({ pa
   for (const [name, ext] of [["Download Excel", "xlsx"], ["Download CSV", "csv"], ["Download PDF summary", "pdf"]]) expect(await download(page, name)).toBe(`stratlab-tax-FY-2026-27.${ext}`);
   // the income is typed in its box, which shuts, and the estimate follows
   const before = await yearTotal(page), box = await incomeBox(page);
-  await box.getByRole("textbox", { name: "Other income", exact: true }).fill("2400000");
+  await box.getByRole("textbox", { name: "Salary and other income", exact: true }).fill("2400000");
   await box.getByRole("button", { name: "Save and update" }).click();
   await expect(box).toHaveCount(0);
   await expect.poll(() => yearTotal(page)).not.toBe(before);

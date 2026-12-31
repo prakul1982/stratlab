@@ -320,6 +320,7 @@ def return_page(book: Book, x: dict) -> None:
         book.say(f"From {day(b['from'])} to {day(b['to'])} ({indian(b['days'])} days), {b['flows']} dated cash flows." + (
             f" Counted: {cov['stocks_trades']} stocks from your tradebooks, {cov['stocks_saved']} at their cost on the day saved, {cov['funds']} mutual funds, {cov.get('dividends') or 0} stocks with stored dividends." if cov else "")
             + (f" Left out (the files don't add up): {', '.join(cov['stocks_left_out'])}." if cov and cov["stocks_left_out"] else "")
+            + (f" Left out (no average price saved): {', '.join(cov['stocks_no_cost'])}." if cov and cov.get("stocks_no_cost") else "")
             + (f" Funds left out (no cost or NAV): {', '.join(cov['funds_left_out'])}." if cov and cov["funds_left_out"] else "") + (f" {b['note']}" if b.get("note") else ""), title)
         for text in dict.fromkeys(i["label"] for i in b["index"] if i["available"]):
             book.say(text, title)

@@ -4,6 +4,7 @@ import { istToday, price } from "../../lib/format";
 import type { Facts, IpoDetail, IpoRow } from "../../lib/ipo";
 import { figure, priceToEarnings, timesText } from "../../lib/ipoText";
 import { amountText, bidBars, hoursText, ipoDays, ipoFigures, keptFor, moneyWent, objectLines, ownedAfter, ownerRows, yearBars, type PartOf, type Step, type Whole } from "../../lib/ipoOne";
+import { withMeanings } from "../../content/words";
 import { Badge, Card } from "../kit";
 import { BoxRow, DateTile, FactBoxes, Rows, SplitBar, inDays, sharesOf, shareText, type Tint } from "../kit/blocks";
 import { Info } from "../ui";
@@ -150,11 +151,13 @@ const Two = ({ a, b }: { a: ReactNode; b: ReactNode }) => (a && b ? <div classNa
 export function IpoCard({ d, business, bids }: { d: IpoDetail; /** why no bids show yet, in words */ bids: ReactNode; /** what the company does, from the written summary */ business: string | null }) {
   const f = d.facts, r: IpoRow & { hours?: string } = d.ipo, us = r.market === "US", today = istToday();
   const figs = ipoFigures(d, today), steps = r.stage === "social" ? [] : ipoDays(d.ipo, today), own = ownedAfter(d), kept = keptFor(f), money = moneyWent(f);
-  const mine = d.subscription && bidBars(d.subscription).rows.length ? <Bids d={d} /> : bids;
+  const drawn = d.subscription && bidBars(d.subscription).rows.length ? <Bids d={d} /> : null;
   return (
     <Card label={r.name} className="viz-card inv-board ipo-one" testId="ipo-picture">
-      {figs.length > 1 && <Figures figures={figs.map(({ due, ...x }) => ({ ...x, tone: due ? "due" as const : x.tone }))} label={`${r.name}, the issue in figures`} />}
-      <Two a={mine} b={steps.length > 0 ? <Dates steps={steps} today={today} hours={us ? null : hoursText(r.hours)} /> : null} />
+      {figs.length > 1 && <Figures figures={withMeanings(figs.map(({ due, ...x }) => ({ ...x, tone: due ? "due" as const : x.tone })))} label={`${r.name}, the issue in figures`} />}
+      <Two a={drawn} b={steps.length > 0 ? <Dates steps={steps} today={today} hours={us ? null : hoursText(r.hours)} /> : null} />
+      {/* no bids yet: one line under the dates, which take the whole width; beside them it left half the card empty (31 Dec 2026) */}
+      {!drawn && bids}
       <Two a={own && <WholeBar us={us} w={own} kind={f.kind} testId="ipo-owned" info="The shares there are today, from the document's shareholding table, and the new ones this issue adds." />}
         b={kept ? <WholeBar us={us} w={kept} kind={f.kind} testId="ipo-kept" info="The parts of the issue the document sets aside for each kind of bidder. Anchor investors are large institutions that take their shares the day before bidding opens." /> : money && <WholeBar us={us} w={money} testId="ipo-went" />} />
       {kept && money && <WholeBar us={us} w={money} testId="ipo-went" />}

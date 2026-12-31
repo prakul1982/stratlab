@@ -339,6 +339,7 @@ def company_row(region: str, symbol: str, f: dict | None) -> dict | None:
         return None
     f = old_quarters.facts(f)
     base = screens.row(region, symbol, f)
+    base = screens.without_day(base) if base else base          # ov r43: a last trade is no day's close
     if not base:
         return None
     old = stock_pages.figures_stale(f)
