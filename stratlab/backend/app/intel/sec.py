@@ -293,7 +293,10 @@ def _owners_rows(facts: dict, rows: list[dict], unit: str) -> list[dict]:
         full = {f.get("accn") for c in ACCOUNTS for ns in ("us-gaap", "ifrs-full") for u in (((facts.get(ns) or {}).get(c) or {}).get("units") or {}).values() for f in u}
         rows = [f for f in rows if f.get("accn") not in amended or f.get("accn") in full]
     have = {(f.get("start"), f["end"], f.get("accn")): f.get("val") for f in rows}
-    ours = [f for f in _facts(facts, "IncomeLossAttributableToParent", unit) if (f.get("start"), f["end"], f.get("accn")) not in have]
+    ours = _facts(facts, "IncomeLossAttributableToParent", unit)
+    beside = [(f.get("val"), have[k]) for f in ours if (k := (f.get("start"), f["end"], f.get("accn"))) in have]
+    # (only a filer whose two lines are always one figure: Flex's, before its amortisation, is another)
+    ours = [f for f in ours if (f.get("start"), f["end"], f.get("accn")) not in have] if beside and all(a == b for a, b in beside) else []
     rows = rows + ours
     have.update({(f.get("start"), f["end"], f.get("accn")): f.get("val") for f in ours})
     last: dict[tuple, tuple[str, float]] = {}
@@ -328,7 +331,7 @@ def flows(facts: dict, concepts: tuple, kind: str, unit: str = "USD") -> dict[st
             if f["end"] not in best or filed > best[f["end"]][0]:
                 best[f["end"]] = (filed, float(f["val"]))
         if kind == "annual" and "/shares" in unit:
-            best = split_adjusted(facts_rows(facts, concept, unit), best, [r for c in SHARES_BEHIND for r in facts_rows(facts, c, "shares")])
+            best = split_adjusted(facts_rows(facts, concept, unit), best, [{**r, "of": c} for c in SHARES_BEHIND for r in facts_rows(facts, c, "shares")])
             best = split_since_year(facts, facts_rows(facts, concept, unit), _facts(facts, concept, unit), best)
         if kind == "annual" and "pershare" not in concept.lower():      # a per-share figure doesn't add up across share counts
             for end, got in split_years(_facts(facts, concept, unit)).items():
@@ -355,13 +358,15 @@ def _split_like(r: float) -> bool:
 
 
 COUNT_NEAR = 0.05               # share counts this near are one count (a correction of a few)
-COUNT_FIT = 0.005               # a share count's ratio is a split's to within this; else it is the ratio as filed (Ocean Power's 1-for-6.6)
+COUNT_FIT = 0.002               # a share count's ratio is an odd split's to within this (Ocean Power's 1-for-6.6); else the plainest near it
 
 
 def _split_of(r: float, fit: float = SPLIT_FIT) -> float:
     """The split a restated figure's ratio shows (24.99 of rounded share counts is 25 for 1): the plainest n for m near it; the ratio itself with none."""
     x = r if r >= 1 else 1 / r
-    near = min(((m, abs(x / (n / m) - 1), n / m) for n in range(2, 51) for m in range(1, 5) if n / m >= SPLIT_MIN and abs(x / (n / m) - 1) <= fit), default=None)
+    near = None if fit == SPLIT_FIT else min(((m, abs(x / (n / m) - 1), n / m) for n in range(2, 101) for m in range(1, 11)
+                                              if n / m >= SPLIT_MIN and abs(x / (n / m) - 1) <= fit), default=None)
+    near = near or min(((m, abs(x / (n / m) - 1), n / m) for n in range(2, 51) for m in range(1, 5) if n / m >= SPLIT_MIN and abs(x / (n / m) - 1) <= SPLIT_FIT), default=None)
     return r if near is None else near[2] if r >= 1 else 1 / near[2]
 
 
@@ -384,9 +389,9 @@ def split_adjusted(rows: list[dict], best: dict[str, tuple[str, float]], counts:
             if f1 < f2 and v1 and v2 and (v1 > 0) == (v2 > 0) and _split_like(v2 / v1):
                 events.setdefault(f2, []).append((f1, v2 / v1))
     moved: dict[str, list[float]] = {}                    # restating filing: how many times its own share counts are those of the report before
-    by_end: dict[str, set] = {}
+    by_end: dict[tuple, set] = {}
     for f in counts or ():
-        by_end.setdefault(f["end"], set()).add((f.get("filed") or "", float(f["val"])))
+        by_end.setdefault((f.get("of"), f["end"]), set()).add((f.get("filed") or "", float(f["val"])))
     for vals in by_end.values():
         for (f1, v1), (f2, v2) in zip(sorted(vals), sorted(vals)[1:]):
             if f1 < f2 and v1 > 0 and v2 > 0:
@@ -407,7 +412,7 @@ def split_adjusted(rows: list[dict], best: dict[str, tuple[str, float]], counts:
             ratios = sorted(r for _, r in obs)
             r = ratios[len(ratios) // 2]
             counted = [m for m in moved.get(f2, ()) if _split_like(m) and abs(m * r - 1) <= 0.1]
-            k *= 1 / _split_of(counted[0], COUNT_FIT) if counted else _split_of(r)
+            k *= 1 / _split_of(sorted(counted)[len(counted) // 2], COUNT_FIT) if counted else _split_of(r)
         if k is not None:
             out[end] = (filed, v * k)
     return out
@@ -825,10 +830,10 @@ def twelve_months(ttm: dict[str, float], given: dict[str, float], quarter: dict[
     return got if not doubt and (restated or four is None) else None
 
 
-def revenue(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
+def revenue(facts: dict, kind: str, unit: str = "USD", two: set[str] | None = None) -> dict[str, float]:
     """{period end: revenue} for "annual", "quarter" or "ttm": the largest top-line figure filed for each period, else the
     first narrower one, else a bank's interest and other income, else the income statement's own arithmetic (gross
-    profit plus cost of sales, or operating profit plus total costs)."""
+    profit plus cost of sales, or operating profit plus total costs). `two`: filled with the periods left out by two_totals."""
     read = reader(facts, kind, unit)
     out: dict[str, float] = {}
     seen: dict[str, list[float]] = {}
@@ -844,7 +849,9 @@ def revenue(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
             seen[end].append(v)
     cost, sums = read(COST_OF_SALES), statement_sums(read)
     for end, vs in seen.items():
-        out[end] = top_line(vs, cost.get(end), [v for v, _ in sums.get(end, ())])
+        # (a total like those of the periods beside it is no slip of a thousand either: Zedge's $31.6 m, printed as $0.03 m beside a cost line of $17,000)
+        like = [w for e, ws in seen.items() if e != end and abs(_days(e, end)) <= 400 for w in ws]
+        out[end] = top_line(vs, cost.get(end), [v for v, _ in sums.get(end, ())] + like)
     whole = whole_line(facts, unit, read, sums, out)
     part = {end: v for end, v in out.items() if end not in whole}
     rent = {end for end, c in principal_lines(read, part).items() if c in RENTS}
@@ -904,7 +911,41 @@ def revenue(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
         # a nil stays: it is the right figure; so does the total that the result and the costs of the same statement come to (not the profit before
         # tax and the costs, which leave the interest earned: Oklo's $29.1 m of 2025, a company with no sales yet)
         del out[end]
+    apart = two_totals(facts, unit, read, sums, out)
+    for end in apart:
+        del out[end]
+    if two is not None:
+        two |= apart
     return out
+
+
+def two_totals(facts: dict, unit: str, read, sums: dict[str, list[tuple[float, bool]]], out: dict[str, float]) -> set[str]:
+    """Release 260, the last word on sales: the periods whose figure is not the total revenue the company filed for them, where nothing it filed says why:
+    the statement's own sums don't come to the figure, nor is the difference the excise duty or a lender's interest or losses, nor the filed total a
+    small part or a line of the notes. Neither is shown then: no figure is right by being the larger."""
+    beside = [read((c,)) for c in EXCISE + BANK_INTEREST_COST + PROVISIONS]
+    ours, wide = sector_revenue(read), read(("RevenueAndOperatingIncome",))
+    near = lambda a, b: abs(a - b) <= max(ADDS_UP * max(abs(a), abs(b)), 1e5)          # noqa: E731
+    left: set[str] = set()
+    for c in WHOLE_LINES:
+        filed = read((c,))
+        for end in [e for e in filed if out.get(e) and filed[e] and not near(filed[e], out[e])]:
+            v, t, said = out[end], filed[end], sums.get(end, ())
+            if end in ours or wide.get(end) == v or _slipped(t, v) or any(near(x, v) for x, _ in said) or any(end in x and near(abs(t - v), abs(x[end])) for x in beside):
+                continue
+            its = any(not g and near(x, t) for x, g in said)
+            if not its and (0 < t < WHOLE_HALF * v or _in_round_numbers(facts, c, unit, end, v)):
+                continue
+            left.add(end)
+    return left
+
+
+def _in_round_numbers(facts: dict, concept: str, unit: str, end: str, v: float) -> bool:
+    """Whether every figure the newest report of a period gives under a name is in far rounder numbers than `v`: a sentence's of the notes, not the
+    statement's (X4 Pharmaceuticals' $2.8 m, for $2.879 m)."""
+    day = _newest_filed(facts, concept, unit).get(end, "")
+    said = [f["val"] for f in _facts(facts, concept, unit) if (f.get("filed") or "") == day and f.get("val")]
+    return bool(said) and _rounded_to(*said) >= COARSER * _rounded_to(v)
 
 
 # e78 (the owner's review of the live R76 REITs deck, P0: Camden Property Trust's FY2025 revenue shown as $13 m, its "fee and asset management"
@@ -953,8 +994,13 @@ def sector_revenue(read) -> dict[str, float]:
         net = nii[end] if end in nii else interest[end] - cost.get(end, 0.0)
         if net + nonint[end] > 0:
             out[end] = net + nonint[end]
-    whole, made = read(BANK_NET_TOTAL), statement_total(read)
+    whole, made, before = read(BANK_NET_TOTAL), statement_total(read), read(("Revenues",))
     for end, v in whole.items():
+        if end in out and end in cost and v < WHOLE_NEAR * (before.get(end, 0.0) - cost[end]):
+            # Release 260 (Atlanticus' 2025 printed as $557 m for $1,968 m, beside quarters on the other footing): a line called net of interest that
+            # takes far more off than the interest, its losses on the loans too, is not the revenue where the total is filed (Oportun's)
+            del out[end]
+            continue
         # Release 260 (Mitsubishi UFJ's 2026 printed as ¥5,991 bn for ¥6,938 bn: the total of its segments, on another footing): not where the
         # income statement's own arithmetic comes to its two parts and not to that total, nor a figure in hundreds of millions beside parts given exactly
         if end in out and v > 0 and not (abs(v - out[end]) > CLEARLY * out[end] and (_rounded_to(v) >= 1e8 > _rounded_to(out[end])
@@ -1136,6 +1182,12 @@ def no_total_note(periods: list[str]) -> str:
     return f"Revenue isn't shown for {', '.join(periods)}: the bank's total income isn't in the data its filings give, only its net interest income and fees, which are a part of it." if periods else ""
 
 
+def two_totals_note(periods: list[str]) -> str:
+    """What a page says of the periods left out by two_totals."""
+    return f"Revenue isn't shown for {', '.join(periods)}: the reports give two different totals for it, and nothing in them shows which is the whole." if periods else ""
+
+
+TWO_TOTALS_PLAIN = "Where a year or quarter has a profit or loss and no revenue, the reports may give two different totals for it: neither is shown then."
 NO_TOTAL_PLAIN = "Where a year has a profit and no revenue, the bank's total income isn't in the data its filings give: its net interest income and fees are only a part of it."
 # the same with no period in it, for a deck's basis line (each printed number there names its figure)
 BELOW_NIL_PLAIN = "Where a year or quarter has a profit or loss and no revenue, its revenue as filed came to less than nothing: losses on investments and on securities sold count in it."
@@ -1339,14 +1391,6 @@ def whole_line(facts: dict, unit: str, read, sums: dict[str, list[tuple[float, b
         if far and abs(v) >= 1e9 and _rounded_to(v) >= 1e8:          # a note's figure in tenths of a billion is near a sum by chance (NextEra's $25.9 bn)
             return max(far / abs(v), 2 * CLEARLY)
         return 1.0 if far is None or not v else 0.0 if far <= max(TIED * abs(v), TIED_LEAST) else far / abs(v)
-    def a_note(c, end, v, largest):
-        """Whether every figure a report gives under this name is in far rounder numbers than its larger line: a sentence's of the notes, not the
-        statement's (X4 Pharmaceuticals' $2.8 m, for $2.879 m)."""
-        day = newest([c], end)
-        if day != newest(largest, end):
-            return False
-        said = [f["val"] for f in _facts(facts, c, unit) if (f.get("filed") or "") == day and f.get("val")]
-        return bool(said) and _rounded_to(*said) >= COARSER * _rounded_to(v)
     for end, v in list(out.items()):
         # a line net of interest far below the total takes more than interest off (Oportun: losses on its loans too), and is not the one basis of all years
         have = {c: x[end] for c, x in lines.items() if end in x and x[end] != v and (c not in BANK_NET_TOTAL or x[end] >= WHOLE_NEAR * v)}
@@ -1370,7 +1414,8 @@ def whole_line(facts: dict, unit: str, read, sums: dict[str, list[tuple[float, b
             out[end] = sound[0][2]
             done.add(end)
             continue
-        total = next(((c, have[c]) for c in WHOLE_LINES if 0 < have.get(c, 0) < v and not a_note(c, end, v, largest)), None)
+        total = next(((c, have[c]) for c in WHOLE_LINES if 0 < have.get(c, 0) < v
+                      and not (newest([c], end) == newest(largest, end) and _in_round_numbers(facts, c, unit, end, v))), None)
         if total is None:
             continue
         mine, theirs = newest([total[0]], end), newest(largest, end)
@@ -1985,6 +2030,15 @@ def owners_profit(read) -> dict[str, float]:
     return out
 
 
+def whole_firms(facts: dict, unit: str, read, ni: dict[str, float]) -> list[str]:
+    """The quarters whose only filed profit is the whole firm's, in a year whose shareholders had another part of it (Andersen Group's 2025: a loss of
+    $130 m, $2.3 m of it its shareholders'; its quarters before the listing give the firm's alone): not the owners' profit, so in doubt."""
+    total, said, others = read(PROFIT_TOTAL), read(NET_INCOME[:3]), read(MINORITY_PROFIT)
+    own_y, total_y = flows(facts, NET_INCOME[:2], "annual", unit), flows(facts, PROFIT_TOTAL, "annual", unit)
+    apart = [y for y, v in own_y.items() if y in total_y and abs(v - total_y[y]) > CLEARLY * max(abs(v), abs(total_y[y]))]
+    return [e for e, v in ni.items() if total.get(e) == v and e not in said and e not in others and any(0 <= _days(e, y) < 350 for y in apart)]
+
+
 def owner_sign(owners: dict, total: dict, minority: dict, pretax: dict | None = None) -> None:
     """The shareholders' profit filed with the wrong sign, put right in place (R7V-003: Santander Chile's reports for
     2019 to 2021 tag the profit attributable to its shareholders as -842,467 for a year whose total profit was +852,428,
@@ -2261,6 +2315,7 @@ def left_out_years(before: dict, after: dict) -> list[str]:
 
 
 class _Results(NamedTuple):
+    two: set                     # the periods whose sales are left out by two_totals
     rows: tuple                  # sales, net profit, operating profit, the same as filed only, depreciation, EBITDA: each {period end: value}
     errors: list
 
@@ -2268,10 +2323,14 @@ class _Results(NamedTuple):
 def _results(facts: dict, subs: dict, cur: str, lender: bool, kind: str) -> _Results:
     """The lines of the results for one kind of period (reader)."""
     read = reader(facts, kind, cur)
-    rev, ni = revenue(facts, kind, cur), owners_profit(read)
+    two: set[str] = set()
+    rev, ni = revenue(facts, kind, cur, two), owners_profit(read)
     pretax, tax = read(PRETAX), read(TAX)
     # (a report's other line for the parent's part speaks as its profit before tax does: Right on Brands' losses, its total filed without the minus sign)
     owner_sign(ni, read(PROFIT_TOTAL), read(MINORITY_PROFIT), {**read(("IncomeLossAttributableToParent",)), **pretax})
+    if kind == "quarter":
+        for e in whole_firms(facts, cur, read, ni):
+            del ni[e]
     # a loss-making company whose income statement stops at the loss before tax (nothing to tax): that is its profit
     # (MS1-013: Micromem's 20-F tags ProfitLossBeforeTax and no ProfitLoss)
     for e, v in pretax.items():
@@ -2297,7 +2356,7 @@ def _results(facts: dict, subs: dict, cur: str, lender: bool, kind: str) -> _Res
     for e in [e for e, v in dep.items() if e in rev and v > DEP_SLACK * max(abs(rev[e]), abs(op.get(e) or 0))]:
         del dep[e]
     # operating profit as on the Indian pages: before depreciation (EBITDA), so margins and EV/EBITDA mean the same
-    return _Results((rev, ni, op, filed_op, dep, {e: v + dep[e] if v is not None and dep.get(e) is not None else None for e, v in op.items()}), errors)
+    return _Results(two, (rev, ni, op, filed_op, dep, {e: v + dep[e] if v is not None and dep.get(e) is not None else None for e, v in op.items()}), errors)
 
 
 def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: str = "") -> dict:
@@ -2439,11 +2498,12 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     # ov r43: a bank's quarter whose total is nil or less keeps its column, with the loss it made and no sales (Horizon Bancorp's Sep 2025: a loss
     # of $222 m that would have gone from the page with the sales it doesn't have)
     nil_a, nil_q = sector_below_nil(read_a), sector_below_nil(read_q)
-    qends = sorted(set(rev_q) | {e for e in nil_q if e in ni_q} | in_doubt[0])[-12:]           # (one in doubt keeps its column)
+    qends = sorted(set(rev_q) | {e for e in set(nil_q) | quarter.two if e in ni_q} | in_doubt[0])[-12:]           # (one in doubt keeps its column)
     nil_a, nil_q = said_below_nil(nil_a, ni_a, read_a(("Revenues",))), said_below_nil(nil_q, ni_q, flows(facts, ("Revenues",), "quarter", cur))
     below_nil = [_label(e) for e in ends if e in nil_a] + [f"the {_label(e)} quarter" for e in qends if e in nil_q]
     part_a, part_q = [{e for e, v in ifrs_lender_total(r).items() if v is None} for r in (read_a, read_q)]
     in_part = [_label(e) for e in ends if e in part_a and rev_a.get(e) is None] + [f"the {_label(e)} quarter" for e in qends if e in part_q and rev_q.get(e) is None]
+    two_ways = [_label(e) for e in ends if e in year.two] + [f"the {_label(e)} quarter" for e in sorted(quarter.two) if e in ni_q and e >= (qends or [e])[0]]
     fye_month = date.fromisoformat(fiscal_month_end(ends[-1])).month
     quarters = {"cols": [_label(e, fye_month) for e in qends],
                 "rows": {"Sales": [_mn(rev_q.get(e)) for e in qends], "Net Profit": [_mn(ni_q.get(e)) for e in qends],
@@ -2571,7 +2631,9 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            "bank": kind is None and lender,
            "kind": kind, "no_revenue": no_revenue, "figure_errors": figure_errors, "sales_untagged": sales_untagged, "profit_untagged": profit_untagged,
            "capex_untagged": capex_untagged, **({"sales_below_nil": below_nil} if below_nil else {}), **({"sales_in_part": in_part} if in_part else {}),
-           **({"sales_note": " ".join(x for x in (below_nil_note(below_nil, bool(read_a(INSURER_PREMIUMS))), no_total_note(in_part)) if x)} if below_nil or in_part else {}),
+           **({"sales_two_ways": two_ways} if two_ways else {}),
+           **({"sales_note": " ".join(x for x in (below_nil_note(below_nil, bool(read_a(INSURER_PREMIUMS))), no_total_note(in_part), two_totals_note(two_ways)) if x)}
+              if below_nil or in_part or two_ways else {}),
            # r60b: the lines the latest year's revenue is read from, named, with its standard (revenue_parts)
            # (None when the year has no revenue read: the key itself says the page was built with this rule, stock_pages.basis_missing)
            # e78: built with the principal revenue line read beside a part of it (principal_lines), so a page built before is built once more

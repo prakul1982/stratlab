@@ -99,7 +99,7 @@ def figures_before(inputs: dict, q: Quarterly, fye_month: int) -> str | None:
 
 def header(inputs: dict, fp: FamilyPick, st: Statements, q: Quarterly, built_at: str = "", engine_version: str = "") -> tuple[CompanyHeader, list[DataGap]]:
     from .. import figure_scale, stock_pages
-    from ..intel.sec import BELOW_NIL_PLAIN, NO_TOTAL_PLAIN, STATED_APART_PLAIN
+    from ..intel.sec import BELOW_NIL_PLAIN, NO_TOTAL_PLAIN, STATED_APART_PLAIN, TWO_TOTALS_PLAIN
     pf, lp = _pf(inputs), _lp(inputs)
     region, sym = str(inputs.get("region") or ""), str(inputs.get("symbol") or "")
     named = ((inputs.get("shareholding") or {}).get("named") or {}) if isinstance(inputs.get("shareholding"), dict) else {}
@@ -117,6 +117,7 @@ def header(inputs: dict, fp: FamilyPick, st: Statements, q: Quarterly, built_at:
         family_evidence=list(fp.evidence), diversified=fp.diversified, basis=st.basis,
         basis_note=" ".join(x for x in (str(lp.get("basis_note") or pf.get("basis_note") or ""), figure_scale.PLAIN if lp.get("scale_left_out") or pf.get("scale_left_out") else "",
                                     BELOW_NIL_PLAIN if pf.get("sales_below_nil") else "", NO_TOTAL_PLAIN if pf.get("sales_in_part") else "",
+                                    TWO_TOTALS_PLAIN if pf.get("sales_two_ways") else "",
                                     STATED_APART_PLAIN if pf.get("stated_apart") else "", "" if stock_pages.is_close(pf) else stock_pages.LAST_TRADE) if x),
         fye_month=fye,
         currency=accounts_in(unit, region, pf.get("currency")), unit=unit,
