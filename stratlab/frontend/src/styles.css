@@ -2038,7 +2038,7 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .k-th-auto { position: relative; display: inline-block; max-width: 100%; }
 .k-th-arrow { color: var(--ink); }
 .k-th-hit { position: absolute; inset: -4px -6px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 4px; }
-th:first-child .k-th-hit { left: 0; right: -12px; } th:last-child .k-th-hit { right: 0; left: -12px; }   /* never past the table's own edge */
+th:first-child .k-th-hit { left: 0; right: -10px; } th:last-child .k-th-hit { right: 0; left: -10px; }   /* never past the table's own edge, nor its own cell's (10px of padding) */
 .k-th-hit:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
 .k-th-auto:hover { color: var(--ink); }
 /* VR1-114: a right-aligned header has its (i) before the words (RC2B-027); the 6px gap goes between them, not on the far side */
