@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { splitLede } from "../../lib/lede";
 import { lockSlotRef } from "../../lib/lockSlot";
 import { asOf as asOfText } from "../../lib/format";
@@ -13,6 +13,21 @@ export const onlyPlace = (eyebrow: string) => /^(Invest|Trade|Money|My space|Acc
  * data is from (a "Data up to 30 Sep 2026" badge, with an (i) for where the numbers come from). `asOf` is an ISO date or
  * time; leave it out for a page without dated data. A time is written in the market's zone with the zone's name
  * ("7 Oct 2026, 13:26 IST"): India's, unless `asOfTz` names another (`marketTz("US")` on a US page). */
+/** Keeps how far a title's last line stops short of the title's own right edge: a title of two lines had its (i) at the far right of the first, "Earnings calls / and meets"
+ * on a phone with the (i) nowhere near a word (31 Dec 2026). calm.css draws the (i) after the last word from it; a title of one line needs nothing. */
+function titleEnd(h: HTMLElement | null) {
+  if (!h || typeof ResizeObserver === "undefined") return;
+  const see = () => {
+    const words = document.createRange(); words.selectNodeContents(h);
+    const lines = [...words.getClientRects()], last = lines[lines.length - 1], two = !!last && last.top > lines[0].top + 2;
+    h.parentElement?.toggleAttribute("data-two-lines", two);
+    if (two) h.parentElement?.style.setProperty("--title-spare", `${Math.round(h.getBoundingClientRect().right - last.right)}px`);
+  };
+  const watch = new ResizeObserver(see);
+  watch.observe(h);
+  return () => watch.disconnect();
+}
+
 export function PageHeader(props: {
   /** Left out where it would only repeat the title ("SETTINGS / Settings", DI-019): the breadcrumb gives the place. */
   eyebrow?: string; title: string; lede?: ReactNode; asOf?: string | null; asOfLabel?: string; asOfTz?: string; info?: ReactNode; infoLabel?: string; actions?: ReactNode;
@@ -35,12 +50,13 @@ export function PageHeader(props: {
   const inline = !!info && !!lede && !when && !actions && !(infoAtTitle && asOfPending);
   const inLede = inline;
   void infoRow;
-  const slot = useRef<HTMLDivElement | null>(null);
+  const slot = useRef<HTMLDivElement | null>(null), h1 = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => titleEnd(h1.current), [title]);
   return (
     <>
     <header className="k-page-head">
       {eyebrow && !onlyPlace(eyebrow) && <span className="k-eyebrow">{eyebrow}</span>}
-      <h1 className="k-h1">{title}</h1>
+      <h1 className="k-h1" ref={h1}>{title}</h1>
       {lede && (inLede ? <div className="k-lede"><Lede lede={lede} /> <Info label={infoLabel}>{info}</Info></div> : <p className="k-lede"><Lede lede={lede} /></p>)}
       {(when || (info && !inLede) || actions || asOfPending) && (
         <div className="k-meta">
