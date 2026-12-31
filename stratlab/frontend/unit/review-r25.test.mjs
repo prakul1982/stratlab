@@ -88,3 +88,11 @@ test("31 Dec 2026: no line runs through a tint's name, and the four checks keep 
   assert.match(read("src/components/viz/scatter.css"), /\.viz-shade > text \{ paint-order: stroke;/);
   assert.match(read("src/components/pub/rules.css"), /@media \(max-width: 1000px\)[^\n]*\.pr-two > section > \.kb-rows \{ grid-auto-rows: auto; \}/);
 });
+
+test("31 Dec 2026: publishing says everything others will see, and its link opens the list the rule is on", () => {
+  const page = read("src/pages/ExperimentPage.tsx"), lib = read("src/pages/LibraryPage.tsx");
+  assert.match(page, /Other traders will see the notebook's name and the question it asks, these rules with their settings \(the starting capital too\)/);
+  // the library opens on StratLab's own rules: "View the library" after publishing showed a list without the person's rule on it
+  assert.match(page, /label: "View the library", run: \(\) => nav\("\/library\?whose=users&sort=new"\)/);
+  assert.match(lib, /value: "users"/); assert.match(lib, /value: "new"/);
+});
