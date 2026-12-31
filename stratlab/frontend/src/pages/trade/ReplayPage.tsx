@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import { findPrefill } from "../../lib/prefill";
 import { closestSafe } from "../../lib/closestSafe";
 import { useApp } from "../../lib/app";
+import { usePersisted } from "../../lib/persist";
 import { money, price, qty as qtyText, TF_NAME, fmtDate, fmtDateTime } from "../../lib/format";
 import { upDown } from "../../lib/tradeUi";
 import { CANDLE_LIMITS, CANDLE_SIZES, CANDLE_UNITS, candleCheck } from "../../lib/intervals";
@@ -75,14 +76,15 @@ const qtyIn = (q: number, cur: string) => qtyText(q, undefined, cur === "INR" ? 
 function Setup({ ov, onStart }: { ov: Overview; onStart: (s: Session) => void }) {
   const { markets, fail, me } = useApp();
   const live = markets.filter((m) => m.status === "live" && m.id !== "CSV");
-  const [mid, setMid] = useState("IN");
+  // the market and the candles last used, kept on this device for the next replay
+  const [mid, setMid] = usePersisted("stratlab.replay.market", "IN");
   const market = live.find((m) => m.id === mid) ?? live[0];
   // a random replay is a NIFTY 50 stock: with India's data offline it can't start, and the button says why (DB-030)
   const indiaLive = live.some((m) => m.id === "IN");
   const [problem, setProblem] = useState<string | null>(null);
   const rupees = (market?.currency ?? "INR") === "INR";
   const [inst, setInst] = useState<Instrument | null>(null);
-  const [tf, setTf] = useState("1d");
+  const [tf, setTf] = usePersisted<string>("stratlab.replay.tf", "1d");
   const [start, setStart] = useState(() => new Date(Date.now() - 400 * 86400_000).toISOString().slice(0, 10));
   const [busy, setBusy] = useState(false);
   // a chart's "Practise on it" hands over what to replay (/trade/replay?market=IN&symbol=INFY)

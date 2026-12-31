@@ -69,7 +69,11 @@ export function sampleWords(n: number): string {
 export function checkLine(c: Check): string {
   const d = c.data;
   if (c.id === "sample" && d) return sampleWords(d.trades);
-  if (c.id === "shuffle" && d) return `The same ${d.by === "days" ? "days" : "trades"} in another order could fall ${Math.abs(d.p95).toFixed(1)}%.`;
+  if (c.id === "shuffle" && d) {
+    const of = d.by === "days" ? "days" : "trades", p95 = `${Math.abs(d.p95).toFixed(1)}%`;
+    // the run's own order was already an unlucky one: "could fall 4.2%" beside a run that fell 5.8% read as if it hadn't happened
+    return Math.abs(d.yours ?? 0) > Math.abs(d.p95) ? `This order was already an unlucky one: 95 of 100 other orders of the same ${of} fell ${p95} or less.` : `The same ${of} in another order could fall ${p95}.`;
+  }
   const s = c.detail.split(/(?<=\.)\s/)[0].split(/[:;]\s/)[0].replace(/\.$/, "");
   return s ? `${s}.` : "";
 }

@@ -170,9 +170,9 @@ function FromMarket({ nb, market, kinds, boxes, old, choose, onDone }: { nb: Not
         </UseRow>
         {/* the plan's cap said here, before the press, with the plan that goes higher (R51-003: a 50-stock NIFTY group on Free said nothing until "Test on these 50 stocks" was refused) */}
         {!inst && overCap && (
-          <p className="k-note" id="group-cap-note" data-testid="group-cap-note">Your {me!.plan_info.name} plan tests up to {me!.plan_info.group_size} {said} in a group, so this one
+          <p className="k-note" id="group-cap-note" data-testid="group-cap-note">Your {me!.plan_info.name} plan tests up to {me!.plan_info.group_size} {said} in a group, so {members.length > LIMITS.pro.group_size ? "pick a smaller group, or build your own." : <>this one
             needs {members.length <= LIMITS.basic.group_size ? `Basic (up to ${LIMITS.basic.group_size})` : `Pro (up to ${LIMITS.pro.group_size})`}, or a smaller group of your own.
-            {" "}<Link className="link" to="/plans">See plans</Link></p>)}
+            {" "}<Link className="link" to="/plans">See plans</Link></>}</p>)}
       </div>
       {group && <TradeBoxes page="test-market" label="More on groups" rows={[
         members.length > 0 && pick !== "custom" && { id: "members", icon: "list", tint: "blue", name: `The ${said} in the group`, count: members.length, what: preset?.as_of ? `The index's members as of ${preset.as_of}` : `What ${groupName} holds now`, body: () => <>
