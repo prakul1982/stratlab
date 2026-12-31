@@ -173,7 +173,8 @@ test("R13S-009: the screener's 'About this data' writes when the list was gather
     const res = await r.fetch();
     return r.fulfill({ response: res, json: { ...(await res.json()), index_at: "2026-10-09T20:58:22+00:00" } });
   }]]);
-  await expect(page.locator(".k-th-sort").first()).toBeVisible({ timeout: 45_000 });
+  // (changed on purpose, 31 Dec 2026: a phone's cards have no unseen sort button for the Tab key to stop on, so the first company says that the list is drawn)
+  await expect(page.locator(".screens-table tbody tr").first()).toBeVisible({ timeout: 45_000 });
   await page.getByRole("main").getByRole("button", { name: /About/ }).first().click();
   await expect(page.getByText("List gathered as of 10 Oct 2026, 02:28 IST")).toBeVisible();
   await expect(page.getByText(/2026-10-09T20:58/)).toHaveCount(0);

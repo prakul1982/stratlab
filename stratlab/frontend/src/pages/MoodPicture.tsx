@@ -3,14 +3,13 @@ import { fmtDate, pct, signCls } from "../lib/format";
 import { asFar, countsFigure, dayBins, dayMoves, daysBetween, half50Figure, indexFigures, lastMonths, MOOD_INDEX, type Bin, type DayMove } from "../lib/moodDays";
 import { movedBy, quoteMove, riskLevel } from "../lib/pulseMood";
 import { researchApi, type IndexLevel, type PulseMood, type Region } from "../lib/research";
-import type { Figure } from "../lib/viz";
 import { customLabel, fits, type CustomSpec } from "../components/viz";
 import { ownDates } from "../lib/periods";
 import { TYPED } from "../lib/viewState";
 import { Card } from "../components/kit";
 import { AxisBars, DayCounts, Facts, Pick, ViewControls } from "../components/viz";
 import "./mood.css";
-import { Figures } from "../components/invest/Figures";
+import { Figures, upDown, type InvestFigure } from "../components/invest/Figures";
 import { IconSquare } from "../components/kit/blocks";
 import { worldIcon } from "../lib/moodWords";
 
@@ -84,9 +83,9 @@ export function MoodPicture({ mood, sectors, indices, region, view, set, off, pi
   }, []);
 
   const counts = mood && countsFigure(mood.breadth, mood.today), half = mood && half50Figure(mood.breadth, mood.session);
-  const figures: Figure[] = [
+  const figures: InvestFigure[] = [
     ...indexFigures(indices, region),
-    ...(counts ? [counts] : []),
+    ...(counts ? [upDown(counts)] : []),
     ...(half ? [half] : []),
     ...(mood?.compare ? [{ label: `${mood.compare.index}'s usual day`, value: `${mood.compare.avg_abs.toFixed(2)}%`, note: `up or down, over ${mood.compare.days} sessions` }] : []),
   ];
