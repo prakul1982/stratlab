@@ -11,6 +11,7 @@ Small files (an exchange filing of a few pages) are read here as before: a proce
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -84,12 +85,30 @@ def _child(data: bytes, max_pages: int) -> tuple[list[str | None], int]:
     return res["pages"], int(res["count"])
 
 
+BLANK_LINES = 3                          # blank lines kept together
+BLANK_WIDE = 200                         # spaces kept together
+
+
+def no_long_blanks(text: str) -> str:
+    """A page's text without its long empty stretches. ov257 (live, 30 Dec: every page stood still for 5 seconds while an offer document
+    was read): a picture or an empty table comes out as hundreds of blank lines, and a pattern with two or three "any space" in a row
+    tries every way to share them out (1,000 blank lines: 13 seconds in one search, holding the whole server). No reader needs them."""
+    out, blank = [], 0
+    for ln in text.split("\n"):
+        blank = 0 if ln.strip() else blank + 1
+        if blank <= BLANK_LINES:
+            out.append(ln)
+    return re.sub(r"[^\S\n]{%d,}" % BLANK_WIDE, " " * BLANK_WIDE, "\n".join(out))
+
+
 def page_texts(data: bytes, max_pages: int) -> tuple[list[str | None], int]:
-    """(each of the first `max_pages` pages' text, None for a page that couldn't be read; the page count). Raises the
-    reader's own error for a small file and PdfUnreadable for a large one that couldn't be read."""
+    """(each of the first `max_pages` pages' text without long blank stretches, None for a page that couldn't be read; the page count).
+    Raises the reader's own error for a small file and PdfUnreadable for a large one that couldn't be read."""
     if len(data) < SUBPROCESS_BYTES:
-        return _here(data, max_pages)
-    try:
-        return _child(data, max_pages)
-    except OSError:                          # no process could be started (the host's limit): read it here
-        return _here(data, max_pages)
+        pages, count = _here(data, max_pages)
+    else:
+        try:
+            pages, count = _child(data, max_pages)
+        except OSError:                      # no process could be started (the host's limit): read it here
+            pages, count = _here(data, max_pages)
+    return [p if p is None else no_long_blanks(p) for p in pages], count

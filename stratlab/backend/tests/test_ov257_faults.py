@@ -1,7 +1,8 @@
 """ov257: faults the live log showed in the last week of December, each closed by one rule.
 
 - a BSE company the public price history knows by its trading symbol and not by its code has its chart (none was drawn before the broker's
-  morning login)."""
+  morning login);
+- a document's page with a long empty stretch is read at once (one search over it held the whole server for seconds)."""
 import time
 
 import httpx
@@ -43,3 +44,18 @@ def test_a_bse_company_unknown_by_its_code_is_asked_for_by_its_trading_symbol():
         with pytest.raises(NotFound):
             y.chart(sym, "1d", 400)
     assert "GONE.NS" not in asked and y.events("524717.BO")["dividends"] == []
+
+
+def test_a_page_with_a_long_empty_stretch_is_read_at_once(monkeypatch):
+    from app import ipo_docs, pdf_proc
+    raw = "Our Promoters\n\n\nand" + "\n" * 3000 + " \n" * 3000 + "12." + "\t" * 5000 + "Shareholding of our Promoters and Promoter Group\n\nTotal  5"
+    got = pdf_proc.no_long_blanks(raw)
+    assert got.split() == raw.split() and len(got) < 400                  # not a word lost
+    assert "Promoters\n\n\nand" in got and got.endswith("Group\n\nTotal  5")  # the ordinary gaps as they were
+    monkeypatch.setattr(pdf_proc, "_here", lambda data, n: ([raw, None], 2))
+    pages, count = pdf_proc.page_texts(b"%PDF", 5)
+    assert pages == [got, None] and count == 2
+    assert ipo_docs.HOLD_HEADS[1][1].search(got)
+    began = time.process_time()
+    ipo_docs.shareholding(["\n" * 3000, got])
+    assert time.process_time() - began < 2

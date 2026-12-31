@@ -536,7 +536,7 @@ def kpis(pages: list[str]) -> dict | None:
 # top 10 and public (main board, "Offer" or "Issue", "Promoter" or "Promoters", "14.45%" or "66.43"), and the SME table of the promoters and
 # promoter group alone (pre-Offer and post-Offer columns, "Total (A)" sub-totals, "Negligible" for a tiny holding)
 HOLD_HEADS = (("holders", re.compile(r"Pre-?\s?(?:Offer|Issue) shareholding as\s*(?:\n\s*)?on the date", re.I)),
-              ("promoters", re.compile(r"^\s*(?:\d+\.|\([ivx]+\))?\s*(?:Details of )?(?:Equity )?Shareholding of (?:our |the )?Promoters?\s+and\s+(?:the\s+)?(?:members of (?:our |the )?)?Promoter\s*Group", re.I | re.M)))
+              ("promoters", re.compile(r"^[^\S\n]*(?:(?:\d+\.|\([ivx]+\))\s*)?(?:Details of )?(?:Equity )?Shareholding of (?:our |the )?Promoters?\s+and\s+(?:the\s+)?(?:members of (?:our |the )?)?Promoter\s*Group", re.I | re.M)))
 HOLD_GROUP = re.compile(r"(Promoters?(?:\s+and\s+(?:members of (?:our |the )?)?Promoter Group)?|Promoter Group(?:\s*\(other than (?:our |the )?Promoters?\))?|Additional top 10 Shareholders|"
                         r"Other public [Ss]hareholders|Public(?: [Ss]hareholders)?)[\s*#^]*$", re.I)
 HOLD_NUM = r"\d{1,3}(?:,\d{2,3})+|\d+"
