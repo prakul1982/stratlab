@@ -115,8 +115,9 @@ test("a company added from the row, one removed with Undo, and a list made in th
   await expect(page.getByTestId("watch-list-row")).toContainText("Metals");
   await remove("VEDL", "Metals");
   await expect.poll(() => names(page)).toEqual(["TATASTEEL", "JSWSTEEL"]);
-  const kept = await (await request.get(`${API}/watch/lists`, { headers: { Authorization: `Bearer load-${n}` } })).json() as { lists: { name: string; items: { id: string }[] }[] };
-  expect(kept.lists.find((l) => l.name === "Metals")!.items.map((i) => i.id)).toEqual(["IN:TATASTEEL", "IN:JSWSTEEL", "CMDTY:GC=F"]);       // its gold future stays
+  // (changed on purpose, 31 Dec 2026: the screen changes at once and the save follows, so the server is asked until it has it)
+  const kept = async () => ((await (await request.get(`${API}/watch/lists`, { headers: { Authorization: `Bearer load-${n}` } })).json()) as { lists: { name: string; items: { id: string }[] }[] }).lists.find((l) => l.name === "Metals")!.items.map((i) => i.id);
+  await expect.poll(kept).toEqual(["IN:TATASTEEL", "IN:JSWSTEEL", "CMDTY:GC=F"]);       // its gold future stays
   await sane(page, errors);
 });
 
