@@ -1,4 +1,4 @@
-import { Fragment, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { watchSize } from "../../lib/resize";
 import type { SortKind, SortValue } from "../../lib/tableSort";
 
@@ -6,6 +6,8 @@ import type { SortKind, SortValue } from "../../lib/tableSort";
 type SortLib = typeof import("../../lib/tableSort");
 let sortLib: SortLib | null = null;
 const loadSort = (): Promise<SortLib> => (sortLib ? Promise.resolve(sortLib) : import("../../lib/tableSort").then((m) => (sortLib = m)));
+import { createPortal } from "react-dom";
+import { PartBar } from "./barSlot";
 import { ScrollNote, useScrollRows } from "./ScrollList";
 import { useSection } from "./Section";
 import { Info } from "../ui";
@@ -123,6 +125,12 @@ export function tableCsv<R>(columns: Column<R>[], rows: R[]): { head: string[]; 
   return { head: cols.map((c) => c.name), rows: rows.map((_, i) => cols.map((c) => c.values[i])) };
 }
 
+/** The one look of a table's download (31 Dec: some said "Download CSV", some "CSV", some were an arrow alone): the arrow on its own, its words in its name and its tip.
+ * Words beside it only where the file is something else than the table it stands on ("Figures (CSV)"). */
+export function CsvIcon({ says, busy, children, title = "Download this table as a CSV file, to open in a spreadsheet", ...rest }: { says: string; busy?: boolean; children?: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" {...rest} className={`btn quiet sm${children ? "" : " csv-ic"}`} aria-label={says} title={title} disabled={busy || rest.disabled} aria-busy={busy || undefined}><Download size={children ? 16 : 18} />{children}</button>;
+}
+
 /** EXPORT: the one "Download CSV" button: the table's rows (all of them, not only the ones a phone shows so far) as a file named
  * stratlab-<name>-<today>.csv, saved through lib/share.ts download(). Free on every plan: a file holds what the table shows that plan. */
 export function CsvButton<R>({ name, label, columns, rows, text = "Download CSV", all }: { name: string; label: string; columns: Column<R>[]; rows: R[]; text?: string;
@@ -134,12 +142,7 @@ export function CsvButton<R>({ name, label, columns, rows, text = "Download CSV"
     if (all) { setReading(true); try { out = await all(); } catch { return; } finally { setReading(false); } }      // `all` says itself what went wrong; no half file
     const t = tableCsv(columns, out); downloadCsv(csvName(name, istToday()), t.head, t.rows);
   };
-  return (
-    <button type="button" className="btn quiet sm" data-csv={name} aria-label={`${text}: ${label}`} title="Download this table as a CSV file, to open in a spreadsheet" onClick={save} disabled={reading} aria-busy={reading || undefined}>
-      {/* on a phone the button says "CSV" (its name stays "Download CSV: …"), so it shares the line with the day or title above a table (LIVE4-010) */}
-      <Download size={16} />{text === "Download CSV" ? <span><span className="k-csv-verb">Download </span>CSV</span> : text}
-    </button>
-  );
+  return <CsvIcon data-csv={name} says={`${text}: ${label}`} busy={reading} onClick={save}>{/^(Download )?CSV$/.test(text) ? null : text}</CsvIcon>;
 }
 
 /** A table box's rows, for its scroll height (useScrollRows). */
@@ -311,6 +314,14 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
           <option key={`${c.key}:${desc}`} value={`${c.key}:${desc ? "d" : "a"}`} label={sortedSays(c, desc)} />)))}
       </select>
     </label>);
+  // on a phone the select stands on the part's own title line, beside its "Columns" drop-down where both fit (31 Dec: one line each, one over the other); a part
+  // of several tables keeps each one's over it
+  const part = useContext(PartBar), [sortAt, setSortAt] = useState<Element | null>(null), sorts = sortCols.length > 0;
+  // read after every render: a card's controls come and go with what it holds
+  useLayoutEffect(() => {
+    const card = sorts ? box.current?.closest(".behind-part, .kb-card") : null, one = card?.querySelectorAll(".k-tbl-wrap").length === 1;
+    setSortAt(!one ? null : part ? part.tools : [...card!.querySelectorAll(":scope > .kb-head > .kb-tools")].find((t) => t.querySelector('[data-testid="column-pick"]')) ?? null);
+  });
   // SCROLL BY SCREEN (owner, site87): a table taller than the screen gives it scrolls inside its block, its header row kept at the top, whole
   // rows at rest and the fade while more is below (the owner's reference: Movers); one that fits is drawn whole. A phone's cards move with the page (lib/scrollRows.ts phoneFlows).
   // AUTO-LOAD: nearing the end of the rows drawn asks the server for the next ones (no button)
@@ -338,8 +349,9 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
       .filter(([, v]) => v !== "" && !dashOnly(v))} />);
   return (
     <>
-    {((file && file.rows.length > 0 && !menuCsv) || (cardsNow && selectAll && allRows.length > 0) || sortBy) && (
-      <div className="k-tbl-tools">{cardsNow && allBox(true)}{sortBy}{file && file.rows.length > 0 && !menuCsv && <CsvButton name={file.name} label={label} columns={allColumns} rows={file.rows} />}</div>)}
+    {((file && file.rows.length > 0 && !menuCsv) || (cardsNow && selectAll && allRows.length > 0) || (sortBy && !sortAt)) && (
+      <div className="k-tbl-tools">{cardsNow && allBox(true)}{!sortAt && sortBy}{file && file.rows.length > 0 && !menuCsv && <CsvButton name={file.name} label={label} columns={allColumns} rows={file.rows} />}</div>)}
+    {sortBy && sortAt && createPortal(sortBy, sortAt)}
     <div ref={box} data-grid={grid || scrollEnd ? "" : undefined} className={`k-tbl-wrap${stack ? " stack" : ""}${stack && compact ? " compact" : ""}${taps ? " tap" : ""}${stack && columns.some((c) => c.lead) ? " has-lead" : ""}${stack && columns.some((c) => c.up) ? " has-up" : ""}${columns.some((c) => c.narrow === false || c.tight === false) ? " has-narrow" : ""}${fit ? " k-fit" : ""}${pinHead ? " pinhead" : ""}`} role="region" aria-label={stack && phone ? `${label}, as cards` : `${label}, scrolls sideways`} tabIndex={0}
       onScroll={scrollEnd ? (e) => markScrolled(e.currentTarget) : undefined}>
       <table className="k-table" aria-label={label} role={stack ? "table" : undefined}>

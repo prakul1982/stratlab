@@ -6,7 +6,7 @@ import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { ago, fmtDate, openDays, openFor } from "../../lib/format";
 import { oldAudit } from "./auditAge";
-import { Badge, Card, CardHead, CheckField, ChipBar, ConfirmDialog, DataTable, ScrollList, Disclosure, EmptyState, Field, FormActions, Meter, Notice, Select, Skeleton, type Column } from "../../components/kit";
+import { Badge, Card, CardHead, CheckField, ChipBar, ConfirmDialog, CsvIcon, DataTable, ScrollList, Disclosure, EmptyState, Field, FormActions, Meter, Notice, Select, Skeleton, type Column } from "../../components/kit";
 
 /** fact: true of the company (a recent listing, no calls held), not a gap of ours; pending: a source turned the check away, so it runs again. */
 type Level = "mismatch" | "gap" | "error" | "fact" | "pending";
@@ -304,7 +304,7 @@ function Findings({ rows: all, sum, running, file, region, onRecheck, old }: { r
       <div className="k-toolbar">
         <ChipBar label="Show" value={show} onChange={(v) => { setShow(v as Level | "all"); setUpTo(PAGE_ROWS); }}
           options={(["mismatch", "error", "gap", "fact", "pending", "all"] as const).map((k) => ({ value: k, label: SHOWS[k] }))} />
-        {!!all.length && <button type="button" className="btn quiet sm" onClick={csv}>Download CSV</button>}
+        {!!all.length && <CsvIcon says="Download CSV: every check" onClick={csv} />}
       </div>
       {/* LIVE4-017: the findings shown, counted by kind first (how many companies have each), then the companies one by one */}
       {rows.length > 0 && show !== "pending" && (() => { const kinds = kindsOf(all, show); return kinds.length > 1 && (

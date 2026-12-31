@@ -57,10 +57,10 @@ test("LIVE4-010: the results calendar is compact on a phone and its headers fit 
   assert.match(invCss, /\.inv-day \.k-table thead th \{ white-space: nowrap; \}/);
   // (updated on purpose, fix11 LIVE10A-027: the company name now shows on a phone row too; the arrows and plain line stay hidden)
   assert.match(invCss, /\.k-tbl-wrap\.compact \.res-moves, \.k-tbl-wrap\.compact \.res-plain \{ display: none; \}/);
-  // the day's CSV button shares the day's heading line; on a phone it says "CSV"
+  // the day's CSV button shares the day's heading line; (changed on purpose, 31 Dec) it is the arrow alone at every width, as every table's, its words in its name
   assert.match(invCss, /\.inv-day > \.k-eyebrow \+ \.k-tbl-tools \{ grid-column: 2;/);
-  assert.match(read("src/components/kit/DataTable.tsx"), /<span className="k-csv-verb">Download <\/span>CSV/);
-  assert.match(css, /@media \(max-width: 640px\) \{ \.k-csv-verb \{ display: none; \} \}/);
+  assert.match(read("src/components/kit/DataTable.tsx"), /<CsvIcon data-csv=\{name\} says=\{`\$\{text\}: \$\{label\}`\}/);
+  assert.match(css, /\.btn\.csv-ic\.csv-ic \{ flex: none; justify-content: center; width: 36px;/);
 });
 
 test("LIVE4-014: ICICI Direct and Motilal Oswal follow their own help pages; HDFC and Other say what to look for", async () => {
