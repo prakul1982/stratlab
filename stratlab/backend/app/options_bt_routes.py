@@ -97,7 +97,7 @@ def run(req: OptBacktestReq, profile=Depends(current_profile)):
     signal = None
     if req.entry.mode == "signal":
         try:
-            inst, bars = _m().sip_closes(CANDLES.get(name, f"IN:{name}"))
+            inst, bars = demergers.traded(_m().sip_closes, CANDLES.get(name, f"IN:{name}"))
             bars = demergers.apply(inst, bars)[0]           # the rules read one set of prices, as every other test's do
         except Exception:
             bars = []

@@ -12,7 +12,7 @@ import re
 from . import ipo_docs as D
 
 BLANK = re.compile(r"\[\s*[●•]\s*\]")
-SHARES = re.compile(r"(\d[\d,]{3,})\s*(?:\*|#|\^|\(\d\))*\s*(?:fully paid[- ]up\s+)?equity shares?\b", re.I)
+SHARES = re.compile(r"(?<!\d)(?<!\d,)(\d[\d,]{3,20})\s*(?:\*|#|\^|\(\d\))*\s*(?:fully paid[- ]up\s+)?equity shares?\b", re.I)
 RUPEES = re.compile(r"aggregating\s+(?:up\s*to\s+|to\s+)?(?:₹|Rs\.?)\s*([\d,]+(?:\.\d+)?)\s*(million|mn|lakhs?|crores?)", re.I)
 
 
@@ -33,20 +33,20 @@ def num(tok: str) -> float | None:
 # ---------- the offer: how it is split ----------
 # in the order the table prints them; a line's text runs to the next line the list knows
 OFFER_LINES = (
-    ("total", r"^\s*(?:The\s+)?(?:Offer|Issue) of (?:up\s*to )?Equity Shares|^\s*Equity Shares Offered", "The whole offer"),
-    ("fresh", r"^\s*(?:of which:?\s*)?(?:\(?[ivx]+\)\s*)?Fresh Issue\b", "New shares the company sells"),
-    ("ofs", r"^\s*(?:\(?[ivx]+\)\s*)?Offer for Sale\b", "Shares the present owners sell"),
-    ("maker", r"^\s*(?:(?:Issue|Offer|Equity Shares)\s+)?(?:Reserved for (?:the )?Market Makers?|Market Maker (?:Reservation )?Portion)", "Kept for the market maker"),
-    ("staff", r"^\s*(?:\(?[a-zivx]+\)\s*)?Employee Reservation Portion", "Kept for employees"),
-    ("owners", r"^\s*(?:\(?[a-zivx]+\)\s*)?\w*\s*Shareholders? Reservation Portion", "Kept for the parent's shareholders"),
-    ("net", r"^\s*(?:The\s+)?Net (?:Issue|Offer)\b", "Open to the public"),
-    ("qib", r"^\s*(?:\(?[A-C][).]?\)?\s*)?(?:QIB (?:Portion|Category)|Qualified Institutional Buyers?)", "Large institutions (QIB)"),
-    ("anchor", r"^\s*(?:\(?[a-z]+\)\s*)?Anchor Investor Portion", "Of these, for anchor investors"),
-    ("nii", r"^\s*(?:\(?[A-C][).]?\)?\s*)?Non\s*[-–]?\s*Institutional (?:Portion|Category|Investors?|Bidders?)", "High bids (non-institutional)"),
-    ("retail", r"^\s*(?:\(?[A-D][).]?\)?\s*)?(?:Retail (?:Individual )?(?:Portion|Category|Investors?|Bidders?)|Individual Investors? (?:Portion|Category))", "Small bids (retail)"),
-    ("before", r"^\s*Equity Shares outstanding (?:as at the date of this[^\n]*\s)?(?:prior to|before|pre)", "Shares before the offer"),
-    ("after", r"^\s*Equity Shares outstanding (?:after|post)", "Shares after the offer"),
-    ("end", r"^\s*(?:Use of|Objects of the|Utili[sz]ation of)\b", ""),
+    ("total", r"^[^\S\n]{0,60}(?:The\s+)?(?:Offer|Issue) of (?:up\s*to )?Equity Shares|^[^\S\n]{0,60}Equity Shares Offered", "The whole offer"),
+    ("fresh", r"^[^\S\n]{0,60}(?:of which:?\s*)?(?:\(?[ivx]+\)\s*)?Fresh Issue\b", "New shares the company sells"),
+    ("ofs", r"^[^\S\n]{0,60}(?:\(?[ivx]+\)\s*)?Offer for Sale\b", "Shares the present owners sell"),
+    ("maker", r"^[^\S\n]{0,60}(?:(?:Issue|Offer|Equity Shares)\s+)?(?:Reserved for (?:the )?Market Makers?|Market Maker (?:Reservation )?Portion)", "Kept for the market maker"),
+    ("staff", r"^[^\S\n]{0,60}(?:\(?[a-zivx]+\)\s*)?Employee Reservation Portion", "Kept for employees"),
+    ("owners", r"^[^\S\n]{0,60}(?:\(?[a-zivx]+\)\s*)?\w*\s*Shareholders? Reservation Portion", "Kept for the parent's shareholders"),
+    ("net", r"^[^\S\n]{0,60}(?:The\s+)?Net (?:Issue|Offer)\b", "Open to the public"),
+    ("qib", r"^[^\S\n]{0,60}(?:\(?[A-C][).]?\)?\s*)?(?:QIB (?:Portion|Category)|Qualified Institutional Buyers?)", "Large institutions (QIB)"),
+    ("anchor", r"^[^\S\n]{0,60}(?:\(?[a-z]+\)\s*)?Anchor Investor Portion", "Of these, for anchor investors"),
+    ("nii", r"^[^\S\n]{0,60}(?:\(?[A-C][).]?\)?\s*)?Non\s*[-–]?\s*Institutional (?:Portion|Category|Investors?|Bidders?)", "High bids (non-institutional)"),
+    ("retail", r"^[^\S\n]{0,60}(?:\(?[A-D][).]?\)?\s*)?(?:Retail (?:Individual )?(?:Portion|Category|Investors?|Bidders?)|Individual Investors? (?:Portion|Category))", "Small bids (retail)"),
+    ("before", r"^[^\S\n]{0,60}Equity Shares outstanding (?:as at the date of this[^\n]*\s)?(?:prior to|before|pre)", "Shares before the offer"),
+    ("after", r"^[^\S\n]{0,60}Equity Shares outstanding (?:after|post)", "Shares after the offer"),
+    ("end", r"^[^\S\n]{0,60}(?:Use of|Objects of the|Utili[sz]ation of)\b", ""),
 )
 
 
@@ -72,7 +72,7 @@ def offer_split(pages: list[str]) -> dict | None:
     """"The Offer" table of the introduction: {"page", "rows": [{key, label, shares, amount}], "before", "after"}. A line whose figures
     the document leaves as [●] until the price is set is left out."""
     for i, pg in enumerate(pages):
-        if not re.search(r"^\s*(?:SECTION [IVX]+\s*[–:-]\s*)?THE (?:ISSUE|OFFER)\s*$", pg, re.M) or not re.search(r"summari[sz]es?|sets? (?:forth|out) (?:the )?details", pg, re.I):
+        if not re.search(r"^[^\S\n]{0,60}(?:SECTION [IVX]+\s*[–:-]\s*)?THE (?:ISSUE|OFFER)\s*$", pg, re.M) or not re.search(r"summari[sz]es?|sets? (?:forth|out) (?:the )?details", pg, re.I):
             continue
         text = pg + ("\n" + pages[i + 1] if i + 1 < len(pages) and not re.search(r"outstanding (?:after|post)", pg, re.I) else "")
         marks = []
@@ -87,7 +87,7 @@ def offer_split(pages: list[str]) -> dict | None:
                 break
             stop = marks[k + 1][0] if k + 1 < len(marks) else end + 400
             # a part's own lines ("of which: ...") are not the part: the first figure must come before them
-            body = re.split(r"\bof which\b|\bconsist(?:s|ing) of\b|\bcomprises\b|\n\s*Pre[- ]and", text[end:stop], maxsplit=1, flags=re.I)[0]
+            body = re.split(r"\bof which\b|\bconsist(?:s|ing) of\b|\bcomprises\b|\n[^\S\n]{0,60}Pre[- ]and", text[end:stop], maxsplit=1, flags=re.I)[0]
             body = re.split(r"\b(?:One|Two)[- ]third", body, maxsplit=1)[0]
             sh, rs = SHARES.search(body), RUPEES.search(body)
             blank = BLANK.search(body)
@@ -116,7 +116,8 @@ def offer_split(pages: list[str]) -> dict | None:
 # ---------- what the promoters and sellers paid for their shares ----------
 COST_HEAD = re.compile(r"average cost of (?:acquisition|acquiring)", re.I)
 COST_ONLY = re.compile(r"^(?:\d{1,2}[.)]\s*)?(?P<name>[A-Z][A-Za-z.&' ()-]{4,70}?)[*^#]*\s+(?P<cost>Nil|Negligible|\d[\d,]*\.\d+)\s*[#^*@]*$")
-COST_ROW = re.compile(r"^(?P<name>.*?)\s*(?P<shares>\d[\d,]{3,})\s*[#^*]*\s+(?P<cost>Nil|Negligible|[\d,]+(?:\.\d+)?)\s*[#^*@]*(?:\s+(?P<third>Nil|Negligible|N\.?A\.?|-|[\d,]+(?:\.\d+)?)\s*[#^*@]*)?$", re.I)
+COST_ROW = re.compile(r"^(?P<name>.*?)\s*(?P<shares>(?<!\d)(?<!\d,)\d[\d,]{3,})\s*[#^*]*\s+(?P<cost>Nil|Negligible|[\d,]+(?:\.\d+)?)\s*[#^*@]*(?:\s+(?P<third>Nil|Negligible|N\.?A\.?|-|[\d,]+(?:\.\d+)?)\s*[#^*@]*)?$", re.I)
+COST_PAIR = re.compile(r"\s\d[\d,]{3,}\s*[#^*]*\s+(?:Nil|Negligible|[\d,]+(?:\.\d+)?)", re.I)
 ROLE = re.compile(r"\b(Promoter Group Selling(?: Shareholders?)?|Promoter Selling(?: Shareholders?)?|(?:Other|Investor|Individual|Corporate) Selling(?: Shareholders?)?|Promoter Group|Promoter)\s*$", re.I)
 NOT_NAME = re.compile(r"\b(?:shares?|cost|acquisition|name|number|face value|classification|equity|portion|offer price|issue price|details|table|total|selling shareholders?|promoters?)\b", re.I)
 
@@ -124,8 +125,9 @@ NOT_NAME = re.compile(r"\b(?:shares?|cost|acquisition|name|number|face value|cla
 def _cost_column(text: str) -> str:
     """Where a row's cost stands after its share count: "only" (nothing else), "first" (another figure follows) or "second" (a percentage
     comes before it). Read from the table's own heading, which runs to its first row."""
-    row = re.search(r"^.*[A-Za-z].*?\s\d[\d,]{3,}\s*[#^*]*\s+(?:Nil|Negligible|[\d,]+(?:\.\d+)?)", text, re.M | re.I)
-    head = flat(text[: row.start()] if row else text[:900])
+    starts = ((text.rfind("\n", 0, m.start()) + 1, m.start()) for m in COST_PAIR.finditer(text))
+    row = next((a for a, b in starts if re.search(r"[A-Za-z]", text[a:b])), None)       # the first line with a name, then a share count and a cost
+    head = flat(text[:row] if row is not None else text[:900])
     head = head[max((h.start() for h in re.finditer(r"\bName\b", head)), default=0):]
     cost, pct = re.search(r"average cost", head, re.I), re.search(r"percentage|\(%\)|% of", head, re.I)
     if pct:
@@ -225,7 +227,7 @@ def statements(pages: list[str], fin: dict | None = None) -> dict | None:
     """The main lines of the restated balance sheet, profit and loss and cash flow, for the last three full years: {"unit", "years",
     "rows": [{key, label, page, values}]}. The summary tables put the part year first and end with the three years, so the last three
     figures of a line are the years; a page whose header doesn't end in the same three years is not read."""
-    start = next((i for i, p in enumerate(pages) if re.search(r"^\s*SUMMARY (?:OF )?(?:THE )?(?:RESTATED )?(?:CONSOLIDATED )?FINANCIAL (?:INFORMATION|STATEMENTS)\s*$", p, re.M)
+    start = next((i for i, p in enumerate(pages) if re.search(r"^[^\S\n]{0,60}SUMMARY (?:OF )?(?:THE )?(?:RESTATED )?(?:CONSOLIDATED )?FINANCIAL (?:INFORMATION|STATEMENTS)\s*$", p, re.M)
                   and not re.search(r"\.{4,}", p[:300])), None)
     if start is None:
         return None
@@ -237,7 +239,7 @@ def statements(pages: list[str], fin: dict | None = None) -> dict | None:
         head = flat(pg[:1300])
         if not SHEETS.search(head):
             continue
-        first = re.search(r"^\s*(?:[A-Z0-9]{1,3}[.)]?\s+)?(?:ASSETS|Non\s*[-–]?\s*current assets|Revenue|Income|CASH FLOWS? FROM)\b", pg[60:], re.M | re.I)
+        first = re.search(r"^[^\S\n]{0,60}(?:[A-Z0-9]{1,3}[.)]?\s+)?(?:ASSETS|Non\s*[-–]?\s*current assets|Revenue|Income|CASH FLOWS? FROM)\b", pg[60:], re.M | re.I)
         top = flat(pg[: 60 + first.start()] if first else pg[:900])
         um = D.UNIT.search(top)
         u = next((g for g in um.groups() if g), "").lower() if um else unit
@@ -267,7 +269,7 @@ def _parts(text: str, count: int, total: float) -> list[tuple[str, float]]:
     out, buf = [], ""
     for ln in text.split("\n"):
         ln = flat(ln)
-        m = re.match(rf"^(?P<label>.*?)\s*(?P<nums>(?:(?:[\d,]+(?:\.\d+)?|-)(?:\s+|$)){{{count}}})$", ln)
+        m = re.match(rf"^(?P<label>.*?)\s*(?P<nums>(?<![\d,])(?:(?:[\d,]+(?:\.\d+)?|-)(?:\s+|$)){{{count}}})$", ln)
         label = flat(f"{buf} {m['label']}") if m else ""
         if m and len(re.sub(r"[^A-Za-z]", "", label)) >= 3 and not re.match(r"^(?:20\d\d\s*)+$", ln):
             v, buf = num(m["nums"].split()[0]), ""
@@ -291,7 +293,7 @@ def contingent(pages: list[str]) -> dict | None:
         body = pg[m.start():]
         um = D.UNIT.search(flat(body[:900]))
         unit = next((g for g in um.groups() if g), "").lower() if um else ""
-        tot = re.search(r"^\s*(?:Grand )?Total(?: contingent liabilities)?(?: \([A-Z]\))?\s+((?:[\d,]+(?:\.\d+)?|-)(?:\s+(?:[\d,]+(?:\.\d+)?|-))*)\s*$", body, re.M | re.I)
+        tot = re.search(r"^[^\S\n]{0,60}(?:Grand )?Total(?: contingent liabilities)?(?: \([A-Z]\))?\s+((?:[\d,]+(?:\.\d+)?|-)(?:\s+(?:[\d,]+(?:\.\d+)?|-))*)\s*$", body, re.M | re.I)
         dates = D._year_ends(flat(body[: tot.start()])) if tot else []
         dates = [d for d in dates if 2000 < d[2] < 2100]
         if not tot or unit not in D.TO_CRORE or not dates:
@@ -324,7 +326,7 @@ def cases(pages: list[str]) -> dict | None:
     one line a party with a count for each kind."""
     for i, pg in enumerate(pages):
         m = re.search(r"summary of (?:the )?(?:our )?(?:pending |material )?(?:outstanding |pending )?(?:legal )?(?:and )?(?:other )?(?:material )?(?:litigations?|legal|proceedings)", pg, re.I)
-        table = re.search(r"^\s*Name(?: of (?:the )?(?:entity|individual)s?(?:\([\d*]+\))?)?\b", pg, re.I | re.M) if re.search(r"criminal\s+proceedings", pg, re.I) and re.search(r"disciplinary", pg, re.I) else None
+        table = re.search(r"^[^\S\n]{0,60}Name(?: of (?:the )?(?:entity|individual)s?(?:\([\d*]+\))?)?\b", pg, re.I | re.M) if re.search(r"criminal\s+proceedings", pg, re.I) and re.search(r"disciplinary", pg, re.I) else None
         if not m and not table:
             continue
         body = pg[m.start() if m else table.start():]
@@ -382,8 +384,8 @@ def _cases_down(body: str, unit: str) -> tuple[list[dict], int] | None:
 
 
 def _cases_across(body: str, unit: str) -> tuple[list[dict], int] | None:
-    head = re.search(r"^\s*Name(?: of (?:the )?(?:entity|individual)s?(?:\([\d*]+\))?)?(?=\s)", body, re.I | re.M)
-    first = re.search(r"^\s*(?:Company|Our Company)\s*$", body[head.end():], re.M | re.I) if head else None
+    head = re.search(r"^[^\S\n]{0,60}Name(?: of (?:the )?(?:entity|individual)s?(?:\([\d*]+\))?)?(?=\s)", body, re.I | re.M)
+    first = re.search(r"^[^\S\n]{0,60}(?:Company|Our Company)\s*$", body[head.end():], re.M | re.I) if head else None
     if not first or unit not in D.TO_CRORE:
         return None
     top = flat(body[head.end(): head.end() + first.start()])
@@ -398,7 +400,7 @@ def _cases_across(body: str, unit: str) -> tuple[list[dict], int] | None:
         ln = flat(ln)
         if re.match(r"^[*#^@]", ln):
             break
-        tail = re.search(rf"(?:(?<=\s)|^)(?:{CELL}(?:\s+|$)){{2,}}$", ln, re.I)
+        tail = re.search(rf"(?:(?<=\s)|^)(?:{CELL}(?:\s+|$)){{2,12}}$", ln, re.I)
         cells = [re.sub(r"\(\d\)|[\^#*@$&]", "", c) for c in tail.group(0).split()] if tail else []
         text = flat(ln[: tail.start()]) if tail else ln
         if len(cells) != len(cols) + 1:
@@ -409,7 +411,7 @@ def _cases_across(body: str, unit: str) -> tuple[list[dict], int] | None:
         label, buf = flat(f"{buf} {text}"), ""
         side = "against" if re.search(r"\bagainst\b", label, re.I) else "by" if re.search(r"\bby\b", label, re.I) else None
         lines += 1
-        who = _who(re.sub(r".*\b(?:by|against)\b", "", label, flags=re.I) or label)
+        who = _who(re.sub(r"^.*\b(?:by|against)\b", "", label, flags=re.I) or label)
         filled = [(k, num(c)) for k, c in zip(cols, cells) if num(c)]
         amt = num(cells[-1])
         for k, n in filled:
@@ -420,13 +422,13 @@ def _cases_across(body: str, unit: str) -> tuple[list[dict], int] | None:
 
 
 # ---------- who runs the issue ----------
-FIRM = re.compile(r"(?<![A-Za-z])((?:[A-Z0-9][\w.&()'’-]*|&|and|of)(?:\s+(?:[A-Z0-9(][\w.&()'’-]*|&|and|of|Capital)){0,8}?\s+(?:Limited|LLP|Ltd\.?))(?![\w])")
-MAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+FIRM = re.compile(r"(?<![A-Za-z0-9])((?:[A-Z0-9][\w.&()'’-]{0,40}|&|and|of)(?:\s+(?:[A-Z0-9(][\w.&()'’-]{0,40}|&|and|of|Capital)){0,8}?\s+(?:Limited|LLP|Ltd\.?))(?![\w])")
+MAIL = re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,6}")
 PHONE = re.compile(r"(?:Tel(?:ephone)?(?: No)?\.?|Phone)\s*(?:No\.?|Number)?\s*[:.+]*\s*(\+?\(?[\d][\d ()/-]{8,20}\d)", re.I)
 
 
 def _firms(text: str) -> list[str]:
-    t = re.sub(r"\S+@\S+|\+?\d[\d ()/-]{7,}\d", " | ", text)
+    t = re.sub(r"[^\s@]{1,64}@\S+|\+?\d[\d ()/-]{7,}\d", " | ", text)
     t = re.sub(r"\((?:formerly|erstwhile)[^)]*\)", " ", flat(t), flags=re.I)
     out = []
     for m in FIRM.finditer(t):
@@ -444,12 +446,12 @@ def handlers(pages: list[str]) -> dict | None:
     for i in range(min(6, len(pages))):
         pg = pages[i] + "\n" + (pages[i + 1] if i + 1 < len(pages) else "")
         m = re.search(r"LEAD MANAGERS?(?: TO THE (?:OFFER|ISSUE))?\s*:?", pg)
-        r = re.search(r"^\s*REGISTRAR TO THE (?:OFFER|ISSUE)", pg[m.end():], re.M) if m else None
+        r = re.search(r"^[^\S\n]{0,60}REGISTRAR TO THE (?:OFFER|ISSUE)", pg[m.end():], re.M) if m else None
         if not r:
             continue
         # side by side ("BOOK RUNNING LEAD MANAGER  REGISTRAR TO THE ISSUE" on one line): the two can't be told apart here
         between, after = pg[m.end(): m.end() + r.start()], pg[m.end() + r.end():]
-        after = re.split(r"\n\s*(?:BID|ANCHOR|OFFER|ISSUE)\b[^\n]*(?:PERIOD|PROGRAMME|PORTION|OPENS|DATE)", after, maxsplit=1)[0][:1200]
+        after = re.split(r"\n[^\S\n]{0,60}(?:BID|ANCHOR|OFFER|ISSUE)\b[^\n]*(?:PERIOD|PROGRAMME|PORTION|OPENS|DATE)", after, maxsplit=1)[0][:1200]
         names, reg = _firms(between), _firms(after)
         if not names and not reg:
             continue
@@ -526,7 +528,7 @@ def read(pages: list[str], fin: dict | None = None, people: list[str] | None = N
 
 
 # ---------- a US prospectus ----------
-US_PAGE = re.compile(r"\n\s*(\d{1,3}|F-\s?\d{1,3})\s*\n\s*Table of [Cc]ontents")
+US_PAGE = re.compile(r"\n[^\S\n]{0,60}(\d{1,3}|F-\s?\d{1,3})\s*\n\s*Table of [Cc]ontents")
 MONEY = r"\$\s*([\d,]+(?:\.\d+)?)"
 
 
@@ -565,7 +567,7 @@ def _us_terms(text: str) -> dict:
 
 def _us_banks(text: str) -> list[str]:
     """The underwriters as the foot of the cover lists them: one name a line, between the delivery line and the prospectus's date."""
-    m = re.search(r"(?:expects?|expected) to deliver[^\n]*(?:\n[^\n]*?)??\n", text[:12000])
+    m = re.search(r"(?:expects?|expected) to deliver[^\n]{0,400}(?:\n[^\n]{0,400}?)??\n", text[:12000])
     if not m:
         return []
     out = []
@@ -586,7 +588,7 @@ def _us_risks(text: str) -> list[dict]:
     if not m:
         return []
     out, last = [], m.end()
-    for b in re.finditer(r"(?m)^\s*[•●·]\s*\n?\s*([^\n]{30,700})", text[m.end(): m.end() + 14000]):
+    for b in re.finditer(r"(?m)^[^\S\n]{0,60}[•●·]\s*\n?\s*([^\n]{30,700})", text[m.end(): m.end() + 14000]):
         at = m.end() + b.start()
         between = text[last: at]
         if out and re.search(r"(?m)^\s*(?:Corporate [Ii]nformation|Implications of being|The offering|Our corporate|Channels for)\b", between):
@@ -633,7 +635,7 @@ US_ROWS = (("revenue", "Revenue", r"(?:Total (?:net )?revenues?|Net revenues?|Re
 
 def _us_fin(text: str) -> dict | None:
     """The summary statements of operations: the full years only, in $ million: the shape of the Indian table (ipo_docs.financials)."""
-    for h in re.finditer(r"(?im)^\s*Summary (?:historical )?(?:consolidated |combined )?(?:and other )?(?:financial|operating)[^\n]{0,60}\s*$", text):
+    for h in re.finditer(r"(?im)^[^\S\n]{0,60}Summary (?:historical )?(?:consolidated |combined )?(?:and other )?(?:financial|operating)[^\n]{0,60}\s*$", text):
         if h.start() < 4000:
             continue
         body = flat(text[h.end(): h.end() + 14000])

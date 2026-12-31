@@ -10,7 +10,7 @@ import { track } from "../../lib/analytics";
 import { rupees } from "../../lib/rupees";
 import { Earlier } from "../../components/Earlier";
 import { Card, CardHead, CheckField, ConfirmDialog, DateField, ErrorState, Field, FormActions, FormGrid, PageHeader, PlanNote, Seg, Select, Skeleton, TitleNote } from "../../components/kit";
-import { BoxRow, DateList, DateTile, EmptyBox, FactBoxes, IconSquare, Rows, SlimRow, Tag, type DatedKind, type DatedRow, type IconName, type Tint } from "../../components/kit/blocks";
+import { BoxRow, DATED, DATED_ICON, DateList, DateTile, EmptyBox, FactBoxes, IconSquare, Rows, SlimRow, Tag, type DatedKind, type DatedRow, type IconName, type Tint } from "../../components/kit/blocks";
 import { Switch, SwitchBox } from "../../components/Switch";
 import { MemberScope, useActiveMember } from "../../components/MemberScope";
 import "./moneycal.css";
@@ -32,9 +32,9 @@ type View = {
 type Ask = { title: string; body: string; label: string; run: () => Promise<void> };
 
 const CAT_LABEL: Record<Cat, string> = { tax: "Tax", holdings: "Holdings", money: "Money", custom: "Yours", market: "Market" };
-const CAT_LOOK: Record<Cat, { icon: IconName; tint: Tint }> = { tax: { icon: "doc", tint: "blue" }, holdings: { icon: "bars", tint: "green" }, money: { icon: "wallet", tint: "purple" }, custom: { icon: "person", tint: "gold" }, market: { icon: "pulse", tint: "teal" } };
+const CAT_LOOK: Record<Cat, { icon: IconName; tint: Tint }> = { tax: { icon: DATED_ICON.tax, tint: DATED.tax }, holdings: { icon: DATED_ICON.dividend, tint: DATED.dividend }, money: { icon: DATED_ICON.own, tint: DATED.own }, custom: { icon: "person", tint: "purple" }, market: { icon: DATED_ICON.market, tint: DATED.market } };
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const NOTE_LOOK: { icon: IconName; tint: Tint; name: string }[] = [{ icon: "doc", tint: "blue", name: "Tax dates" }, { icon: "bars", tint: "green", name: "Your holdings and watchlist" }, { icon: "wallet", tint: "purple", name: "Your other Money pages" }];
+const NOTE_LOOK: { icon: IconName; tint: Tint; name: string }[] = [{ ...CAT_LOOK.tax, name: "Tax dates" }, { ...CAT_LOOK.holdings, name: "Your holdings and watchlist" }, { ...CAT_LOOK.money, name: "Your other Money pages" }];
 const many = (n: number) => (n ? `${n.toLocaleString("en-IN")} date${n === 1 ? "" : "s"}` : "none yet");
 const REPEAT: Record<Repeat, string> = { none: "Once", monthly: "Every month", yearly: "Every year" };
 

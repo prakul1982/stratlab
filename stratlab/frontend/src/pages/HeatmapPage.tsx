@@ -15,6 +15,7 @@ import { Card, DataTable, EmptyState, ErrorState, Seg, Signed, Working, usePhone
 import { Behind, BehindPart, CalmHead, filterChips, FilterBar, FindBox, holdsOf, HowMade, Lead, parseCustom, Pick, PickMany, ViewControls } from "../components/viz";
 import { Figures } from "../components/invest/Figures";
 import { ReportScope } from "../components/kit/ReportFigure";
+import { DEMERGER_LINE } from "../components/DemergerNote";
 
 /* /invest/heatmap (L4): a market as one picture. Every company of a group is a tile, sized by its market value (or equally, or by the
  * value traded) and coloured by its change over a period (or that change against the index, or its volume against its average),
@@ -292,6 +293,7 @@ export function HeatmapPage() {
                   <p>Change is what the price did over the period. Vs index is that change less the index's over the same period, in percentage points. Volume is the last day's volume as a multiple of its average over the 20 sessions before.</p>
                   <p>Market value is share price times shares. Equal draws every company the same. Value traded is the last day's volume times its closing price.</p>
                   <p>Changes are from daily closing prices{asOf ? `, the latest ${asOf}` : ""}{view.live ? `, each brought to the ${line?.source} from the same starting close` : ""}.</p>
+                  <p>{DEMERGER_LINE}</p>
                   <p><a className="link" href="/status">When each dataset was last updated</a></p>
                 </HowMade>) },
             ]} />

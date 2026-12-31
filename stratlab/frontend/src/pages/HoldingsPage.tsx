@@ -594,6 +594,7 @@ function HoldingsPageInner() {
           <HoldingsPicture rows={left} narrowed={narrowed} said={said} session={t!.session} rate={rate} history={history} failed={noDays} view={f} set={set} phone={phone}
             notes={<>
               {old && <p className="k-note" data-testid="holdings-old">{old.words} {old.days} days old: the prices are today's, the shares and quantities as imported. Import again to bring in any trades since.</p>}
+              {!!history?.parted?.length && <p className="k-note" data-testid="holdings-parted">{history.parted.map((p) => `${p.symbol} split off a business on ${fmtDate(p.ex_date)}`).join("; ")}. The line's earlier prices are set level with the first price after it. The buy price stays as you paid it, so a gain or loss here leaves out the new company's shares until you add them.</p>}
               {t!.no_cost && <p className="k-note" data-testid="holdings-nocost">{t!.no_cost.count} with no buy price {t!.no_cost.count === 1 ? "isn't" : "aren't"} counted, worth {inr(t!.no_cost.value)} now.</p>}
             </>} />
         ) : <Card className="viz-card"><div className="viz-part">{nothing}</div></Card>}

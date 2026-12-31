@@ -29,7 +29,7 @@
 .scr-none { display: grid; place-items: center; }
 .scr-pic-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px var(--s4); }
 .scr-pic-foot .k-note { margin: 0; }
-.scr-heat { display: inline-block; min-width: 62px; padding: 4px 6px; border-radius: 5px; text-align: right; background: color-mix(in srgb, var(--tone) var(--k), var(--card)); }
+.scr-heat { display: inline-block; min-width: 62px; padding: 4px 6px; border-radius: 5px; text-align: right; background: color-mix(in srgb, var(--tone) calc(var(--k) * var(--deep, 1)), var(--card)); }
 .screens-table .k-tbl-wrap .k-table :is(th, td) { padding-inline: 8px; }
 .screens-table .k-tbl-wrap .k-table tbody th > a:first-child, .screens-table thead button { white-space: normal; }
 .scr-jump { display: none; margin: 0; } @media (max-width: 640px) { .scr-jump { display: block; } .scr-jump > .btn { width: 100%; justify-content: center; } }      /* on a phone the ready screens and the filters come first, so the count and the way to the matches stand over them */

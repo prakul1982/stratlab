@@ -109,7 +109,10 @@ export function Change({ q, currency, closed: shut = false, preOpen = false, set
 export function PriceChart({ region, symbol, currency, price: shown, asOf: shownAt, compareWith }: { region: Region; symbol: string; currency: string; price?: number | null; asOf?: string | null;
   /** Drawn against this company on a % scale from the start (the Compare page, DD-060). */ compareWith?: string }) {
   // the header's price and the title's are this page's one reading; the newest candle is it too (see settleLast)
-  const load = useMemo(() => companyLoader(region, symbol, { price: shown, asOf: shownAt, tz: marketTz(region) }), [region, symbol, shown, shownAt]);
+  const loader = useMemo(() => companyLoader(region, symbol, { price: shown, asOf: shownAt, tz: marketTz(region) }), [region, symbol, shown, shownAt]);
+  // a business split off inside these candles: the server's own words (backend app/demergers.py said), under the chart
+  const [split, setSplit] = useState<string | null>(null);
+  const load = useCallback<typeof loader>((tf, o) => loader(tf, o).then((r) => { if (!o.before) setSplit((r as { demerger?: string }).demerger ?? null); return r; }), [loader]);
   const compare = useCallback((other: string) => companyLoader(region, other)("1d", { range: "max" }).then((r) => r.candles), [region]);
   // LIVE3-011: the chart is told whether its market trades now (from the market's hours, checked each minute), so it never says "Live"
   // after the close
@@ -121,7 +124,7 @@ export function PriceChart({ region, symbol, currency, price: shown, asOf: shown
   return (
     <PriceChartView symbol={symbol} storageKey={`${region}:${symbol}`} currency={currency} load={load} marketOpen={open} market={region}
       timeframes={["5m", "15m", "1h", "1d", "1w", "1mo"]} compareLoad={compare} compareHint={region === "IN" ? "e.g. TCS" : "e.g. MSFT"} compareWith={compareWith}
-      note={`Prices adjusted for splits${region === "US" ? "" : " and bonus issues"}, not for regular dividends. Intraday candles cover recent weeks.`} />
+      note={`Prices adjusted for splits${region === "US" ? "" : " and bonus issues"}, not for regular dividends. Intraday candles cover recent weeks.${split ? ` ${split}` : ""}`} />
   );
 }
 

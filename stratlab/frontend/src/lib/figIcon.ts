@@ -7,7 +7,7 @@ const RULES: [RegExp, IconName, Tint][] = [
   [/foreign|indian funds|\bfiis?\b|\bdiis?\b|value|worth|size|raised|₹|price|cost|fee|interest|borrow|lent|funded|margin|traded|assets|invested/i, "wallet", "gold"], [/yield|rate|premium|discount|gap|share of|percent|ratio|expense/i, "percent", "teal"],
   [/holder|people|promoter|investor|owner|manager/i, "people", "purple"], [/spike|volume|usual|average|index|nifty|sensex|s&p|nasdaq|dow|russell|vix|market/i, "pulse", "blue"], [/compan|stock|group|sector|fund|theme|filing|call/i, "building", "blue"],
 ];
-export function figIcon(label: string, tone?: "up" | "down" | "due"): [IconName, Tint] | null {
+export function figIcon(label: string, tone?: "up" | "down" | "due" | "gold"): [IconName, Tint] | null {
   const r = RULES.find(([re]) => re.test(label));
   if (!r) return tone === "up" ? ["line", "green"] : tone === "down" ? ["line", "red"] : null;
   return [r[1], tone === "up" ? "green" : tone === "down" ? "red" : r[2]];

@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from . import closes, db, formula_screen, heatmap, job_status, memguard, movers, official_close, rotation, scan_presets, sector_members, universes
+from . import closes, db, demergers, formula_screen, heatmap, job_status, memguard, movers, official_close, rotation, scan_presets, sector_members, universes
 from .engine.indicators import stage
 from .data import calendar
 from . import deals  # noqa: F401  (before the newsletter job, which imports it back while loading)
@@ -521,6 +521,7 @@ class Runner:
 
     def _run(self, region: str, now: datetime, full: bool | None, run_no: int | None = None) -> dict:
         began = time.monotonic()
+        demergers.refresh_for_run(region)
         groups = [g for g, v in GROUPS.items() if v["region"] == region]
         stored = {g: load_hist(g) for g in groups}
         through = last_complete(region, now)

@@ -188,7 +188,7 @@ def kept_prices(region: str, symbol: str, days: int, load) -> dict | None:
             _prices.move_to_end(key)
             return hit[2]
     # a demerger inside them, by the rule every test uses (demergers.py): a holding kept over it isn't a false loss
-    bars, parted = demergers.apply({"market": region, "type": "EQ", "symbol": symbol}, load(region, symbol, days) or [])
+    bars, parted = demergers.apply({"market": region, "type": "EQ", "symbol": symbol}, demergers.traded(load, region, symbol, days) or [])
     arr = compact(bars)
     if arr is not None:
         arr["demergers"] = parted

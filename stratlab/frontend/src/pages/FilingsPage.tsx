@@ -35,6 +35,8 @@ interface FilingsOverview {
 }
 /** How long the watchlist's red flags wait before asking again for the companies still being read. */
 export const FILINGS_REREAD_MS = 6000;
+/** How many times the page looks again by itself while companies are still being read. */
+const FILINGS_LOOKS = 3;
 interface AllItem { id: string; symbol: string; company: string | null; at: string; category: string; label: string; severity: "red" | "amber" | "info"; subject: string; url: string | null; copies?: number; sector?: string | null; cap?: number | null }
 interface FlagType { id: string; label: string; severity: "red" | "amber"; count: number }
 interface AllOut {
@@ -53,16 +55,18 @@ function useOneByOne(on: boolean) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  const reread = useRef(false);
+  const looks = useRef(0), quiet = useRef(false);
   useEffect(() => {
     if (!on) return;
-    setBusy(true); setError(null);
-    api<FilingsOverview>("/research/filings").then(setData).catch((e) => setError((e as Error).message)).finally(() => setBusy(false));
+    const own = quiet.current;                 // the page's own look again: what is shown stays until the answer is here
+    quiet.current = false;
+    if (!own) { setBusy(true); setError(null); }
+    api<FilingsOverview>("/research/filings").then(setData).catch((e) => { if (!own) setError((e as Error).message); }).finally(() => setBusy(false));
   }, [on, tries]);
-  // the companies the exchange was slow on keep being read behind the answer: one more look picks them up (DE-032)
+  // the page opens on the evening's read and each company's own list is read behind it: up to three more looks pick them up (DE-032)
   useEffect(() => {
-    if (!data?.reading?.length || reread.current) return;
-    reread.current = true;
+    if (!data?.reading?.length || looks.current >= FILINGS_LOOKS) return;
+    looks.current += 1; quiet.current = true;
     const t = window.setTimeout(() => setTries((n) => n + 1), FILINGS_REREAD_MS);
     return () => window.clearTimeout(t);
   }, [data]);
@@ -74,13 +78,13 @@ function useOneByOne(on: boolean) {
       notify(r.alerts ? `You'll get a message each evening (${data.send_at} IST) when a stock you hold or watch files a red flag.` : "Filing alerts off.");
     } catch (e) { fail(e); }
   };
-  return { data, busy, error, retry: () => setTries((n) => n + 1), toggleAlerts };
+  return { data, busy, error, retry: () => { looks.current = 0; quiet.current = false; setTries((n) => n + 1); }, toggleAlerts };
 }
 
 /** The companies whose list didn't answer: which of them show the evening's read, and which show nothing. */
 function unread(data: FilingsOverview) {
-  const shown = data.rows.filter((r) => r.stored).map((r) => r.symbol);
-  return { shown, left: unreadSymbols(data.problems).filter((x) => !shown.includes(x)) };
+  const coming = new Set(data.reading ?? []), shown = data.rows.filter((r) => r.stored).map((r) => r.symbol), all = unreadSymbols(data.problems);
+  return { shown: shown.filter((x) => !coming.has(x)), left: all.filter((x) => !shown.includes(x) && !coming.has(x)), reading: all.filter((x) => coming.has(x)).length };
 }
 
 function OneByOne({ w }: { w: ReturnType<typeof useOneByOne> }) {
@@ -88,7 +92,7 @@ function OneByOne({ w }: { w: ReturnType<typeof useOneByOne> }) {
   if (error) return <ErrorState title="The filings couldn't be read" action={{ label: "Try again", onClick: retry }}>{error}</ErrorState>;
   if (!data || busy) return <><Skeleton label="Reading each company's filings" lines={4} /><p className="k-note">Every company is read at once and this takes a few seconds. One that is slow to answer is left out for now, and said so below.</p></>;
   if (!data.rows.length && !data.problems.length) return <EmptyState title="No Indian stocks held or watched yet" action={{ label: "Find a company", to: "/research?region=IN" }}>Add your holdings, or open a company and press Watch: their filings show up here.</EmptyState>;
-  const { shown, left } = unread(data);
+  const { shown, left, reading } = unread(data);
   return (
     <div className="fil-cos">
       {data.rows.map((r) => (
@@ -105,6 +109,7 @@ function OneByOne({ w }: { w: ReturnType<typeof useOneByOne> }) {
         </section>))}
       {data.problems.length > 0 && (
         <p className="k-note" data-testid="filings-unread">
+          {reading > 0 && <>{reading === 1 ? "One company's own list is" : `${reading} companies' own lists are`} being read from the exchange now; {reading === 1 ? "its row shows" : "their rows show"} the last read until then. </>}
           {left.length > 0 && <>{unreadLine(left)} </>}
           {shown.length > 0 && <>{shown.join(", ")}: the company's own list didn't answer just now, so {shown.length === 1 ? "its row shows" : "their rows show"} the red flags from the evening's read of every company. </>}
           <button type="button" className="btn quiet sm" onClick={retry}>Try again</button></p>)}
@@ -256,7 +261,7 @@ export function FilingsPage() {
         : (
           <Card className="viz-card inv-board" label={`Each ${byName}, ${step} by ${step}`} testId="filings-picture">
             <Figures label="The filings in figures" cols={4} figures={[{ label: "Filings", value: data.total.toLocaleString("en-IN"), note: `from ${data.companies.toLocaleString("en-IN")} ${data.companies === 1 ? "company" : "companies"}`, icon: "list", tint: "blue" },
-              { label: "Red flags", value: totals!.red.toLocaleString("en-IN"), note: "the more serious", icon: "flag", tint: "red", tone: totals!.red ? "down" : undefined }, { label: "Worth a closer look", value: totals!.amber.toLocaleString("en-IN"), note: IN ? "resignations, ratings and more" : "officers, directors and more", icon: "warn", tint: "gold", tone: totals!.amber ? "due" : undefined },
+              { label: "Red flags", value: totals!.red.toLocaleString("en-IN"), note: "the more serious", icon: "flag", tint: "red", tone: totals!.red ? "down" : undefined }, { label: "Worth a closer look", value: totals!.amber.toLocaleString("en-IN"), note: IN ? "resignations, ratings and more" : "officers, directors and more", icon: "warn", tint: "gold", tone: totals!.amber ? "gold" : undefined },
               { label: `Busiest ${step}`, value: (totals!.busiest?.count ?? 0).toLocaleString("en-IN"), note: totals!.busiest ? spanName(totals!.busiest) : "none", icon: "calendar", tint: "orange" }]} />
             <div className="viz-part">
               <div className="viz-headline"><h2>{`Each ${byName}, ${step} by ${step}`}</h2>
@@ -280,7 +285,7 @@ export function FilingsPage() {
             <DataTable stack label="Red-flag filings, newest first" rows={items} rowKey={(r) => r.id} empty="Nothing matches these filters." columns={shownColumns(cols, f.cols, EXTRA)}
               more={{ total: data.pages > pageAt ? Math.max(data.total, items.length + 1) : items.length, load: loadMore, busy: loadingMore, noun: "filings" }} /></BehindPart> },
         mine && IN && { id: "one-by-one", icon: "people", tint: "blue", testId: "filings-one-by-one", name: "Your companies, one by one", tab: "One by one", count: own.data?.rows.length ?? null,
-          what: own.error ? "couldn't be read just now" : !own.data ? "being read from the exchange" : late && late.left.length ? `${late.left.length} couldn't be read just now` : late ? "some from the evening's read" : `each one's last ${own.data.days} days, read just now`,
+          what: own.error ? "couldn't be read just now" : !own.data ? "being read from the exchange" : late && late.reading ? `${late.reading} being read from the exchange` : late && late.left.length ? `${late.left.length} couldn't be read just now` : late ? "some from the evening's read" : `each one's last ${own.data.days} days, read just now`,
           body: () => <OneByOne w={own} /> },
         !!saved.items?.length && { id: "saved", testId: "filings-saved", name: "Your saved filters", tab: "Saved", count: saved.items.length, what: "open one, or read it again and see what changed", body: () => <SavedList kind="filings" id="saved-filings" title="Your saved filters" bare /> },
         { id: "made", name: "How these flags are made", what: "what counts, when it is read, and what a label means", body: () => <HowMade>

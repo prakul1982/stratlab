@@ -117,6 +117,10 @@ export const FULL: Record<Period, number> = { "1d": 3, "1w": 6, "1m": 12, "3m": 
 /** Where the volume colour steps up, as multiples of the 20-day average. */
 export const VOLUME_STEPS = [0.5, 1, 1.5, 2, 3];
 
+/** A figure as the map writes it, to one decimal: what its colour goes by, so a block that says −0.5% has the legend's −0.5% colour and a
+ * sector that says 0.0% is neither up nor down (31 Dec 2026: Coca-Cola's −0.47% said "−0.5%" in the 0% grey, two sectors' 0.0% were green and red). */
+export const asShown = (v: number | null): number | null => (fin(v) ? Math.sign(v) * Number(Math.abs(v).toFixed(1)) || 0 : null);
+
 /** The colour step of a figure: for a change, −3 to 3 (0 within a sixth of the period's full change either side of nothing, then
  * ±1 to half of it, ±2 to all of it, ±3 beyond); for volume, 0 to 5 by VOLUME_STEPS. null for no figure. */
 export function step(v: number | null, by: ColorBy, period: Over): number | null {

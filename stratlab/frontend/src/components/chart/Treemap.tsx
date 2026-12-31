@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { watchSize } from "../../lib/resize";
-import { groupWords, HEAD, HEAD_TOUCH, layout, legend, matches, step, stepClass, tileWords, type ColorBy, type GroupBy, type Over, type Placed, type SizeBy, type Tile } from "../../lib/heatmap";
+import { asShown, groupWords, HEAD, HEAD_TOUCH, layout, legend, matches, step, stepClass, tileWords, type ColorBy, type GroupBy, type Over, type Placed, type SizeBy, type Tile } from "../../lib/heatmap";
 import "./treemap.css";
 
 /* The heatmap's drawing: a treemap of tiles, each a link to its company's page, sized and coloured by the figures the page picks
@@ -88,13 +88,13 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
           {g.head > 0 && (
             <GroupHead name={g.name} alone={alone === g.name} onGroup={onGroup} at={{ left: g.box.x + GAP / 2, top: g.box.y + GAP / 2, width: Math.max(0, g.box.w - GAP), height: g.head - GAP / 2 }}>
               <span className="hm-group-name">{groupWords(g.name, Math.max(0, g.box.w - GAP) - 12 - (g.value != null && g.box.w >= 150 ? (textWidth(figure(g.value), 500) * 12) / 10 + 8 : 0), textWidth)}</span>
-              {g.value != null && g.box.w >= 150 && <span className={`hm-group-fig${color === "volume" ? "" : g.value > 0 ? " k-up" : g.value < 0 ? " k-down" : ""}`}>{figure(g.value)}</span>}
+              {g.value != null && g.box.w >= 150 && <span className={`hm-group-fig${color === "volume" ? "" : asShown(g.value)! > 0 ? " k-up" : asShown(g.value)! < 0 ? " k-down" : ""}`}>{figure(g.value)}</span>}
             </GroupHead>
           )}
           {g.tiles.map((p) => {
             const w = Math.max(0, p.box.w - GAP), h = Math.max(0, p.box.h - GAP);
             if (w < 1 || h < 1) return null;
-            const cls = stepClass(step(p.value, color, period), color);
+            const cls = stepClass(step(asShown(p.value), color, period), color);
             const text = figure(p.value);
             const { px, fig, vert, split, clip } = tileWords(p.tile.s, text, w, h, textWidth);
             const scale = (px === 15 ? " lg" : "") + (vert ? " vert" : "");

@@ -26,7 +26,7 @@ import { plainTerms } from "../content/seo";
 import { checksLine, LOST_CHECKS, lostMoney, underHeadline } from "../lib/checksWords";
 import type { LibEntry } from "../components/LibraryBits";
 import { exampleEyebrow, heroExample, matchedHold, pickExamples } from "../lib/landingExamples";
-import { TRUST_LINE, DATA_LINE, CANCEL_NOTE } from "../content/trust";
+import { TRUST_LINE, DATA_LINE, CANCEL_NOTE, DECK_LINE } from "../content/trust";
 import { importWithRetry } from "../lib/lazyRetry";
 import { emailFormNow, emailFormSettled, loadEmailForm } from "../lib/emailForm";
 import { adsLive } from "../lib/ads";
@@ -561,7 +561,6 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
  * owner 29 Oct: "₹699 a month (about $8)", whatever the browser's locale; LIVE1B-078 had an en-US browser read "$8" alone), with the
  * same lines as the Plans page. One look in every case: while the prices are coming the cards are drawn with their amounts held back
  * (so nothing flashes and then changes, and nothing moves), and if they can't be read the cards show the rupee prices with a line saying so. */
-const DECK_LINE = 'Free makes one theme deck a month as a PDF, marked "Made with StratLab"; Basic and Pro make more, as PDF or PowerPoint.';
 
 function Pricing({ top }: { top?: { heading: string; error: string | null } } = {}) {
   const { pricing, status, rate } = usePricing();
@@ -687,19 +686,22 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
           })}
         </div>
         <AllFeatures />
+        {/* 30 Dec 2026: these lines stood loose under the cards; one outlined box holds them all, in the start-up frame too (scripts/seoPages.mjs) */}
+        <Box title={top ? "Good to know" : "About the plans" /* the landing page's questions, just under it, are "Good to know." */} testId="plans-know"><div className="lp-know">
         {/* on the landing page the line is under the hero (or, on a phone, in the footer) */}
         {top && <p className="small muted" data-testid="plans-trust">{TRUST_LINE} {DATA_LINE}</p>}
         {/* LIVE14B-007 / LIVE14A-012: the table promises Free "a sample deck to download": the signed-out /plans gives the link too */}
         {/* conv101: on the landing page too, with the sample deck's own page (its link previews when shared) */}
         {/* price102 (GTM P2): Free makes one theme deck a month, a PDF marked "Made with StratLab"; on a phone on the landing page it sits in the prices' fold (live5) */}
         {(top || !phone) && deckLine}
-        {!loading && top && intro.title !== "Plans" && <p className="small muted k-measure m80">{intro.lede}</p>}
+        {!loading && top && intro.title !== "Plans" && <p className="small muted">{intro.lede}</p>}
         {top && !loading && (pricing?.tax_pass || pricing?.deck_pass) && <Suspense fallback={null}><OneTimePrices pricing={pricing} /></Suspense>}
-        {loading ? <span className="lp-skel lp-skel-fine" /> : <PhoneFold label="Prices, invoices and renewals"><p className="small muted k-measure m80" data-testid="usd-note">{[...small, cur === "USD" && usd ? usdPricesNote(usd, period, usdOn) : usdNote(rate, pricing?.usd_inr?.fallback, usd)].join(" ")}</p>
+        {loading ? <span className="lp-skel lp-skel-fine" /> : <PhoneFold label="Prices, invoices and renewals"><p className="small muted" data-testid="usd-note">{[...small, cur === "USD" && usd ? usdPricesNote(usd, period, usdOn) : usdNote(rate, pricing?.usd_inr?.fallback, usd)].join(" ")}</p>
           {/* on the landing page on a phone the sample deck goes with the prices' small print, one fold away (live5) */}
           {!top && phone && deckLine}
           {/* LIVE20B-005 (auto105): the student price, signed out too; Apply signs in, then opens the form on Plans */}
-          {offer?.student && <p className="small muted k-measure m80" data-testid="student-line">{offer.student.line} <button type="button" className="link" onClick={() => void startSignIn("/plans?student=1")}>Apply</button></p>}</PhoneFold>}
+          {offer?.student && <p className="small muted" data-testid="student-line">{offer.student.line} <button type="button" className="link" onClick={() => void startSignIn("/plans?student=1")}>Apply</button></p>}</PhoneFold>}
+        </div></Box>
       </div>
     </section>
   );

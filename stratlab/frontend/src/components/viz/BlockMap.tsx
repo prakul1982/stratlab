@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { blockWords } from "../../lib/blocks";
-import { squarify, step, stepClass, type Over } from "../../lib/heatmap";
+import { asShown, squarify, step, stepClass, type Over } from "../../lib/heatmap";
 import { watchSize } from "../../lib/resize";
 import { textWidth } from "../chart/Treemap";
 import "./blockmap.css";
@@ -37,7 +37,7 @@ export function BlockMap({ blocks, over, label, high, testId }: { blocks: Block[
         const said = blockWords(b.name, b.short, b.lines, b.foot, w, h, textWidth);
         const at = (e: { clientX: number; clientY: number }) => { const r = box.current!.getBoundingClientRect(); setOn({ id: b.id, x: e.clientX - r.left, y: e.clientY - r.top }); };
         return (
-          <Link key={b.id} to={b.href} className={stepClass(step(b.value, "change", over), "change")} data-block={b.id} data-bare={said ? undefined : ""} style={{ left: x, top: y, width: w, height: h }} aria-label={[b.name, ...b.facts.map(([k, v]) => `${k} ${v}`)].join(", ")}
+          <Link key={b.id} to={b.href} className={stepClass(step(asShown(b.value), "change", over), "change")} data-block={b.id} data-bare={said ? undefined : ""} style={{ left: x, top: y, width: w, height: h }} aria-label={[b.name, ...b.facts.map(([k, v]) => `${k} ${v}`)].join(", ")}
             onMouseEnter={at} onMouseMove={at} onFocus={() => setOn({ id: b.id, x: x + w / 2, y: y + h / 2 })} onBlur={() => setOn(null)}>
             {said && <><b aria-hidden="true" style={{ fontSize: said.px }}>{said.name}</b>{said.lines.map((l) => <span key={l} className="blocks-line" aria-hidden="true">{l}</span>)}{said.foot && <span aria-hidden="true">{b.foot}</span>}</>}
           </Link>);

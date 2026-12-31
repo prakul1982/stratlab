@@ -812,8 +812,12 @@ def settings_with_prefix(prefix: str, limit: int = 1000) -> list[str]:
 
 def all_settings_with_prefix(prefix: str, page: int = 1000) -> list[tuple[str, str]]:
     """(key, value) for every setting under a prefix, read a page at a time by key (the server caps one read)."""
-    if _mirrored(prefix):
-        rows = _mirror_rows(_mirrored(prefix))
+    whole = _mirrored(prefix)
+    # 31 Dec 2026 (live: 18 s for the first public company page after a restart, 12 s for the first US one): with no copy in memory yet, a few small
+    # settings of the store ("stocks:thin:IN:") are read by themselves. They read the whole of it, every stored page of 13,000, on that request,
+    # and before the old container was gone (mem100). The pages themselves, or all of it, are still read into the copy
+    rows = _mirror_rows(whole, wait=prefix == whole or prefix.startswith(MIRROR_LARGE)) if whole else None
+    if rows is not None:
         with _mirror_lock:                  # a write from another thread would change the dict mid-way through
             return rows.pairs(prefix)       # mem253: each text unpacked as the caller comes to it, not a list of every page's text
     return _all_from_db(prefix, page)
@@ -878,6 +882,7 @@ def _all_from_db(prefix: str, page: int = 1000, reuse: "kept_texts.Texts | None"
 # hours picks up anything written elsewhere (another instance during a deploy's overlap).
 # mem253: some 13,000 pages of 25 KB by December, 330 MB as text: kept packed (app/kept_texts.py), each unpacked when it is asked for.
 MIRRORED = ("stocks:",)
+MIRROR_LARGE = ("stocks:page",)         # the parts of it that are nearly all of it
 MIRROR_FOR = 6 * 3600
 MIRROR_RETRY = 60                       # seconds after a failed background read before the next one is tried
 _mirror: dict = {}                      # prefix -> {"at": monotonic time read, "client": id of the client, "rows": kept_texts.Texts}

@@ -14,7 +14,7 @@ from . import family
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 
-from . import holdings, holdings_file, money_fx as fx, money_us_tax as us
+from . import demergers, holdings, holdings_file, money_fx as fx, money_us_tax as us
 from .money_mf import add_months
 from .kite_service import IST
 from .last_session import on_or_before
@@ -84,7 +84,7 @@ def stock_history(trades: list[dict], t: date, closes_from: date | None = None) 
             out["splits"][sym] = [{"date": s["date"], "numerator": s["numerator"], "denominator": s["denominator"]} for s in ev["splits"]]
             out["dividends"][sym] = [{"d": d["date"], "per_share": d["amount"]} for d in ev["dividends"]]
             if closes_from:
-                got = y.chart(sym, "1d", (t - closes_from).days + 10)
+                got = demergers.traded(y.chart, sym, "1d", (t - closes_from).days + 10)      # a tax statement's prices are the day's own
                 out["closes"][sym] = {c["t"][:10]: c["c"] for c in got["candles"] if c.get("c")}
         except Exception as e:
             print("US tax history:", sym, str(e)[:120])

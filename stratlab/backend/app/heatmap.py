@@ -230,12 +230,13 @@ def live_for(region: str, day: str | None, now: float | None = None) -> dict | N
     return snap
 
 
-def live_row(row: list, q: list) -> list:
+def live_row(row: list, q: list, parted: bool = False) -> list:
     """A stored row brought to a live price: the close becomes the price, the day's change runs from the quote's previous close, every
     longer period's change runs to the price from the same starting close as before (the year so far exactly), and the volume is the
-    day's so far against the same 20-session average."""
+    day's so far against the same 20-session average. `parted`: a demerger of the company went ex since the row was stored, so its close is
+    of the whole company: the longer changes run on from the quote's previous close, which is set level (demergers.level_prev)."""
     px, prev = float(q[0]), float(q[1])
-    old = _num(row[0])
+    old = prev if parted else _num(row[0])
     longer = [round(((1 + r / 100) * px / old - 1) * 100, 2) if r is not None and old else None for r in (_num(x) for x in row[2:1 + len(PERIODS)])]
     return [px, round((px / prev - 1) * 100, 4), *longer, q[2], row[-1]]
 
@@ -251,6 +252,16 @@ def live_index(r: list | None, q: list | None) -> list | None:
     return out
 
 
+def _parted(region: str, stored: str | None, day: str) -> set[str]:
+    """The companies with a demerger gone ex after the stored closes' day, up to the live prices' day."""
+    try:
+        from . import demergers
+        return demergers.gone_ex(region, str(stored or ""), day)
+    except Exception as e:                       # the prices as they are rather than none
+        print("demergers for live prices:", region, str(e)[:120])
+        return set()
+
+
 def live_rows(region: str, doc: dict) -> tuple[dict[str, list], dict | None, dict]:
     """(stocks, live, index): the stored rows, or with live prices of a later day each stock with a price brought to it (one without a
     trade that day keeps its stored close and longer changes, with no day's change and no volume), `live` saying of when ({day, time, close}) and the indexes'
@@ -260,7 +271,8 @@ def live_rows(region: str, doc: dict) -> tuple[dict[str, list], dict | None, dic
     if not snap:
         return stocks, None, index
     q = snap["q"]
-    out = {s: (live_row(r, q[s]) if s in q else [r[0], None, *r[2:1 + len(PERIODS)], None, r[-1]]) for s, r in stocks.items()}
+    parted = _parted(region, doc.get("day"), snap["day"])
+    out = {s: (live_row(r, q[s], s in parted) if s in q else [r[0], None, *r[2:1 + len(PERIODS)], None, r[-1]]) for s, r in stocks.items()}
     from . import breadth
     idx = {}
     for g, r in index.items():
@@ -409,7 +421,8 @@ def view(region: str, universe: str | None = None, min_cap: float | None = None,
     tiles = [tile(s, stocks[s], rows.get(s), sectors.get(s), region) for s in want if s in stocks]
 
     def at_live(extra: dict[str, list]) -> dict[str, list]:      # a company read on demand is brought to the same live prices
-        return {s: (live_row(r, live["quoted"][s]) if s in live["quoted"] else r) for s, r in extra.items()} if live else extra
+        parted = _parted(region, doc.get("day"), live["day"]) if live else set()
+        return {s: (live_row(r, live["quoted"][s], s in parted) if s in live["quoted"] else r) for s, r in extra.items()} if live else extra
     if symbols is not None:
         missing = sorted((s for s in want if s not in stocks), key=lambda s: -(_num((rows.get(s) or {}).get("market_cap")) or 0))
         extra = at_live(read_missing(region, missing, doc.get("day")) if missing else {})

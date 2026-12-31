@@ -2,7 +2,7 @@
  * page never draws one of these by hand (unit/blocks.test.mjs). Read DESIGN.md, "Boxes", and look at /dev/kit before adding to it. */
 import "./blocks.css";
 export { BoxIcon, IconSquare, Turn, type IconName, type Tint } from "./icons";
-export { DATED, OWNED, PARTS, SPACE_TINT, type DatedKind } from "./colours";
+export { DATED, DATED_ICON, OWNED, PARTS, SPACE_TINT, type DatedKind } from "./colours";
 export { KeptBox } from "./KeptBox";
 export { OpenBoxes, type OpenBox } from "./OpenBoxes";
 export { Swap } from "./Swap";
