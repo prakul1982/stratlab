@@ -2,7 +2,8 @@
 
 - a BSE company the public price history knows by its trading symbol and not by its code has its chart (none was drawn before the broker's
   morning login);
-- a document's page with a long empty stretch is read at once (one search over it held the whole server for seconds)."""
+- a document's page with a long empty stretch is read at once (one search over it held the whole server for seconds);
+- a theme's member whose company page couldn't be built because the minute's turn was taken is asked for again in the same run."""
 import time
 
 import httpx
@@ -59,3 +60,24 @@ def test_a_page_with_a_long_empty_stretch_is_read_at_once(monkeypatch):
     began = time.process_time()
     ipo_docs.shareholding(["\n" * 3000, got])
     assert time.process_time() - began < 2
+
+
+def test_a_page_whose_turn_was_taken_is_asked_for_again_while_the_job_has_time():
+    from app.intel import theme_routes as TR
+    from app.stock_pages import Busy
+    asked, slept = [], []
+
+    def build(region, sym, free_at=3):
+        asked.append(sym)
+        if len(asked) < free_at:
+            raise Busy()
+        return {"years": [1]}
+    assert TR._build_in_turn(build, "IN", "539337", time.monotonic() + 60, sleep=slept.append) == {"years": [1]}
+    assert len(asked) == 3 and slept == [TR.GAP_FIX_AGAIN] * 2
+    # the job's time over, or another fault: said at once, as before
+    del asked[:], slept[:]
+    with pytest.raises(Busy):
+        TR._build_in_turn(build, "US", "AAA", time.monotonic() + 5, sleep=slept.append)
+    with pytest.raises(ZeroDivisionError):
+        TR._build_in_turn(lambda r, s: 1 / 0, "US", "AAA", time.monotonic() + 60, sleep=slept.append)
+    assert len(asked) == 1 and slept == []
