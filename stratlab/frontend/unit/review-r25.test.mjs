@@ -80,3 +80,11 @@ test("R25-006: a chart note that would run past the plot ends at its right edge"
   assert.deepEqual(clampNote(220, 120, 40, 340), { x: 220, anchor: "start" });
   assert.match(read("src/components/chart/XYChart.tsx"), /clampNote\(sx\(X\[p\.split\]\) \+ 8/);
 });
+
+test("31 Dec 2026: no line runs through a tint's name, and the four checks keep their own heights once they stand under the table", () => {
+  assert.match(read("src/components/chart/XYChart.tsx"), /<line x1=\{sx\(X\[p\.split\]\)\}[^\n]*\.anchor === "start" \? 20 : 0\)/);
+  const lines = read("src/components/viz/Lines.tsx");
+  assert.ok(lines.indexOf("{say}</text>") > lines.indexOf('className="viz-grid"'), "the name is drawn over the scale's lines");
+  assert.match(read("src/components/viz/scatter.css"), /\.viz-shade > text \{ paint-order: stroke;/);
+  assert.match(read("src/components/pub/rules.css"), /@media \(max-width: 1000px\)[^\n]*\.pr-two > section > \.kb-rows \{ grid-auto-rows: auto; \}/);
+});

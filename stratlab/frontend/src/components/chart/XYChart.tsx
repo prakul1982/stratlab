@@ -581,8 +581,9 @@ export function XYChart(p: XYChartProps) {
           <g clipPath={`url(#${clip})`}>
             {p.split != null && p.split > 0 && p.split < n && (
               <>
+                {/* the tint's name set back over the line (a narrow tint): the line starts under it, never through its words */}
                 <rect x={sx(X[p.split])} y={padT - (p.splitNotes ? 20 : 0)} width={Math.max(0, padL + plotW - sx(X[p.split]))} height={H - PAD.b - padT + (p.splitNotes ? 20 : 0)} fill="var(--orange-soft)" opacity={0.6} />
-                <line x1={sx(X[p.split])} x2={sx(X[p.split])} y1={padT - (p.splitNotes ? 20 : 0)} y2={H - PAD.b} stroke="var(--ink)" strokeDasharray="3 4" />
+                <line x1={sx(X[p.split])} x2={sx(X[p.split])} y1={padT - (p.splitNotes && clampNote(sx(X[p.split]) + 8, p.splitNotes[1].length * 6.8, padL, padL + plotW - 4).anchor === "start" ? 20 : 0)} y2={H - PAD.b} stroke="var(--ink)" strokeDasharray="3 4" />
               </>
             )}
             {!indexed && refs.map((r, k) => (
