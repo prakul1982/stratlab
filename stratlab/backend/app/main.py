@@ -6424,11 +6424,27 @@ def us_share_class_page(symbol: str) -> str | None:
     s = sec.price_symbol(symbol)
     if not s or sec.non_common(s):
         return None
-    names = sec_feed.cache.get("tickers")               # the list the daily company list read; never a read of its own
+    names = us_names()               # the list the daily company list read; never a read of its own
     if not names:
         return None
     hit = names.get(s) or names.get(s.replace("-", "."))
     return _us_pages_by_cik(names).get(hit["cik"]) if hit else None
+
+
+_kept_names: dict = {"at": 0.0, "names": {}}
+
+
+def us_names() -> dict:
+    """{ticker: {"cik"}} of the SEC's list: the one the daily company list read, else (the first minutes after a restart, before it is read) the
+    tickers kept from its last read, looked for once in ten minutes. A renamed ticker's address must not say "no such page" for a while each release."""
+    names = sec_feed.cache.get("tickers")
+    if names:
+        _kept_names.update(at=0.0, names={})
+        return names
+    if time.time() - _kept_names["at"] > 600:
+        rows = ((_quiet(stock_pages._setting, stock_pages.CIKS_KEY) or {}).get("rows")) or {}
+        _kept_names.update(at=time.time(), names={t: {"cik": int(c)} for t, c in rows.items()})
+    return _kept_names["names"]
 
 
 def _us_pages_by_cik(names: dict) -> dict:
@@ -6449,7 +6465,7 @@ stock_pages.share_class_page = us_share_class_page
 def us_page_of_cik(cik: int) -> str | None:
     """data100: the page symbol of a registrant (its SEC number) on the SEC's list now, for an old ticker of it (stock_pages.us_renamed);
     from the list the daily company list read, never a read of its own. None for a registrant off the list or with no page."""
-    names = sec_feed.cache.get("tickers")
+    names = us_names()
     if not names or cik is None:
         return None
     return _us_pages_by_cik(names).get(int(cik))
