@@ -47,9 +47,9 @@ def ai_use(model, audience: str | None = None) -> str:
     (source_ref.kind "rating_letter_ai"). The method page (`audience` given) adds the annual report's read when a check this reader gets
     rests on it; the cover keeps its line as it was (a longer cover line moves the paginator, cdeck3b)."""
     read = any(getattr(r.source_ref, "kind", "") == LETTER_KIND for r in getattr(model, "ratings", []) or [] if r.source_ref is not None)
-    from .opening import _about
+    from .opening import own_words
     b = model.business
-    use = AI_USE if _about(Ctx(model)) else AI_READ if b.customers or b.drivers or b.risks_named or b.capex_plans else AI_NONE
+    use = AI_USE if own_words(Ctx(model)) else AI_READ if b.customers or b.drivers or b.risks_named or b.capex_plans else AI_NONE
     return use + (AI_LETTERS if read else "") + (AI_ANNUAL if audience is not None and annual_printed(model, audience) else "")
 
 

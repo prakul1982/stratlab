@@ -20,12 +20,17 @@ class Ctx:
     primer: dict | None = None
     omitted: list[dict] = field(default_factory=list)
     lines: dict[str, list[str]] = field(default_factory=dict)     # polish171: each company's plain lines, best first (blurbs.candidates)
+    entries: dict[str, dict] = field(default_factory=dict)        # ov r1: {symbol: {"text", "url"}}, the encyclopedia's sentence of a company with no line of its own
     # cdeck4a (company plan 5.4, additive): the roll-up's input for the admin variant (model/rollup.documents: {"sets", "region"}) and
     # the members' trends (lens/insights.MemberTrends); None for every document as served, whose sections are then exactly as before
     mapped: bool = False           # deck241: the opening page is the map of the market value (its title says who holds most of it)
     findings_moved: list[dict] = field(default_factory=list)      # deck241: the opening page's findings, placed beside what they are about
     rollup: dict | None = None
     trends: Any = None
+
+    def fresh(self, kind: str | None = None) -> "Ctx":
+        """The same words for another document, or for a look at what a page would hold: nothing left out or moved yet."""
+        return Ctx(self.model, kind or self.kind, self.blurbs, self.layer_text, self.insights, self.primer, [], self.lines, self.entries)
 
     def omit(self, kind: str, why: str, sid: str = "") -> None:
         self.omitted.append({"kind": kind, "id": sid or kind, "why": why})
@@ -153,6 +158,11 @@ def label(metric: str) -> str:
     return fmt.label(metric)
 
 
+def in_words(name: str) -> str:
+    """A measure's label inside a line ("Net margin" -> "net margin"); an acronym keeps its capitals ("EBITDA margin", "P/E")."""
+    return name[:1].lower() + name[1:] if name[1:2].islower() else name
+
+
 def layer_name(ctx: Ctx, lid: str) -> str:
     return next((x.def_.name for x in ctx.model.layers if x.def_.id == lid), lid)
 
@@ -174,7 +184,7 @@ def ctx_for(model: ThemeModel, kind: str, about: dict | None = None, ai_blurbs: 
     from ...lens.insights import insights
     from ...narrative import blurbs, layer_text, primer
     lines = blurbs.candidates(model, about, ai_blurbs)
-    return Ctx(model=model, kind=kind, blurbs=blurbs.first_lines(lines), lines=lines,
+    return Ctx(model=model, kind=kind, blurbs=blurbs.first_lines(lines), lines=lines, entries=getattr(about, "entries", None) or {},
                layer_text=layer_text.layer_text(model),
                insights=insights(model), primer=primer.validate(primer_raw, model) if primer_raw else None)
 
@@ -242,6 +252,10 @@ def marked_cells(model: ThemeModel, sec) -> list[tuple[str, str]]:
             if not r or not r.startswith("co:") or r.endswith(":note"):
                 continue
             parts = r.split(":")
+            # ov r1 (DLF's page: its net margin drawn at 53.9% over an EBITDA margin of 17.7%, "not reconciled" on no page): the latest year of a line drawn is
+            # the figure itself
+            if len(parts) == 5 and parts[2] == "hist" and refs.display(model, r) == refs.display(model, f"co:{parts[1]}:{parts[3]}"):
+                parts = [parts[0], parts[1], parts[3]]
             if len(parts) != 3:
                 continue
             _, sym, key = parts

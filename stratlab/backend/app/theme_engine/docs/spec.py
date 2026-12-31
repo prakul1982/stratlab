@@ -55,12 +55,13 @@ def ref_cell(model: ThemeModel, ref: str, refs_module=None) -> dict:
 
 
 def safe_cell(model: ThemeModel, ref: str, refs_module=None) -> dict:
-    """A figure's cell, or the "–" of a figure the model does not hold (no ref: nothing to reproduce)."""
+    """A figure's cell, or the "–" of a figure the model does not hold (no ref: nothing to reproduce). ov r1 (US Insurance's guide: "–", not stored, for the
+    median net margin of Verisk and Guidewire): a part of one or two companies has no median worked out, so it is "few" where they have the figure."""
     R = refs_module or refs
     try:
         return ref_cell(model, ref, refs_module)
     except R.UnknownRef:
-        return {"text": fmt.DASH}
+        return {"text": fmt.TOO_FEW if R is refs and refs.of_few(model, ref) else fmt.DASH}
 
 
 def text_cell(text: str, ai: bool = False, **kw) -> dict:

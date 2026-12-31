@@ -148,6 +148,18 @@ def figures_in(text: str) -> list[str]:
     return got
 
 
+def without_name(text: str, name: str) -> str:
+    """The text less the company's own name, whole or as it is called: the 2 of "Q2 Holdings" and the 66 of "Phillips 66" are no figures (Q2's own
+    words had its whole deck refused under N1)."""
+    for n in sorted({name or "", short_name(name) if name else ""}, key=len, reverse=True):
+        if n:
+            text = re.sub(re.escape(n), " ", text, flags=re.I)
+    for w in {w.strip("(),.") for w in (name or "").split()}:
+        if re.search(r"\d", w) and re.search(r"[A-Za-z]", w):          # ("F5", "L3Harris", "Q2" alone)
+            text = re.sub(rf"(?<!\w){re.escape(w)}(?!\w)", " ", text, flags=re.I)
+    return text
+
+
 def figure_free(text: str) -> bool:
     return not figures_in(text)
 
@@ -456,3 +468,8 @@ def params(template: str, **kw) -> str:
     for k, v in kw.items():
         template = template.replace(f"<{k}>", str(v))
     return template
+
+
+def stopped(t: str) -> str:
+    """The words with their full stop: one of their own stands, inside a closing quotation mark too (ov r1, Texas Instruments: "all over the world.”.")."""
+    return t if not t or re.search(r"[.!?][”\"’']?$", t) else t + "."

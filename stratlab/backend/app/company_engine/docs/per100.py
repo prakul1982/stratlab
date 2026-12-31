@@ -14,6 +14,7 @@ from ...theme_engine.viz.waterfall import TOL
 from ..contracts import CompanyModel
 
 ALL = "all"
+MOST_OUTSIDE = 0.5              # the share of a year's profit before tax that other income and one-offs may make before "it keeps ₹x of every ₹100" is untrue of its sales
 TAX_NEAR = 1.0                  # points: how near the filed tax rate the step from profit before tax to net profit is to be called tax alone
 
 
@@ -47,10 +48,10 @@ def _fin(model: CompanyModel) -> bool:
 def outside(model: CompanyModel, year: str) -> str:
     """ov r1 (Vodafone Idea's year to Mar 2026: "Of every ₹100 it bills, it keeps ₹77.00", its ₹34,552 crore of profit made by ₹59,292 crore of other
     income and one-offs): whether a year's profit is what came from outside the business and not kept from its sales: "other_income" when that line is
-    at least the whole profit before tax, "after_tax" when a quarter or more of the net profit was added after the profit before tax (Alembic: ₹317
-    crore of ₹149 crore before tax, on ₹240 crore of sales: its associates'), "ebitda" when, with no such line to say so, the net profit is above the
-    operating profit, "sales" when, with no operating profit stored either, it is above the year's sales; "" else. A
-    lender's or an insurer's other income is its business. The coins, the cover and the account's page all ask here."""
+    at least the whole profit before tax, "other_most" when it is MOST_OUTSIDE of it or more (TajGVK: "it keeps ₹80.71", ₹291 crore of its ₹427 crore
+    before tax), "after_tax" when a quarter or more of the net profit was added after the profit before tax (Alembic: ₹317 crore of ₹149 crore before
+    tax, on ₹240 crore of sales: its associates'), "ebitda" when the net profit is above the operating profit, "sales" when, with no operating profit
+    stored either, it is above the year's sales; "" else. A lender's or an insurer's other income is its business. The coins, the cover and the account's page all ask here."""
     if not year or _fin(model):
         return ""
     v = {k: _line(model, k, year) for k in ("other_income", "pbt", "profit", "ebitda", "sales")}
@@ -59,10 +60,10 @@ def outside(model: CompanyModel, year: str) -> str:
     if v["pbt"] is not None:
         if v["other_income"] is not None and v["other_income"] >= v["pbt"] > 0:
             return "other_income"
+        if v["other_income"] is not None and v["pbt"] > 0 and v["other_income"] >= MOST_OUTSIDE * v["pbt"]:
+            return "other_most"
         if v["profit"] - max(v["pbt"], 0.0) >= AFTER_TAX * v["profit"]:
             return "after_tax"
-        if v["other_income"] is not None:
-            return ""
     if v["ebitda"] is not None:
         return "ebitda" if v["profit"] > v["ebitda"] else ""
     return "sales" if v["sales"] is not None and v["profit"] > v["sales"] else ""

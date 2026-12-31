@@ -27,28 +27,6 @@ def basis(ctx: Ctx) -> str:
     return b
 
 
-_IT_IS = re.compile(r"^It(?=\s+(?:is (?:primarily|mainly|engaged|an?|the|one)|designs|makes|manufactures|offers|provides|produces|operates|owns|deals|sells)\b)")
-_NO_BUSINESS = re.compile(r"\b(?:graduated|(?:son|brother|father|sister|daughter)-in-law|University|Bachelor|is an? (?:[A-Z]\w+ )?public limited (?:liability )?company|was originally incorporated as)\b")
-_LEANS_TOO = re.compile(r"^(?:However|Collectively|Apart from (?:this|that)|As (?:such|a result)|For example|Similarly|Therefore|Accordingly|Consequently)\b")
-_LISTED = re.compile(r"(?<![\w(])(?:[ivx]+|[a-z]|\d)\)")          # "i) millimeter wavelength ...": a list's mark, no bracket
-
-
-def _says(x: str, first: bool) -> bool:
-    """Whether a sentence stands on the page by itself: its brackets whole, four words or more, of the business and not of a person or the company's legal
-    form, and the first one leaning on none before it (ov r1, the captured companies: "Department of Defense) providing a ...", "Government and allies.",
-    "Yosef Eichorn graduated from ...", "This segment develops ...", "In addition, a new plant is ...")."""
-    from ....theme_engine.narrative.blurbs import _LEANS
-    depth = 0
-    for c in _LISTED.sub("", x):
-        depth += (c == "(") - (c == ")")
-        if depth < 0:
-            return False
-    return depth == 0 and len(x.split()) >= 4 and not _NO_BUSINESS.search(x) and not (first and (_LEANS_TOO.match(x) or _LEANS.match(x) and not _IT_IS.match(x)))
-
-
-_THE_COMPANY = re.compile(r"^(?:The )?[Cc]ompany(?=['’\s])")
-
-
 def said_already(x: str, kept: str) -> bool:
     """ov r1 (Choksi Laboratories: "... provides contract testing and analytical services. The company provides contract testing and analytical services."):
     whether a sentence has no word of its own beside those before it."""
@@ -56,50 +34,62 @@ def said_already(x: str, kept: str) -> bool:
     return bool(kept) and words(x) <= words(kept)
 
 
-def _about(ctx: Ctx) -> str:
-    """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
-    advice line bans (S1: AI's words are ours)."""
-    from ....theme_engine.narrative.text import figures_in
-    from ....theme_engine.narrative.blurbs import by_its_letters, by_name, garbled, headless, lines_of, named, not_business, of_another_subject, of_its_group, stopped, tidy, under_which_name, unheaded
-    from .base import sentences
-    s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
-    m_name = ctx.model.header.name or name
-    t = by_its_letters(tidy(unheaded(" ".join(((s.text if s else "") or "").split()))), m_name, ctx.sym)
-    t = under_which_name(t, m_name, ctx.model.header.region == "IN")
-    if t.startswith("From its own filings:"):          # ov r1: a list of its notices' titles says nothing of what it does (blurbs.candidates' rule)
-        return ""
+ABOUT_CHARS = 360          # the business page's row: one whole sentence, and a second that adds to it where both fit
+
+
+def own_words(ctx: Ctx) -> str:
+    """What the company does: the sentences of its own description that prove themselves (what_it_does.own, the one gate of every page; what does
+    not pass is not repaired), a second only where it adds something. No figure (N1), none of the words the advice line bans (S1)."""
+    from ....theme_engine.narrative.text import figures_in, without_name
     from .... import what_it_does as W
-    region = ctx.model.header.region
-    says = lambda x, first: not stopped(x, m_name) and not not_business(_THE_COMPANY.sub(name, x), name) and _says(x, first) and not (          # noqa: E731
-        first and region != "IN" and of_another_subject(x, m_name, ctx.sym))          # (an Indian company's text is written of the company)
-    # gold196 (the recaptured MSFT, 19 Dec: "... Fiscal 2026 revenue was $331.8 billion, up 18%." after two sentences of what it does, and
-    # the whole description was dropped from the cover and the business page): its leading sentences that carry no figure are kept
-    kept, read, theirs = "", "", False
-    for x in sentences(t):
-        said_of = headless(x, m_name)          # (and what follows a line on the group is of the group until the company is named again)
-        theirs = of_its_group(said_of, read, m_name) or theirs and not said_of.lower().startswith((name.split()[0].lower() + " ", "the company", "company "))
-        read += x + " "
-        if theirs:
-            continue
-        if figures_in(x) or banned_in(x):
-            break
-        x = headless(x, m_name)                  # ov r1 (UltraTech: "... across globe. Market Position: UltraTech Cement, is the world's largest ...")
-        if not says(x, not kept) or said_already(x, kept):          # ov252 (Bradesco: "We are a sociedade anônima organized under the laws of Brazil."): true, and nothing it does
-            continue
-        said = _IT_IS.sub(name, x) if not kept and _IT_IS.match(x) else by_name(x, m_name)
-        kept += said if kept or not said else named(said, m_name) + " "          # ov r1 (Kimco: "The Company is the leading owner of ..." on its cover): first by its name
-    if max([W.worth(x) for x in sentences(kept)] or [0]) <= 0:
-        # ov r1: nothing kept says its work (what_it_does.worth, the one measure of it on every page): the sentence that does, wherever it stands
-        later = [x for x in map(lambda x: headless(x, m_name), sentences(t)) if W.worth(x) >= W.ENOUGH and not figures_in(x) and not banned_in(x) and says(x, True)]
-        for x in sorted([x for x in later if " never " not in x], key=W.worth, reverse=True):
-            one = named(_IT_IS.sub(name, by_name(x, m_name)), m_name).strip()
-            if one.lower().startswith(name.split()[0].lower()) and not garbled(one) and len(one) <= 300:          # (of the company by its name: "The manufacturing unit is in Bengaluru.")
-                kept = one
-                break
-        if not kept.strip():          # ov r1 (Kyndryl: "a leading provider of ... in more than 60 countries", and no line at all where the theme deck had one): the themes' own reading of the text
-            kept = next((x for x in lines_of(t, m_name, None, 240) if W.worth(x) >= W.ENOUGH and not figures_in(x) and not banned_in(x) and says(x, True)), "")
-    t = next((c for n in (300, 240, 180) if (c := _clauses(kept.strip(), n))), "") if kept.strip() else ""
-    return "" if not t or figures_in(t) or banned_in(t) else t
+    s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
+    ok = lambda x: not figures_in(without_name(x, ctx.model.header.name or name)) and not banned_in(x)          # noqa: E731
+    lines = [x for x in W.own((s.text if s else "") or "", ctx.model.header.region, ctx.model.header.name or name, ctx.sym, name) if ok(x)]
+    if lines:
+        kept = lines[0]
+        for x in lines[1:]:
+            more = "It" + x[len(name):] if x.startswith(name + " ") else x
+            if len(kept) + 1 + len(more) <= ABOUT_CHARS and not said_already(x, kept):
+                return f"{kept} {more}"
+        return kept
+    return ""
+
+
+def _entry(ctx: Ctx) -> dict | None:
+    """{"text", "url"}: with no words of its own, the sentence of its kept encyclopedia entry on what it does, and the address it is credited to."""
+    from ....theme_engine.narrative.text import figures_in, without_name
+    from .... import what_it_does as W
+    e, name = ctx.model.business.entry, H.short_name(ctx.model, ctx.sym)
+    if e is None or own_words(ctx):
+        return None
+    got = W.of_entry({"extract": e.text, "url": e.source_ref.ref if e.source_ref else ""}, ctx.model.header.name or name, ctx.sym, name)
+    return got if got and not figures_in(without_name(got["text"], ctx.model.header.name or name)) and not banned_in(got["text"]) else None
+
+
+def _said(ctx: Ctx, line: str):
+    """The line's cell: its own words, our own sentence, or the encyclopedia's with its address and licence behind it."""
+    from .... import what_it_does as W
+    e = None if W.OURS.match(line) else _entry(ctx)
+    if e is None:
+        return text(line, ai=bool(own_words(ctx)))
+    return [{"text": f"{line.rstrip('.')} ("}, {"text": "Wikipedia", "url": e["url"]}, {"text": ", CC BY-SA)."}]
+
+
+def _about(ctx: Ctx) -> str:
+    """The company's own words (`own_words`); with none, its encyclopedia entry's sentence (`_entry`), then a plain sentence from the largest businesses it
+    reports or its industry."""
+    from ....theme_engine.narrative.text import figures_in, without_name
+    from .... import what_it_does as W
+    if own := own_words(ctx):
+        return own
+    if e := _entry(ctx):
+        return e["text"]
+    name = H.short_name(ctx.model, ctx.sym)
+    latest = next((p for p in ctx.model.segments.periods if p.segments), None)
+    size = lambda g: g.revenue if g.revenue is not None else g.share_pct          # noqa: E731
+    parts = sorted((g for g in latest.segments if size(g) is not None), key=size, reverse=True) if latest else []
+    line = W.from_fields(name, ctx.model.header.industry_path, [g.name for g in parts] if len(parts) > 1 else [], ctx.model.header.region)
+    return line if line and not figures_in(without_name(line, ctx.model.header.name or name)) and not banned_in(line) else ""
 
 
 def _theme_line(ctx: Ctx) -> list[dict]:
@@ -156,7 +146,7 @@ def cover(ctx: Ctx):
     # whole clauses that keep the table on the cover (`base.on_first_page`), else none; the business page prints it whole. When even that does not
     # keep it on the cover, it is drawn as it was
     first = None
-    for words in _shorter(about):
+    for words in _shorter(about, m.header.name or sym, sym):
         sec = section("cover", "cover", m.header.name, H.cover(m, sym, ctx.Y), [lead, _about_table(ctx, words)])
         first = first or sec
         if on_first_page(sec):
@@ -187,14 +177,14 @@ def _clauses(about: str, n: int) -> str:
     return t + "." if t and about.endswith(".") and t[-1] not in ".!?…" else t
 
 
-def _shorter(about: str) -> list[str]:
-    """The description, then its shorter whole-clause cuts (each shorter than the one before), then none."""
+def _shorter(about: str, name: str = "", sym: str = "") -> list[str]:
+    """The description, then its first sentence alone, then that sentence's shorter whole-clause cuts that still prove themselves, then none."""
+    from .... import what_it_does as W
     out = [about] if about else []
-    for n in (200, 160, 120, 90, 60):
-        t = _clauses(about, n) if about else ""
-        if not t:
-            continue
-        if len(t) < len(out[-1]) and not t.endswith("…"):
+    first = next(iter(W.sentences(about)), "") if about else ""
+    for n in (ABOUT_CHARS, 200, 160, 120, 90, 60):
+        t = first if len(first) <= n else _clauses(first, n)
+        if t and len(t) < len(out[-1]) and not t.endswith("…") and (t == first or W.fits(t, name, sym)):
             out.append(t)
     return out + [""]
 
@@ -203,7 +193,7 @@ def _about_table(ctx: Ctx, about: str):
     from .lens import family_word, in_family
     lines = []
     if about:
-        lines.append(S.row("about", {"what": text("What it does"), "text": text(about, ai=True)}))
+        lines.append(S.row("about", {"what": text("What it does"), "text": _said(ctx, about)}))
     # cfix192: the family and the theme are said in one row ("Read as"), so the table keeps a row's height in hand beside the tiles. Live
     # ULTRACEMCO and HDFCBANK (a rating letter read, so a three-line AI row, and a two-line description) needed 2.80 in where the cover
     # has 2.66; the whole table, the disclaimer and the AI line with it, went to the appendix and left the cover half empty.
@@ -443,7 +433,7 @@ def business(ctx: Ctx):
     biz = m.business
     rows = []
     if about := _about(ctx):
-        rows.append(S.row("summary", {"what": text("What it does"), "text": text(about, ai=True)}))
+        rows.append(S.row("summary", {"what": text("What it does"), "text": _said(ctx, about)}))
     for i, c in enumerate(biz.customers[:4]):
         from ....theme_engine.narrative.text import figures_in
         if c.text and not figures_in(c.text) and not banned_in(c.text):
@@ -453,8 +443,12 @@ def business(ctx: Ctx):
         if d and not figures_in(d) and not banned_in(d):
             rows.append(S.row(f"driver:{i}", {"what": text(top_line(ctx, "What drives sales")), "text": text(d, ai=True)}))
     if rows:
-        blocks.append(S.table("how_it_earns", "How it earns, in the company's own documents", [S.col("what", "Kind"), S.col("text", "In its own documents")], rows,
-                              "Read by AI from the company's presentations and reports; no figure is taken from these words.", priority=2))
+        # ov r1 (Alphabet: Wikipedia's line under "In its own documents"): the heading says whose words they are
+        own = not about or bool(own_words(ctx))
+        blocks.append(S.table("how_it_earns", "How it earns, in the company's own documents" if own else "What it does",
+                              [S.col("what", "Kind"), S.col("text", "In its own documents" if own else "What it says")], rows,
+                              "Read by AI from the company's presentations and reports; no figure is taken from these words." if own else
+                              "What the company does, from the source named; no figure is taken from these words.", priority=2))
     elif m.header.region == "US" and not (ctx.lender or ctx.insurer):
         # us211: with no words read yet the picture stood alone on its page: the account's years stand under it
         blocks.append(year_table(ctx, "account_years", "The account over the years", [y for y in ctx.years if usable(ctx, f"st:sales@{y}")][-6:],

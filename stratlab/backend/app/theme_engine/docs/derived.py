@@ -143,7 +143,10 @@ def resolve(model, ref: str):
         if x is None:
             raise Unknown(ref)
         # ov r1 (Building materials: "the other 13 companies" of 14, one with no revenue filed): the ring is drawn from the sales of those that have them
-        return R(max(0, sum(1 for s in x.members if (fig(model, s, "revenue") or 0) > 0) - 1), "count")
+        # (Biotech: "130 have a revenue figure" over "the other 130 companies": one whose revenue is another's here is in the ring once, as in the total)
+        total = model.aggregates.get(f"layer:{arg}:revenue:sum")
+        inside = {n["symbol"] for n in (total.extra.get("netted") if total is not None else None) or []}
+        return R(max(0, sum(1 for s in x.members if s not in inside and (fig(model, s, "revenue") or 0) > 0) - 1), "count")
     if what == "capn":
         return R(sum(1 for x in model.layers for s in x.members if (fig(model, s, "cap") or 0) > 0), "count")
     sign = "$" if model.header.region == "US" else "₹"

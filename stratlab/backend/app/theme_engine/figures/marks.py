@@ -72,9 +72,12 @@ def mark_of(fv: FigureValue | None) -> str:
 
 
 def _words(text: str, n: int = NOTE_MAX) -> str:
-    """A reason in at most n whole words, up to its first clause's end (no ellipsis)."""
+    """A reason in at most n whole words, up to its first clause's end (no ellipsis). One longer ends where its last whole clause does
+    (ov r1, Resolution Minerals: "net profit or loss 10 times its revenue or more: net profit −53 AUD million on")."""
     t = str(text or "").split(";")[0].strip().rstrip(".,:")
     ws = t.split()
+    if len(ws) > n and (ends := [i for i, w in enumerate(ws[:n]) if w[-1] in ":,"]):
+        return " ".join(ws[:ends[-1] + 1]).rstrip(".,:;(")
     return " ".join(ws[:n]).rstrip(".,:;(") if ws else ""
 
 

@@ -89,7 +89,10 @@ def spans(model, parts) -> list[dict] | None:
             if not R.usable(model, p.id):
                 return None
             down = falls(model, p.id)
-            out.append({"text": f"{p.noun} {'fell' if down else 'grew'} "})
+            v = R.value(model, p.id)
+            # ov r1 (B.C. Power: "Net profit grew 0.0% a year over three years"): a growth that prints as nil is no growth
+            level = isinstance(v, (int, float)) and round(float(v), 1) == 0
+            out.append({"text": f"{p.noun} stayed level, " if level else f"{p.noun} {'fell' if down else 'grew'} "})
             out.append({**cell(model, p.id + R.SIZE), "lead": cell(model, p.id)} if down else cell(model, p.id))
         elif isinstance(p, Made):
             if not R.usable(model, p.id):
@@ -187,6 +190,8 @@ def cover(model, sym: str, Y: str) -> list[dict] | None:
                  # ov r1 (Vodafone Idea): a profit its other income made is never said as earned on its sales
                  [Name(sym), " had sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y, "; its profit before tax of ", Ref(f"st:pbt@{Y}"),
                   " came from other income and one-offs of ", Ref(f"st:other_income@{Y}")] if out == "other_income" else None,
+                 [Name(sym), " had sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y, "; ", Ref(f"st:other_income@{Y}"), " of its profit before tax of ",
+                  Ref(f"st:pbt@{Y}"), " came from other income and one-offs"] if out == "other_most" else None,
                  [Name(sym), " had sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y, "; its net profit of ", Ref(f"st:profit@{Y}"),
                   " is not from its operations alone"] if out else None,
                  [Name(sym), Made(" earned ", f"st:profit@{Y}", " lost "), " on sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y],
@@ -329,6 +334,8 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
                  # ov r1: "Of ₹44,873 cr of sales, ₹34,548 cr was left before tax", with ₹59,292 cr of other income and one-offs in it
                  ["Profit before tax of ", Ref(f"st:pbt@{Y}"), " in ", Y, " came from other income and one-offs of ", Ref(f"st:other_income@{Y}"),
                   ", on sales of ", Ref(f"st:sales@{Y}")] if out == "other_income" else None,
+                 ["Of the profit before tax of ", Ref(f"st:pbt@{Y}"), " in ", Y, ", ", Ref(f"st:other_income@{Y}"),
+                  " came from other income and one-offs"] if out == "other_most" else None,
                  ["Net profit of ", Ref(f"st:profit@{Y}"), " in ", Y, " is above the operating profit (EBITDA) of ", Ref(f"st:ebitda@{Y}")]
                  if out == "ebitda" and not lost(model, f"st:ebitda@{Y}") else None,
                  ["Net profit of ", Ref(f"st:profit@{Y}"), " in ", Y, " is above the profit before tax of ", Ref(f"st:pbt@{Y}")]

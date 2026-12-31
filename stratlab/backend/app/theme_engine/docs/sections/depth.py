@@ -164,7 +164,7 @@ def _lender_flow(ctx: Ctx):
     m = ctx.model
     items = [{"title": S.text_cell("The lenders counted"), "text": S.text_cell("")},
              {"title": S.text_cell("Depositors and lenders to them"), "text": S.text_cell("fund the loans")},
-             {"title": S.text_cell("Borrowers"), "text": S.text_cell("pay interest on their loans")},
+             {"title": S.text_cell("Borrowers and other customers"), "text": S.text_cell("pay interest on their loans, and fees")},
              {"title": S.text_cell("Staff and the bad loans"), "text": S.text_cell("running costs and loans written off")},
              {"title": S.text_cell("The state and shareholders"), "text": S.text_cell("paid tax, then dividends")}]
     flows = [{"a": 1, "b": 0, "text": [{"text": "deposits and borrowings"}]},
@@ -173,7 +173,9 @@ def _lender_flow(ctx: Ctx):
              {"a": 0, "b": 3, "text": _on_arrow(ctx, "theme:gnpa:median", "costs and provisions; median gross bad loans ", "costs and provisions")},
              {"a": 0, "b": 4, "text": _on_arrow(ctx, "theme:roa:median", "tax and dividends, from a median return on assets of ",
                                                 "tax and dividends, from the profit", "tax; the median return on assets is a loss, ")}]
-    head = ([{"text": "Borrowers pay the lenders "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year"}] +
+    # ov r1 (US Regional banks: "Borrowers pay the lenders $309.0 bn a year", State Street's custody fees in it and the interest paid to depositors already
+    # taken off): a lender's revenue is its income, whoever pays it
+    head = ([{"text": "The lenders take in "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " of income a year"}] +
             ([{"text": "; the median lender keeps "}, S.ref_cell(m, "theme:roa:median"), {"text": " of its assets as profit"}]
              if usable(ctx, "theme:roa:median") else []))
     return items, flows, head
@@ -203,7 +205,7 @@ def _why_none(ctx: Ctx, ref: str) -> str:
     try:
         return fmt.TOO_FEW if refs.resolve(ctx.model, ref).state == "too_few" else fmt.DASH
     except refs.UnknownRef:
-        return fmt.DASH
+        return fmt.TOO_FEW if refs.of_few(ctx.model, ref) else fmt.DASH
 
 
 def scorecard(ctx: Ctx) -> DocSection | None:
@@ -321,14 +323,25 @@ def _of_two(groups: list[dict], most: str, more: str) -> str:
     return more if len(groups) == 2 else most
 
 
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_YEAR_END = re.compile(rf"(?:({'|'.join(_MONTHS)})[a-z]* )?(\d{{4}})\b")
+
+
+def _span(g: dict) -> float:
+    """How many years a line grows over, by its own labels: "Dec 2022" to "Dec 2025" is three, whose line has four points; to Mar 2026, three and a quarter."""
+    ends = [_YEAR_END.match(str(g["points"][i]["label"])) for i in (0, -1)]
+    if not all(ends):
+        return float(max(len(g["points"]) - 1, 1))
+    at = [int(e[2]) + _MONTHS.index(e[1] or "Dec") / 12 for e in ends]
+    return max(at[1] - at[0], 1.0)
+
+
 def _yearly(g: dict) -> float:
-    """What a line's last figure is of its first, a year: the years its own labels span ("Dec 2022" to "Dec 2025" is three)."""
+    """What a line's last figure is of its first, a year."""
     a, z = g["points"][0], g["points"][-1]
     if not a["value"] or a["value"] < 0 or z["value"] < 0:
         return 0.0
-    ys = [re.search(r"(\d{4})", str(p["label"])) for p in (a, z)]
-    n = int(ys[1][1]) - int(ys[0][1]) if all(ys) else len(g["points"]) - 1
-    return (z["value"] / a["value"]) ** (1 / max(n, 1))
+    return (z["value"] / a["value"]) ** (1 / _span(g))
 
 
 def _fastest(groups: list[dict]) -> dict:
@@ -341,11 +354,12 @@ def _fastest(groups: list[dict]) -> dict:
 
 def _grew(groups: list[dict], best: dict, tail: str) -> str:
     """ov r1 (Nuclear: "Energy Fuels grew fastest of the three companies ... over five years", with four years of enCore Energy, which grew faster a year):
-    lines are ranked by their growth a year, and the years are said only when every line has them; where all of them fell, one fell least."""
-    same = len({len(g["points"]) for g in groups}) == 1
+    lines are ranked by their growth a year, and the years are said only when every line has them; where all of them fell, one fell least. The years are
+    those between the ends (Mar 2022 to Mar 2026 was called "five years": the growth of four)."""
+    same = len({round(_span(g)) for g in groups}) == 1          # (four years and four and a quarter, where a company moved its year end, are both four)
     word = ("grew " + _of_two(groups, "fastest", "faster")) if _yearly(best) >= 1 else "shrank " + _of_two(groups, "least", "less")
     left = [g for g in groups if g is not best and _yearly(g) > _yearly(best)]          # (those left out for their tiny base)
-    return f" {word}" + (tail + f" over {T.number_word(len(best['points']))} years" if same else " a year" + tail) + (
+    return f" {word}" + (tail + f" over {T.number_word(round(_span(best)))} years" if same else " a year" + tail) + (
         f" (leaving out {T.join_and([str(g['name']) for g in left])}, from a tiny base)" if left else "") + ", "
 
 
@@ -610,6 +624,8 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     head = [{"text": f"{what[:1].upper()}{what[1:]} at "}, S.name_cell(m, sym)]
     if raw(ctx, f"layer:{lid}:members:count") == 1:
         head += [{"text": ", the one company counted in "}, S.layer_cell(m, lid), {"text": ","}]          # ov r1: "with 100.0% of the revenue of" its own part
+    elif some := refs.short_of_revenue(m, lid):          # ov r1 ("Phoenix Mills, with 100.0% of the revenue of Mall owners": the other one has no figure stored)
+        head += [{"text": ", the one company with a revenue figure in "}, S.layer_cell(m, lid), {"text": ","}] if some == 1 else []
     elif refs.usable(m, share) and refs.display(m, share) != "0.0%":          # (Aeluma: "with 0.0% of the revenue of")
         head += [{"text": ", with "}, S.ref_cell(m, share), {"text": " of the revenue of "}, S.layer_cell(m, lid), {"text": ","}]
     # sweep198 (Allcargo Global in the logistics and ports themes: "went from ₹5,642 cr in Mar 2024 8m to ₹12,758 cr in Mar 2026"): a part

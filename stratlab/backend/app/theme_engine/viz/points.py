@@ -240,6 +240,7 @@ def valuation_dots(rows: list[dict], *, w: float, h: float, unit: str = "x", met
     far = max(allv) > top
     if far:
         box = note(sc, box, "A hollow dot on the right edge is off the scale (its figure is in the tables).")
+        off_note = sc.items[-1]
         allv = [min(v, top) for v in allv]
     lo, hi = span_domain(allv, zero=True)
     # `each` (round 4): a row is one company, its own figure printed at the row's end, with no median mark
@@ -252,7 +253,10 @@ def valuation_dots(rows: list[dict], *, w: float, h: float, unit: str = "x", met
         nar = box.w - nw_each - rw < 2.6
     nw = 0.0 if nar else min(max(ms.width(r["name"], size) for r in shown) + tk.S2, box.w * (0.45 if each else 0.3))
     plot = Box(box.x + nw, box.y, box.w - nw - rw, box.h)
-    py1, X, _ = x_axis(sc, plot, lo, hi, unit, vid, n=5 if not nar else 3)
+    # ov r1 (Biotech: a hollow dot at the 88x of an axis that runs to 100x read as 88x): the edge is the drawn scale's, and only a value past it is off it
+    py1, X, (lo, hi) = x_axis(sc, plot, lo, hi, unit, vid, n=5 if not nar else 3)
+    if far and max(m["value"] for r in shown for m in r["members"]) <= hi and off_note in sc.items:
+        sc.items.remove(off_note)
     slot = (py1 - plot.y) / len(shown)
     for i, r in enumerate(shown):
         y0 = plot.y + i * slot

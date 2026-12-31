@@ -132,7 +132,8 @@ def test_the_cover_keeps_its_table_beside_the_tiles(slug):
     cover = next(r for r in next(x for x in _sec(js, "cover")["blocks"] if x["id"] == "about")["rows"] if r["key"] == "about")
     biz = next(r for x in _sec(js, "business")["blocks"] if x["id"] == "how_it_earns" for r in x["rows"] if r["key"] == "summary")
     short, whole = cover["cells"]["text"]["text"], biz["cells"]["text"]["text"]
-    assert len(short) < len(whole) and whole.startswith(short.rstrip(".")) and short.endswith(".")            # the business page prints it whole (changed on purpose, ov r1: a cut that stands as a sentence ends as one)
+    # (changed on purpose, ov r1's one gate: Sun Pharma's words make a claim of their own, so its plain sentence stands on both pages, whole on the cover)
+    assert (len(short) < len(whole) or len(whole) < 160) and whole.startswith(short.rstrip(".")) and short.endswith(".")            # the business page prints it whole (changed on purpose, ov r1: a cut that stands as a sentence ends as one)
     assert not [f for f in W.w6(js) if f.subject == "company:page 1"]
 
 

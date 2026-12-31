@@ -747,8 +747,10 @@ class _Paginator:
             lead_a = lead_kind(self.blocks.get(a.placements[0].block)) if a.placements else None
             lead_b = lead_kind(self.blocks.get(b.placements[0].block)) if b.placements else None
             if (min(ha, hb) > SHORT * CONTENT.h or ha + ROW_GAP + hb > CONTENT.h + 1e-6
-                    or any(getattr(self.blocks.get(pl.block), "vkind", "") in ("seasonality", "year_dial") for pl in a.placements + b.placements)):
-                # the seasons stand on a page of their own (D20)
+                    or any(getattr(self.blocks.get(pl.block), "vkind", "") in ("seasonality", "year_dial") for pl in a.placements + b.placements)
+                    or (len({*a.sections, *b.sections}) > 1 and any(s.startswith("profile:") for s in a.sections + b.sections))):
+                # the seasons stand on a page of their own (D20), and so does a company of a theme's deck, whose blocks ("Its figures", "Five years") only its
+                # page's title names (ov r1: IndiGo's figures, with no name to them, stood under "Revenue at GMR Airports")
                 i += 1
                 continue
             # never two pages in a row led alike (D3): the second page's rows go first when only that order keeps it
@@ -1029,6 +1031,9 @@ class _Paginator:
         body = sum(lay.row_h)
         n0 = max(1, -(-int(lay.height * 1000) // int(CONTENT.h * 1000)))
         best = None
+
+        def tall(a: int, e: int) -> float:
+            return measure_table(t.part(a, e), w).height
         for n in range(n0, n0 + 4):
             target = body / n
             parts, start = [], 0
@@ -1041,8 +1046,14 @@ class _Paginator:
                 k = max(k, start + 1)
                 if k < n_rows and k - 1 > start and t.band(k - 1):
                     k -= 1                  # tel182: a band row opens the next part, never ends this one
-                if 0 < n_rows - k < tk.MIN_PART_ROWS:
-                    k = n_rows if measure_table(t.part(start, n_rows), w).height <= CONTENT.h + 1e-6 else max(start + 1, n_rows - tk.MIN_PART_ROWS)
+                # (ov r1, Biotech's notes: four tall rows that fill a page are no thin part; a fifth row taken for them left a group's name alone at a page's end)
+                if 0 < n_rows - k < tk.MIN_PART_ROWS and tall(k, n_rows) < tk.TARGET_FILL * CONTENT.h:
+                    if tall(start, n_rows) <= CONTENT.h + 1e-6:
+                        k = n_rows
+                    else:            # the rows left over, five or more of them, else (a few tall rows) as even as they come; never cut after a group's name
+                        cuts = [c for c in range(start + 1, k + 1) if not t.band(c - 1) and tall(c, n_rows) <= CONTENT.h + 1e-6]
+                        five = [c for c in cuts if c - start >= tk.MIN_PART_ROWS and n_rows - c >= tk.MIN_PART_ROWS]
+                        k = max(five) if five else min(cuts, key=lambda c: abs(tall(start, c) - tall(c, n_rows)), default=k)
                 parts.append((start, k, measure_table(t.part(start, k), w).height))
                 start = k
             fits = all(hh <= CONTENT.h + 1e-6 for _a, _b, hh in parts)
@@ -1086,7 +1097,8 @@ class _Paginator:
             page_of = {b.id: s.title for s in self.sections for b in s.blocks}
             rows = [[page_of.get(b.id, ""), re.sub(r"^What the figures show: (\w)", lambda m: m.group(1).upper(), " ".join(p for p in b.paras if p))] for b in words]
             one = TableSpec(["Page", "More about it"], rows, [False, False])
-            blk = LayoutBlock(words[0].id, kind="table", priority=3, table=one, title="More about the pages before")
+            # (a name of its own: under its first line's, Real estate's page of "More about the pages before" was read as a page of the measures' own)
+            blk = LayoutBlock(f"{words[0].id}_lines", kind="table", priority=3, table=one, title="More about the pages before")
             self.blocks[blk.id] = blk
             out.append((blk, one))
             self.moves.append({"action": "merge", "blocks": [b.id for b in words], "why": "the lines the pages had no room for, each beside its page's name"})

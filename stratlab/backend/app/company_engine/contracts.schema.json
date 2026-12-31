@@ -1172,6 +1172,17 @@
     "title": "Drivers",
     "type": "array"
    },
+   "entry": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Quoted"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "risks_named": {
     "default": [],
     "items": {
@@ -2900,6 +2911,17 @@
       },
       "title": "Drivers",
       "type": "array"
+     },
+     "entry": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Quoted"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      },
      "risks_named": {
       "default": [],
@@ -7902,6 +7924,7 @@
      "capex_plans": [],
      "customers": [],
      "drivers": [],
+     "entry": null,
      "risks_named": [],
      "summary": null
     }
