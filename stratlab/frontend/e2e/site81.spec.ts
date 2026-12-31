@@ -102,17 +102,29 @@ test("/options with the feed offline: the note is there from the first frame, an
 test("/research/scan: every scan's chip is drawn at once, and the form holds still when the groups come", async ({ page }) => {
   await signedIn(page, "pro-token");
   await countShifts(page);
-  await page.route(/\/research\/scan\/sets/, async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
+  // (31 Dec 2026: the groups come when the test lets them, not after a second and a half: on a slow machine they came while the box was still opening, and the opening itself was counted)
+  let come!: () => void;
+  const gate = new Promise<void>((ok) => { come = ok; });
+  await page.route(/\/research\/scan\/sets/, async (r) => { await gate; await r.continue(); });
   await page.goto("/research/scan");
   // (updated on purpose, web249 page 70: all eight rules are one picture, read at once; a rule and the group are drop-downs); the rules are said in the part of that name, drawn before the groups come
-  const rules = page.getByTestId("scan-rules").locator("tr[data-rule]");
+  const rules = page.getByTestId("scan-rules").locator("tr[data-rule]"), row = page.locator('[data-row="scan-rules"]');
   await expect(page.getByRole("heading", { name: "Trend scan", level: 1 })).toBeVisible({ timeout: 30_000 });
+  await expect(row).toBeVisible();
+  expect(await shifts(page), "nothing moves while the page is drawn").toBeLessThan(0.01);
   // (changed on purpose, the redesign, picture 96, 30 Dec 2026: the eight rules are a box, there at once and opened by a press; the layout is measured after it, with the groups still on their way)
-  await page.locator('[data-row="scan-rules"]').click();
+  await row.click();
   await expect(rules).toHaveCount(8);
   await expect(page.getByTestId("scan-rules")).toContainText("Supertrend");
-  await page.waitForTimeout(2000);
+  const place = () => row.evaluate((e) => Math.round(e.getBoundingClientRect().top)), tall = () => page.getByTestId("scan-rules").evaluate((e) => Math.round(e.getBoundingClientRect().height));
+  await expect.poll(async () => { const a = await tall(); await page.waitForTimeout(150); return (await tall()) - a; }, { message: "the box has opened" }).toBe(0);
+  await page.evaluate(() => { (window as unknown as { __moves: number }).__moves = 0; });
+  const at = await place();
+  come();
+  await expect(page.getByTestId("scan-price-day").or(page.getByTestId("scan-companies").locator("tbody tr").first()).first()).toBeAttached({ timeout: 30_000 });
+  await page.waitForTimeout(700);
   await expect(rules).toHaveCount(8);
+  expect(Math.abs((await place()) - at), "the pressed row is where it was").toBeLessThanOrEqual(1);
   expect(await shifts(page)).toBeLessThan(0.01);
 });
 

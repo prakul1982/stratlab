@@ -33,7 +33,7 @@ export function hold(el: HTMLElement | null, ms: number = MS.hold) {
   const y = el.getBoundingClientRect().top, from = performance.now();
   let end = from + (prefersReducedMotion() ? 0 : ms), on = true, mine = window.scrollY;
   // the browser keeps a place of its own, the first part of the page in view: everything before `el` is left out of that, so what it keeps is `el` too. (Left alone it kept a card
-  // above, and its scroll was taken for the reader's.) It is off for one frame, so that it chooses anew. Safari keeps none: there `keep` does it all.
+  // above, and its scroll was taken for the reader's.) It is off for one frame, so that it chooses anew. Safari keeps none, and Chrome's can come a frame late: `keep` does it all.
   const root = document.documentElement, was = root.style.overflowAnchor, left = allBefore(el);
   root.style.overflowAnchor = "none"; for (const x of left) x.style.overflowAnchor = "none";
   // a part that comes in while it is held (the companies in place of their grey lines) is a new one, with no such mark: the style sheet leaves it out by where it stands
@@ -47,8 +47,9 @@ export function hold(el: HTMLElement | null, ms: number = MS.hold) {
     if (Math.abs(d) > .5) window.scrollBy({ top: d, behavior: "instant" as ScrollBehavior });
     mine = window.scrollY;
   };
-  // each frame; and in Safari when the page's height changes, which is told before the frame is drawn, so what came in never shows the box in another place first
-  const own = typeof CSS !== "undefined" && !!CSS.supports?.("overflow-anchor", "auto"), ro = own || typeof ResizeObserver === "undefined" ? null : new ResizeObserver(keep);
+  // each frame, and when the page's height changes, which is told before the frame is drawn, so what came in never shows the box in another place first (31 Dec 2026: Chrome's own
+  // keeping came a frame late on a slow phone; until then only Safari was told so)
+  const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(keep);
   for (const x of [document.body, document.querySelector("main")]) if (x) ro?.observe(x);
   letGo = stop;
   window.addEventListener("wheel", stop, { passive: true }); window.addEventListener("touchmove", stop, { passive: true });

@@ -79,10 +79,17 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
   // a small tile says its symbol alone, so a finger's first press opens the tile's card with every figure, and a second goes to its page, as on every other picture
   const touch = useRef(false), first = useRef(false);
   const down = (p: Placed) => (e: PointerEvent) => { touch.current = e.pointerType === "touch"; first.current = touch.current && hover?.p.tile.s !== p.tile.s; if (touch.current) move(p)(e); };
+  // a finger's card stays when the page moves under it (a late part coming in above sends "the mouse left"); the next press anywhere else puts it away
+  useEffect(() => {
+    if (!hover || !touch.current) return;
+    const away = (e: Event) => { if (!(e.target as Element | null)?.closest?.(".hm-tile") || !box.current?.contains(e.target as Node)) setHover(null); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [hover]);
   const tipLeft = hover ? Math.max(0, Math.min(width - TIP_W, hover.x + 14 + TIP_W > width ? hover.x - TIP_W - 10 : hover.x + 14)) : 0;
   const tipUp = !!hover && hover.y > height * 0.55;
   return (
-    <div className="hm-map" ref={box} role="group" aria-label={label} style={{ height: width > 0 ? height : undefined }} onMouseLeave={() => setHover(null)}>
+    <div className="hm-map" ref={box} role="group" aria-label={label} style={{ height: width > 0 ? height : undefined }} onMouseLeave={() => { if (!touch.current) setHover(null); }}>
       {laid?.groups.map((g) => (
         <div key={g.name || "all"} className="hm-group" role="group" aria-label={g.name ? `${g.name}${g.value != null ? `, ${figure(g.value)}` : ""}` : undefined}>
           {g.head > 0 && (
