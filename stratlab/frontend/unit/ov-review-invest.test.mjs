@@ -194,3 +194,23 @@ test("a corporate action's card shares its spare height round its words, never o
   assert.match(c, /\.act-card > \.kb-row \{ display: grid; grid-template: 1fr auto \/ auto minmax\(0, 1fr\); \}/);
   assert.doesNotMatch(c, /\.act-card[^{]*\{ align-content: space-between/);
 });
+
+test("a chart's left edge is as wide as its labels are drawn, a percent sign included, so none leaves its card", () => {
+  assert.match(read("src/components/chart/XYChart.tsx"), /const padL = .*yLabels\.map\(\(l\) => labelWidth\(l, 12\)\)/);
+  assert.match(read("src/styles.css"), /\.ch-tick \{ font-size: 12px;/);          // the size it is measured at
+});
+
+test("risers and fallers read '147 up, 35 down' aloud and when copied, on the home and on Market mood", () => {
+  assert.match(read("src/components/invest/Figures.tsx"), /<>\{c\.value\}<span className="sr-only">, <\/span><\/>/);
+  for (const p of ["InvestPicture", "MoodPicture"]) assert.match(read(`src/pages/${p}.tsx`), /counts \? \[upDown\(counts\)\]/);
+});
+
+test("nothing that comes late pushes margin funding down on a phone", () => {
+  assert.match(read("src/pages/MarginFundingPage.tsx"), /\{\(p \|\| error\) && <p className="k-note">Dated facts/);
+  assert.match(read("src/components/viz/spread.css"), /\.viz-filters > \.k-field:has\(\+ \.viz-more\) \{ flex: 1 1 200px; \}/);
+});
+
+test("Filings' picture keeps its key, what the shades say and the pressed square on one line; the quarter in Results has room for its own", () => {
+  assert.match(read("src/pages/FilingsPage.tsx"), /<div className="fil-foot"><div className="fil-key">/);
+  assert.match(read("src/styles-invest.css"), /@container \(max-width: 899px\) \{ \.res-days \.k-table thead th:nth-child\(5\) \{ width: 26\.5%; \} \}/);
+});

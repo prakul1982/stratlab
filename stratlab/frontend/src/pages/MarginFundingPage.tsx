@@ -294,7 +294,7 @@ export function MarginFundingPage() {
           <HowMade><p className="k-note">{statusText(p.status, "the exchange's margin trading disclosure")}</p><p className="k-note">{p.note} Source: {p.source}.</p>
             <p className="k-note">{p.about.amount}</p><p className="k-note">{p.about.pct_shares}{p.shares_as_of ? ` The shares issued are those of ${dayText(p.shares_as_of)}.` : ""}</p><p className="k-note">{p.about.pct_mcap}</p>
             <p className="k-note">A week's or a month's new lending and closed lending are its days added up; the amount funded is its last day's.</p></HowMade>) }]} />}
-      <p className="k-note">Dated facts and arithmetic, not advice.</p>
+      {(p || error) && <p className="k-note">Dated facts and arithmetic, not advice.</p>}   {/* with the figures: drawn before them it was on the screen, and they threw it off (31 Dec 2026) */}
     </div>
   );
 }

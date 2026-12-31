@@ -259,7 +259,7 @@ export function FilingsPage() {
               { label: "Red flags", value: totals!.red.toLocaleString("en-IN"), note: "the more serious", icon: "flag", tint: "red", tone: totals!.red ? "down" : undefined }, { label: "Worth a closer look", value: totals!.amber.toLocaleString("en-IN"), note: IN ? "resignations, ratings and more" : "officers, directors and more", icon: "warn", tint: "gold", tone: totals!.amber ? "due" : undefined },
               { label: `Busiest ${step}`, value: (totals!.busiest?.count ?? 0).toLocaleString("en-IN"), note: totals!.busiest ? spanName(totals!.busiest) : "none", icon: "calendar", tint: "orange" }]} />
             <div className="viz-part">
-              <div className="viz-headline"><h2>{`Each ${byName}, ${step} by ${step}`}</h2><span className="k-note">the deeper, the busier</span>
+              <div className="viz-headline"><h2>{`Each ${byName}, ${step} by ${step}`}</h2>
                 <ViewControls label="How the filings are drawn">
                   <Pick label="Rows" value={f.by} fallback="kind" onChange={(v) => set({ by: v })} options={BY} />
                   <Pick label="Columns" value={f.step} fallback="" onChange={(v) => set({ step: v })} options={STEPS} />
@@ -267,9 +267,9 @@ export function FilingsPage() {
                   <Pick label="Order" value={f.order} fallback="red" onChange={(v) => set({ order: v })} options={ORDERS} />
                 </ViewControls></div>
               <HeatWeeks label={`Each ${byName}, ${step} by ${step}: ${f.shade === "companies" ? "companies" : "filings"}`} all={`All of them, each ${step}`} cols={heat.cols} rows={heat.rows} at={at} onAt={setAt} />
-              {g.by === "kind" ? <Key items={[...(heat.rows.some((r) => r.tone === "down") ? [{ tone: "down" as const, text: "Red flag" }] : []), ...(heat.rows.some((r) => r.tone === "gold") ? [{ tone: "gold" as const, text: "Worth a closer look" }] : [])]} />
-                : <Key items={[{ tone: "blue", text: f.shade === "companies" ? "Companies that filed" : "Filings, red flags and the rest" }]} />}
-              <p className="fil-say" role="status" data-testid="filings-cell">{cell ? <><b>{cell.row.name}</b>, {spanName(cell.of)}: {cell.facts}. {cell.row.id && cell.row.id !== "*" && <button type="button" className="link" onClick={showThem}>Show {cell.row.cells[picked!.i].n === 1 ? "it" : "them"} in the list</button>}</> : "Press a square for its filings."}</p>
+              <div className="fil-foot"><div className="fil-key">{g.by === "kind" ? <Key items={[...(heat.rows.some((r) => r.tone === "down") ? [{ tone: "down" as const, text: "Red flag" }] : []), ...(heat.rows.some((r) => r.tone === "gold") ? [{ tone: "gold" as const, text: "Worth a closer look" }] : [])]} />
+                : <Key items={[{ tone: "blue", text: f.shade === "companies" ? "Companies that filed" : "Filings, red flags and the rest" }]} />}<span className="k-note">the deeper, the busier</span></div>
+              <p className="fil-say" role="status" data-testid="filings-cell">{cell ? <><b>{cell.row.name}</b>, {spanName(cell.of)}: {cell.facts}. {cell.row.id && cell.row.id !== "*" && <button type="button" className="link" onClick={showThem}>Show {cell.row.cells[picked!.i].n === 1 ? "it" : "them"} in the list</button>}</> : "Press a square for its filings."}</p></div>
               {none.length > 0 && <p className="k-note" data-testid="filings-none">None in these days: {none.join(", ")}.</p>}
             </div>
           </Card>)}
