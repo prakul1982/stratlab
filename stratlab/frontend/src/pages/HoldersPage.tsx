@@ -279,7 +279,7 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
                 </div>
                 {hold && hold.rows.length > 0 && <Figures label={`${group.label} in figures`} figures={[
                   { label: "Companies above 1%", value: sums.held.toLocaleString("en-IN"), note: `${hold.coverage.companies.toLocaleString("en-IN")} companies read` },
-                  ...(sums.priced ? [{ label: "Worth", value: money(sums.worth), note: `${sums.priced === sums.held ? "all of them" : `the ${sums.priced} with a price`}${sums.at ? `, ${fmtDate(sums.at)} close` : ""}` }] : []),
+                  ...(sums.priced ? [{ label: "Worth", value: money(sums.worth), note: `${sums.priced === sums.held ? "all of them" : `the ${sums.priced} with a price`}${sums.at ? `, ${fmtDate(sums.at)} ${sums.live ? "price" : "close"}` : ""}` }] : []),
                   { label: "New or more shares", value: String(sums.fresh + sums.more), note: sums.fresh ? `${sums.fresh} new above 1%` : "none new above 1%" },
                   { label: "Fewer shares", value: String(sums.cut), note: sums.most ? `at most ${pts(sums.most).replace("−", "")}` : "since the quarter before" },
                   { label: "Below 1% or out", value: String(sums.gone.length), note: sums.gone.length ? sums.gone.slice(0, 2).join(", ") + (sums.gone.length > 2 ? ` and ${sums.gone.length - 2} more` : "") : "since the quarter before" },

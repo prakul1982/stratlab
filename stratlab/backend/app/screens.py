@@ -302,6 +302,8 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
            # a foreign company's page (a 20-F filer, depositary shares): a US company's peers aren't foreign filers (R10V-007)
            "foreign": bool(f["foreign"]) if region == "US" and f.get("foreign") is not None else None,
            "price_at": str(f.get("price_at") or "")[:10] or None, "built_at": f.get("built_at")}
+    if price is not None and not stock_pages.is_close(f):
+        out["price_last"] = True                 # rx260: a trade read during that day, not its close: every table that says "Last close" says so
     # LIVE16A-005: the currency a US-listed company reports in when it isn't the dollar (a foreign filer), and today's dollars for one unit of
     # it, for the results page, which printed Alibaba's RMB 270 billion revenue as "$270.00 billion"
     cur = str(f.get("report_currency") or "").upper()
@@ -356,7 +358,7 @@ def note_page(region: str, symbol: str, facts: dict | None) -> None:
 # every stored page to the newest close in the evening, but the index (the themes, the screens, the peers, the watchlist's facts) took
 # the new prices only at its next gathering. Now each page the job moves tells the index, which takes the page's own price, market value,
 # P/E, yield and distance from the high at once: one small entry a company, dropped once a gathering has them.
-PRICE_FIELDS = ("price", "price_at", "market_cap", "pe", "div_yield", "from_high")
+PRICE_FIELDS = ("price", "price_at", "price_last", "market_cap", "pe", "div_yield", "from_high")
 _priced: dict[str, dict[str, tuple[float, dict]]] = {}
 
 

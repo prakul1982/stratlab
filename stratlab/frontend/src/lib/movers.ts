@@ -84,6 +84,25 @@ export function listOf(rows: EveryRow[], list: ListId, p = 0): EveryRow[] {
   if (list === "spikes") return by(rows.filter((r) => (r.vol ?? 0) > 0 && (r.vx ?? 0) > 1), (r) => r.vx, true);
   return by(rows.filter((r) => (list === "highs" ? r.nh : r.nl)), (r) => c(r) ?? 0, list === "highs");
 }
+/** The filters that leave nothing of a list, whatever the day: a list of rises under "Fell", new highs under "New low", a volume above its average under "below its average". */
+const only = (choice: string, way: 1 | -1): boolean => {
+  const c = parseCustom(choice);
+  return c?.kind === "range" ? (way > 0 ? c.from != null && c.from >= 0 : c.to != null && c.to <= 0) : choice === (way > 0 ? "up" : "down");
+};
+type ListFilters = { mv: string; wk: string; vol: string };
+const RULED_OUT: Record<ListId, [by: keyof ListFilters, test: (v: string) => boolean, instead: ListId] | null> = {
+  gainers: ["mv", (v) => only(v, -1), "losers"], losers: ["mv", (v) => only(v, 1), "gainers"], highs: ["wk", (v) => v === "nl", "lows"], lows: ["wk", (v) => v === "nh", "highs"],
+  spikes: ["vol", (v) => v === "under", "traded"], traded: null };
+/** The list the page shows: the one picked, or the one the filters ask for where they rule the picked one out ("Fell" over Gainers was an empty list; it is Losers). */
+export function listFor(list: ListId, f: ListFilters): ListId {
+  const r = RULED_OUT[list];
+  return r && r[1](f[r[0]]) ? r[2] : list;
+}
+/** What picking a list changes: the list, and the one filter that would rule it out taken off, so a list pressed is the list shown. */
+export function pickList(list: ListId, f: ListFilters): Partial<ListFilters> & { list: ListId } {
+  const r = RULED_OUT[list];
+  return r && r[1](f[r[0]]) ? { list, [r[0]]: "" } : { list };
+}
 /** A name as a sentence says it: no "Ltd" at its end. */
 export const shortName = (n: string): string => n.replace(/[ ,]+(Ltd|Limited|Inc|Incorporated|Corp|Corporation|plc|Co)\.?$/i, "");
 

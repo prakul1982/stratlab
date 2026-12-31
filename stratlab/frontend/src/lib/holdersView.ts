@@ -11,7 +11,7 @@ export interface HoldingRow {
   /** filed under another name than the quarter before (LIC as "LICI ULIP-GROWTH FUND"): the same holder, not gone (DF-016) */
   renamed?: boolean; prev_names?: string[];
   /** what the app keeps of the company, where it has a price: ₹ crore, ₹, % over a year, and the holder's shares at that close in ₹ */
-  sector?: string | null; cap?: number | null; last?: number | null; last_at?: string | null; chg_1y?: number | null; value?: number | null;
+  sector?: string | null; cap?: number | null; last?: number | null; last_at?: string | null; last_live?: boolean; chg_1y?: number | null; value?: number | null;
 }
 
 export const HOLD_VIEW = { show: "all", change: "", sector: "", stake: "", quarter: "", x: "pct", y: "row", size: "value", tint: "change", cols: "" };
@@ -74,7 +74,7 @@ export function holderSums(rows: HoldingRow[]) {
   const held = rows.filter((r) => r.pct != null), priced = held.filter((r) => r.value), at = priced.map((r) => r.last_at ?? "").sort().pop() ?? "";
   const of = (...c: string[]) => rows.filter((r) => c.includes(r.change ?? "")), least = (rs: HoldingRow[]) => rs.map((r) => r.pct_change ?? 0).sort((a, b) => a - b)[0];
   const gone = of("dropped"), cut = of("down"), more = of("up"), fresh = of("new");
-  return { held: held.length, worth: priced.reduce((a, r) => a + r.value!, 0), priced: priced.length, at: at.slice(0, 10), cut: cut.length, most: cut.length ? least(cut) : null, more: more.length, fresh: fresh.length, gone: gone.map((r) => r.symbol) };
+  return { held: held.length, worth: priced.reduce((a, r) => a + r.value!, 0), priced: priced.length, at: at.slice(0, 10), live: priced.some((r) => r.last_live), cut: cut.length, most: cut.length ? least(cut) : null, more: more.length, fresh: fresh.length, gone: gone.map((r) => r.symbol) };
 }
 export const quarterName = (q: string) => `To ${fmtDate(q)}`;
 

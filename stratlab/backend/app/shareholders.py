@@ -1268,7 +1268,7 @@ def with_market(rows: list[dict]) -> list[dict]:
     for r in rows:
         f = ctx.facts(r["symbol"])
         last = f["last"]
-        out.append({**r, "sector": f["sector"], "cap": f["cap"], "last": last, "last_at": f["last_at"], "chg_1y": (ctx.snaps.get(r["symbol"]) or {}).get("chg_1y"),
+        out.append({**r, "sector": f["sector"], "cap": f["cap"], "last": last, "last_at": f["last_at"], "last_live": f["last_live"], "chg_1y": (ctx.snaps.get(r["symbol"]) or {}).get("chg_1y"),
                     "value": round(r["shares"] * last) if last and r["shares"] else None})
     return out
 

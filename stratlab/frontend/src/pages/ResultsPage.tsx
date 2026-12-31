@@ -1,3 +1,4 @@
+import { lastSaid } from "../lib/lastPrice";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
@@ -36,7 +37,7 @@ const todayIn = (region: Region): string | null => dayIn(new Date(), marketTz(re
 function capCell(r: ResultRow, live: number | null | undefined, fmt: (v: number) => string) {
   const cap = capAt(r.cap, r.last, live);
   if (cap == null) return <span className="k-muted">–</span>;
-  const basis = live != null && r.last ? "At the price beside it" : r.last_at ? `At the close of ${resultDay(r.last_at)}` : null;
+  const basis = live != null && r.last ? "At the price beside it" : r.last_at ? `At the ${r.last_live ? "price" : "close"} of ${resultDay(r.last_at)}` : null;
   return <span title={[r.band ? `${SIZE_NAME[r.band]} company` : null, basis].filter(Boolean).join(" · ") || undefined}>{fmt(cap)}</span>;
 }
 
@@ -58,7 +59,7 @@ interface Quarter { sales: number | null; profit: number | null; of: string | nu
 export interface ResultRow {
   region: Region; symbol: string; name: string | null; date: string; when: string | null; purpose: string; url: string | null;
   mine?: boolean; out?: { at: string; title: string; url: string | null; numbers: ResultNumber[] } | null;
-  cap?: number | null; band?: string | null; sector?: string | null; last?: number | null; last_at?: string | null; fo?: boolean; indices?: string[];
+  cap?: number | null; band?: string | null; sector?: string | null; last?: number | null; last_at?: string | null; last_live?: boolean; fo?: boolean; indices?: string[];
   q?: Quarter | null; moves?: Moves | null; mv_days?: number;
 }
 /** One day of a week: how many companies it has and how many of them came in this answer (DE-026). */
@@ -222,7 +223,7 @@ function WeekTables({ w, look, today, region, scope, n, dayMore, dayEnd, dayBusy
         return <span className={late ? "res-px" : undefined} title={x.at ? `Read ${fmtTime(x.at, { tz: marketTz(region), zone: true })}` : undefined}>{price(x.price, cur, region === "IN" ? 2 : undefined)}
           {late && <span className="k-note k-muted res-px-at" data-testid="res-px-at">{late}</span>}</span>;
       }
-      return r.last == null ? <span className="k-muted">–</span> : <span className="k-muted" title={r.last_at ? `Last close, ${resultDay(r.last_at)}` : "Last close"}>{price(r.last, cur, region === "IN" ? 2 : undefined)}</span>;
+      return r.last == null ? <span className="k-muted">–</span> : <span className="k-muted" title={lastSaid(r, resultDay)}>{price(r.last, cur, region === "IN" ? 2 : undefined)}</span>;
     } },
     { key: "day", header: "Day", numeric: true, brief: true, cell: (r) => {
       const x = quotes[r.symbol];

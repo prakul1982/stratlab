@@ -2845,12 +2845,12 @@ def nse_quotes(symbols: list[str]) -> dict[str, dict]:
     return got
 
 
-def with_nse_close(region: str, rows: list[dict], day_key: str, change_key: str | None = None) -> list[dict]:
-    """Indian rows with the company page's close (R6O-009); other markets as they are."""
+def with_nse_close(region: str, rows: list[dict], day_key: str, change_key: str | None = None, closed: str | None = None) -> list[dict]:
+    """Indian rows with the company page's close (R6O-009); other markets as they are. `closed`: see page_close.overlay."""
     if region != "IN" or not rows:
         return rows
     from . import page_close
-    return page_close.overlay(rows, nse_quotes([r.get("symbol") for r in rows]), day_key, change_key)
+    return page_close.overlay(rows, nse_quotes([r.get("symbol") for r in rows]), day_key, change_key, closed)
 
 
 @app.post("/research/scan")
@@ -7266,7 +7266,7 @@ def screens_run(req: ScreenRunReq, profile=Depends(current_profile)):
     """The companies that meet the filters, from the stored index (never a data source or AI per request)."""
     try:
         got = screens.run(req.region, req.filters or {}, req.sort, req.desc, req.limit, req.offset, points=req.points, periods=req.periods)
-        got["rows"] = with_nse_close(got["region"], got["rows"], "price_at")      # the company page's close (R6O-009)
+        got["rows"] = with_nse_close(got["region"], got["rows"], "price_at", closed=stock_pages.last_close(got["region"])[0].isoformat())      # the company page's close (R6O-009)
         # the evening of a session whose closes aren't in the list yet: "Latest 8 Oct · 9 Oct due about 18:30 IST" (R8B-008)
         got["pending"] = stock_pages.day_due(got["region"], got.get("as_of_newest") or got.get("as_of"))
         return ok(got)

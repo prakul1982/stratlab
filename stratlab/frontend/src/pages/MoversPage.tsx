@@ -5,7 +5,7 @@ import { api, ApiError } from "../lib/api";
 import { bigMoney, fmtDate, pct, price } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { useRegion, type Region } from "../lib/research";
-import { LISTS, LIST_META, MOVES, VOLUMES, WEEKS, countLine, everyOf, filterMovers, WITHIN, listOf, offHigh, offLow, shortName, times, type EveryRow, type ListId, type MoverRow, type MoversView } from "../lib/movers";
+import { LISTS, LIST_META, MOVES, VOLUMES, WEEKS, countLine, everyOf, filterMovers, WITHIN, listFor, listOf, offHigh, offLow, pickList, shortName, times, type EveryRow, type ListId, type MoverRow, type MoversView } from "../lib/movers";
 import { OWN, overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf, useOwnMoves } from "../lib/ownPeriod";
 import { TYPED, useViewState } from "../lib/viewState";
 import "./movers.css";
@@ -47,7 +47,7 @@ export function MoversPage() {
   const { view: v, set, reset } = useViewState(`movers.${region}`, DEFAULTS, ALLOWED);
   const phone = usePhone();
   const STEP = STEPS[phone ? 1 : 0];
-  const list = v.list as ListId;
+  const list = listFor(v.list as ListId, v);
   const minCap = MIN_CAPS[region].some((o) => o.value === v.min) || parseCustom(v.min)?.kind === "range" ? v.min : "";
   // a link from before the distance from the high and the low were their own choices (wk=h5)
   const near = (side: "h" | "l") => (v.wk[0] === side ? v.wk.slice(1) : ""), wk = v.wk === "nh" || v.wk === "nl" ? v.wk : "", hi = v.hi || near("h"), lo = v.lo || near("l");
@@ -219,7 +219,7 @@ export function MoversPage() {
                   csv: locked ? null : { name: `movers ${name} ${meta.label}`, label: tableLabel, columns: cols, rows },
                   body: () => (
                     <BehindPart label="The movers" info={`From each stock's ${view.live && line ? line.source : `daily close${asOf ? ` of ${asOf}` : ""}`}. A stock with no trade on that day is left out. ${what}`}>
-                      <div className="mv-lists"><ChipBar label="List" wrap value={list} onChange={(k) => set({ list: k })} options={LISTS.map((k) => ({ value: k, label: LIST_META[k].label }))} />{!phone && picks}</div>
+                      <div className="mv-lists"><ChipBar label="List" wrap value={list} onChange={(k) => set(pickList(k as ListId, v))} options={LISTS.map((k) => ({ value: k, label: LIST_META[k].label }))} />{!phone && picks}</div>
                       <p className="mv-facts" data-testid="mv-facts">
                         {counted && <span>{counted}</span>}
                         <span><b>{(kept && !locked ? kept.length : view.matching).toLocaleString("en-IN")}</b> {(kept && !locked ? kept.length : view.matching) === 1 ? "company" : "companies"} {view.live ? "traded that day" : "with a close that day"}{changed ? " under these filters" : ""}</span>

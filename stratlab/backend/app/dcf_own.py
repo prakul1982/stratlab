@@ -133,7 +133,7 @@ class Typed:
     def tell(self, kind: str, k: str, v, opened) -> str:
         name, _l, unit = LIMITS[kind][k]
         was = "" if opened is None else f" (it opened at {said(opened, unit)})"
-        self.told.setdefault(D.FULL if kind == "full" else D.BASIC, []).append(f"{name[:1].lower() + name[1:] if name[1:2].islower() else name} {said(v, unit)}{was}")
+        self.told.setdefault(D.FULL if kind == "full" else D.BASIC, []).append(f"{name[:1].lower() + name[1:] if name[1:2].islower() else name}: {said(v, unit)}{was}")
         return f"Yours{'' if opened is None else '; opened at ' + said(opened, unit)}"
 
     def say(self, sheet: str, words: str) -> None:

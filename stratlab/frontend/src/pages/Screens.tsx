@@ -2,7 +2,8 @@ import { paced } from "../lib/addressGuard";
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useApp } from "../lib/app";
-import { asOf, fmtDate, latestDue, marketTz, pct, price, ratio } from "../lib/format";
+import { lastHead, lastLine } from "../lib/lastPrice";
+import { asOf, latestDue, marketTz, pct, price, ratio } from "../lib/format";
 import { REGION_NAME, marginText, screenCap, screenNum, useRegion, type Region } from "../lib/research";
 import {
   NO_FILTERS, conditionCount, screensApi, staleNote, type Bound, type Filters, type RangeId, type SavedPage, type ReadyScreen, type SavedScreen,
@@ -270,15 +271,16 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
   const help = meta?.help ?? {};
   // the first seven columns (and the one sorted by) fit a laptop; the rest are one click away
   const more = useMoreColumns("screens", Math.max(0, cols.length - owns.length - 7));
+  const priceHead = lastHead(out?.rows ?? []);
   const tableCols: Column<ScreenRow>[] = cols.map((c) => c.id === "name"
     ? { key: c.id, header: c.short ?? c.label, rowHeader: true, wrap: true, sortable: true, cell: (r: ScreenRow) => (
       <><Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}>{r.name}</Link><span className="k-sub-line k-note">{r.symbol}{r.sector && <span className="scr-sector"> · {r.sector}</span>}</span>
         {r.surveillance && r.surveillance.length > 0 && <> <SurvBadges region={region} symbol={r.symbol} codes={r.surveillance} /></>}</>) }
-    : { key: c.id, header: c.short ?? c.label, numeric: !c.text, sortable: true, cell: (r: ScreenRow) => {
+    : { key: c.id, header: c.id === "price" ? priceHead : c.short ?? c.label, numeric: !c.text, sortable: true, cell: (r: ScreenRow) => {
       if (c.id !== "price" || r.price == null) return c.cell(r, region);
       // a row whose close is of another day than the header's says its own day (R7O-004)
-      const other = r.price_at && out?.as_of && r.price_at.slice(0, 10) !== out.as_of.slice(0, 10);
-      return <>{c.cell(r, region)}{other && <span className="k-sub-line">{fmtDate(r.price_at!.slice(0, 10), { year: false })} close</span>}</>;
+      const line = lastLine(r, priceHead, out?.as_of);
+      return <>{c.cell(r, region)}{line && <span className="k-sub-line">{line}</span>}</>;
     } });
 
   // a column a condition is on is shown with the first six, so the value filtered on is in view (DE-011)
