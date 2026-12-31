@@ -108,11 +108,51 @@ def dividend_rows(uid: str, trades: list[dict], hist_divs: dict[str, list[dict]]
             if fy_of(dv["d"]) in own_years:
                 continue
             day_before = (date.fromisoformat(dv["d"]) - timedelta(days=1)).isoformat()      # held at the start of the ex-date
-            q = sum(us._qty_on(l["changes"], day_before) for l in lots)
+            q = held_before(lots, dv["d"])
             if q > 1e-7:
                 out.append({"d": dv["d"], "sym": sym, "amount": round(q * us._after_factor(sp, day_before) * dv["per_share"], 4),
                             "tds": None, "src": "estimated"})
     return sorted(out, key=lambda r: r["d"])
+
+
+def traded_dividends(uid: str, t: date) -> tuple[set[str], list[dict]]:
+    """(tickers with US trades here, each dividend estimated on the shares those trades held on its ex-date), in the row shape
+    money_dividends.estimate gives. Tax tools and the tax report took a US stock's dividends from today's holding even for someone who had
+    entered every trade: ₹117 there beside ₹691 on US stocks tax for the same year (31 Dec 2026). Now both count the same shares."""
+    trades = us.load(uid)["trades"]
+    if not trades:
+        return set(), []
+    h = stock_history(trades, t)
+    known = {x["sym"] for x in trades} - set(h["missing"])
+    names = us.names(trades, _known(uid))
+    # more shares in My Holdings than the trades leave: some purchases aren't entered (the page's own "gaps"), so the holding stays the better count
+    left = open_now(us.match(trades, h["splits"]), h["splits"], t)
+    known -= {i["symbol"] for i in holdings.load(uid)["items"] if holdings.market_of(i) == "US" and float(i.get("qty") or 0) > left.get(i["symbol"], 0.0) + 1e-6}
+    out = []
+    for sym in sorted(known):
+        sp = h["splits"].get(sym) or []
+        lots = us.replay([x for x in trades if x["sym"] == sym], sp, "9999-12-31")
+        for dv in h["dividends"].get(sym) or []:
+            q = held_before(lots, dv["d"])
+            if q > 1e-7 and dv["d"] <= t.isoformat():
+                f = us._after_factor(sp, (date.fromisoformat(dv["d"]) - timedelta(days=1)).isoformat())
+                out.append({"d": dv["d"], "ex": dv["d"], "sym": sym, "name": names.get(sym) or "", "isin": "", "qty": round(q * f, 4), "ps": dv["per_share"],
+                            "amount": round(q * f * dv["per_share"], 4), "tds": None, "cur": "USD", "src": "estimated", "label": "Dividend"})
+    return known, out
+
+
+def open_now(m: dict, splits: dict[str, list[dict]], t: date) -> dict[str, float]:
+    """The shares the trades leave open, in today's (split-adjusted) shares, by ticker."""
+    have: dict[str, float] = {}
+    for l in m["open"]:
+        have[l["sym"]] = have.get(l["sym"], 0.0) + l["qty"] * us._after_factor(splits.get(l["sym"]) or [], t.isoformat())
+    return have
+
+
+def held_before(lots: list[dict], ex: str) -> float:
+    """The shares of some lots held at the start of an ex-date."""
+    day_before = (date.fromisoformat(ex) - timedelta(days=1)).isoformat()
+    return sum(us._qty_on(l["changes"], day_before) for l in lots)
 
 
 def avg_rate(year: dict | None) -> float:
@@ -253,9 +293,7 @@ def view(profile, fy: int | None = None, cy: int | None = None) -> dict:
         open_lots.append({"symbol": l["sym"], "bought": l["d"], "qty": round(l["qty"], 6), "cost_usd": round(l["cost_usd"], 2),
                           "term": "LT" if lt else "ST", "long_from": None if lt else (add_months(l["d"], us.LT_MONTHS) + timedelta(days=1)).isoformat()})
     # My Holdings' US stocks the trades don't cover
-    have: dict[str, float] = {}
-    for l in m["open"]:
-        have[l["sym"]] = have.get(l["sym"], 0.0) + l["qty"] * us._after_factor(h["splits"].get(l["sym"]) or [], t.isoformat())
+    have = open_now(m, h["splits"], t)
     gaps = []
     for i in holdings.load(uid)["items"]:
         if holdings.market_of(i) != "US":

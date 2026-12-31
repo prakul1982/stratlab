@@ -410,3 +410,20 @@ def test_the_tax_report_and_itr_say_when_splits_are_missing_or_a_sale_has_no_pur
     cg = next(t for t in c.get("/money/itr?fy=2025", headers=PRO).json()["tables"] if t["key"] == "cg")
     assert any(n == "US shares: " + warn for n in cg["notes"])
     assert R.us_warning([], {}) is None
+
+
+def test_a_years_us_dividends_are_the_same_in_tax_tools_as_on_us_stocks_tax(w):
+    """31 Dec 2026: Tax tools counted a US stock's dividends on today's holding (none held: ₹0) while US stocks tax and the ITR export counted the shares
+    the entered trades held on each ex-date, so the year's total tax was short of income the same site had worked out."""
+    c = w["client"]
+    add(c, PRO, "2022-03-15", "B", "MSFT", 10, 250, 1)
+    tools = lambda fy: (next(x for x in c.get("/money/dividends", headers=PRO).json()["years"] if x["fy"] == fy).get("us") or {"gross": 0})["gross"]
+    paid = {}
+    for y in c.get("/money/us-tax", headers=PRO).json()["years"]:
+        got = c.get(f"/money/us-tax?fy={y['fy']}", headers=PRO).json()
+        paid[y["fy"]] = next(x for x in got["years"] if x["fy"] == y["fy"])["dividends"]["inr"]
+    fy = next(k for k, v in paid.items() if v > 0)
+    assert all(tools(k) == pytest.approx(v, abs=1) for k, v in paid.items())
+    # more in My Holdings than in the trades: the trades are not the whole story, so the holding is counted
+    assert c.put("/holdings", headers=PRO, json={"items": [{"symbol": "MSFT", "qty": 100, "avg": 150, "market": "US"}]}).status_code == 200
+    assert tools(fy) > paid[fy] * 5
