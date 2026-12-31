@@ -279,3 +279,35 @@ def test_a_missing_space_after_an_and_sign_is_put_back():
     from app.theme_engine.narrative.blurbs import tidy
     assert tidy("The company is in IT Sales &Services.") == "The company is in IT Sales & Services."
     assert tidy("GVT&D and AT&T and P &L.") == "GVT&D and AT&T and P &L."
+
+
+# ---------- point 2 of the four: every company a median leaves out is named with a reason ----------
+def test_a_figure_only_the_industrys_median_leaves_out_is_listed_with_care():
+    from datetime import date
+    from app.theme_engine.docs import workbook as W
+    from tests.theme_engine.r2b_fixtures import golden
+    m = golden("nbfcs")[0]
+    sh = W._Builder(m, date(2026, 12, 30)).build().get("Figures with care")
+    rows = {(sh.cells[(r, 2)].value, sh.cells[(r, 4)].value): sh.cells[(r, 8)].value for (r, c) in sh.cells if c == 2 and r > 4}
+    out = [(e.symbol, a.metric) for a in m.aggregates.values() if a.scope.startswith("family:") and a.method == "median" and a.metric in ("gnpa", "nii_assets")
+           for e in a.excluded if "F7: outside" in e.why]
+    assert out and all((s, W.HEAD_OF[k]) in rows for s, k in out)
+    assert "industry's median" in rows[("SBICARD", "Net interest income / assets")]
+
+
+# ---------- point 1 of the four: a company with no close of its own, beside its peers' multiples ----------
+def test_a_company_with_no_close_says_the_day_of_its_peers_multiples():
+    from app.company_engine import serve
+    from app.company_engine.docs import deck
+    from app.company_engine.model import build as MB
+    from tests.company_engine import test_cfix193_peers as T
+    inp = T.FX.golden("gensoleng")
+    c = T.FX.companies()["gensoleng"]
+    m = serve.build(c["region"], c["symbol"], built_at=T.BUILT_AT, inputs=inp, readers=MB.Readers(peer_facts=T._peer_reader(inp))).model
+    own = GL.source_line(deck.build(m))
+    assert "exchange closes of " in own
+    bare = m.model_copy(update={"header": m.header.model_copy(update={"prices_as_of": None}),
+                                "peers": m.peers.model_copy(update={"members": [p.model_copy(update={"price_at": "2026-12-22"}) for p in m.peers.members]})})
+    assert "exchange closes of 22 Dec 2026" in GL.source_line(deck.build(bare))
+    none = bare.model_copy(update={"peers": m.peers.model_copy(update={"members": [p.model_copy(update={"price_at": None}) for p in m.peers.members]})})
+    assert "exchange closes of" not in GL.source_line(deck.build(none))

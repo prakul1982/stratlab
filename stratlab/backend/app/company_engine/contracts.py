@@ -323,6 +323,7 @@ class PeerMember(Contract):
     family: str = ""                     # phase 1 (additive, K6): the member's own lens family ("" when unknown: not in the median)
     figures: dict[str, FigureValue] = {}
     source: SourceRef | None = None
+    price_at: str | None = None          # ov r1 (additive): the day of the close its multiples stand on
 
 
 class Peers(Contract):

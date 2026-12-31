@@ -86,6 +86,7 @@ VALUATION = {"cap": "amt", "pe": "x", "pb": "x", "ev_ebitda": "x", "div_yield": 
 QUARTER_FIELDS = {"sales": "amt", "profit": "amt", "other_income": "amt", "exceptional": "amt", "opm": "pct", "operating_margin": "pct", "eps": "price",
                   "sales_yoy": "chg", "profit_yoy": "chg"}
 HOLD_FIELDS = ("promoter", "fii", "dii", "govt", "public", "others", "pledge_pct")
+PEERS_DAY = "peers:prices_as_of"          # ov r1: the closes its peers' multiples stand on, by the one rule a theme's price day has
 HEADER_DATES = ("prices_as_of", "figures_as_of", "latest_filing_at", "built_at")
 PEERS = "peers"
 
@@ -326,6 +327,10 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         if k == "next_results":
             return Resolved((model.next_results.date if model.next_results else None), "date")
         raise UnknownRef(ref)
+    if ref == PEERS_DAY:
+        from ...theme_engine.model.build import prices_as_of
+        return Resolved(prices_as_of([p.price_at for p in model.peers.members if p.price_at and any(
+            k in p.figures and p.figures[k].usable() for k in ("pe", "pb", "cap", "ev_ebitda"))]), "date")
     if ref.startswith("co:"):
         parts = ref.split(":", 2)
         if len(parts) != 3:
