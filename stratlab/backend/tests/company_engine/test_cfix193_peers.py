@@ -120,7 +120,7 @@ def test_the_scatter_moves_to_a_multiple_the_company_has(built):
     assert (b["meta"]["x_label"], b["meta"]["y_label"]) == ("ROCE (%)", "EV/EBITDA (x)")
     assert m.header.symbol in [p["symbol"] for p in b["meta"]["points"]] and b["how_to_read"].endswith("The company is marked.")
     assert "at the close of" in dated_title(s)
-    assert s["headline"] == "Gensol Engineering earns the least on its capital, and every peer is priced higher"       # (deck241)
+    assert s["headline"] == "Gensol Engineering earns the least on its capital, and every peer is priced higher on EV/EBITDA"       # (deck241; ov r27: by which multiple)
 
 
 def test_a_company_with_its_multiple_keeps_its_wording_and_axes(built):

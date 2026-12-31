@@ -72,9 +72,10 @@ def coins_over(ctx: Ctx) -> Block | None:
         return None
     fin = ctx.lender or ctx.insurer
     sign, coin = R.coin(m)
+    apart = per100.lost_outside(m, Y)           # ov r28: a loss on what it holds is not spent
     rows = [{"key": p["key"], "name": p["name"], "cell": cell(ctx, f"per100:{p['key']}@{Y}")} for p in split]
-    return draw("coins_over", "coins", rows, f"A coin is one {coin} in a hundred of the year's {'revenue' if fin else 'sales'}: the ringed ones are spent beyond what "
-                "comes in.", 4.4, sign=sign, total=cell(ctx, f"per100:spent@{Y}"), count=[{"text": "Spent for every "}, cell(ctx, f"per100:all@{Y}"),
+    return draw("coins_over", "coins", rows, f"A coin is one {coin} in a hundred of the year's {'revenue' if fin else 'sales'}: the ringed ones are {'spent' if not apart else 'costs and losses'} beyond what "
+                "comes in.", 4.4, sign=sign, total=cell(ctx, f"per100:spent@{Y}"), count=[{"text": "Costs and losses for every " if apart else "Spent for every "}, cell(ctx, f"per100:all@{Y}"),
                                                                                        {"text": " of revenue" if fin else " billed"}],
                 under=[cell(ctx, f"per100:short@{Y}"), {"text": " more than comes in: a net loss of "}, cell(ctx, f"st:profit@{Y}#size"), {"text": " in the year"}],
                 beyond="beyond it", lead=[{"text": f"Each coin stands for one {coin} in a hundred of the "}, cell(ctx, f"st:sales@{Y}"),
@@ -277,11 +278,11 @@ def parts(ctx: Ctx, items: list[dict], of: str, when: str) -> Block | None:
 
 
 # ---------- filings ----------
-def filings(items: list[dict]) -> Block | None:
+def filings(items: list[dict], filed_with: str = "the exchange") -> Block | None:
     rows = [{"on": i["on"], "date": i["date"], "name": i["name"], "text": i["kind"], "key": i.get("key", "")} for i in items if i.get("on")]
     if not rows:
         return None
-    return draw("dated_line", "drawn_events", rows, "Each mark is a filing with the exchange on its day, oldest at the left" + (
+    return draw("dated_line", "drawn_events", rows, f"Each mark is a filing with {filed_with} on its day, oldest at the left" + (
         "; results in orange." if any(r["key"] == "results" for r in rows) else "."), 3.0)
 
 

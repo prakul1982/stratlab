@@ -121,9 +121,11 @@ def peers(ctx: Ctx):
     xl, yl = _label(x, ctx), _label(y, ctx)
     # ov r1 (RenovoRx, priced on its book value with no return stored: circles of four of its ten peers and not of itself): where the company has the
     # multiple and no circle, the bars show it beside every peer that has it; nor (Embecta: three circles for its ten peers) where it has neither
-    # and fewer than half of its peers have both
+    # and fewer than half of its peers have both; nor (Ryerson, a loss maker: five peers' circles under the title of its own EBITDA margin) where it has
+    # neither of the two and another of the page's figures to be set beside theirs
     drawn_ = any(p.get("me") for p in pts)
-    alone = not drawn_ and (usable(ctx, f"co:{sym}:{y}") or len(pts) * 2 < len(members))
+    alone = not drawn_ and (usable(ctx, f"co:{sym}:{y}") or len(pts) * 2 < len(members) or
+                             not usable(ctx, f"co:{sym}:{x}") and any(usable(ctx, f"co:{sym}:{k}") for k, _l in cols if k in HEAD_WORDS))
     if len(pts) >= 3 and not alone:
         # cfix191 (the live MARUTI deck's "P/E (%)"): each axis names its own measure's unit (a multiple "x", a return "%"), never the
         # chart's one default unit for both
@@ -538,8 +540,8 @@ def events(ctx: Ctx):
     joined = any("events" in j["into"] for j in ctx.joins)          # cfix191: another page's few items join this page (base.join)
     blocks = [S.visual("event_line", "events", "Filings and events, newest first",
                        {"items": [{k: v for k, v in x.items() if k not in ("on", "key")} for x in items], "cols": 2 if joined else card_cols(len(items))},
-                       "Each card is one filing with the exchange: its date, what kind it is and its own title.", min_h=2.4)]
-    blocks = DR.lead(DR.filings(items), blocks)          # rel247: the same filings on a line of dates
+                       f"Each card is one filing with {R.filed_with(ctx.model.header.region)}: its date, what kind it is and its own title.", min_h=2.4)]
+    blocks = DR.lead(DR.filings(items, R.filed_with(ctx.model.header.region)), blocks)          # rel247: the same filings on a line of dates
     rows = [S.row(f"e{i}", {"date": cell(ctx, f"event:{i}:date"), "what": quoted(_cut(listed(e), LIST_WORDS), "filing"),
                             "link": {"text": "Filing", "url": e.source.ref} if e.source and e.source.ref.startswith("http") else {"text": "–"}})
             for i, e in evs]

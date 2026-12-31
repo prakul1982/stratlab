@@ -364,7 +364,9 @@ def _after_tax(ctx: Ctx) -> list[dict]:
     if abs(got - left) <= AFTER_TAX * abs(got) or abs(got - left) <= raw(ctx, pbt) * 0.02 + 2:          # (the rate is stated in whole points, the amounts in whole crores)
         if raw(ctx, pbt) > 0 > raw(ctx, tax) and got > raw(ctx, pbt) * 1.02:          # (Suzlon Energy: ₹2,422 cr before tax and ₹3,163 cr after it, and no word on why)
             return [{"text": "Tax was a credit in the year, at a stated rate of "}, cell(ctx, tax), {"text": ": that is why net profit of "}, cell(ctx, net),
-                    {"text": " is above profit before tax of "}, cell(ctx, pbt), {"text": "."}]
+                    # (Eastern Treads: "net profit of ₹0.1 cr is above profit before tax of ₹0.1 cr": two amounts that print the same are said once)
+                    *([{"text": " is above profit before tax."}] if cell(ctx, pbt)["text"] == cell(ctx, net)["text"] else
+                      [{"text": " is above profit before tax of "}, cell(ctx, pbt), {"text": "."}])]
         return []
     more = got > left
     return [{"text": "Net profit of "}, cell(ctx, net), {"text": f" is {'more' if more else 'less'} than profit before tax of "}, cell(ctx, pbt),

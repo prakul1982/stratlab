@@ -24,6 +24,7 @@ from ..layout.grid import Box
 from ..layout.scene import Scene
 from .base import drop, frame, names_note, narrow, note
 from .mix import text_on
+from ...what_it_does import credit_words
 
 PIC = tk.T["picture"]
 RAMP = PIC["ramp"]
@@ -598,6 +599,10 @@ def part_share(rows: list[dict], *, w: float, h: float, title: str = "", how: st
         used += hh
     if used > room + 1e-6:
         sc.overflow.append(f"{sc.id}: the companies need {used:.2f} in, there are {room:.2f}")
+    # ov r1 (Oil and gas: "The lines on ConocoPhillips, Occidental Petroleum and Expand Energy are from Wikipedia" under five rows, Expand Energy's not
+    # among them for want of room): the credit is of the rows drawn
+    if foot and (full := credit_words([said(r_["name"]) for r_ in rows if r_.get("theirs")])):
+        foot = " ".join(foot.replace(full, credit_words([said(r_["name"]) for r_, _h in keep if r_.get("theirs")])).split())
     air = min(0.14, max(0.0, (room - used) / max(len(keep), 1)))
     scale_top = KEPT_MAX if bar is None or bar.get("max") is None else bar["max"]
     for i, (r_, hh) in enumerate(keep):

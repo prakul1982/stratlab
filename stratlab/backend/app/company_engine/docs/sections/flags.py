@@ -19,6 +19,7 @@ from ....theme_engine.docs import spec as S
 from ...flags import rules as RL
 from ...flags import wording as W
 from ...narrative import headlines as H
+from .. import refs as R
 from .base import CARDS_MIN, Ctx, cell, quoted, section, text, usable
 
 AUDIENCES = ("basic", "pro", "owner", "admin")       # widest first
@@ -211,7 +212,7 @@ def said_table(ctx: Ctx, flags: list, bid: str):
     if not rows:
         return None
     return S.table(bid, "In the company's or the agency's own words", [S.col("check", "Check"), S.col("said", "As filed")], rows,
-                   "Quoted as filed with the exchange, beside the check it explains.", priority=2)
+                   f"Quoted as filed with {R.filed_with(ctx.model.header.region)}, beside the check it explains.", priority=2)
 
 
 def _standing_text(f) -> str:

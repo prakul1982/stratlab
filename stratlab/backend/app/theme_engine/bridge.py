@@ -262,7 +262,7 @@ def _picture(kind: str, meta: dict, m: dict) -> tuple[list[dict], dict]:
         return [{"name": txt(d.get("name")), "value": d.get("value"), "display": txt(d.get("cell")), "size": d.get("size")}
                 for d in meta.get("dots") or []], {**m, "bench": _cell(meta.get("bench"))}
     if kind == "part_share":
-        return [{"name": txt(r.get("name")), "sales": _cell(r.get("sales")), "share": txt(r.get("share")), "does": txt(r.get("does")),
+        return [{"name": txt(r.get("name")), "sales": _cell(r.get("sales")), "share": txt(r.get("share")), "does": txt(r.get("does")), "theirs": bool(r.get("theirs")),
                  "cells": {k: _cell(c) for k, c in (r.get("cells") or {}).items()}} for r in meta.get("rows") or []], \
             {**m, "cols": list(meta.get("cols") or []), "whole": _cell(meta.get("whole")), "must": meta.get("must") or 5}
     if kind == "price_profit" and meta.get("years"):          # rel247: no kept closes, its filed years drawn instead (viz/bold_account.ground)

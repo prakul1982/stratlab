@@ -69,6 +69,16 @@ def outside(model: CompanyModel, year: str) -> str:
     return "sales" if v["sales"] is not None and v["profit"] > v["sales"] else ""
 
 
+def lost_outside(model: CompanyModel, year: str) -> bool:
+    """ov r28 (Cannae Holdings: "For every $100 it bills, it spends $221.20", its operating costs $125 of each $100 and most of the $513 m lost on what it holds):
+    whether half of a year's loss or more is neither running costs, wear nor interest by the filed lines, so that it was lost and not spent. A lender's or
+    an insurer's costs are its own."""
+    v = {k: _line(model, k, year) for k in ("ebitda", "profit", "dep", "interest")}
+    if _fin(model) or v["ebitda"] is None or (v["profit"] or 0) >= 0:
+        return False
+    return v["ebitda"] - v["profit"] - (v["dep"] or 0.0) - (v["interest"] or 0.0) >= MOST_OUTSIDE * -v["profit"]
+
+
 def credit(model: CompanyModel, year: str) -> str:
     """What stands between a profit before tax and a net profit above it, in words: a tax credit where the filed rate is below nil, the share of
     associated companies' profit where a tax was paid all the same, and either where no rate is filed."""
@@ -83,7 +93,8 @@ def _two(model: CompanyModel, year: str, lost: bool) -> list[dict]:
         return []
     # (two parts that end in half a hundredth each would print as 100.01)
     kept = float(_half_up(profit / sales * 100.0, 2))
-    rest = {"key": "costs", "name": "All its costs and tax, less any other income", "value": 100.0 - kept}
+    what = "costs, losses and tax" if lost and lost_outside(model, year) else "costs and tax"
+    rest = {"key": "costs", "name": f"All its {what}, less any other income", "value": 100.0 - kept}
     return [rest] if lost else [rest, {"key": "profit", "name": "Profit kept", "value": kept}]
 
 

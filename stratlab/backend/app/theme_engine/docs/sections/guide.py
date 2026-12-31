@@ -7,7 +7,7 @@ from __future__ import annotations
 from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import spec as S
-from .base import Ctx, count_spans, raw, shown_layers, size_why, sized_layers, usable, with_cap
+from .base import Ctx, by_revenue, count_spans, raw, shown_layers, size_why, sized_layers, usable, with_cap
 from .figures import economics
 from .overview import _insight_item, kpi_tiles
 
@@ -202,10 +202,14 @@ def lanes(ctx: Ctx) -> DocSection | None:
     most = OWN_MAX if len(counted_) <= OWN_MAX else OWN_MAX - 1          # the last lane names the smaller parts
     big = {x.def_.id for x in sized_layers(ctx)[:most]}
     rest = [x for x in counted_ if x.def_.id not in big]
-    by_value = True
+    ranked = {"revenue": False, "cap": False}
     for x in [x for x in counted_ if x.def_.id in big]:     # design round 1: the largest parts with a company counted (the others a line)
-        top = with_cap(ctx, x.members or x.adjacent)[:LARGEST]
-        by_value = by_value and usable(ctx, f"co:{top[0]}:cap") if top else by_value
+        # ov r28 (Semiconductors: Applied Materials, Lam Research and KLA beside the revenue bar of the part that page 1 names ASML the largest of, which had no
+        # market value stored): the names are ranked by what the bar beside them measures, as the value chain's are; by market value where no revenue is
+        every = x.members or x.adjacent
+        known = [s for s in every if usable(ctx, f"co:{s}:revenue")]
+        top = (by_revenue(ctx, known) if known else with_cap(ctx, every))[:LARGEST]
+        ranked["revenue" if known else "cap"] = True
         rref = f"layer:{x.def_.id}:revenue:sum"
         lanes_.append({"key": x.def_.id, "name": x.def_.name, "text": S.text_cell(ctx.layer_text.get(x.def_.id, "")),
                        "items": [S.name_cell(m, s) for s in top],
@@ -221,11 +225,11 @@ def lanes(ctx: Ctx) -> DocSection | None:
     if not lanes_:
         ctx.omit("lanes", "the model has no layer with a member")
         return None
+    words_ = " by revenue" if not ranked["cap"] else "" if ranked["revenue"] else " by market value"
     blocks = [S.visual("lanes", "lanes", ("Each part's revenue, and its largest companies" if any("revenue" in x for x in lanes_) else
-                                               "The parts and their largest companies") + (" by market value" if by_value else ""), {"lanes": lanes_},
-                       "Each lane is one part of the industry: what it does, and its largest companies by market value"
-                       + ("." if by_value else ", or by revenue where its largest have no market value stored."), min_h=3.0)]
-
+                                               "The parts and their largest companies") + words_, {"lanes": lanes_},
+                       "Each lane is one part of the industry: what it does, and its largest companies" +
+                       (words_ or " by revenue, or by market value where no revenue is stored") + ".", min_h=3.0)]
     return S.section("lanes", "lanes", "The parts of the industry", H.for_section("lanes", m), blocks)
 
 
@@ -292,7 +296,7 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
     from .lens import NUMBERS_IDS, sector_lens
     m = ctx.model
     secs = sector_lens(ctx, NUMBERS_IDS, "The numbers that matter") or []
-    from .lens import kpi_rows, too_few
+    from .lens import any_company, kpi_rows, too_few
     rows = kpi_rows(ctx)
     if rows:                 # design round 1: what each measure means, with its median or "not disclosed" (it ran to the appendix)
         # lens174 (owner, 16 Dec): the lens page shows the core measures; the guide's cards carry the extended ones: every extended
@@ -307,21 +311,21 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
         cards = [k for k in rows if k["id"] in ids]
         rest = [k["name"] for k in rows if k["id"] not in ids]
         rest_core = [k["name"] for k in rows if k["id"] not in ids and k.get("core", True) and secs and shown_(k)]
-        rest_gone = [k["name"] for k in rows if k["id"] not in ids and k.get("core", True) and not (secs and shown_(k))]          # ov r1 (US REITs: "On the pages before this one: Debt / EBITDA", on none of them)
-        rest_ext = [k["name"] for k in rows if k["id"] not in ids and not k.get("core", True) and not shown_(k)]
+        rest_gone = [k for k in rows if k["id"] not in ids and k.get("core", True) and not (secs and shown_(k))]          # ov r1 (US REITs: "On the pages before this one: Debt / EBITDA", on none of them)
+        rest_ext = [k for k in rows if k["id"] not in ids and not k.get("core", True) and not shown_(k)]
         rest_ext_shown = [k["name"] for k in rows if k["id"] not in ids and not k.get("core", True) and shown_(k)]
         line = " ".join(x for x in (
             # ov r1 (Public sector banks: "On the pages before this one: ..." with no measure's page before it): said only where the lens has its page
             ("On the pages before this one: " + ", ".join(rest_core) + ".") if rest_core else "",
-            ("Also read, and not stored for any company counted: " + ", ".join(rest_gone) + ".") if rest_gone else "",
-            ("Wider measures not stored for any company counted: " + ", ".join(rest_ext) + ".") if rest_ext else "",
+            (f"Also read, and not stored for {any_company(m, rest_gone)}: " + ", ".join(k["name"] for k in rest_gone) + ".") if rest_gone else "",
+            (f"Wider measures not stored for {any_company(m, rest_ext)}: " + ", ".join(k["name"] for k in rest_ext) + ".") if rest_ext else "",
             ("Wider measures disclosed, with no room for a card here: " + ", ".join(rest_ext_shown) + ".") if rest_ext_shown else "") if x)
         items = []
         for k in cards:
             ok = k["status"] == "populated" and usable(ctx, k["ref"])
             items.append({"key": k["id"], "title": S.text_cell(k["name"]), "text": S.text_cell(k["definition"]),
                           "sub": [{"text": "Median "}, S.ref_cell(m, k["ref"])] if ok else
-                          [{"text": "Found for too few companies to compare" if too_few(m, k) else "Not found for any company counted"}]})
+                          [{"text": "Found for too few companies to compare" if too_few(m, k) else f"Not found for {any_company(m, [k])}"}]})
         secs.append(S.section("numbers_means", "numbers", "The numbers that matter",
                               H.headline("lens_means_main" if rest else "lens_means", m),
                               [S.visual("icons", "numbers_means", "What each measure means", {"items": items, "cols": 3 if len(items) <= 9 else 4},
@@ -371,7 +375,7 @@ def _stored(ctx: Ctx, fig: str) -> list | None:
     prints it: its lens row's ref when usable from three companies or more; None when StratLab stores no such median."""
     if not fig:
         return None
-    from .lens import kpi_rows, too_few
+    from .lens import any_company, kpi_rows, too_few
     for k in kpi_rows(ctx):
         if str(k.get("id")) == fig and k.get("status") == "populated" and usable(ctx, k["ref"]) and not too_few(ctx.model, k):
             return [{"text": "Industry median "}, S.ref_cell(ctx.model, k["ref"])]

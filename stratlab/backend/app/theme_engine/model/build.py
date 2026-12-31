@@ -202,11 +202,11 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
     layers = sorted(membership.layers, key=lambda x: (x.order, x.id))
     by_id: dict[str, LayerDef] = {x.id: x for x in layers}
     counted = {s for s, d in decisions.items() if d.counted() and d.layer_id in by_id}
-    for s, kept in consolidation.same_accounts(counted, figures).items():        # ov r1: one set of accounts is counted once, the other named beside it
+    comps = {s: companies.get(s) or Company(symbol=s, region=membership.region, name=s) for s in decisions}
+    for s, kept in consolidation.same_accounts(counted, figures, comps).items():        # ov r1: one set of accounts is counted once, the other named beside it
         decisions[s] = decisions[s].model_copy(update={"role": "adjacent", "reasons": [f"{consolidation.SAME_SAYS} {kept}", *decisions[s].reasons]})
         counted.discard(s)
     seg_members = {s for s, d in decisions.items() if d.role == "conglomerate_segment" and d.confidence in ("high", "medium") and d.layer_id in by_id}
-    comps = {s: companies.get(s) or Company(symbol=s, region=membership.region, name=s) for s in decisions}
     attrs = {s: segments.attribute(comps[s], decisions[s], by_id.get(decisions[s].layer_id), _value(figures.get(s), "revenue"),
                                    theme_words or membership.name) for s in seg_members}
     # vet (live FMCG: "ITC leads with 85.8% of the part's ₹13,044 cr", its whole ₹78,868 cr against a total that leaves it out; TTK

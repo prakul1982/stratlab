@@ -569,6 +569,21 @@ def _above_pbt(d, ln, m):
         return f"{a:g} is not above {b:g}"
 
 
+@claim(r"[Nn]et profit of <(\d+)>[^<]* is above (?:the )?(operating profit \(EBITDA\)|profit before tax|year's sales)(?! of <)")
+def _above_unsaid(d, ln, m):
+    a, y = ln.v(m[1]), ln.cells[int(m[1])]["ref"].split("@")[-1]
+    b = d.v(f"st:{ {'o': 'ebitda', 'p': 'pbt', 'y': 'sales'}[m[2][0]]}@{y}")
+    if a is not None and b is not None and a <= b:
+        return f"{a:g} is not above {b:g}"
+
+
+@claim(r"<(\d+)>[^<.;]* is (above|below) [^<.;]*<(\d+)>")
+def _printed_apart(d, ln, m):
+    a, b = ln.cells[int(m[1])], ln.cells[int(m[3])]
+    if a.get("text") == b.get("text") and a["ref"] != b["ref"]:
+        return f"“{a.get('text')}” is {m[2]} an amount that prints the same"
+
+
 @claim(r"^(Other income and one-offs were half or more of|Other income and one-offs were at least the whole|Net profit was above the operating profit|Net profit was above the year's whole sales)"
        r"[^:]*? in (\w{3} \d{4}): that year's")
 def _outside(d, ln, m):
@@ -633,7 +648,8 @@ def _rank(d, ln, m):
     k = next((v for w, v in _RANK.items() if w in m[2]), None)
     if "operating loss" in m[2]:
         k = "ebitda_margin"
-    y = next((v for w, v in {"a P/E": "pe", "a P/B": "pb", "EV/EBITDA": "ev_ebitda", "a P/EV": "p_ev"}.items() if w in m[4]), None)
+    said = re.search(r"\b(?:an?|on) (P/EV|P/E|P/B|EV/EBITDA)(?![\w/])", m[4])
+    y = {"P/E": "pe", "P/B": "pb", "EV/EBITDA": "ev_ebitda", "P/EV": "p_ev"}[said[1]] if said else None
     mine = d.cells.get(f"co:{m[1]}:{k}")
     if mine is None or value(mine) is None:
         return None

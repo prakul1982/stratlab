@@ -60,23 +60,23 @@ def test_the_four_quarters_medians_say_why_they_miss_a_hundred():
 
 
 def test_a_revenue_filed_under_two_names_stands_in_a_part_s_shares_once():
-    """US Restaurants: "McDonald's leads with 41.4% of the part's $55.5 bn", of which it has 48.5%; the appendix says which rows are in the totals once."""
+    """US Restaurants: "McDonald's leads with 41.4% of the part's $55.5 bn", of which it has 48.5%. ov r28: the second name is one company with the first in
+    every measure, listed with the part with the reason, and no row of the appendix is in a total once."""
     from app.theme_engine import files
     from app.theme_engine.docs.sections.appendix import counted_once
+    from app.theme_engine.figures import consolidation as C
     from tests.theme_engine import r2b_fixtures as F
     m, about = F.golden("us-reits")
-    netted = [(n["symbol"], n["parent"]) for n in m.aggregates["theme:revenue:sum"].extra["netted"]]
-    assert netted
+    twice = [s for s, c in m.companies.items() if any(str(r).startswith(C.SAME_SAYS) for r in c.decision.reasons)]
+    assert twice and not any(s in x.members for x in m.layers for s in twice)
+    for a in m.aggregates.values():
+        assert not set(twice) & set(a.members), a.id
     for lid, rows in m.lens.peer_shares.items():
-        got = {r["symbol"]: r["share"] for r in rows}
-        assert not any(s in got and p in got for s, p in netted)
         total = m.aggregates[f"layer:{lid}:revenue:sum"].value
-        for s, v in got.items():
-            if not any(s in x for x in netted):
-                assert abs(v - m.companies[s].figures.figures["revenue"].value / total * 100) < 0.06
-    assert {r["key"] for r in counted_once(m)} >= {f"once:revenue:{s}:{p}" for s, p in netted}
-    text = str(files.document(m, "analysis", about, None))
-    assert "in the totals once" in text
+        for r in rows:
+            assert abs(r["share"] - m.companies[r["symbol"]].figures.figures["revenue"].value / total * 100) < 0.06
+    assert not [r for r in counted_once(m) if r["key"].startswith("once:revenue")]
+    assert "the same accounts as another company here, counted once" in str(files.document(m, "analysis", about, None))
 
 
 def test_a_company_that_moved_its_year_end_still_has_its_four_years():

@@ -360,7 +360,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
         said.append((s, line))
         rows.append({"key": s, "name": S.name_cell(m, s), "sales": S.ref_cell(m, f"co:{s}:revenue"),
                      **({"share": S.ref_cell(m, own)} if refs.usable(m, own := f"co:{s}:share:{lid}") else {}),
-                     "cells": {k: S.ref_cell(m, f"co:{s}:{k}") for k in keys}, **({"does": S.blurb_cell(m, s, line)} if line else {})})
+                     "cells": {k: S.ref_cell(m, f"co:{s}:{k}") for k in keys}, **({"does": S.blurb_cell(m, s, line)} if line else {}), **({"theirs": True} if credit(ctx, [(s, line)]) else {})})
     med = f"layer:{lid}:{keys[0]}:median"
     does = ("has an income of", "have an income of") if lender else ("sells", "sell")                 # a lender has income, not sales
     short = _with_revenue(ctx, f"layer:{lid}:revenue:sum")
