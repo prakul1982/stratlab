@@ -5,7 +5,7 @@ import { register } from "node:module";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
-const { onChain, onPreview, pictureSums, profitZone, SHAPES, structureTitle, structureWords } = await import("../src/lib/optionPicture.ts");
+const { levelList, onChain, onPreview, pictureSums, profitZone, SHAPES, structureTitle, structureWords } = await import("../src/lib/optionPicture.ts");
 const { STRUCTURES, blankOptions, payoff } = await import("../src/lib/options.ts");
 
 const row = (k, spot = 25280) => { const c = Math.max(4, spot - k + 110), p = Math.max(4, k - spot + 110), q = (x) => ({ bid: x - 1, ask: x + 1, ltp: x, oi: 6500, volume: 1 }), g = (x) => ({ mid: x, iv: 0.1, iv_from: "price" }); return { strike: k, ce: q(c), pe: q(p), ce_g: g(c), pe_g: g(p) }; };
@@ -82,4 +82,24 @@ test("a fresh page opens on a bull call spread, on the next expiry that isn't to
   assert.equal(b.structure, "bull_call_spread"); assert.equal(b.name, "NIFTY bull call spread"); assert.deepEqual(b.legs.map((l) => `${l.side} ${l.opt} ${l.offset}`), ["buy CE 0", "sell CE 4"]);
   assert.equal(firstExpiry(["2026-12-29", "2027-01-05"], "2026-12-29"), "next"); assert.equal(firstExpiry(["2026-12-29", "2027-01-05"], "2026-12-28"), "current");
   assert.equal(firstExpiry(undefined, "2026-12-28"), "current"); assert.equal(firstExpiry(["2026-12-29"], "2026-12-29"), "current");
+});
+
+test("legs with three break-evens say every stretch that ends in profit, not 'nowhere' (31 Dec: a condor with one more bought call)", () => {
+  const s = { ...of("iron_condor"), structure: "custom" };
+  // sell 25,150 call and 24,750 put, buy two 25,450 calls and one 24,600 put, 3 lots of 75, for 73.96 points
+  const legs = [["sell", "CE", 1, 25150, 135.24], ["sell", "PE", 1, 24750, 117.51], ["buy", "CE", 2, 25450, 49.64], ["buy", "PE", 1, 24600, 79.51]].map(([side, opt, lots, strike, fill]) => ({ side, opt, lots, strike, fill, iv: null }));
+  const p = { spot: 25000, expiry: "2026-11-03", lot: 75, units: 3, legs, move: 423, live: false, asOf: null, model: [], rate: 0 }, f = pictureSums(p);
+  assert.equal(f.breakevens.length, 3);
+  const z = profitZone(f, p.spot);
+  assert.match(z.text, /^between 24,6\d\d and 25,2\d\d or above 25,6\d\d$/);
+  assert.equal(z.inside, false);
+  assert.match(structureWords(s, p, f), /makes money if NIFTY finishes between .* or above 25,6\d\d on Tue 3 Nov\./);
+  assert.equal(levelList(["1", "2", "3"]), "1, 2 and 3");
+});
+
+test("a quote's time has no zone and is the exchange's own: noon in Mumbai is noon for a reader anywhere", () => {
+  const pv = { spot: 100, expiry: "2026-12-29", lot: 10, units: 1, legs: [{ side: "buy", opt: "CE", lots: 1, strike: 100, fill: 3 }], greeks: null, model: null };
+  assert.equal(onPreview({ ...pv, spot_ts: "2026-10-28T12:00:29.598229" }).asOf, "2026-10-28T12:00:29.598229+05:30");
+  assert.equal(onPreview({ ...pv, spot_ts: "2026-10-28T06:30:29Z" }).asOf, "2026-10-28T06:30:29Z");
+  assert.equal(onPreview(pv).asOf, null);
 });

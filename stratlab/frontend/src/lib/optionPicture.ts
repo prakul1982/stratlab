@@ -2,6 +2,7 @@
  * own (payoff), so the picture, the summary and the backend agree. Pure, with unit tests. */
 import { curve, type ModelLeg } from "./greeks";
 import { fmtDate } from "./format";
+import { exchangeStamp } from "./marketHours";
 import { heldLegs, levelText, optMoney, payoff, STRUCTURES } from "./options";
 import type { OptChain, OptionStrategy, OptPreview } from "./types";
 
@@ -35,7 +36,7 @@ export function onChain(s: Pick<OptionStrategy, "legs" | "offsetUnit" | "sizing"
 export function onPreview(p: OptPreview): Pictured | null {
   if (!p.units || p.no_live || p.legs.some((l) => l.strike == null || l.fill == null)) return null;
   const all = p.greeks?.model_legs.length === p.legs.length ? p.greeks.model_legs : [];
-  return { spot: p.spot, expiry: p.expiry, lot: p.lot, units: p.units, tick: p.tick, move: move(p.spot, p.model?.atm_iv, p.model?.t), live: !p.recorded, asOf: p.as_of ?? p.spot_ts ?? null, model: all, rate: p.model?.rate ?? 0,
+  return { spot: p.spot, expiry: p.expiry, lot: p.lot, units: p.units, tick: p.tick, move: move(p.spot, p.model?.atm_iv, p.model?.t), live: !p.recorded, asOf: exchangeStamp(p.as_of ?? p.spot_ts), model: all, rate: p.model?.rate ?? 0,
     legs: p.legs.map((l, i) => ({ side: l.side, opt: l.opt, lots: l.lots, strike: l.strike!, fill: l.fill!, iv: p.greeks?.legs[i]?.iv ?? null })) };
 }
 
@@ -61,16 +62,23 @@ export function structureTitle(s: Pick<OptionStrategy, "structure" | "underlying
   const name = STRUCTURES.find((x) => x.id === s.structure)?.name ?? "Your own legs";
   if (!p) return `${name} on ${s.underlying}`;
   const ks = [...new Set(p.legs.map((l) => l.strike))].sort((a, b) => a - b).map((k) => k.toLocaleString("en-IN"));
-  return `${name} at ${ks.length > 1 ? `${ks.slice(0, -1).join(", ")} and ${ks[ks.length - 1]}` : ks[0]}`;
+  return `${name} at ${levelList(ks)}`;
 }
 
-/** Where it ends in profit, in words: "25,079 and 25,521" between, "above 25,521", or none. */
+/** Prices in one line: "24,676, 25,224 and 25,676". */
+export const levelList = (xs: string[]): string => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] ?? "");
+
+/** Where it ends in profit, in words: "between 25,079 and 25,521", "above 25,521", "between 24,676 and 25,224 or above 25,676" (any number of break-evens: legs of
+ * your own can have three or more), or none. `inside` is one stretch with an end on both sides. */
 export function profitZone(f: Pick<PictureSums, "breakevens" | "at">, spot: number, tick?: number | null): { text: string; inside: boolean } | null {
   const b = f.breakevens, t = (v: number) => levelText(v, tick);
-  if (b.length === 1) return f.at(b[0] * 1.01) > 0 ? { text: `above ${t(b[0])}`, inside: false } : { text: `below ${t(b[0])}`, inside: false };
-  if (b.length === 2) return f.at((b[0] + b[1]) / 2) > 0 ? { text: `between ${t(b[0])} and ${t(b[1])}`, inside: true } : { text: `below ${t(b[0])} or above ${t(b[1])}`, inside: false };
   if (!b.length) return f.at(spot) > 0 ? { text: "at every price", inside: true } : null;
-  return null;
+  const last = b[b.length - 1], made: [number | null, number | null][] = [];         // the stretches between the break-evens that end in profit; a null end is open
+  if (f.at(b[0] * 0.99) > 0) made.push([null, b[0]]);
+  for (let i = 1; i < b.length; i++) if (f.at((b[i - 1] + b[i]) / 2) > 0) made.push([b[i - 1], b[i]]);
+  if (f.at(last * 1.01) > 0) made.push([last, null]);
+  if (!made.length) return null;
+  return { text: made.map(([lo, hi]) => (lo == null ? `below ${t(hi!)}` : hi == null ? `above ${t(lo)}` : `between ${t(lo)} and ${t(hi)}`)).join(" or "), inside: made.length === 1 && made[0][0] != null && made[0][1] != null };
 }
 
 /** The structure in one plain sentence or two: what is paid or collected, where it ends in profit, and the most it can lose. Facts, no advice. */

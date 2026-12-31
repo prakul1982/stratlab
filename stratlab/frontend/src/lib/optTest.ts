@@ -118,8 +118,11 @@ export function averages(trades: OptBtTrade[]): { win: number | null; loss: numb
 }
 /** Whether the wide moves hurt or helped: the third of the trades the underlying moved furthest in, against the rest. Nothing is said from under nine trades, or when both went the same way. */
 export function moveSays(trades: OptBtTrade[], name: string): { title: string; wide: number; rest: number; from: number } | null {
-  const xs = trades.filter((t) => t.exit_t && moveOf(t) != null).map((t) => ({ m: Math.abs(moveOf(t)!), p: t.pnl })).sort((a, b) => b.m - a.m), n = Math.floor(xs.length / 3);
-  if (n < 3) return null;
+  const xs = trades.filter((t) => t.exit_t && moveOf(t) != null).map((t) => ({ m: Math.abs(moveOf(t)!), p: t.pnl })).sort((a, b) => b.m - a.m), third = Math.floor(xs.length / 3);
+  if (third < 3) return null;
+  // the line is at the figure the page prints, and every trade that prints it or more is past it: "moved 1.7% or more" left out three rows that say 1.7% (31 Dec 2026)
+  const said = (m: number) => Number(m.toFixed(1)), from = said(xs[third - 1].m), n = xs.filter((x) => said(x.m) >= from).length;
+  if (n === xs.length) return null;
   const wide = mean(xs.slice(0, n).map((x) => x.p))!, rest = mean(xs.slice(n).map((x) => x.p))!;
-  return wide < 0 === rest < 0 ? null : { title: wide < 0 ? `A big ${name} move is what hurts` : `A big ${name} move is what pays`, wide, rest, from: xs[n - 1].m };
+  return wide < 0 === rest < 0 ? null : { title: wide < 0 ? `A big ${name} move is what hurts` : `A big ${name} move is what pays`, wide, rest, from };
 }
