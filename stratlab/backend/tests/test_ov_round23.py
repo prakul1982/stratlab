@@ -11,3 +11,9 @@ def test_a_company_of_a_themes_deck_shares_its_page_with_nobody():
     for pair in (("profile:X", "profile:Y"), ("profile:X", "b"), ("a", "profile:Y")):
         got = body(paginate.paginate(secs(*pair), floor=3))
         assert [pair[0]] in got and [pair[1]] in got
+
+
+def test_two_short_pages_of_one_company_still_share_one():
+    pages = _pages(2) + [_short("profile:X"), _short("profile:X")] + _pages(2)[::-1]
+    body = [p.sections for p in paginate.paginate(pages, floor=3).pages if p.kind != "appendix"]
+    assert body.count(["profile:X"]) == 1

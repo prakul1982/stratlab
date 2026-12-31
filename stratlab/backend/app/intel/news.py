@@ -311,7 +311,10 @@ def fits_company(name: str, article: dict | None) -> bool:
     """Whether an encyclopedia article found for the company `name` is its own, for a use that places the company by the article's words
     (themes; live: Ichor Holdings held the Greek myth's "Ichor", TOYO Co the tyre maker's "Toyo Tires"): its title has no distinctive word
     the company's name lacks, and its text speaks of a company."""
-    if not article or not article.get("extract") or re.match(r"\s*An?\s", str(article["extract"])):          # ov r1: "A shell corporation is ..." is no company's (Shell plc's page)
+    if not article or not article.get("extract"):
+        return False
+    # ov r1: "A shell corporation is ..." is the page of a kind of thing, not of a company (Shell plc)
+    if re.match(rf"\s*An?\s+{re.escape(re.sub(r'[(].*', '', str(article.get('title') or '')).strip() or '-')}\b", str(article["extract"]), re.I):
         return False
     # r571e (R57: "McDonalds" as the index writes it, the article "McDonald's": its "s" was a word the name lacked, so McDonald's was left
     # with "no description found in any source"): an apostrophe joins the words on both sides

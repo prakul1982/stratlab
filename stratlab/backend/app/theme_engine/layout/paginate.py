@@ -748,7 +748,7 @@ class _Paginator:
             lead_b = lead_kind(self.blocks.get(b.placements[0].block)) if b.placements else None
             if (min(ha, hb) > SHORT * CONTENT.h or ha + ROW_GAP + hb > CONTENT.h + 1e-6
                     or any(getattr(self.blocks.get(pl.block), "vkind", "") in ("seasonality", "year_dial") for pl in a.placements + b.placements)
-                    or any(s.startswith("profile:") for s in a.sections + b.sections)):
+                    or (len({*a.sections, *b.sections}) > 1 and any(s.startswith("profile:") for s in a.sections + b.sections))):
                 # the seasons stand on a page of their own (D20), and so does a company of a theme's deck, whose blocks ("Its figures", "Five years") only its
                 # page's title names (ov r1: IndiGo's figures, with no name to them, stood under "Revenue at GMR Airports")
                 i += 1
