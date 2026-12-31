@@ -450,6 +450,9 @@ export function minus(s: string): string {
   return s.replace(/(^|[\s(+])[-−]((?:[₹$€£]\s?)?0(?:[.,]0+)?)(?![\d.,]*[1-9])(?=$|[^\d.,])/g, "$1$2").replace(/(^|[\s(])-(?=\.?\d|[₹$€£])/g, "$1−");
 }
 
+/** Lines the server worded (how a tax estimate was worked out), as the page writes them: the money helper there marks a loss with a hyphen (31 Dec 2026). */
+export const workedLines = (steps: readonly string[] | null | undefined): string[] => (steps ?? []).map(minus);
+
 /** The same for what a table cell or a figure holds: text is fixed, a number is written with its real minus. */
 export function minusNode<T>(n: T): T | string {
   if (typeof n === "string") return minus(n);
