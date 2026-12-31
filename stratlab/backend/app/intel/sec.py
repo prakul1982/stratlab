@@ -790,9 +790,10 @@ def stated_apart_note(gone: dict[str, list[str]]) -> str:
             by.setdefault(tuple(periods), []).append(line)
     if not by:
         return ""
-    said = "; ".join(f"{' and '.join([', '.join(lines[:-1]), lines[-1]] if len(lines) > 1 else lines)} for {', '.join(ps)}" for ps, lines in by.items())
-    return (f"Not shown: {said}. The last quarter of a year isn't filed on its own: it is the year less its first nine months, and the company's reports state the "
-            "two on different bases (a business since sold, a new accounting rule or a correction), so the figure can't be worked out.")
+    said = "; ".join(f"{' and '.join([', '.join(lines[:-1]), lines[-1]] if len(lines) > 1 else lines)} for "
+                     f"{', '.join(p if p.startswith('the ') else f'the {p} quarter' for p in ps)}" for ps, lines in by.items())
+    return (f"Not shown: {said}. The company's reports give these periods, or the year and the first months they are worked out from, on different bases (a "
+            "business since sold, a new accounting rule or a correction), so no one figure can be given for sure.")
 
 
 def quarters_in_doubt(year: dict[str, float], quarter: dict[str, float], given: dict[str, float]) -> set[str]:
@@ -2416,6 +2417,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
         year, quarter, ttm = (_results(facts, subs, cur, lender, k) for k in ("annual", "quarter", "ttm"))
         quarter_given, ttm_given = (_results(facts, subs, cur, lender, k + AS_GIVEN) for k in ("quarter", "ttm"))
         ttm_year = _results(facts, subs, cur, lender, "ttm" + ITS_YEAR)
+        alone = _lines.of[1].get(("a total alone", cur), {})
     finally:
         _lines.of = None
     figure_errors = year.errors
@@ -2553,6 +2555,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     stated_apart = {line: [_label(e, fye_month) for e in qends if e in in_doubt[i] and given.rows[i].get(e) is not None and shown.get(e) is None]
                     + ["the last twelve months"] * gone for (line, i, shown), gone, given in zip(
         (("sales", 0, rev_q), ("net profit", 1, ni_q), *([("operating margin", 5, eb_q)] if not no_margin else [])), ttm_gone, [quarter_given] * 3)}
+    stated_apart["net profit"] = [f"the year to {_label(e)}" for e in ends if e in alone and ni_a.get(e) is None] + stated_apart["net profit"]
     # the latest count on a report's cover page, else the balance sheet's or the year's average. A count from before the
     # latest annual report's year isn't today's: a company with two classes of shares stops giving a single count
     # (Berkshire's cover page last did in 2011), and an old count would put the market value far out. None then.

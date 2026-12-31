@@ -84,3 +84,13 @@ def test_the_list_names_lines_it_knows(monkeypatch):
     monkeypatch.undo()
     got = refigured._list()
     assert len(got) > 1000 and all(v and set(v) <= set(refigured.LINES) for v in got.values()) and "JNJ" not in got
+
+
+def test_a_public_page_says_why_a_figure_is_not_there():
+    """Release 260: Williams' page dropped its revenue rows with no word while it waited, and Ready Capital's quarters stood empty."""
+    f = {"region": "US", "symbol": "WMB", "name": "Williams Companies, Inc.", "unit": "$ million", "years": [{"year": "Dec 2024", "sales": 9.0, "profit": 1019.0}, {"year": "Dec 2025", "sales": 9.4, "profit": 1052.0}]}
+    held = refigured.withheld({**f, "rev_rule": 2})
+    assert held["years"][0]["sales"] is None and refigured.NOTE.split("'")[0] in stock_pages._table(held)
+    assert "data-why-blank" not in stock_pages._table({**f, "rev_rule": 3})
+    said = stock_pages._table({**f, "rev_rule": 3, "stated_apart": {"sales": ["Dec 2023"]}, "currency_note": sec.stated_apart_note({"sales": ["Dec 2023"], "net profit": ["the year to Dec 2021"]})})
+    assert "sales for the Dec 2023 quarter; net profit for the year to Dec 2021." in said

@@ -5482,7 +5482,13 @@ def _table(f: dict) -> str:
     note = f'<p class="small muted">{e(f.get("unit") or "")}{". Over three years, compounded: " + ", ".join(growth) if growth else ""}.{e(periods)}</p>'
     cue = '<p class="scroll-cue" aria-hidden="true">Newest year on the right. Swipe for earlier years →</p>' if len(ys) > 2 else ""
     return (f'<h2>Revenue and profit</h2><div class="card">{cue}<div class="tbl fin" tabindex="0" role="region" aria-label="Revenue and profit by year">'
-            f'<table><tr><th scope="col">Year</th>{head}</tr>{body}</table></div>{note}</div>')
+            f'<table><tr><th scope="col">Year</th>{head}</tr>{body}</table></div>{note}{_why_blank(f)}</div>')
+
+
+def _why_blank(f: dict) -> str:
+    """Release 260: the reason a figure of the yearly or quarterly table is not shown, in the words the page keeps for it; "" for a page with none left out."""
+    said = f.get("currency_note") if any(f.get(k) for k in ("sales_below_nil", "sales_in_part", "sales_two_ways", "stated_apart", "scale_left_out", "refigured")) else None
+    return f'<p class="small muted" data-why-blank>{e(str(said))}</p>' if said else ""
 
 
 def _quarters(f: dict) -> str:
