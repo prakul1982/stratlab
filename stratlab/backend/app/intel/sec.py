@@ -10,11 +10,13 @@ import threading
 import time
 from datetime import date, timedelta
 from statistics import median
+from typing import NamedTuple
 
 import httpx
 
 from ..data_rules import fiscal_month_end, period_label
 from .. import figure_scale, old_quarters
+from . import statings
 from .net import Packed, SizedDict, Source, SourceError
 
 # the SEC asks automated users to say who they are; 10 requests a second at most
@@ -250,6 +252,9 @@ def _label(end: str, fye_month: int | None = None) -> str:
     return period_label(end, fye_month)
 
 
+PROXY = ("DEF", "PRE")
+
+
 def _facts(facts: dict, concept: str, unit: str = "USD") -> list[dict]:
     """A concept's rows from both taxonomies: a company that moved from US GAAP to IFRS (Alcon, Frontline) has the same
     concept name under each, the early years in one and the later in the other (MS1-010)."""
@@ -263,7 +268,8 @@ def _facts(facts: dict, concept: str, unit: str = "USD") -> list[dict]:
             if u.startswith(unit):
                 out += rows
                 break
-    return out
+    # a proxy statement's yearly "net income" is there for a pay table, often before the other owners' share (Verizon, DaVita): not the accounts
+    return [f for f in out if not (f.get("form") or "").startswith(PROXY)]
 
 
 def flows(facts: dict, concepts: tuple, kind: str, unit: str = "USD") -> dict[str, float]:
@@ -407,6 +413,27 @@ def one_share_basis(facts: dict, rows: list[dict], latest: dict[tuple[str, str],
     return out
 
 
+def on_one_count(facts: dict, rows: list[dict]) -> list[dict]:
+    """Per-share rows of every report on the newest share count (one_share_basis, report by report), so that a split is no change of a figure."""
+    if not share_splits(facts, rows):
+        return rows
+    out: list[dict] = []
+    left = [f for f in rows if f.get("start") and f.get("val") is not None]
+    while left:
+        turn: dict[tuple[str, str], dict] = {}
+        rest = []
+        for f in left:
+            k = (f["start"], f["end"])
+            if k in turn:
+                rest.append(f)
+            else:
+                turn[k] = f
+        got = one_share_basis(facts, rows, {k: (f.get("filed") or "", float(f["val"])) for k, f in turn.items()})
+        out += [{**turn[k], "val": v} for k, (_, v) in got.items()]
+        left = rest
+    return out
+
+
 def split_years(rows: list[dict]) -> dict[str, tuple[str, float]]:
     """{year end: (filed, value)} for a year an annual report gives only in two parts, at a change of control: the
     predecessor's period and the successor's, back to back, together a year (R12-006: Bally's 2025 10-K gives revenue for
@@ -481,74 +508,49 @@ EPS_RULE = 1                    # the version of the quarterly earnings-per-shar
                                 # 1: a year of 12- and 16-week quarters read whole, and a missing fourth quarter is the year less its other three
 
 
-ONE_STATING = 200             # the report on the year so far comes at most this many days before the one on the year (or on the longer part of it); the year's own, amended, twice that
+_lines = threading.local()       # {(concept, unit): its Line} of the company being built, read many times over in one build
 
 
-def _statings(facts: dict, concept: str, unit: str, start: str, end: str) -> list[tuple[str, float]]:
-    """Every (day filed, figure, form) of one concept for one period; of a year, those of the annual reports where there are any, as in the yearly
-    table (a proxy statement's "net income" is before the other owners' share: Green Brick's $343.5 m for $313.2 m)."""
-    out = [(f.get("filed") or "", float(f["val"]), f.get("form") or "") for f in _facts(facts, concept, unit)
-           if f.get("start") == start and f["end"] == end and f.get("val") is not None]
-    return (340 <= _days(start, end) <= 380 and [x for x in out if x[2] in ANNUAL]) or out
+def _line(facts: dict, concept: str, unit: str) -> statings.Line | None:
+    """A concept as every report gave it, per-share figures on one share count; None when no report did."""
+    kept = _lines.of[1] if getattr(_lines, "of", None) and _lines.of[0] is facts else {}
+    if (concept, unit) in kept:
+        return kept[concept, unit]
+    rows = _facts(facts, concept, unit)
+    shares = unit.endswith("/shares")
+    kept[concept, unit] = statings.Line(on_one_count(facts, rows) if shares else rows, 0.011 if shares else statings.LEAST) if rows else None
+    return kept[concept, unit]
 
 
-def run_less(facts: dict, concept: str, unit: str, start: str, e0: str, e1: str) -> float:
-    """ov r43 (Crown Castle's quarter to Dec 2023 printed as $43 m of revenue for $1,674 m: its year stated again in 2026 without the business it is
-    selling, less nine months that still held it; some 300 companies had such a quarter): a quarter worked out of two runs of the year is worth
-    something only when both are stated alike. The newest report on the longer run that had one on the shorter just before it gives both. Only where the
-    shorter was stated again after that is it open whether the longer already stood on the new footing (Occidental's year to Dec 2025 did, S&P Global's
-    didn't): the revenue decides for every line, the pair whose quarter is nearer to the quarters before it."""
-    shorter, longer = _statings(facts, concept, unit, start, e0), _statings(facts, concept, unit, start, e1)
-    last = lambda rows: max(rows, key=lambda x: x[0])           # noqa: E731  (two figures filed on one day: the first, as everywhere)
-    newest = last(longer)[1] - last(shorter)[1]
-    if len({x[1] for x in shorter}) == 1 == len({x[1] for x in longer}):
-        return newest
-
-    def paired(a, b):              # (longer less shorter as they stood together, the shorter there, whether the shorter was stated again since)
-        for day, v, form in sorted(b, key=lambda x: x[0], reverse=True):
-            before = [x for x in a if x[0] <= day and day and x[0] and _days(x[0], day) <= ONE_STATING * (1 + (form.endswith("/A") and _days(e1, day) <= 366))]
-            if before:
-                return v - last(before)[1], last(before)[1], last(a)[0] > day and last(a)[1] != last(before)[1]
-        return None
-    together = paired(shorter, longer)
-    if together is None:
-        return newest
-    if not together[2]:
-        return together[0]
-    quarters = max(1, round(_days(start, e0) / 91))
-
-    def off(q, run):               # how far a quarter is from the average of those before it, both ways alike
-        return abs(math.log(q * quarters / run)) if q > 0 and run > 0 else math.inf
-    for c in dict.fromkeys((concept,) * (concept in TOP_LINE) + TOP_LINE + BANK_NET_TOTAL):
-        a, b = _statings(facts, c, unit, start, e0), _statings(facts, c, unit, start, e1)
-        told = paired(a, b) if a and b else None
-        if told and told[2]:
-            return together[0] if off(told[0], told[1]) < off(last(b)[1] - last(a)[1], last(a)[1]) else newest
-    return newest
+def _rounded_to(*values: float) -> float:
+    """The unit figures are rounded to: the largest of a thousand to a hundred million that every one of them is a whole number of (a thousand at least)."""
+    return max(u for u in (1e3, 1e4, 1e5, 1e6, 1e7, 1e8) if u == 1e3 or all(v % u == 0 for v in values))
 
 
-def quarterly(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, float]:
+FILED_APART = 0.02              # a quarter filed on its own this far from what the runs of its year leave for it is in doubt
+
+
+def quarterly(facts: dict, concepts: tuple, unit: str = "USD", as_given: bool = False) -> dict[str, float]:
     """{quarter end: value}. Quarterly reports give some numbers for the quarter (3 months) and others only for the
     year so far (6 and 9 months, cash flow mostly); the annual report gives 12 months. Each quarter is the year-to-date
     figure less the one before it, unless the quarter is reported on its own. First concept with a value wins.
     R211 (Costco: three quarters a year, none to August): a year of 12-week quarters has one of 16 or 17 weeks, so where a concept's own
-    quarters show 12-week ones (TWELVE_WEEKS), a quarter may run to LONG_QUARTER days, and the year so far to 24 and 36 weeks."""
+    quarters show 12-week ones (TWELVE_WEEKS), a quarter may run to LONG_QUARTER days, and the year so far to 24 and 36 weeks.
+    Release 260: a quarter worked out of two runs of the year that the filings don't show to be stated alike is left out (statings), never taken from
+    another concept. `as_given`: with those in, as the newest reports leave them: what a page shows is the same either way, or it is in doubt."""
     out: dict[str, float] = {}
+    barred: set[str] = set()
     for concept in concepts:
-        latest: dict[tuple[str, str], tuple[str, float]] = {}
-        for f in _facts(facts, concept, unit):
-            if not f.get("start") or f.get("val") is None:
-                continue
-            k = (f["start"], f["end"])
-            if k not in latest or (f.get("filed") or "") > latest[k][0]:
-                latest[k] = (f.get("filed") or "", float(f["val"]))
-        if unit.endswith("/shares"):
-            latest = one_share_basis(facts, _facts(facts, concept, unit), latest)
+        line = _line(facts, concept, unit)
+        if line is None:
+            continue
+        latest = {k: line.newest(k).value for k in line.runs}
         mine: dict[str, float] = {}
+        unsure: set[str] = set()
         by_start: dict[str, list[tuple[str, float]]] = {}
         most = LONG_QUARTER if any(TWELVE_WEEKS[0] <= _days(*k) <= TWELVE_WEEKS[1] for k in latest) else 100
         spans = ((80, most), (160, 200), (245, 285), (340, 380)) if most > 100 else ((80, 100), (170, 195), (260, 285), (340, 380))
-        for (start, end), (_, v) in latest.items():
+        for (start, end), v in latest.items():
             d = _days(start, end)
             if 80 <= d <= most:
                 mine[end] = v
@@ -556,27 +558,108 @@ def quarterly(facts: dict, concepts: tuple, unit: str = "USD") -> dict[str, floa
                 by_start.setdefault(start, []).append((end, v))
         for start, runs in by_start.items():           # the year so far, quarter by quarter
             runs.sort()
-            for (e0, v0), (e1, v1) in zip(runs, runs[1:]):
-                if 80 <= _days(e0, e1) <= most and e1 not in mine:
-                    mine[e1] = v1 - v0 if unit.endswith("/shares") else run_less(facts, concept, unit, start, e0, e1)
+            for (e0, v0), (e1, _) in zip(runs, runs[1:]):
+                if 80 <= _days(e0, e1) <= most and e1 not in unsure:
+                    v = line.less(start, e0, e1)
+                    if e1 not in mine:
+                        mine[e1] = v if v is not None else line.newest((start, e1)).value - v0
+                        if v is None:
+                            unsure.add(e1)
+                    elif v is not None and line.stale(e1, (start, e0), (start, e1)):
+                        mine[e1] = v                 # given anew since only within the year so far (WM's depreciation of the spring of 2025)
+                    elif v is not None and not unit.endswith("/shares") and \
+                            abs(v - mine[e1]) > max(FILED_APART * max(abs(v), abs(mine[e1])), 1.5 * _rounded_to(v, mine[e1], v0)):
+                        # the quarter filed on its own is not what the two runs leave for it: one of the three is another period's (H&R Block's
+                        # quarter to Mar 2025 given as the loss of its September one; Tractor Supply's to Dec 2025 as the whole year's profit)
+                        unsure.add(e1)
         if unit.endswith("/shares"):
             # a filer that gives its quarters alone and never the nine months: the fourth is the year less the three filed inside it
-            for (start, end), (_, v) in latest.items():
-                if end in mine or not 340 <= _days(start, end) <= 380:
+            for (start, end), v in latest.items():
+                if end in mine or end in unsure or not 340 <= _days(start, end) <= 380:
                     continue
                 inside = sorted(e for e in mine if start < e < end)
                 if len(inside) == 3 and all(80 <= _days(a, b) <= most for a, b in zip([start, *inside], [*inside, end])):
                     mine[end] = v - sum(mine[e] for e in inside)
         for end, v in mine.items():
-            out.setdefault(end, v)
+            if as_given or end not in barred and end not in unsure:
+                out.setdefault(end, v)
+        barred |= unsure - set(out)
     return out
 
 
+def trailing(facts: dict, concepts: tuple, unit: str = "USD", as_given: bool = False) -> dict[str, float]:
+    """{the end of the newest year so far: the twelve months to it} of the first concept that has them: the year before less its first months plus the
+    same months of this year, as the newest reports state each (Release 260: Mar 2026's four quarters added up mixed a business since sold in and out)."""
+    out: dict[str, float] = {}
+    barred: set[str] = set()
+    for concept in concepts:
+        line = _line(facts, concept, unit)
+        for end, (v, sure) in line.twelve_months().items() if line else ():
+            if not sure and not as_given:
+                barred |= {end} - set(out)
+            elif end not in barred:
+                out.setdefault(end, v)
+    return out
+
+
+def reader(facts: dict, kind: str, unit: str = "USD"):
+    """The way a list of concepts is read for one kind of period: "annual", "quarter" or "ttm" (the last twelve months), the last two also with
+    AS_GIVEN after them: with the figures the filings leave in doubt."""
+    if kind == "annual":
+        return lambda cs: flows(facts, cs, "annual", unit)
+    if kind.startswith("ttm"):           # beside the years: which line is the whole is told by them (NextEra's operating revenues, beside its contracts')
+        return lambda cs: {**flows(facts, cs, "annual", unit), **trailing(facts, cs, unit, kind.endswith(AS_GIVEN))}
+    return lambda cs: quarterly(facts, cs, unit, kind.endswith(AS_GIVEN))
+
+
+AS_GIVEN = ", as given"
+ADDS_UP = 0.005                 # four quarters are their year within this share of it (of the largest quarter, where gains and losses offset)
+
+
+def stated_again(facts: dict, concepts: tuple, unit: str, year_end: str) -> bool:
+    """Whether any of the concepts was given two ways for a run of the newest year or since (from which the last twelve months are worked out)."""
+    since = (date.fromisoformat(year_end) - timedelta(days=300)).isoformat()
+    return any(line.restated(since) for c in concepts if (line := _line(facts, c, unit)))
+
+
+def quarters_in_doubt(year: dict[str, float], quarter: dict[str, float], given: dict[str, float]) -> set[str]:
+    """Release 260: the ends of the quarters that aren't shown: those the filings leave in doubt (`given`: the same read with the figures in doubt in it),
+    and the last of a year whose four quarters don't come to it (a part of the year stated again since, or read from another line)."""
+    out = {e for e in {*quarter, *given} if quarter.get(e) != given.get(e)}
+    for end in [e for e in quarter if quarter[e] is not None and e not in out]:
+        y = next((e for e in year if abs(_days(e, end)) <= 10 and year[e] is not None), None)
+        if y is None:
+            continue
+        inside = sorted(e for e in quarter if 0 < _days(e, end) <= 300 and quarter[e] is not None)
+        if len(inside) < 3 or not all(75 <= _days(a, b) <= LONG_QUARTER for a, b in zip(inside, [*inside[1:], end])):
+            continue
+        four = [quarter[e] for e in inside[-3:]] + [quarter[end]]
+        if abs(sum(four) - year[y]) > max(ADDS_UP * max(abs(year[y]), max(map(abs, four))), 2.5 * _rounded_to(year[y], *four)):
+            out.add(end)
+    return out
+
+
+def twelve_months(ttm: dict[str, float], given: dict[str, float], quarter: dict[str, float], to: str | None, restated: bool) -> float | None:
+    """Release 260: the last twelve months to the newest quarter (`to`): as the year and the two years so far give them (`ttm`), checked against the last
+    four quarters. Where the two differ, the first stands only if something of these years was stated again (the quarters are then as first given);
+    with only one of them, it stands only when nothing is in doubt. None: not shown."""
+    if to is None:
+        return None
+    four = _ttm({e: v for e, v in quarter.items() if v is not None}, to)
+    got = next((v for e, v in ttm.items() if abs(_days(e, to)) <= 10 and v is not None), None)
+    doubt = next((v for e, v in given.items() if abs(_days(e, to)) <= 10), None) != got
+    if got is None:
+        return None if doubt or restated else four
+    if four is not None and abs(got - four) <= max(ADDS_UP * max(abs(got), abs(four)), 4 * statings.LEAST):
+        return got
+    return got if not doubt and (restated or four is None) else None
+
+
 def revenue(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
-    """{period end: revenue} for "annual" or "quarter": the largest top-line figure filed for each period, else the
+    """{period end: revenue} for "annual", "quarter" or "ttm": the largest top-line figure filed for each period, else the
     first narrower one, else a bank's interest and other income, else the income statement's own arithmetic (gross
     profit plus cost of sales, or operating profit plus total costs)."""
-    read = (lambda cs: flows(facts, cs, "annual", unit)) if kind == "annual" else (lambda cs: quarterly(facts, cs, unit))   # noqa: E731
+    read = reader(facts, kind, unit)
     out: dict[str, float] = {}
     seen: dict[str, list[float]] = {}
     for c in TOP_LINE:
@@ -635,9 +718,16 @@ def revenue(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
         out[end] = v
     for end in sector_below_nil(read):
         out.pop(end, None)
-    op_costs, made = read(OPERATING_COSTS), read(NET_INCOME)
-    for end in [e for e in out if out[e] and no_sales_in_statement(op, op_costs, e, made) and not _its_total(out[e], sums.get(e, ()))]:
-        # a nil stays: it is the right figure; so does the total that the result and the costs of the same statement come to
+    if kind.startswith("ttm"):
+        # sales begun since the last year have no twelve months yet, and a narrower line is not them (Oklo's interest, beside its first $3 m of sales)
+        for end in set(out) - set(seen) - set(flows(facts, NET_INCOME + OPERATING, "annual", unit)):
+            if any(0 < _days(k[1], end) <= 300 or k[1] == end for c in TOP_LINE if (line := _line(facts, c, unit)) for k in line.runs):
+                del out[end]
+    op_costs, made, before_tax = read(OPERATING_COSTS), read(NET_INCOME), [read((c,)) for c in PRETAX]
+    for end in [e for e in out if out[e] and no_sales_in_statement(op, op_costs, e, made) and not _its_total(out[e], [(v, g) for v, g in sums.get(e, ())
+                                                                                    if not any(e in x and abs(x[e] + op_costs[e] - v) < 0.5 for x in before_tax)])]:
+        # a nil stays: it is the right figure; so does the total that the result and the costs of the same statement come to (not the profit before
+        # tax and the costs, which leave the interest earned: Oklo's $29.1 m of 2025, a company with no sales yet)
         del out[end]
     return out
 
@@ -820,7 +910,7 @@ BELOW_NIL_PLAIN = "Where a year or quarter has a profit or loss and no revenue, 
 
 def revenue_basis(facts: dict, end: str, value: float, kind: str = "annual", unit: str = "USD") -> str:
     """The concept a period's revenue was read from (the first that gives exactly that figure), else "a sum of lines"."""
-    read = (lambda cs: flows(facts, cs, "annual", unit)) if kind == "annual" else (lambda cs: quarterly(facts, cs, unit))   # noqa: E731
+    read = reader(facts, kind, unit)
     for c in ALL_REVENUE + BANK_NET_TOTAL + INSURER_PREMIUMS:
         if read((c,)).get(end) == value:
             return c
@@ -889,24 +979,20 @@ def revenue_parts(facts: dict, end: str, value: float, unit: str = "USD") -> dic
     return out("line", [("revenue", value)], concept=concept)
 
 
-def reconcile_financial(facts: dict, subs: dict | None, unit: str, rev_a: dict, ni_a: dict, rev_q: dict, ni_q: dict) -> list[str]:
+def reconcile_financial(facts: dict, subs: dict | None, unit: str, rev: dict, ni: dict, kind: str) -> list[str]:
     """A bank's or an insurer's revenue checked against its net profit before any margin is worked out (r58): a net profit above the
     revenue (a net margin above 100%) means the revenue was read from a part, so that period's revenue is withheld (no margin is
     made from it) and the error names the line it came from. The total its income statement comes to is no part and stays (ov r43: MGIC's 2015, a
-    tax gain above it; White Mountains', a business sold). Returns those errors; changes rev_a and rev_q in place."""
+    tax gain above it; White Mountains', a business sold). Returns those errors; changes `rev` in place."""
     fam = financial_filer(facts, subs)
     errors: list[str] = []
-    if not fam:
-        return errors
-    for kind, rev, ni in (("annual", rev_a, ni_a), ("quarter", rev_q, ni_q)):
-        above = sorted(e for e in rev if e in ni and rev[e] > 0 and ni[e] > rev[e])
-        sums = statement_sums((lambda cs: flows(facts, cs, "annual", unit)) if kind == "annual" else (lambda cs: quarterly(facts, cs, unit))) if above else {}   # noqa: E731
-        for end in [e for e in above if not _its_total(rev[e], sums.get(e, ()))]:
-            basis = revenue_basis(facts, end, rev[end], kind, unit)
-            if kind == "annual":
-                errors.append(f"{_label(end)}: a {fam}'s net profit {ni[end] / M:,.1f} is above its revenue {rev[end] / M:,.1f}, read "
-                              f"from {basis}; the {fam}'s own revenue lines are not filed for it, so its revenue is withheld")
-            del rev[end]
+    above = sorted(e for e in rev if e in ni and rev[e] > 0 and ni[e] > rev[e]) if fam else []
+    sums = statement_sums(reader(facts, kind, unit)) if above else {}
+    for end in [e for e in above if not _its_total(rev[e], sums.get(e, ()))]:
+        if kind == "annual":
+            errors.append(f"{_label(end)}: a {fam}'s net profit {ni[end] / M:,.1f} is above its revenue {rev[end] / M:,.1f}, read "
+                          f"from {revenue_basis(facts, end, rev[end], kind, unit)}; the {fam}'s own revenue lines are not filed for it, so its revenue is withheld")
+        del rev[end]
     return errors
 
 
@@ -1008,6 +1094,8 @@ def whole_line(facts: dict, unit: str, read, sums: dict[str, list[tuple[float, b
 
     def apart(v, end, gross=True):          # how far a figure is from the nearest of the sums, as a share of it
         far = min((abs(x - v) for x, g in sums.get(end, ()) if gross or not g), default=None)
+        if far and abs(v) >= 1e9 and _rounded_to(v) >= 1e8:          # a note's figure in tenths of a billion is near a sum by chance (NextEra's $25.9 bn)
+            return max(far / abs(v), 2 * CLEARLY)
         return 1.0 if far is None or not v else 0.0 if far <= max(TIED * abs(v), TIED_LEAST) else far / abs(v)
     for end, v in list(out.items()):
         # a line net of interest far below the total takes more than interest off (Oportun: losses on its loans too), and is not the one basis of all years
@@ -1324,13 +1412,14 @@ def da_lines(facts: dict, unit: str = "USD") -> tuple[dict[str, tuple[float, tup
     return made, why, shown
 
 
-def _da_quarters(facts: dict, unit: str = "USD") -> dict[str, float]:
-    """{quarter end: depreciation and amortisation} by the year's own definition (da_lines): the lines the quarterly report gives that add up to it,
+def _da_quarters(facts: dict, unit: str = "USD", kind: str = "quarter") -> dict[str, float]:
+    """{quarter end: depreciation and amortisation} (or of the last twelve months, `kind` "ttm") by the year's own definition (da_lines): the lines the quarterly report gives that add up to it,
     whichever tags it uses, and none where they hold a part of it only."""
     made, why, shown = da_lines(facts, unit)
     if not made:
         return {}
-    kept = {c: {e: abs(v) for e, v in quarterly(facts, (c,), unit).items()} for c in DEPRECIATION + DA_AMORTISATION + (DA_SOFTWARE,)}
+    read, n = reader(facts, kind, unit), 1 if kind.startswith("ttm") else 4
+    kept = {c: {e: abs(v) for e, v in read((c,)).items()} for c in DEPRECIATION + DA_AMORTISATION + (DA_SOFTWARE,)}
     years = sorted(set(made) | set(why))
     out: dict[str, float] = {}
     for e in {e for rows in kept.values() for e in rows}:
@@ -1348,14 +1437,14 @@ def _da_quarters(facts: dict, unit: str = "USD") -> dict[str, float]:
             if t in x:
                 holds = shown[t][min(shown[t], key=lambda z: abs(_days(z, y)))] if shown.get(t) else True
                 got += [x[t]] if holds or not aside and cs == (t,) else [x[t] + aside] if aside else []
-                if not holds and aside and x[t] + aside > 1.5 * whole / 4:
+                if not holds and aside and x[t] + aside > 1.5 * whole / n:
                     got.append(x[t])                     # a quarterly report from before the total was cut in two lines (AMD's of 2023)
         if d is not None and aside:
             got.append(d + aside)
         before = next((made[z][0] for z in reversed(years) if z < y and z in made), whole)
-        got = [v for v in got if v > 0 and v >= QUARTER_WHOLE * min(whole, before) / 4]          # (a year with a large acquisition late in it: Palo Alto's 2026)
+        got = [v for v in got if v > 0 and v >= QUARTER_WHOLE * min(whole, before) / n]          # (a year with a large acquisition late in it: Palo Alto's 2026)
         if got:
-            out[e] = min(got, key=lambda v: abs(math.log(v / (whole / 4))))
+            out[e] = min(got, key=lambda v: abs(math.log(v / (whole / n))))
     return out
 
 
@@ -1363,8 +1452,8 @@ def _depreciation(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]
     """{period end: depreciation and amortisation}, always a positive cost: some companies tag the cash flow add-back
     with a minus sign (AES). A US GAAP filer's by da_lines' one definition, left out where its filed lines can't settle it. An IFRS filer giving
     only the parts has them added up, else the add-back with impairments."""
-    read = (lambda cs: flows(facts, cs, "annual", unit)) if kind == "annual" else (lambda cs: quarterly(facts, cs, unit))   # noqa: E731
-    out = {e: v for e, (v, _) in da_lines(facts, unit)[0].items()} if kind == "annual" else _da_quarters(facts, unit)
+    read = reader(facts, kind, unit)
+    out = {e: v for e, (v, _) in da_lines(facts, unit)[0].items()} if kind == "annual" else _da_quarters(facts, unit, kind)
     for e, v in read(DA_IFRS).items():
         out.setdefault(e, abs(v))
     parts = [read((c,)) for c in DEPRECIATION_PARTS]
@@ -1613,6 +1702,12 @@ def owners_profit(read) -> dict[str, float]:
     for end, t in total.items():
         if end not in out and end in minority:
             out[end] = t - minority[end]
+        elif end not in out:
+            # Release 260: a filer whose other owners' share was nil when last given and is given no more has none (Truist's quarters of 2026, printed
+            # after its preferred dividends beside those of 2025 before them)
+            last = max((e for e in minority if 0 < _days(e, end) <= 380), default=None)
+            if last and abs(minority[last]) <= 0.001 * abs(t):
+                out[end] = t
     for end, v in read(NET_INCOME[2:]).items():
         out.setdefault(end, v)
     return out
@@ -1864,6 +1959,45 @@ def left_out_years(before: dict, after: dict) -> list[str]:
     return [_label(e) for e in sorted(ends(before) - ends(after))]
 
 
+class _Results(NamedTuple):
+    rows: tuple                  # sales, net profit, operating profit, the same as filed only, depreciation, EBITDA: each {period end: value}
+    errors: list
+
+
+def _results(facts: dict, subs: dict, cur: str, lender: bool, kind: str) -> _Results:
+    """The lines of the results for one kind of period (reader)."""
+    read = reader(facts, kind, cur)
+    rev, ni = revenue(facts, kind, cur), owners_profit(read)
+    pretax, tax = read(PRETAX), read(TAX)
+    owner_sign(ni, read(PROFIT_TOTAL), read(MINORITY_PROFIT), pretax)
+    # a loss-making company whose income statement stops at the loss before tax (nothing to tax): that is its profit
+    # (MS1-013: Micromem's 20-F tags ProfitLossBeforeTax and no ProfitLoss)
+    for e, v in pretax.items():
+        if e not in ni and (tax.get(e) == 0 or tax.get(e) is None and v < 0):
+            ni[e] = v
+    errors = reconcile_financial(facts, subs, cur, rev, ni, kind)
+    op = read(OPERATING)
+    # rel225 (MSFT FY26 "Operating Profit 189,537 / OPM 57.1%", its EBITDA, beside a filed operating income of 155,237, 46.8%): the operating income
+    # as filed, after depreciation, is a line of its own; a year with none filed has none (the profit worked out below is for the EBITDA only)
+    filed_op = dict(op)
+    # many companies show no operating profit line (Alcoa, HCA): then profit before tax with the interest it paid added
+    # back (EBIT, as EBITDA is usually defined), else revenue less total costs
+    interest, costs = ({}, {}) if lender else (read(INTEREST), read(TOTAL_COSTS))
+    for e, v in pretax.items() if not lender else ():
+        if e not in op and e in interest:
+            op[e] = v + interest[e]
+    for e, c in costs.items():
+        if e not in op and e in rev:
+            op[e] = rev[e] - c
+    dep = _depreciation(facts, kind, cur)
+    # depreciation is part of the costs: more of it than the revenue and operating result put together is a figure filed
+    # in the wrong scale (MS1-009: InspireMD's $188 million on $5 million of sales), not a cost to add back
+    for e in [e for e, v in dep.items() if e in rev and v > DEP_SLACK * max(abs(rev[e]), abs(op.get(e) or 0))]:
+        del dep[e]
+    # operating profit as on the Indian pages: before depreciation (EBITDA), so margins and EV/EBITDA mean the same
+    return _Results((rev, ni, op, filed_op, dep, {e: v + dep[e] if v is not None and dep.get(e) is not None else None for e, v in op.items()}), errors)
+
+
 def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: str = "") -> dict:
     """The company in the deep dive's shape: P&L, balance sheet and cash flow by year, the last twelve quarters,
     and the industry path, in millions of the currency the company reports in (US dollars for nearly all)."""
@@ -1872,46 +2006,21 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     scale_out = left_out_years(raw, facts)
     subs = subs or {}
     cur = currency(facts) or "USD"
-    rev_a, rev_q = revenue(facts, "annual", cur), revenue(facts, "quarter", cur)
-    ni_a, ni_q = owners_profit(lambda cs: flows(facts, cs, "annual", cur)), owners_profit(lambda cs: quarterly(facts, cs, cur))
-    owner_sign(ni_a, flows(facts, PROFIT_TOTAL, "annual", cur), flows(facts, MINORITY_PROFIT, "annual", cur), flows(facts, PRETAX, "annual", cur))
-    owner_sign(ni_q, quarterly(facts, PROFIT_TOTAL, cur), quarterly(facts, MINORITY_PROFIT, cur), quarterly(facts, PRETAX, cur))
-    # a loss-making company whose income statement stops at the loss before tax (nothing to tax): that is its profit
-    # (MS1-013: Micromem's 20-F tags ProfitLossBeforeTax and no ProfitLoss)
-    for ni, tax, pre in ((ni_a, flows(facts, TAX, "annual", cur), flows(facts, PRETAX, "annual", cur)),
-                         (ni_q, quarterly(facts, TAX, cur), quarterly(facts, PRETAX, cur))):
-        for e, v in pre.items():
-            if e not in ni and (tax.get(e) == 0 or tax.get(e) is None and v < 0):
-                ni[e] = v
-    figure_errors = reconcile_financial(facts, subs, cur, rev_a, ni_a, rev_q, ni_q)
-    op_a, op_q = flows(facts, OPERATING, "annual", cur), quarterly(facts, OPERATING, cur)
-    # rel225 (MSFT FY26 "Operating Profit 189,537 / OPM 57.1%", its EBITDA, beside a filed operating income of 155,237, 46.8%): the operating income
-    # as filed, after depreciation, is a line of its own; a year with none filed has none (the profit worked out below is for the EBITDA only)
-    filed_op_a, filed_op_q = dict(op_a), dict(op_q)
-    # many companies show no operating profit line (Alcoa, HCA): then profit before tax with the interest it paid added
-    # back (EBIT, as EBITDA is usually defined), else revenue less total costs
-    read_a = lambda cs: flows(facts, cs, "annual", cur)     # noqa: E731
-    read_q = lambda cs: quarterly(facts, cs, cur)           # noqa: E731
     sic = str(subs.get("sic") or "")
     lender = sic[:2] in ("60", "61") or sic[:3] in ("620", "621", "622", "671")     # interest is a lender's cost of sales
-    for op, rev, read in ((op_a, rev_a, read_a), (op_q, rev_q, read_q)):
-        pretax, interest, costs = ({}, {}, {}) if lender else (read(PRETAX), read(INTEREST), read(TOTAL_COSTS))
-        for e, v in pretax.items():
-            if e not in op and e in interest:
-                op[e] = v + interest[e]
-        for e, c in costs.items():
-            if e not in op and e in rev:
-                op[e] = rev[e] - c
-    dep_a, dep_q = _depreciation(facts, "annual", cur), _depreciation(facts, "quarter", cur)
-    # depreciation is part of the costs: more of it than the revenue and operating result put together is a figure filed
-    # in the wrong scale (MS1-009: InspireMD's $188 million on $5 million of sales), not a cost to add back
-    for dep, op, rev in ((dep_a, op_a, rev_a), (dep_q, op_q, rev_q)):
-        for e in [e for e, v in dep.items() if e in rev and v > DEP_SLACK * max(abs(rev[e]), abs(op.get(e) or 0))]:
-            del dep[e]
-    # operating profit as on the Indian pages: before depreciation (EBITDA), so margins and EV/EBITDA mean the same
-    ebitda = lambda op, dep: (op + dep) if op is not None and dep is not None else None   # noqa: E731
-    eb_a = {e: ebitda(op_a.get(e), dep_a.get(e)) for e in op_a}
-    eb_q = {e: ebitda(op_q.get(e), dep_q.get(e)) for e in op_q}
+    # Release 260: a year, its quarters and the last twelve months are read by the same rules; the last two once more with the figures the filings
+    # leave in doubt, and what comes out otherwise is not shown
+    _lines.of = (facts, {})
+    try:
+        year, quarter, ttm = (_results(facts, subs, cur, lender, k) for k in ("annual", "quarter", "ttm"))
+        quarter_given, ttm_given = (_results(facts, subs, cur, lender, k + AS_GIVEN) for k in ("quarter", "ttm"))
+    finally:
+        _lines.of = None
+    figure_errors = year.errors
+    rev_a, ni_a, op_a, filed_op_a, dep_a, eb_a = year.rows
+    in_doubt = [quarters_in_doubt(a, q, g) for a, q, g in zip(year.rows, quarter.rows, quarter_given.rows)]
+    rev_q, ni_q, op_q, filed_op_q, dep_q, eb_q = ({e: v for e, v in q.items() if e not in out} for q, out in zip(quarter.rows, in_doubt))
+    read_a, read_q = reader(facts, "annual", cur), reader(facts, "quarter", cur)
     eps_a = flows(facts, EPS, "annual", unit=f"{cur}/shares")
     cfo_a, cfi_a = flows(facts, CFO, "annual", cur), flows(facts, CFI, "annual", cur)
     capex_a, div_a = flows(facts, CAPEX, "annual", cur), flows(facts, DIVIDENDS, "annual", cur)
@@ -1991,9 +2100,11 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
             return None
         return round(op / rev * 100, 1)
     eps_label = "EPS in $" if cur == "USD" else f"EPS in {cur}"
-    to = max(rev_q, default=None)
-    ttm_rev, ttm_ni, ttm_op, ttm_dep = (_ttm({e: v for e, v in x.items() if v is not None}, to) for x in (rev_q, ni_q, eb_q, dep_q))
-    has_ttm = ttm_rev is not None and ttm_ni is not None and max(rev_q) > ends[-1]
+    to = max(quarter.rows[0], default=None)              # (to the newest with sales, shown or in doubt)
+    top, own, made = (stated_again(facts, cs, cur, ends[-1]) for cs in (TOP_LINE + BANK_NET_TOTAL, NET_INCOME[:2], OPERATING + PRETAX))
+    ttm_rev, ttm_ni, _, ttm_filed_op, ttm_dep, ttm_op = (twelve_months(t, g, q, to, again) for t, g, q, again in zip(
+        ttm.rows, ttm_given.rows, (rev_q, ni_q, op_q, filed_op_q, dep_q, eb_q), (top, own, made, made, False, made)))
+    has_ttm = (ttm_rev is not None or ttm_ni is not None) and to > ends[-1]
     pl_rows = {"Sales": [_mn(rev_a.get(e)) for e in ends],
                "Operating Profit": [_mn(eb_a.get(e)) for e in ends],
                "OPM %": [margin(eb_a.get(e), rev_a.get(e), e) for e in ends],
@@ -2005,7 +2116,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     if has_ttm:
         pl_cols.append("TTM")
         extra = {"Sales": _mn(ttm_rev), "Operating Profit": _mn(ttm_op), "OPM %": margin(ttm_op, ttm_rev),
-                 "Depreciation": _mn(ttm_dep), "Net Profit": _mn(ttm_ni), eps_label: None, OPERATING_INCOME: _mn(_ttm(filed_op_q, to))}
+                 "Depreciation": _mn(ttm_dep), "Net Profit": _mn(ttm_ni), eps_label: None, OPERATING_INCOME: _mn(ttm_filed_op)}
         for k in pl_rows:
             pl_rows[k].append(extra[k])
     # balance sheet at each year end (an instant on the fiscal year's last day)
@@ -2018,7 +2129,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     # ov r43: a bank's quarter whose total is nil or less keeps its column, with the loss it made and no sales (Horizon Bancorp's Sep 2025: a loss
     # of $222 m that would have gone from the page with the sales it doesn't have)
     nil_a, nil_q = sector_below_nil(read_a), sector_below_nil(read_q)
-    qends = sorted(set(rev_q) | {e for e in nil_q if e in ni_q})[-12:]
+    qends = sorted(set(rev_q) | {e for e in nil_q if e in ni_q} | in_doubt[0])[-12:]           # (one in doubt keeps its column)
     nil_a, nil_q = said_below_nil(nil_a, ni_a, read_a(("Revenues",))), said_below_nil(nil_q, ni_q, flows(facts, ("Revenues",), "quarter", cur))
     below_nil = [_label(e) for e in ends if e in nil_a] + [f"the {_label(e)} quarter" for e in qends if e in nil_q]
     fye_month = date.fromisoformat(fiscal_month_end(ends[-1])).month
@@ -2131,7 +2242,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            **({"cover_was": cover_was} if shares and from_cover and cover_was and cover_was["filed"] else {}),
            **({"shares_apart": True} if shares_apart else {}), **({"shares_agree": True} if shares_agree else {}),
            # the periods the latest figures run to, and earnings per share for the P/E (R7V-002, R7V-003)
-           "year_end": ends[-1], "ttm_end": max(rev_q) if has_ttm else None, "eps": eps_ttm(facts, cur, ends[-1], eps_a),
+           "year_end": ends[-1], "ttm_end": to if has_ttm else None, "eps": eps_ttm(facts, cur, ends[-1], eps_a),
            # each quarter's diluted EPS from the filings ({quarter end: EPS}), to check and date the results-versus-estimates
            # rows by (DD-030, DD-031), and whether the latest annual report gives an interest expense at all (DD-035)
            "eps_q": {e: round(v, 4) for e, v in sorted(eps_by.items())[-8:] if v is not None},
