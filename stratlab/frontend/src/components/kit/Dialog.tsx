@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { showWhole } from "../../lib/keepInView";
 import { createPortal } from "react-dom";
 import { Close } from "../IconsLite";
 import { firstFocus, trapTab } from "../../lib/focusTrap";
@@ -154,13 +155,15 @@ export function usePopover(open: boolean, setOpen: (v: boolean) => void, trigger
   // it stays on the screen, whatever its button stands beside: past the right edge it moves back by what is over, never past the left one (31 Dec 2026: "+ Add exit
   // rule", a link at the end of its row, opened an editor a third of which was outside the page)
   useLayoutEffect(() => {
-    const p = open && keepIn ? panel.current : null;
-    if (!p) return;
+    const p = open ? panel.current : null;
+    if (!p || getComputedStyle(p).position !== "absolute") return;
+    if (!p.closest("[aria-modal=true]")) showWhole(p, trigger.current);
+    if (!keepIn) return;
     const r = p.getBoundingClientRect(), wide = document.documentElement.clientWidth;
     const by = r.right > wide - 8 ? Math.max(8 - r.left, wide - 8 - r.right) : r.left < 8 ? 8 - r.left : 0;
-    if (Math.abs(by) >= 1 && getComputedStyle(p).position === "absolute") p.style.translate = `${Math.round(by)}px 0`;
+    if (Math.abs(by) >= 1) p.style.translate = `${Math.round(by)}px 0`;
     return () => { p.style.translate = ""; };
-  }, [open, panel, keepIn]);
+  }, [open, panel, trigger, keepIn]);
   useEffect(() => {
     if (open) {
       was.current = true;
