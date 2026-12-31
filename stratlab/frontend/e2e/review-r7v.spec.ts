@@ -48,7 +48,7 @@ test("the library and policy pages' own HTML has their heading and words, one h1
   const pages: [string, string, RegExp][] = [
     ["library/seed-supertrend-us/index.html", "Supertrend flip · 20 of the largest US companies", /Enters when the price crosses above the Supertrend \(10, 3\)/],
     ["library/index.html", "StratLab's own strategies", /verdict it earned/],
-    ["terms/index.html", "Terms of service", /No real orders are ever placed/],
+    ["terms/index.html", "Terms of service", /StratLab never places a real order/],
     ["privacy/index.html", "Privacy policy", /What StratLab collects and why/],
     ["refunds/index.html", "Cancellation and refunds", /cancel a StratLab plan/],
     ["contact/index.html", "Contact us", /support@stratlab\.studio/],

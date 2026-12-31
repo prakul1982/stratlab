@@ -15,7 +15,7 @@ export const DEFAULT_BUSINESS: Business = { name: "StratLab", email: "support@st
   privacy: "privacy@stratlab.studio", address: "", gstin: "" };
 
 /** The day each page's words last changed (the sitemap's dates, backend/app/site_pages.py, say the same). */
-export const LEGAL_UPDATED: Record<string, string> = { "/about": "13 November 2026", "/terms": "25 December 2026", "/privacy": "24 December 2026", "/refunds": "25 December 2026", "/contact": "26 September 2026" };
+export const LEGAL_UPDATED: Record<string, string> = { "/about": "31 December 2026", "/terms": "31 December 2026", "/privacy": "31 December 2026", "/refunds": "25 December 2026", "/contact": "26 September 2026" };
 
 export type Tok = { t: "text" | "b" | "code"; s: string } | { t: "link"; s: string; to: string } | { t: "mail"; s: string; to: string };
 
@@ -72,7 +72,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
   "/terms": [
     { p: "These terms cover your use of StratLab (the website and app at stratlab.studio), run by {name}. By signing in you agree to them." },
     { h: "What StratLab is" },
-    { p: "StratLab is a research and education tool. You describe trading ideas, test them on past market data, and paper trade them with simulated money. **No real orders are ever placed.** Nothing on StratLab is investment advice or a recommendation to buy or sell anything, and {name} is not a SEBI-registered investment adviser or research analyst. Past results, including backtests and paper trading, don't predict future returns. Decisions you make with real money are yours." },
+    { p: "StratLab is a research and education tool. You describe trading ideas, test them on past market data, and paper trade them with simulated money. **StratLab never places a real order.** Where a \"Place on Zerodha\" button is shown, it opens Zerodha's own page with the order filled in, and you check it and place it there yourself. Nothing on StratLab is investment advice or a recommendation to buy or sell anything, and {name} is not a SEBI-registered investment adviser or research analyst. Past results, including backtests and paper trading, don't predict future returns. Decisions you make with real money are yours." },
     { h: "Your account" },
     { ul: [
       "You sign in with a Google account or your email address, and must be at least 18.",
@@ -107,6 +107,11 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
     { ul: [
       "**Your email address**, and with Google sign-in your Google account's ID, to sign you in.",
       "**What you create:** notebooks, strategies, experiments, paper trading sessions, watchlists and settings.",
+      "**What you add about your money and trades:** holdings, mutual funds, broker trades, net worth, tax figures, your trade journal, alerts and reminders, typed in or read from the files you upload.",
+      "**Family members, if you add them:** a name, how they are related to you and, if you type it, a PAN, which is kept encrypted.",
+      "**Accounts you connect:** the login token your broker gives, kept encrypted and used only to read. If you forward statements by email, your private forwarding address and, if you save it, the statement password, kept encrypted.",
+      "**Your AI assistant, if you connect one:** the name of each key, when it was last used, and a log of what it asked for. The key itself is not kept.",
+      "**What you send us:** help reports (with an address for the reply, if you ask for one), your answer if we ask why you are leaving, a request for the student price, and who joined with your invite link.",
       "**Usage counts**, such as experiments and AI builds this month, to apply plan limits.",
       "**Alert contacts you choose to add:** an email address, each device's notification address if you turn on phone notifications, and a Telegram chat ID if Telegram is offered in Settings and you connect it.",
       "**Companies you follow by email:** which companies you chose and which updates were sent to you, so none is sent twice. They are used only for those emails, sent through our email provider to the address you sign in with, and kept until you stop following (one click in any of them) or close your account.",
@@ -149,7 +154,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
     ] },
     { p: "You can clear all of this from your browser's settings; you will be signed out and the choices above reset." },
     { h: "Keeping and deleting" },
-    { p: "We keep your data while your account is open. You can delete notebooks and sessions yourself at any time. The Account page has \"Download all my data\" to get a copy of what we hold, \"Delete all my data\" to erase it, and \"Delete my account\" to erase it and delete your sign-in account too, at once and with no way back. Invoices and the payment records behind them are kept, as tax law requires; everything else goes. Or email [{privacy}](mail:privacy) to see what we hold or correct it; we'll act within 30 days." },
+    { p: "We keep your data while your account is open. You can delete notebooks and sessions yourself at any time. The Account page has \"Download all my data\" to get a copy of what we hold, \"Delete all my data\" to erase it, and \"Delete my account\" to erase it and delete your sign-in account too, at once and with no way back. Invoices and the payment records behind them are kept, as tax law requires, a help report you sent stays until newer ones replace it, and the note that an invite reward was given stays so that it is not given twice. If you delete your data but keep the account, your sign-in, plan and usage counts stay too. Or email [{privacy}](mail:privacy) to see what we hold or correct it; we'll act within 30 days." },
     { h: "Security" },
     { p: "Data is sent over HTTPS, access is limited to your own account, and secrets stay on the server. No system is perfectly secure; if a breach affects you, we'll tell you as the law requires." },
     { h: "Children" },

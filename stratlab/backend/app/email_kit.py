@@ -176,10 +176,10 @@ def subject_line(subject: str) -> str:
 
 # ---------- links ----------
 # Every link an email carries is a page the app routes (tests/test_email_links.py walks them against the frontend).
-MANAGE_ALERTS = "/settings#alerts"             # Settings → Notifications → Alerts: where alerts and reminders go
+MANAGE_ALERTS = "/settings#alerts"             # Settings → Notifications → Where messages go: where alerts and reminders go
 MANAGE_NEWSLETTERS = "/settings#newsletters"   # Settings → Notifications → Newsletters: each one's frequency
 MANAGE_FOLLOWS = "/settings#follows"           # Settings → Notifications → Companies you follow
-MANAGE_TIPS = "/settings#emails"               # Settings → Notifications → Emails from StratLab: tips and account emails
+MANAGE_TIPS = "/settings#emails"               # Settings → Notifications → What to send: tips and account emails
 
 
 LOGO_PATH = "/icon-192.png"          # logo180: the site's own mark, 192 px drawn at 28 px

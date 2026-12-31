@@ -327,7 +327,7 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
 
           <Card label="Reminders">
             <CardHead title={<span className="mc-title"><IconSquare icon="bell" tint="orange" size={34} />Reminders</span>}
-              actions={view.reminders_allowed && rem ? <Switch label="Remind me before my dates" on={rem.on} disabled={busy} onChange={(on) => { const next = { ...rem, on }; setRem(next); void saveReminders(next); }} /> : undefined} info="Sent through the email and phone notifications set up in Account. Reminders list the dates, not your amounts." />
+              actions={view.reminders_allowed && rem ? <Switch label="Remind me before my dates" on={rem.on} disabled={busy} onChange={(on) => { const next = { ...rem, on }; setRem(next); void saveReminders(next); }} /> : undefined} info="Sent to the email and phones set up in Settings → Notifications. Reminders list the dates, not your amounts." />
             {!view.reminders_allowed ? (
               <PlanNote>A reminder by email or phone a few days before each date is on the {view.reminders_plan} plan.</PlanNote>
             ) : rem && (<>

@@ -57,8 +57,8 @@ function intentFor(q: string): Intent | null {
     return { title: here("/tax-report"), sub: "Short- and long-term capital gains by financial year, from your tradebooks", to: "/tax-report" };
   if (/my holdings|my portfolio|(import|upload) (my )?(holdings|portfolio)|holdings (file|csv)/i.test(t))
     return { title: "My Holdings", sub: "Your stocks from your broker's file: value, P&L, sectors and filings", to: "/holdings" };
-  if (/investor home|my watchlist|watchlist overview/i.test(t))
-    return { title: "Investor home", sub: "Every watchlist company: trend, sector, red flags, checklist", to: "/research/investor" };
+  if (/investor home|at a glance|my watchlist|watchlist overview/i.test(t))
+    return { title: "Watchlist at a glance", sub: "Every watchlist company: trend, sector, red flags, checklist", to: "/research/investor" };
   return null;
 }
 

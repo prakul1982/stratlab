@@ -122,7 +122,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
           { line: "Describe a trading idea in plain words and test it on years of real prices.",
             blurb: "Each notebook holds one idea: its rules, every test run on real prices after costs, and the verdict with its four checks for luck.", also: /^\/(new|n\/.*)$/ }),
         page("/library", "Strategy library", "library", "library community shared strategies browse copy others public published marketplace publish share rules",
-          { line: "Rules other traders published, each with the verdict it earned. Copy one and re-test it." }),
+          { line: "StratLab's own strategies and ones people published, each with its verdict. Copy one and re-test it." }),
         page("/import", "Import", "upload", "import pine script tradingview python metatrader amibroker config json bot code upload convert",
           { was: "Import a strategy", line: "Bring a strategy from Pine Script, Python, MetaTrader or AmiBroker, or a config file.", blurb: "Pine Script, Python, MetaTrader, AmiBroker, a config file or plain words: StratLab turns it into rules you can read, edit and test." }),
         page("/options/backtest", "Options backtest", "layers", "options backtest straddle strangle condor end of day bhavcopy expiry weekday delta premium stt costs nifty banknifty finnifty sensex",

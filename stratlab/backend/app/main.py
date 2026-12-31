@@ -1976,7 +1976,7 @@ def send_email_confirmation(profile=Depends(current_profile)):
     """Email a link that confirms the address newsletters would go to."""
     to = alerts.newsletter_email(profile)
     if not to:
-        err(400, "no_email", "Add an email address in Account first.")
+        err(400, "no_email", "Add an email address in Settings, under Notifications, first.")
     if alerts.email_confirmed(profile):
         return {"confirmed": True, "sent_to": None}
     if not alerts.email_ready():
