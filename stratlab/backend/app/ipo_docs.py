@@ -802,7 +802,7 @@ def eps_rows(pages: list[str]) -> dict | None:
             line = ln if _EPS_PART.match(ln) or _EPS_YEAR.match(ln) else _flat(f"{buf} {ln}")
             part, year = _EPS_PART.match(line), _EPS_YEAR.match(line)
             hit = part or year
-            got = re.fullmatch(rf"\*?\s*({num})" + ("" if both else rf"\s+({num})") + r"(?:\s+(?:\d|-|N\.?A\.?))?", line[hit.end():].strip()) if hit else None
+            got = re.fullmatch(rf"\*?\s*(?<![\d,])({num})" + ("" if both else rf"\s+({num})") + r"(?:\s+(?:\d|-|N\.?A\.?))?", line[hit.end():].strip()) if hit else None
             if not got:
                 buf = line[-120:]
                 continue

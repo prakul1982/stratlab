@@ -7,6 +7,7 @@ new dict each time, with the same keys, values and types. It never changes once 
 from array import array
 from bisect import bisect_left
 from collections.abc import Sequence
+from weakref import WeakValueDictionary
 
 
 class _Said:
@@ -27,15 +28,22 @@ class _Said:
 
 class _Texts:
     """A column of different ASCII texts, end to end in one string."""
-    __slots__ = ("all", "ends")
+    __slots__ = ("all", "ends", "__weakref__")
 
     def __init__(self, col: list):
         self.all = "".join(col)
-        ends, n = array("Q", [0]), 0
+        ends, n = array("Q" if len(self.all) >= 2 ** 32 else "I", [0]), 0
         for v in col:
             n += len(v)
             ends.append(n)
         self.ends = ends
+
+    @classmethod
+    def of(cls, col: list) -> "_Texts":
+        """The one kept already when another list holds the same column (the dates of a year's candles are every company's)."""
+        new = cls(col)
+        had = _shared.get(new.all)
+        return had if had is not None and had.ends == new.ends else _shared.setdefault(new.all, new) if had is None else new
 
     def __getitem__(self, i):
         return self.all[self.ends[i]:self.ends[i + 1]]
@@ -45,6 +53,9 @@ class _Texts:
         for b in self.ends[1:]:
             yield self.all[a:b]
             a = b
+
+
+_shared: "WeakValueDictionary" = WeakValueDictionary()
 
 
 def _column(col: list):
@@ -61,7 +72,7 @@ def _column(col: list):
         return col
     kinds = {type(v) for v in col}
     if kinds == {str} and all(v.isascii() for v in col):
-        return _Texts(col)
+        return _Texts.of(col)
     if kinds == {int} and all(-2 ** 63 <= v < 2 ** 63 for v in col):
         return array("q", col)
     if kinds == {float}:
@@ -92,10 +103,10 @@ class Columns(Sequence):
         self._orders: dict = {}
 
     @classmethod
-    def of(cls, rows: list):
-        """The rows by column, or the list as it is when they aren't alike (or too few to matter)."""
+    def of(cls, rows: list, least: int = 64):
+        """The rows by column, or the list as it is when they aren't alike (or too few to matter: fewer than `least`)."""
         try:
-            return cls(rows) if len(rows) >= 64 else rows
+            return cls(rows) if len(rows) >= least else rows
         except (ValueError, TypeError, AttributeError):
             return rows
 

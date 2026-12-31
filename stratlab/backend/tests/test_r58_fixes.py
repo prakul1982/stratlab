@@ -206,6 +206,7 @@ def test_p17_a_theme_s_data_gaps_are_tried_before_they_escalate_and_each_left_sa
             raise Busy()
         return {"years": [{"year": "2025"}]}
     monkeypatch.setattr(TR._routes(), "build_page", build, raising=False)
+    monkeypatch.setattr(TR, "GAP_FIX_AGAIN", 99.0)    # no second ask within the job's minute (test_ov257_faults has that part): no real wait here
     check = TR.data_gap_checks()[0]
     assert check.fix is not None                      # tried, never escalated untried
     got = check.fix()

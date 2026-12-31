@@ -161,7 +161,7 @@
 /* the calm rule: the rest of the filters in a panel under the row, and a chip for each filter that is set */
 .viz-bar { display: grid; gap: var(--s2); min-width: 0; }
 /* a row a little too long for its line stands closer (FilterBar.tsx evenRow) */
-.viz-filters[data-close] { column-gap: 5px; } .viz-filters[data-close] :is(.viz-pick, .viz-more) { padding-inline: 9px; } .viz-filters[data-close] .viz-pick { gap: 6px; } .viz-filters[data-close] > .viz-find { flex-basis: 130px; }
+.viz-filters[data-close] { column-gap: 5px; } .viz-filters[data-close] :is(.viz-pick, .viz-more) { padding-inline: 9px; } .viz-filters[data-close] .viz-pick { gap: 6px; } .viz-filters[data-close] > .viz-find { flex-basis: 130px; } .viz-filters[data-close="names"] .viz-pick[data-any] > .viz-pick-v { display: none; }
 .viz-more { min-height: 36px; padding: 0 13px; border: 1px solid var(--field-line); border-radius: 9px; background: none; font: 600 13.5px var(--sans); color: var(--ink); cursor: pointer; }
 .viz-more:hover { border-color: var(--ink); } .viz-more[data-on], .viz-more[aria-expanded="true"] { border-color: var(--ink); background: var(--chip); } .viz-more:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .viz-more-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 28px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-width: 0; }

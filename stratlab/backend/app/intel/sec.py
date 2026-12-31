@@ -14,7 +14,7 @@ import httpx
 
 from ..data_rules import fiscal_month_end, period_label
 from .. import figure_scale, old_quarters
-from .net import SizedDict, Source, SourceError
+from .net import Packed, SizedDict, Source, SourceError
 
 # the SEC asks automated users to say who they are; 10 requests a second at most
 UA = "StratLab research (contact@stratlab.studio)"
@@ -2014,7 +2014,7 @@ class SEC(Source):
             # (data100: and its former names, so facts named for an earlier name of its own are its own: own_name)
             hit = {**{k: hit.get(k) for k in ("cik", "name", "sic", "sicDescription", "fiscalYearEnd", "website", "tickers", "formerNames")},
                    "foreign": foreign_filer(hit), "filings": {"recent": {k: recent.get(k) for k in keep}}}
-            self.cache.set(key, hit, 6 * 3600)
+            self.cache.set(key, Packed.value(hit), 6 * 3600)          # a thousand filings' lines: half a megabyte as lists, 30 KB packed
         return hit
 
     def document(self, url: str, limit: int = 25 * 1024 * 1024) -> str:

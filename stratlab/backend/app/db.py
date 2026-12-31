@@ -105,7 +105,7 @@ class QuickReads(RetryReads):
 def _network(connections: int) -> httpx.BaseTransport:
     # the connection limits belong to the transport: a client given a transport ignores its own `limits` (R9R-009); a
     # short keep-alive keeps a pooled connection inside the idle timeout of the server at the other end
-    return httpx.HTTPTransport(http2=False, limits=httpx.Limits(
+    return httpx.HTTPTransport(verify=http_retry.ssl_context(), http2=False, limits=httpx.Limits(
         max_connections=connections, max_keepalive_connections=min(connections, 20),
         keepalive_expiry=http_retry.KEEPALIVE_EXPIRY))
 

@@ -59,9 +59,9 @@ The layout checker's rules are in [docs/UI_CHECKER.md](../docs/UI_CHECKER.md).
 
 ## Known limits
 - Short selling is simulated without borrowing fees or margin interest. In India, cash-market shorts must be closed the same day; holding a short overnight is only possible through futures, so treat multi-day shorts on Indian stocks as a what-if.
-- Historical data for **expired** option and futures contracts isn't available from the broker, so F&O backtests only work on currently listed contracts. Continuous data is used for daily futures candles.
+- Historical candles of **expired** option and futures contracts aren't available from the broker, so a notebook's F&O backtest reads currently listed contracts, with continuous data for daily futures candles.
 - Backtests don't model intra-candle order (if stop and target fall in the same candle, the stop is assumed to hit first).
 - European costs cover your brokerage only (no local transaction taxes such as France's), and Japanese costs likewise.
 - Tax figures are estimates to check with a chartered accountant, not tax advice: they cover only the income entered or imported, and StratLab files no return.
-- Options run as live paper trading only: backtesting them needs historical prices for every strike, which the broker doesn't provide for expired contracts. Group paper trading exits on closed candles; only Indian groups with faster entries enter between candles.
+- Options backtests fill at the exchanges' end-of-day prices (NSE's F&O files, and BSE's for SENSEX from 2024), so entries and exits inside the day are only for paper sessions. Group paper trading exits on closed candles; only Indian groups with faster entries enter between candles.
 - This is a paper trading tool: no real orders are placed. If you add live execution later, review SEBI's retail algo trading framework first.
