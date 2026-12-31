@@ -648,7 +648,8 @@ def _rank(d, ln, m):
     k = next((v for w, v in _RANK.items() if w in m[2]), None)
     if "operating loss" in m[2]:
         k = "ebitda_margin"
-    y = next((v for w, v in {"a P/E": "pe", "a P/B": "pb", "EV/EBITDA": "ev_ebitda", "a P/EV": "p_ev"}.items() if w in m[4]), None)
+    said = re.search(r"\b(?:an?|on) (P/EV|P/E|P/B|EV/EBITDA)(?![\w/])", m[4])
+    y = {"P/E": "pe", "P/B": "pb", "EV/EBITDA": "ev_ebitda", "P/EV": "p_ev"}[said[1]] if said else None
     mine = d.cells.get(f"co:{m[1]}:{k}")
     if mine is None or value(mine) is None:
         return None

@@ -530,7 +530,7 @@ def seats(rows: list[dict], *, w: float, h: float, title: str = "", how: str = "
             continue
         fz = min(fz, sizes[1])
         when, what, med = said(r.get("when")), said(r.get("what")), said(r.get("median"))
-        rest = [(t, c) for t, c in ((when, C["muted"]), (f"{med} is the middle one of its peers" if med else "", C["accent"]), (what, C["muted"])) if t]
+        rest = [(t, c) for t, c in ((when, C["muted"]), (f"{med} is the middle one of its family" if med else "", C["accent"]), (what, C["muted"])) if t]
         hs, used = [], nh + ms.lh(fz)
         for t, _c in rest:
             hh = ms.text_height([t], SMALL, tw)

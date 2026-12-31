@@ -44,8 +44,9 @@ def test_the_foreign_filers_of_a_us_theme_are_counted_by_the_form_they_file(monk
         assert "".join(x["text"] for x in O.abroad_spans(NS(model=model))) == want
 
 
-def test_the_median_of_a_card_is_of_its_peers_not_of_its_whole_industry():
-    """Vedanta's operating margin card said 9.1% "is the middle one of its industry", Torrent Power's 19.4%: both of the oil and gas family, each of its own peers."""
+def test_the_median_of_a_card_is_of_its_family_not_of_its_whole_industry():
+    """Vedanta's operating margin card said 9.1% "is the middle one of its industry", Torrent Power's 19.4%: both of the oil and gas family. Round 27: nor "of its
+    peers", another number on the peers' page (BSE: 59.1% of the exchanges and brokers it is read with, 68.7% of all its peers)."""
     from app.theme_engine.viz import bold_account as B
     src = inspect.getsource(B)
-    assert "is the middle one of its peers" in src and "middle one of its industry" not in src
+    assert "is the middle one of its family" in src and "middle one of its industry" not in src

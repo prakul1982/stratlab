@@ -469,7 +469,10 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
         b, low = (f"{number_word(lower)} {peers1} are priced lower", False) if lower * 2 != priced else (f"half of its {peers1} are priced lower", None)
     if not b:
         return None
-    return spans(model, [Name(sym), a + (", yet " if high == low else ", and ") + b])
+    # ov r27 (First Capital: "every peer is priced lower" by its P/B of 1.6x, over a table where five of them have a higher P/E; Citigroup "every peer is
+    # priced higher" at the highest P/E of the five): the words say which multiple they stand on
+    by = "" if priced < whole else " on " + kind.split()[-1]
+    return spans(model, [Name(sym), a + (", yet " if high == low else ", and ") + b + by])
 
 
 def findings_title(model, sym: str) -> list[dict] | None:

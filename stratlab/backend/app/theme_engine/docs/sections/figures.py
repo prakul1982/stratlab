@@ -80,9 +80,12 @@ def _layer_table(ctx: Ctx, keys_of, layers=None, whole: bool = False) -> tuple:
                 all_keys.append(col_id)
         rows.append(S.row(lid, cells))
     # ov r1 (Mortgage origination, Card issuers: blank cells under "EBITDA margin"): a measure a part's business does not have says so
-    for r in rows:
+    # ov r27 (Card issuers' net margin "n.a.", its own page saying the median is 18.2%): one it has is printed, though its kind of business is read by others
+    for x, r in zip(layers or counted_layers(ctx), rows):
         for k in all_keys:
-            r["cells"].setdefault(k, S.text_cell("n.a."))
+            if k not in r["cells"]:
+                ref = f"layer:{x.def_.id}:{k}:median"
+                r["cells"][k] = S.safe_cell(m, ref) if usable(ctx, ref) else S.text_cell("n.a.")
     # ov r1 (Aerospace, Textiles: whole columns of "–" and "few" under ROCE, ROE and P/B): a column with a figure for no part is left out
     # (`whole`: the table that ends on all the companies counted, whose own median keeps it)
     found = lambda k: any(r["cells"][k]["text"] not in S.EMPTY_CELLS | {S.fmt.TOO_FEW} for r in rows) or whole and usable(ctx, f"theme:{k}:median")          # noqa: E731

@@ -381,6 +381,10 @@ def pick(inputs: dict) -> FamilyPick:
     layer_fams = [f for f, e in found if e.kind == "theme_layer"]
     if ind and ind[0] in STATED_FAMILIES and not re.search(r"agent|broker|distributor", ind[1], re.I):       # ov252 (IndusInd Bank, in a theme of non-bank lenders: "a company of the non-bank lenders family")
         family = ind[0]
+    elif ind and is_lender(ind[0]) and (inputs.get("page_facts") or {}).get("bank") and layer_fams and not any(related(ind[0], f) for f in layer_fams):
+        # ov r27 (ISF, a lender with "consumer durable loans", in the Consumer durables theme: "A company of the consumer durables family", its page looking for
+        # a maker's import content): what a lender lends for is no business of its own; its filed industry and its accounts say what it is
+        family = ind[0]
     elif layer_fams:
         counts = Counter(layer_fams)
         top = max(counts.values())

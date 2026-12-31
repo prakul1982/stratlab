@@ -104,7 +104,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 25, under the same versions: "Not stored for any company counted" is said only where no company counted has the measure; where one of another family
   has it, the line names the family it reads ("any of the theme's exchanges and brokers").
 - 2026-12-31, round 26, under the same versions: a US theme says how many of its companies are "foreign filers" (the form they file is known, where they are based
-  is not); a card's median is "the middle one of its peers", as it is of the peers drawn and not of the whole industry.
+  is not); a card's median is "the middle one of its family", not of the whole industry.
+- 2026-12-31, round 27, under the same versions: a part's margin a lender has too (its net margin) is printed in the table of the parts, not "n.a." beside the part's own page.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 
