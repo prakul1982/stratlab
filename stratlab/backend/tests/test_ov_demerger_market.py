@@ -241,3 +241,60 @@ def test_a_dividend_from_before_the_split_is_not_added_back_to_level_prices():
     plain = [_bar(d, 100.0, 100.0, 100.0, 100.0) for d in _days("2026-10-20", 60)]
     div = [{"date": plain[30]["t"][:10], "amount": 5.0}]
     assert stock_pages.as_traded(plain, div, symbol="TCS") == stock_pages.as_traded(plain, div)
+
+
+# every demerger on the exchange's list of Jan 2022 to Dec 2026 with a factor above 2: (ex-date, the close before, that day's first price and its close),
+# from the exchange's own daily file of the ex-date. (HEGAM traded as HEG and NDLVENTURE as NXTDIGITAL that day.)
+LARGE = {"NDLVENTURE": ("2022-11-22", 436.75, 65.65, 68.9), "MIRZAINT": ("2023-03-29", 252.85, 33.0, 34.65), "NIITLTD": ("2023-06-08", 405.4, 92.15, 96.75),
+         "OCCL": ("2024-07-01", 809.8, 199.0, 209.5), "ROSSELLIND": ("2024-09-20", 621.65, 179.8, 170.85), "HERCULES": ("2024-10-11", 678.9, 190.0, 199.5),
+         "STAR": ("2024-12-06", 1485.05, 650.05, 682.55), "KESORAMIND": ("2025-03-10", 204.72, 10.23, 9.71), "SIEMENS": ("2025-04-07", 4928.15, 2450.0, 2812.45),
+         "QUESS": ("2025-04-15", 604.9, 284.0, 298.2), "RAYMOND": ("2025-05-14", 1564.3, 525.0, 551.2), "ABFRL": ("2025-05-22", 268.95, 98.0, 89.85),
+         "SHANKARA": ("2025-09-24", 990.5, 255.0, 242.25), "SKFINDIA": ("2025-10-15", 5008.4, 2300.0, 2266.1), "ALLCARGO": ("2025-11-12", 33.87, 10.6, 11.88),
+         "DCMSRIND": ("2025-12-26", 172.16, 51.0, 54.52), "VEDL": ("2026-04-30", 773.6, 289.5, 271.55), "INDIAGLYCO": ("2026-09-02", 1111.7, 225.0, 236.2),
+         "HEGAM": ("2026-09-07", 728.25, 260.0, 272.2), "VERANDA": ("2026-10-06", 212.76, 28.4, 29.72), "BHAGYANGR": ("2026-10-08", 454.55, 39.0, 41.4)}
+
+
+def _pair(ex, prev, first, close, before=20):
+    last = date.fromisoformat(ex) - timedelta(days=1)
+    return [*[_bar(d, prev, prev, prev, prev) for d in _days(last.isoformat(), before)], _bar(ex, first, max(first, close), min(first, close), close)]
+
+
+@pytest.mark.parametrize("sym", sorted(LARGE))
+def test_every_large_factor_of_five_years_is_the_exchanges_own_two_prices(sym):
+    ex, prev, first, close = LARGE[sym]
+    out, rows = D.adjust(_pair(ex, prev, first, close), [{"id": sym, "symbol": sym, "ex_date": ex, "label": "Demerger", "text": "Demerger"}])
+    assert rows[0]["state"] == "adjusted" and rows[0]["factor"] == pytest.approx(first / prev, abs=1e-6)
+    assert prev / first > D.BIG and out[0]["c"] == pytest.approx(first)
+
+
+@pytest.mark.parametrize("wrong", ["stray first price", "first price outside its day", "only the last candle stepped", "stale close", "no close"])
+def test_a_large_factor_without_two_real_prices_cuts_the_history_and_says_so(wrong):
+    bars = candles("BHAGYANGR")
+    ex = REAL["BHAGYANGR"][0]
+    i = next(k for k, b in enumerate(bars) if b["t"][:10] == ex)
+    if wrong == "stray first price":
+        bars[i] = {**bars[i], "o": 4.1, "l": 4.1}
+    elif wrong == "first price outside its day":
+        bars[i] = {**bars[i], "o": 33.0}
+    elif wrong == "only the last candle stepped":
+        bars[i - 1] = {**bars[i - 1], "c": 200.0}
+    elif wrong == "stale close":
+        bars = [b for b in bars if not "2026-09-20" < b["t"][:10] < ex]
+    else:
+        bars[i - 1] = {**bars[i - 1], "c": None}
+    out = D.level("IN", "BHAGYANGR", bars)
+    assert out[0]["t"][:10] == ex and all(b["c"] < 50 for b in out)
+    assert D.cut_from("IN", "BHAGYANGR", out) == ex
+    assert D.said("IN", "BHAGYANGR", out[0]["t"], out[-1]["t"]).startswith("Prices before 8 Oct 2026 aren't shown")
+    assert heatmap.heat_row(out)[6] is None                                              # no figure for the year, never a false one
+
+
+def test_a_day_nothing_traded_only_carries_the_old_price_on():
+    bars = candles("VERANDA")
+    i = next(k for k, b in enumerate(bars) if b["t"][:10] == "2026-10-06")
+    idle = {**bars[i - 1], "t": bars[i]["t"], "v": 0.0}                                   # the ex-date without a trade; the new price is the next day's
+    late = [*bars[:i], idle, {**bars[i], "t": bars[i + 1]["t"]}, *bars[i + 2:]]
+    out = D.level("IN", "VERANDA", late)
+    assert out[i]["c"] == pytest.approx(28.4) and out[0]["c"] == pytest.approx(28.4) and out[i + 1]["o"] == 28.4
+    never = [*late[:i + 1], *[{**b, "o": 1.0, "l": 1.0} if k == 0 else b for k, b in enumerate(late[i + 1:])]]
+    assert D.level("IN", "VERANDA", never)[0]["v"] > 0                                    # cut: the idle candle at the old price goes too

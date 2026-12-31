@@ -19,7 +19,8 @@ at the only two doors a price history comes in by, the broker's candles (KiteSer
 every chart, change, 52-week range, average, scan, map and alert reads one set of prices. It looks at what is stored only. What works the rule
 out itself, with its own note and its own open position (a test, a replay, a SIP test, a paper position), or needs the price paid on a day (a tax
 statement), asks for the history as it was sent: `traded`. A demerger whose first price can't be read leaves no candle before it: a period
-that reaches back past it has no figure, never a false fall.
+that reaches back past it has no figure, never a false fall. The same goes for a first price or a last close that a large factor would rest on and
+the days beside it don't bear out (`_backed`).
 
 Which companies, and when, is the exchange's own list, never a name written here: a whole year of it is one read, kept in the database (a
 year that is over is never read again), so a group of a hundred shares costs no more than one share."""
@@ -44,6 +45,8 @@ RETRY = 15 * 60                   # after a failed read, how long the stored lis
 FIRST_YEAR = 2012                 # no test's candles go back further
 LATE_DAYS = 10                    # the first candle on or after the ex-date is this near it, or its price isn't the ex-date's
 LOW, HIGH = 0.02, 1.5             # an opening gap outside this is not a demerger's but a fault in the prices
+BIG = 2.0                         # a factor above this (or below its inverse) is used only when the day on each side bears its price out (`_backed`)
+APART = 1.35                      # ...a close more than this many times the price it stands beside doesn't
 SCHEME_FALL = 0.95                # a "scheme of arrangement" that doesn't say demerger counts as one only with a fall this big
 SAME = 0.02                       # intraday candles' own gap this near the daily one's takes the daily factor
 _lock = threading.Lock()
@@ -285,10 +288,13 @@ def factor(prev: float, first: float, a: dict, day_high: float | None = None) ->
 
 
 def _gap(bars: list[dict], ex: str) -> tuple[int, dict | None]:
-    """(the index of the first candle on or after `ex`, {"prev", "first", "high"}), or (index, None) without a price for that day."""
+    """(the index of the first candle on or after `ex`, {"prev", "first", "high"}), or (index, None) without a price for that day, or with one
+    that isn't borne out. A candle in which nothing traded only carries the last price on: the first price is the first trade's."""
     i = next((k for k, b in enumerate(bars) if _day(b) >= ex), len(bars))
     if i == 0 or i == len(bars):
         return i, None
+    if bars[i].get("v") == 0:
+        i = next((k for k in range(i, len(bars)) if bars[k].get("v")), i)
     day = _day(bars[i])
     if (date.fromisoformat(day) - date.fromisoformat(ex)).days > LATE_DAYS:
         return i, None
@@ -297,7 +303,29 @@ def _gap(bars: list[dict], ex: str) -> tuple[int, dict | None]:
         if _day(b) != day:
             break
         highs.append(b.get("h") or b.get("o") or 0)
+    if not _backed(bars, i, len(highs), ex):
+        return i, None
     return i, {"prev": bars[i - 1].get("c"), "first": bars[i].get("o"), "high": max(highs)}
+
+
+def _backed(bars: list[dict], i: int, n: int, ex: str) -> bool:
+    """Whether a large gap at candle `i` (the first of `n` that day) is between two real prices: the close before it is of the days just before, and
+    in keeping with the one before that; the first price is inside its own candle, and in keeping with that day's close. A stray print, a stale
+    close or a source that has stepped its last candle alone fails, and the history then begins on the ex-date (BHAGYANGR, 8 Oct 2026: 454.55 to
+    39.00, 11.7 times, is in the exchange's own file; one wrong price there would have multiplied every year before it)."""
+    ok = lambda x: isinstance(x, (int, float)) and math.isfinite(x) and x > 0                          # noqa: E731
+    near = lambda a, b: ok(a) and ok(b) and 1 / APART <= a / b <= APART                                 # noqa: E731
+    was, b = bars[i - 1], bars[i]
+    prev, first = was.get("c"), b.get("o")
+    if not (ok(prev) and ok(first)):
+        return False
+    if 1 / BIG <= first / prev <= BIG:
+        return True
+    lo, hi = b.get("l"), b.get("h")
+    return ((date.fromisoformat(ex) - date.fromisoformat(_day(was))).days <= LATE_DAYS
+            and (i < 2 or near(prev, bars[i - 2].get("c")))
+            and (not ok(lo) or first >= lo * 0.995) and (not ok(hi) or first <= hi * 1.005)
+            and near(bars[i + n - 1].get("c"), first))
 
 
 def adjust(bars: list[dict], acts: list[dict], daily=None) -> tuple[list[dict], list[dict]]:
@@ -382,7 +410,10 @@ def level(region: str | None, symbol: str | None, bars: list[dict], extra: list[
     _mem["seen"][(region, symbol.upper())] = {**_mem["seen"].get((region, symbol.upper()), {}), **{r["ex_date"]: (r["state"], ratio_of(a) is not None)
                                              for r in rows for a in acts if a["ex_date"] == r["ex_date"]}}
     cut = max((r["ex_date"] for r in rows if r["state"] == "unread"), default=None)
-    return [b for b in out if _day(b) >= cut] if cut else out
+    if not cut:
+        return out
+    left = [b for b in out if _day(b) >= cut]
+    return left[next((k for k, b in enumerate(left) if b.get("v")), 0):]      # nor a candle that only carries the old price on
 
 
 def cut_from(region: str, symbol: str | None, bars: list[dict] | None) -> str | None:
