@@ -79,7 +79,7 @@ export function FlowsPage() {
   const chips = filterChips([{ label: "Time range", value: range === usual ? "" : range, options: [{ value: range, label: spanName(range) }], onRemove: () => setRange(usual) }, { label: "Days", value: v.kind, fallback: "all", options: FLOW_KINDS, onRemove: () => set({ kind: "all" }) }, { label: "Either side's net", value: v.min, fallback: "0", options: SIZES, unit: "₹ cr", onRemove: () => set({ min: "0" }) }]);
   return (
     <div className="k-page">
-      <CalmHead eyebrow="Invest · Market today" title="Flows" />
+      <CalmHead eyebrow="Invest · Market today" title="Flows" info="What large investors bought and sold in Indian shares each day, as the exchanges publish it. Facts, not advice." infoLabel="About this page" />
       {error ? <ErrorState title="The flows couldn't be read" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState>
         : !s || !c ? <Card><Skeleton label="Reading the newest flows" /></Card>
         : (

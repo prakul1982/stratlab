@@ -390,7 +390,7 @@ function CompanyView() {
       <span className="k-meta-wait"><Badge>Latest results: quarter to Sep 2026</Badge></span></div></>;      // the page's buttons and its chips: under the name, on a phone under the picture
   if (!c) return (
     <div className="k-page co-wait" data-name-known={knownName(region, sym) ? "1" : "0"}>
-      <div className="viz-title co-title">
+      <div className="viz-title calm-head co-title">
         <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<><span className="k-meta-wait">{sym}</span><span className="co-what co-what-wait" aria-hidden="true" /></>} />
         {!phone && place}
       </div>
@@ -483,12 +483,13 @@ function CompanyView() {
     <div className="k-page">
       {/* the owner's approval of 30 Dec: the name with the page's buttons beside it, then the price with its returns and its year, the day on a strip, six figures, its files, and the page's four
           views as boxes. On a phone the price and its picture come first and the buttons after them, in one row */}
-      <div className="viz-title co-title">
+      <div className="viz-title calm-head co-title">
         <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what ? <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}{c.what_url && <> <a className="link" href={safeHref(c.what_url)} target="_blank" rel="noopener noreferrer">Wikipedia ↗</a></>}</span>
           // still being read with the rest of the page (the encyclopedia entry comes second): its place is held
           : c.lazy?.length ? <span className="co-what co-what-wait" aria-hidden="true" />
           // a company with no line says so in the line's own place: nothing moves when the page arrives, and no strip is left empty
-          : <span className="co-what co-what-wait" data-testid="co-what-none"> No short description is written yet. Its results and filings are below.</span>}</>} />
+          : <span className="co-what co-what-wait" data-testid="co-what-none"> No short description is written yet. Its results and filings are below.</span>}</>}
+          info="The share price, what the company reported and what it filed. Facts from its own reports and the market's prices, not advice." infoLabel="About this page" infoAtTitle="always" />
         {!phone && buttons}
         {!phone && badges}
         {/* a company that no longer trades says so first, and offers nothing that needs a live share (DD-012) */}

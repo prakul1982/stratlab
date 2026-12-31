@@ -28,13 +28,14 @@ export function useScrollMemory() {
   // keep this entry's scroll as the reader moves. A layout effect, so the listener is gone in the same commit as the
   // page it watched: the next page, shorter at first, makes the browser clamp the scroll, and that is not this entry's
   useLayoutEffect(() => {
-    let t = 0, y = -1;
+    // a filter or a sort gives the same page a new entry: it starts where the reader is, or a row opened without another scroll came back to the top
+    let t = 0, y = nav !== "POP" && lastPath.current === loc.pathname ? window.scrollY : -1;
     const keep = () => { if (y < 0) return; const m = read(); m[loc.key] = y; write(m); };
     // y is taken as it happens, so a click soon after scrolling still keeps where the page was
     const save = () => { y = window.scrollY; window.clearTimeout(t); t = window.setTimeout(keep, 120); };
     window.addEventListener("scroll", save, { passive: true });
     return () => { window.clearTimeout(t); window.removeEventListener("scroll", save); keep(); };
-  }, [loc.key]);
+  }, [loc.key]);      // eslint-disable-line react-hooks/exhaustive-deps
   // put it back on Back or Forward, once the page has grown to it
   useEffect(() => {
     // a new page opens at its top; a tab or filter kept in the address (same page) stays where it is

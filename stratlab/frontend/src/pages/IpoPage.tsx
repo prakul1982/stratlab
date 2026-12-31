@@ -583,7 +583,8 @@ export function IpoPage() {
   return (
     // the reminder's plan note is in the box under its button, the summary's in its own row
     <div className="k-page ipo-page" data-plan-notes="">
-      <CalmHead eyebrow={eyebrowOf("/invest/ipos")} title={r ? shortName(r.name) : "IPO"} label={r?.name} lede={lede}>
+      <CalmHead eyebrow={eyebrowOf("/invest/ipos")} title={r ? shortName(r.name) : "IPO"} label={r?.name} lede={lede}
+        info={r ? "One share issue, from its own offer document and the exchange's notices. Facts, not advice." : undefined} infoLabel="About this page">
         {!error && <span className="ipo-stage">{badge && <Badge tone={badge.tone}>{badge.word}</Badge>}</span>}
         <Link className="btn quiet" to={`/invest/ipos?m=${r?.market ?? "IN"}`}>All IPOs</Link>
         {d && r && (r.stage === "upcoming" || r.stage === "open" || r.stage === "closed") && <Remind d={d} onSave={remind} />}

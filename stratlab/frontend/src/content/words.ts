@@ -1,8 +1,11 @@
 /* The first words a person new to shares meets, one or two plain sentences each (Release 225: a beginner found search's explanations by luck and
  * Help had nothing for them). Facts about what a word means, never what to do. Drawn on Help, signed in and signed out. */
-export type WordGroup = "company" | "prices" | "chart" | "test";
+import { EVERY_WORD, type ShortGroup } from "../lib/words";
+
+export type WordGroup = ShortGroup;
 export interface Word { word: string; group: WordGroup; text: string }
-export const WORDS: Word[] = [
+/** The first ones, told at more length: all that a visitor who isn't signed in is shown at once. */
+export const FIRST_WORDS: Word[] = [
   { word: "Share", group: "company", text: "A small part of a company. Whoever holds shares owns that part, and gets its share of any dividend." },
   { word: "Market value", group: "prices", text: "The price of one share times the number of shares: what the whole company is priced at today. Also called market cap." },
   { word: "Sales (revenue)", group: "company", text: "What the company was paid for its goods and services, before any cost is taken off." },
@@ -26,3 +29,16 @@ export const WORDS: Word[] = [
   { word: "Drawdown", group: "test", text: "How far a value has fallen from its highest point so far. From 100 up to 150 and down to 120 is a drawdown of 20%." },
   { word: "Backtest", group: "test", text: "A set of buying and selling rules run on past prices, with costs, to see what they would have done. The past doesn't promise the same again." },
 ];
+/** The other names each of the first ones goes by, so none is told twice. */
+const TOLD = ["EBITDA", "P/E", "ROE", "Debt to equity", "Lot", "Breadth", "EMA", "Golden cross", "RSI", "Supertrend", "Stage 2", "Stop loss", "Drawdown", "Backtest"];
+/** Every word on Help: the first ones, then each short name a page's (i) tells (lib/words.ts), so a name told there can be looked up here. */
+export const WORDS: Word[] = [...FIRST_WORDS, ...EVERY_WORD.filter((w) => !TOLD.includes(w.name)).map((w) => ({ word: w.name, group: w.group, text: w.means[0].toUpperCase() + w.means.slice(1) }))];
+
+const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9&/+ ]+/g, " ").replace(/\s+/g, " ").trim();
+/** The word a search or a question names and nothing else ("TDS", "what is max pain?", "what does NAV mean"): that word, else none. */
+export function wordAsked(q: string): Word | null {
+  const t = plain(q).replace(/^(?:what (?:is|are|does|do)|what s|whats|meaning of|explain|define) (?:an? |the )?/, "").replace(/ (?:mean|means|meaning|stand for)$/, "");
+  return t.length < 2 ? null : WORDS.find((w) => [w.word, ...w.word.split(/[(),]| and | or /)].map(plain).some((n) => n && (n === t || `${n}s` === t || n === `${t}s`))) ?? null;
+}
+/** An explanation of the same name ("Supertrend", "P/E ratio (price to earnings)") already tells the word, and more. */
+export const toldBy = (w: Word, title?: string): boolean => !!title && ` ${plain(title)} `.startsWith(` ${plain(w.word.split(/[(,]/)[0])} `);

@@ -16,13 +16,22 @@ const { DATED } = await import("../src/components/kit/blocks/colours.ts");
 const { kindOfDate } = await import("../src/lib/mine.ts");
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("Help: each of the 22 words is in one of the four boxes, and each explanation in one of its five", () => {
-  const help = read("src/pages/AppGates.tsx"), ids = [...help.matchAll(/\{ id: "(company|prices|chart|test)", name:/g)].map((m) => m[1]);
-  assert.equal(ids.length, 4);
+test("Help: each word is in one of the six boxes, and each explanation in one of its five", () => {
+  const help = read("src/pages/AppGates.tsx"), ids = [...help.matchAll(/\{ id: "(company|prices|chart|test|options|tax)", name:/g)].map((m) => m[1]);
+  assert.equal(ids.length, 6);   // (updated on purpose, 31 Dec 2026: the short names a page's (i) tells are on Help too, options and tax in boxes of their own)
   assert.ok(WORDS.length >= 22 && WORDS.every((w) => ids.includes(w.group)));
   for (const g of ids) assert.ok(WORDS.some((w) => w.group === g), g);
   assert.equal(HELP_GROUPS.reduce((n, [g]) => n + HELP_TOPICS.filter((h) => h.group === g).length, 0), HELP_TOPICS.length, "none is left out of the boxes");
   assert.equal([...help.match(/const TOPIC_LOOK: Look\[\] = (.*);/)[1].matchAll(/\["/g)].length, HELP_GROUPS.length, "a drawing for each group");
+});
+
+test("a word looked up is told, however it is asked, and no other search is taken for one", async () => {
+  const { toldBy, wordAsked } = await import("../src/content/words.ts"), at = (q) => wordAsked(q)?.word ?? null;
+  for (const [q, w] of [["TDS", "TDS"], ["what is max pain?", "Max pain"], ["what is a mutual fund", "Mutual fund"], ["what does NAV mean", "NAV"], ["rsi", "RSI"], ["What are promoters?", "Promoters"], ["iv", "Implied volatility (IV)"], ["ex-date", "Ex-date"], ["lots", "Lot"]]) assert.equal(at(q), w, q);
+  for (const q of ["tcs", "buy when rsi is under 30", "best mutual fund", "delta corp", "what is", "", "a", "infosys"]) assert.equal(at(q), null, q);
+  assert.ok(toldBy(wordAsked("P/E"), "P/E ratio (price to earnings)") && toldBy(wordAsked("supertrend"), "Supertrend"), "the longer explanation of that name is enough");
+  assert.ok(!toldBy(wordAsked("share"), "Shareholding") && !toldBy(wordAsked("strike"), "How strikes are picked"), "one that only uses the word is not");
+  assert.equal(new Set(WORDS.map((w) => w.word.toLowerCase())).size, WORDS.length, "each word once");
 });
 
 test("a tour says how many steps it has, where it was stopped and whether it was seen", () => {

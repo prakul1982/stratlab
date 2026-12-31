@@ -50,3 +50,8 @@ test("it survives the address and the device where a choice allows it, and nothi
   assert.equal(at("p=c:2026-03-03..2026-11-19").p, "c:2026-03-03..2026-11-19"); assert.equal(at("", { p: "c:45" }).p, "c:45");
   assert.equal(at("p=c:9..1").p, "1d"); assert.equal(at("p=c:*").p, "1d"); assert.equal(at("o=c:45").o, "a");
 });
+
+test("one of a unit is said as one: 1 company, 1 day", async () => {
+  const { withUnit } = await import("../src/components/viz/chips.ts");
+  assert.equal(withUnit(1, "companies"), "1 company"); assert.equal(withUnit(1, "days"), "1 day"); assert.equal(withUnit(60, "companies"), "60 companies");
+});

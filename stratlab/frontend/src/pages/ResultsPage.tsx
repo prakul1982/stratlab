@@ -183,7 +183,7 @@ function WeekTables({ w, look, today, region, scope, n, dayMore, dayEnd, dayBusy
   const columns: Column<ResultRow>[] = [
     // two lines a row (owner, 5 Nov: "still shit ui", rows stacked company, name, purpose and filing link four lines high): the symbol and
     // its tags with the name beside it, then the meeting and a small link to the filing; a long line ends in "…" with the whole of it on hover
-    { key: "co", header: "Company", rowHeader: true, cell: (r) => {
+    { key: "co", header: "Company", rowHeader: true, csvHeader: "Symbol", csv: (r) => r.symbol, cell: (r) => {
       const purpose = purposeShown(r.region, r.purpose);
       const numbers = r.out?.numbers.length ? ` · ${r.out.numbers.map((x) => `${x.label} ${x.value}`).join(" · ")} (as stated${r.out.numbers.some((x) => x.currency) ? "; dollars at today's rate" : ""})` : "";
       const plain = !r.out && !r.when && /^financial results$/i.test(r.purpose.trim());
@@ -239,10 +239,10 @@ function WeekTables({ w, look, today, region, scope, n, dayMore, dayEnd, dayBusy
         {(() => { const l = r.q ? quarterLabel(r.q.of, r.date, { reported: reportedQuarter(r.purpose), filedAt: r.out?.at }) : null; const p = l?.prior ? l.text.replace(/^previous quarter, to /, "") : null; return p && <span className="k-note k-muted" data-testid="res-q-prior">previous quarter, to {p}</span>; })()}
         {/* LIVE19A-011: a row of the quarter this day reports says which quarter too (BJ's figures stood unlabelled) */}
         {(() => { const l = r.q && (r.q.sales != null || r.q.profit != null) ? quarterLabel(r.q.of, r.date, { reported: reportedQuarter(r.purpose), filedAt: r.out?.at }) : null; return l && !l.prior && <span className="k-note k-muted" data-testid="res-q-of">{l.text}</span>; })()}</span>) },
-    { key: "rev", header: "Revenue", csvHeader: "Revenue YoY", csvOnly: true, cell: (r) => <Growth v={r.q?.sales} of={r.q?.of} />, csv: (r) => r.q?.sales ?? null },
-    { key: "pat", header: "Profit", csvHeader: "Profit YoY", csvOnly: true, cell: (r) => <Growth v={r.q?.profit} of={r.q?.of} />, csv: (r) => r.q?.profit ?? null },
+    { key: "rev", header: "Revenue", csvHeader: "Revenue YoY (%)", csvOnly: true, cell: (r) => <Growth v={r.q?.sales} of={r.q?.of} />, csv: (r) => r.q?.sales ?? null },
+    { key: "pat", header: "Profit", csvHeader: "Profit YoY (%)", csvOnly: true, cell: (r) => <Growth v={r.q?.profit} of={r.q?.of} />, csv: (r) => r.q?.profit ?? null },
     // LIVE10A-020: no row with a past results-day move once every row's read is back (US: "–" on every row): no column for it
-    ...(mvEmpty ? [] : [{ key: "mv", header: "Usual move", cardLabel: "Usual move", csvHeader: "Past results-day moves", wrap: true, info: "Past results-day moves: the change in the close from the session before a results day to the session after it, for this company's earlier results days the app has kept (up to six, at least two; the results this row is for are left out, and two dates of one results count once), from its daily prices. The figure is their average size, with how many results days it stands on; the arrows under it are the latest four, newest first, in percent.", cell: (r) => {
+    ...(mvEmpty ? [] : [{ key: "mv", header: "Usual move", cardLabel: "Usual move", csvHeader: "Past results-day moves (%)", csv: (r: ResultRow) => { const m = moves[r.symbol]?.moves ?? r.moves; return m ? Math.round(m.avg * 100) / 100 : null; }, wrap: true, info: "Past results-day moves: the change in the close from the session before a results day to the session after it, for this company's earlier results days the app has kept (up to six, at least two; the results this row is for are left out, and two dates of one results count once), from its daily prices. The figure is their average size, with how many results days it stands on; the arrows under it are the latest four, newest first, in percent.", cell: (r) => {
       const a = moves[r.symbol], m = a?.moves ?? r.moves;
       const since = a?.since;
       if (!m && !since) return a === undefined ? <Working inline label="Reading earlier results days" /> : <span className="k-muted">–</span>;
@@ -258,7 +258,7 @@ function WeekTables({ w, look, today, region, scope, n, dayMore, dayEnd, dayBusy
           {m && <span className="k-note res-moves k-tight-hide" title="The latest four, newest first, in %">{m.last.map((v, i) => <span key={i}>{i > 0 ? " " : ""}<Move v={v} bare /></span>)}</span>}
         </span>);
     } } as Column<ResultRow>]),
-    ...(showImplied ? [{ key: "im", header: "Implied", cardLabel: "Implied", csvHeader: "Options imply", numeric: true, info: "For stocks with futures and options: the price of the at-the-money call and put together, as a share of the stock's price, for the first expiry on or after the results day. Read from the broker's option prices while it is connected.", cell: (r: ResultRow) => {
+    ...(showImplied ? [{ key: "im", header: "Implied", cardLabel: "Implied", csvHeader: "Options imply (%)", csv: (r: ResultRow) => { const i = implied[r.symbol]; return i ? Math.round(i.pct * 100) / 100 : null; }, numeric: true, info: "For stocks with futures and options: the price of the at-the-money call and put together, as a share of the stock's price, for the first expiry on or after the results day. Read from the broker's option prices while it is connected.", cell: (r: ResultRow) => {
       // R15 #11 (owner, 7 Nov: "there is still no implied vols"): implied moves exist only for F&O stocks, so a row that has none says why
       if (!r.fo) return <span className="k-muted" title="Implied moves are read from futures and options; this stock has none">Not F&O</span>;
       const i = implied[r.symbol];

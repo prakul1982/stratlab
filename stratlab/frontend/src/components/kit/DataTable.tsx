@@ -13,6 +13,7 @@ import { useSection } from "./Section";
 import { Info } from "../ui";
 import { textOf } from "./Card";
 import { istToday, minusNode } from "../../lib/format";
+import { useKept } from "../../lib/kept";
 import { snapToEnd } from "../../lib/phoneFit";
 import { columnOf, csvName, plainNumber, type CsvValue } from "../../lib/csv";
 import { downloadCsv } from "../../lib/csvDownload";
@@ -100,6 +101,7 @@ export function cellText(node: ReactNode, depth = 0, ask = true): string {
   if (Array.isArray(node)) return node.map((n) => cellText(n, depth, ask)).filter((t) => t !== "").join("");
   if (!isValidElement<{ children?: ReactNode; className?: string }>(node) || depth > 12) return "";
   const { type, props } = node;
+  if ((type as unknown) === Info) return "";                  // the words behind an (i) are not the cell's (a file said "Rose / fellAdvances are stocks that…", 31 Dec 2026)
   if (props.className?.split(" ").some((c) => c === "sr-only")) return "";
   const sub = props.className?.split(" ").some((c) => c === "k-sub-line" || (!ask && c === "k-note"));      // (a row's button says "TCS", not "TCSTata Consultancy")
   let inner: string;
@@ -126,11 +128,12 @@ function unitOf(values: CsvValue[], shown: () => string[]): string {
 /** EXPORT: a table as the header and rows of its CSV: every column but the buttons, by `csv` where the column gives it, else by what the
  * cell shows (columnOf: a column of "12.5%" is a column of numbers named "… (%)"). */
 export function tableCsv<R>(columns: Column<R>[], rows: R[]): { head: string[]; rows: CsvValue[][] } {
-  const cols = columns.filter((c) => !c.action && c.csv !== null).map((c) => {
+  const cols = columns.filter((c) => !c.action && c.csv !== null).flatMap((c): { name: string; values: CsvValue[] }[] | { name: string; values: CsvValue[] } => {
     const name = c.csvHeader ?? c.cardLabel ?? ((typeof c.header === "string" ? c.header : textOf(c.header).trim()) || c.key);
     if (c.csv) { const f = c.csv, values = rows.map((r) => f(r)); return { name: name + (c.csvHeader || /\(/.test(name) ? "" : unitOf(values, () => rows.map((r) => cellText(c.cell(r))))), values }; }
-    const { suffix, values } = columnOf(rows.map((r) => cellText(c.cell(r))));
-    return { name: name + (suffix === " (%)" && /%/.test(name) ? "" : suffix), values };        // "Day %" says its unit already
+    const { suffix, values, notes } = columnOf(rows.map((r) => cellText(c.cell(r))));
+    const own = { name: name + (suffix === " (%)" && /%/.test(name) ? "" : suffix), values };        // "Day %" says its unit already
+    return notes ? [own, { name: `${name}, note`, values: notes }] : own;
   });
   return { head: cols.map((c) => c.name), rows: rows.map((_, i) => cols.map((c) => c.values[i])) };
 }
@@ -273,7 +276,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
   const rows = allRows;
   // SORT EVERYWHERE (site88): with no sort of the page's own, the table sorts the rows it has by a clicked column (`auto`)
   const page = sort || null;
-  const [auto, setAuto] = useState<{ key: string; desc: boolean } | null>(null);
+  const [auto, setAuto] = useKept<{ key: string; desc: boolean } | null>(`sort ${label}`, null);
   const autoOn = sort === undefined && !grid && !scrollEnd && rows.length > 1;
   const headText = (c: Column<R>) => (c.cardLabel ?? (typeof c.header === "string" ? c.header : textOf(c.header))).trim();
   const canSort = (c: Column<R>) => (page ? !!c.sortable : autoOn && !c.action && c.sortable !== false && headText(c) !== "");

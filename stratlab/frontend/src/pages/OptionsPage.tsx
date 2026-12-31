@@ -629,7 +629,7 @@ export function OptionsPage() {
     <div className="k-page">
       {/* one "i" for the page, holding how options backtests work too: two icons around the chip read as stray (DP1-025) */}
       <CalmHead eyebrow="Trade · Practise" title="Options builder" infoLabel="About options" label="This structure"
-        info={<>{HELP.options}<br /><br />Paper trade option structures on live NSE, BSE, MCX and NSE currency (USDINR) prices. Fills use the real bid and ask; a contract with none is priced from its last trade, and the page says so. To see how a structure did held for days, use Backtest it.<br /><br /><b>Backtesting a structure:</b> {HELP.optBacktest}</>}>
+        info={<>{HELP.options} A contract with no bid or ask is priced from its last trade, and the page says so. To see how a structure did held for days, use Backtest it.<br /><br /><b>Backtesting a structure:</b> {HELP.optBacktest}</>}>
         <PopButton text="Name and file" label="Name, export and import" testId="opt-file">
           <Field label="Name" maxLength={80} value={s.name} onChange={(e) => patch({ name: e.target.value })} />
           <div className="k-row">

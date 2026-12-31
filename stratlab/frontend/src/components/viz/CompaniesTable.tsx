@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useKept } from "../../lib/kept";
 import { Link } from "react-router-dom";
 import { bigMoney, pct, price } from "../../lib/format";
 import type { Tile } from "../../lib/heatmap";
@@ -38,7 +39,7 @@ export function useCompaniesRow({ id = "companies", testId, title, name, tiles, 
     { key: "sym", header: "Symbol", csvOnly: true, cell: (t) => t.s, get: (t) => t.s, csv: (t) => t.s } as Col,
     ...all.filter((c) => on.includes(c.key)),
   ].map((c) => ({ ...c, sortable: true }));
-  const [sort, setSort] = useState<{ key: string; desc: boolean } | null>(null);
+  const [sort, setSort] = useKept<{ key: string; desc: boolean } | null>("sort companies", null);
   const by = sort && columns.some((c) => c.key === sort.key) ? sort : { key: first && on.includes(first) ? first : "cap", desc: true };
   const rows = useMemo(() => {
     const get = (columns.find((c) => c.key === by.key) ?? all[all.length - 1]).get;

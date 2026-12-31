@@ -38,7 +38,7 @@ export function PageHeader(props: {
    *  one header either way (LIVE19B-008: the journal's "Trades up to" row was inserted under the lede on a phone, moving the page 46px). */
   infoRow?: boolean;
   /** The (i) ends the title's line from the first frame, on a page that has a day to its figures: while the day was read it stood in the line under the title, and the page moved when it came (Margin funding, a phone, 30 Dec 2026). */
-  infoAtTitle?: boolean;
+  infoAtTitle?: boolean | "always";   // "always": also beside a lede of its own lines (a company: what it does, then a link)
 }) {
   const { eyebrow, title, lede, asOf, asOfLabel = "Data up to", asOfTz, info, infoLabel = "About this data", actions, infoRow = false, infoAtTitle = false } = props;
   const asOfPending = props.asOfPending ?? ("asOf" in props && asOf === undefined);
@@ -48,7 +48,7 @@ export function PageHeader(props: {
   // LIVE20B-013: also while the date is still coming or never comes (a journal with no trades, a screen that couldn't load): the (i) was
   // alone on a row of its own under the lede; with no date to sit beside it ends the lede's last line, as when the page has none
   const inline = !!info && !!lede && !when && !actions && !(infoAtTitle && asOfPending);
-  const inLede = inline;
+  const inLede = inline && infoAtTitle !== "always";
   void infoRow;
   const slot = useRef<HTMLDivElement | null>(null), h1 = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => titleEnd(h1.current), [title]);
