@@ -74,10 +74,15 @@ function useFold(row: { current: HTMLDivElement | null }) {
     things.forEach((c) => c.toggleAttribute("data-keep", picks.indexOf(c) >= 0 && picks.indexOf(c) < most));
     setNeed(phone && things.length > 3 && picks.length > 0);
     // what was picked is read before what it is called: a name shows whole or not at all (then only a screen reader has it), never a part of it
-    const name = (c: Element) => c.querySelector(".viz-pick-k");
-    things.forEach((c) => name(c)?.classList.remove("sr-only"));
+    // (31 Dec 2026: "None" and "Everything" alone said nothing of what they choose: one that leaves nothing out shows its name instead, which often leaves the other its own)
+    const name = (c: Element) => c.querySelector(".viz-pick-k"), said = (c: Element) => (c.matches("[data-any]") ? c : c.querySelector("[data-any]"))?.querySelector(".viz-pick-v");
+    things.forEach((c) => { name(c)?.classList.remove("sr-only"); c.querySelector(".viz-pick-v")?.classList.remove("sr-only"); });
     const cut = (c: Element) => { const v = c.querySelector(".viz-pick-v"); return !!v && v.scrollWidth > v.clientWidth; };
-    if (row.current?.hasAttribute("data-fold")) things.filter((c) => c.hasAttribute("data-keep") && cut(c)).forEach((c) => name(c)?.classList.add("sr-only"));
+    if (row.current?.hasAttribute("data-fold")) {
+      const kept = things.filter((c) => c.hasAttribute("data-keep"));
+      if (kept.some(cut)) kept.forEach((c) => said(c)?.classList.add("sr-only"));
+      kept.filter((c) => !said(c) && cut(c)).forEach((c) => name(c)?.classList.add("sr-only"));
+    }
   };
   useLayoutEffect(look);
   useEffect(() => {

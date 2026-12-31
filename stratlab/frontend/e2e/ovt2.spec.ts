@@ -173,3 +173,13 @@ test("back from a company, a list stands in the order and at the place it was le
   await expect.poll(first).toBe(sorted);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y - 60);
 });
+
+test("on a phone's one line of filters, one that leaves nothing out shows its name, not \"Everything\"", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the one line is a phone's");
+  await page.addInitScript(() => localStorage.setItem("stratlab.filters", ""));
+  await open(page, "/money/rates", "Rates");
+  const picks = page.locator("main .viz-filters").first().locator(".viz-pick[data-keep], [data-keep] .viz-pick");
+  await expect(picks).toHaveCount(2);
+  await expect(picks.nth(1).locator(".viz-pick-k")).not.toHaveClass(/sr-only/);
+  await expect(picks.nth(1).locator(".viz-pick-v")).toHaveClass(/sr-only/);
+});
