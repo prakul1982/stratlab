@@ -350,7 +350,7 @@ def peers_page(symbol: str, co: dict, f: dict, have: list[str]) -> str:
     def cells(r, me=False):
         cap = sp._row_cap("IN", r) if not me else r["market_cap"]
         pe = sp._num(r.get("pe"))
-        label = (f'<strong>{e(name)}</strong>' if me else f'<a href="{e(sp.path("IN", r["symbol"]))}">{e(sp.tidy_in_name(r.get("name")) or r["symbol"])}</a>')
+        label = (f'<strong>{e(name)}</strong>' if me else sp.linked("IN", r["symbol"], e(sp.tidy_in_name(r.get("name")) or r["symbol"])))
         return [f'{label} <span class="muted">{e(r["symbol"])}</span>', sp.cap_text({"region": "IN", "currency": "INR", "market_cap": cap}),
                 sp._fmt(pe, 1) if pe and pe > 0 else "–", sp._pct(r.get("roe")), sp._pct(r.get("net_margin")),
                 sp._pct(r.get("sales_cagr_3y")), sp._pct(r.get("div_yield"))]

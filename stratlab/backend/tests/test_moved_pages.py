@@ -153,3 +153,53 @@ def test_the_evenings_pass_over_the_stored_pages_keeps_every_former_ticker_in_on
     pages.refresh_prices("US", lambda region, symbol: [], gap=0, now=datetime(2026, 12, 31, 23, 30, tzinfo=timezone.utc))
     assert set(kept[stock_pages.RENAMED_KEY]["rows"]) == {"PSKY"}                           # "form", in two registrants' files, is no ticker
     assert stock_pages.renamed_to("US", "PSKY") == "SKYD" and writes.count(stock_pages.RENAMED_KEY) == 1
+
+
+# ---- 31 Dec: India's renamed companies the same way (TAJGVK, now KRISHNAGVK), and no public page links to a page that isn't there ----
+NSE_PDF = "https://nsearchives.nseindia.com/corporate/%s"
+
+
+@pytest.fixture
+def india(monkeypatch):
+    f = {"symbol": "KRISHNAGVK", "name": "Krishna GVK Luxury Hotels Ltd", "v": stock_pages.FACTS_VERSION, "price": 293.0, "price_at": "2026-12-30", "filings": [
+        {"url": NSE_PDF % "cdaga_14122026172033_CML77924.pdf"}, {"url": NSE_PDF % "TAJGVK_12112026125342_UFR30092026.pdf"},
+        {"url": NSE_PDF % "KRISHNAGVK_20122026100000_x.pdf"}, {"url": NSE_PDF % "TCS_01122026100000_joint.pdf"}, {"url": None}]}
+    kept = {"stocks:page:IN:KRISHNAGVK": {"ts": 9e12, "facts": f}}
+    cos = {"IN": {s: {"name": s, "sym": s, "bse": None} for s in ("KRISHNAGVK", "TCS", "FUNDCO")}, "US": {"IBM": {"name": "IBM", "sym": "IBM", "bse": None}}}
+    monkeypatch.setattr(stock_pages, "_setting", lambda k: kept.get(k))
+    monkeypatch.setattr(stock_pages, "_put", lambda k, v: kept.__setitem__(k, json.loads(json.dumps(v))))
+    monkeypatch.setattr(stock_pages, "companies", lambda region: stock_pages.Listed(cos[region]))
+    monkeypatch.setattr(stock_pages, "list_degraded", lambda region: False)
+    monkeypatch.setattr(stock_pages, "no_page_symbols", lambda region: {"FUNDCO"} if region == "IN" else set())
+    monkeypatch.setattr(stock_pages, "us_page_of_cik", lambda cik: None)
+    stock_pages._renames_memo.clear()
+    stock_pages._formers_seen.clear()
+    yield kept, f
+    stock_pages._renames_memo.clear()
+    stock_pages._formers_seen.clear()
+
+
+def test_an_indian_companys_old_symbol_is_read_from_the_exchanges_own_files(india, monkeypatch):
+    kept, f = india
+    monkeypatch.setattr(stock_pages, "fresh", lambda stored, region: True)
+    assert stock_pages.renamed_to("IN", "TAJGVK") is None
+    stock_pages.Pages(gather=lambda region, co: pytest.fail("no page is built for this")).get("IN", "KRISHNAGVK", {})
+    assert stock_pages.renamed_to("IN", "TAJGVK") == "KRISHNAGVK"
+    assert stock_pages.rename_aliases("IN") == {"TAJGVK": ["KRISHNAGVK"]}                   # so search finds it, and a listed company's own symbol (TCS) is no old one
+    assert stock_pages.page_path("IN", "TAJGVK") == "/stocks/in/KRISHNAGVK"
+
+
+def test_public_pages_link_only_to_pages_that_are_there(india):
+    assert stock_pages.page_path("IN", "TCS") == "/stocks/in/TCS" and stock_pages.page_path("US", "IBM") == "/stocks/us/IBM"
+    for region, gone in (("IN", "EMBASSY"), ("IN", "FUNDCO"), ("US", "KVUE")):              # a trust, a symbol that is no company, a company bought
+        assert stock_pages.page_path(region, gone) is None and stock_pages.linked(region, gone, "It") == "It"
+        assert f"/{gone}" not in stock_pages._links(region, [(gone, "It")])
+        assert blog.company_path(region, gone) is None
+        assert blog.inline_html({"a": "It", "href": f"/stocks/{region.lower()}/{gone}"}) == "It"          # a post written while it was listed
+    assert blog.inline_html({"a": "TCS", "href": "/stocks/in/TCS"}) == '<a href="/stocks/in/TCS">TCS</a>'
+    assert blog.inline_html({"a": "Movers", "href": "/stocks/in/movers"}) == '<a href="/stocks/in/movers">Movers</a>'
+
+
+def test_an_unread_list_of_companies_drops_no_link(india, monkeypatch):
+    monkeypatch.setattr(stock_pages, "list_degraded", lambda region: True)
+    assert stock_pages.page_path("US", "KVUE") == "/stocks/us/KVUE"                         # answers "ask again", not 404, until the list is back
