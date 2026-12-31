@@ -608,12 +608,13 @@ def stored_cik(symbol: str) -> int | None:
 
 
 def us_renamed(symbol: str) -> str | None:
-    """The page symbol of the registrant an old US ticker was (see above), or None. Kept an hour a ticker (a crawler's 404s read storage once)."""
+    """The page symbol of the registrant an old US ticker was (see above), or None. Kept an hour a ticker (a crawler's 404s read storage once),
+    a None ten minutes: the first ones after a restart may only mean the SEC's list was not read yet."""
     s = (symbol or "").strip().upper()
     if not s or not callable(us_page_of_cik):
         return None
     hit = _renames_memo.get(s)
-    if hit and time.time() - hit[0] < 3600:
+    if hit and time.time() - hit[0] < (3600 if hit[1] else 600):
         return hit[1]
     cik = None
     row = (((_setting(RENAMED_KEY) or {}).get("rows")) or {}).get(s)
