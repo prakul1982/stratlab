@@ -183,3 +183,9 @@ test("21: forward tests are listed in their own style, a long tax working is fol
   assert.match(read("src/pages/ExperimentPage.tsx"), /e\.costs\.tax\.steps\.length > 6 \? <Disclosure testId="tax-fold"/);
   assert.match(read("src/components/GuestTry.tsx"), /data-testid="guest-earlier"/);
 });
+
+test("the unseen part's return is the one its check judges, and an older run keeps its own", () => {
+  // lane T, 31 Dec 2026: "+71.0% against +39.2%" put a share of the starting money beside a return measured from the split
+  assert.equal(T.unseenRet({ unseen_ret: 71, unseen_own: 31.4 }), 31.4);
+  assert.equal(T.unseenRet({ unseen_ret: 12.5 }), 12.5);
+});

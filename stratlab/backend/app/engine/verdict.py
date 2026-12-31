@@ -67,7 +67,10 @@ def unseen_check(trades: list[dict], open_trades: list[dict], capital: float, bu
     trade still open at the end counts with its part at its value on the last close. `built` and `spans` hold one flag
     per trade, closed trades first, then the open ones. `hold`: buying and holding's return over the unseen part (dividends
     stored included); when given, the check passes on the excess over it, not on a profit above zero (bt114, report 026: Tata
-    Steel at −29.6 points behind buy and hold passed "kept making money")."""
+    Steel at −29.6 points behind buy and hold passed "kept making money").
+    Buying and holding is measured from the day the unseen part began, so what it is held against is too: `unseen_own`, the same
+    trades' P&L as a % of what the account was worth by then. Against the starting capital a screen that had already doubled passed
+    with "+71.0% against +39.2%" on unseen years in which its money grew 31.4% (31 Dec 2026)."""
     every = [*trades, *open_trades]
     n_closed = len(trades)
     part = lambda b: [t for t, x in zip(every, built) if x == b]       # noqa: E731
@@ -76,10 +79,11 @@ def unseen_check(trades: list[dict], open_trades: list[dict], capital: float, bu
     closed_in = lambda b: sum(1 for k, x in enumerate(built) if x == b and k < n_closed)   # noqa: E731
     open_in = [("built" if x else "unseen") for k, x in enumerate(built) if k >= n_closed]
     r1, r2 = ret(b_tr), ret(u_tr)
-    data = {"built_ret": r1, "unseen_ret": r2, "built_trades": closed_in(True), "unseen_trades": closed_in(False),
+    own = r2 / (1 + r1 / 100) if r1 > -100 else r2
+    data = {"built_ret": r1, "unseen_ret": r2, "unseen_own": own, "built_trades": closed_in(True), "unseen_trades": closed_in(False),
             "open_built": open_in.count("built"), "open_unseen": open_in.count("unseen"), "spanning": sum(spans),
             "built_from": labels[0], "built_to": labels[1], "unseen_from": labels[2], "unseen_to": labels[3],
-            "split_index": split_index, "hold": hold, "excess": None if hold is None else r2 - hold}
+            "split_index": split_index, "hold": hold, "excess": None if hold is None else own - hold}
     # the minimum counts closed trades, as `unseen_trades` does: a trade still open isn't a result yet (rev10a)
     n, held = data["unseen_trades"], data["open_unseen"]
     if not u_tr:
@@ -88,12 +92,12 @@ def unseen_check(trades: list[dict], open_trades: list[dict], capital: float, bu
         still = f" ({held} still open)" if held else ""
         head = (f"No trades closed in the unseen part{still}" if n == 0 else
                 f"Only {n} trade{'s' if n != 1 else ''} {'closed' if held else 'happened'} in the unseen part{still}")
-        status, detail = "warn", (f"{head}, {'+' if r2 >= 0 else '−'}{abs(r2):.1f}% in all: "
+        status, detail = "warn", (f"{head}, {'+' if own >= 0 else '−'}{abs(own):.1f}% in all: "
                                   f"too few to tell, as one or two trades decide the result. It needs at least {MIN_UNSEEN_TRADES} closed.")
     elif hold is not None:
         sign = lambda v: f"{'+' if v >= 0 else '−'}{abs(v):.1f}%"          # noqa: E731
-        both = f"{sign(r2)} against {sign(hold)} for buying and holding"
-        if r2 > hold:
+        both = f"{sign(own)} against {sign(hold)} for buying and holding"
+        if own > hold:
             status = "pass"
             detail = (f"{who} beat buying and holding on the unseen part of the period: {both}." if r2 > 0 else
                       f"{who} lost money on the unseen part of the period, but less than buying and holding: {both}.")
@@ -575,7 +579,7 @@ def restate_verdict(v: dict | None, ret: float, hold: float | None, n: int) -> d
     for c in v.get("checks") or []:
         d = dict(c.get("data") or {})
         if c.get("id") == "unseen":
-            d = {k: max(x, -100.0) if k in ("built_ret", "unseen_ret") and isinstance(x, (int, float)) else x for k, x in d.items()}
+            d = {k: max(x, -100.0) if k in ("built_ret", "unseen_ret", "unseen_own") and isinstance(x, (int, float)) else x for k, x in d.items()}
         elif c.get("id") == "shuffle":
             d = {k: min(x, 100.0) if k in ("yours", "p95", "worst") and isinstance(x, (int, float)) else x for k, x in d.items()}
         c = {**c, "data": d or c.get("data")}

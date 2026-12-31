@@ -34,7 +34,7 @@ import { CalmHead } from "../components/viz";
 import "./trade/trade.css";
 import "./notebook.css";
 import { usePlansAction, usePlansToast } from "../components/PlanInterest";
-import { badgeLabel } from "../lib/tradeUi";
+import { badgeLabel, unseenRet } from "../lib/tradeUi";
 import { LIMITS } from "../lib/plans";
 import { scrollBehavior } from "../lib/motion";
 import { DemergerFlag } from "../components/DemergerNote";
@@ -445,7 +445,7 @@ function NotebookView() {
     // a run whose figures contradict each other says so in its row, never "Capital lost" (R38-001)
     { key: "ret", header: "Overall", numeric: true, brief: true, cell: (e) => isLegacyEmptied(e) ? "Not shown" : <Signed value={e.stats.ret}>{lost(e.stats.ret)}</Signed> },
     { key: "what", header: "What changed", wrap: true, line: true, cell: (e) => <><Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>{e.label}</b></Link><span className="k-sub-line">{dateOnly(e.created_at)} · {e.instrument.symbol} · {e.req_range?.start && e.req_range.end ? `${showDay(e.req_range.start)} to ${showDay(e.req_range.end)}` : periodName(e.days)}{isLegacyEmptied(e) ? "" : ` · ${tradesCount(e.stats.n, (e.trades ?? []).filter((t) => !t.exit_t).length)}`}</span>{isLegacyEmptied(e) && <span className="k-sub-line">{legacyNote(e)}</span>}<DemergerFlag note={e.demerger_note} /></> },
-    { key: "unseen", header: "Unseen part", numeric: true, cell: (e) => { if (isLegacyEmptied(e)) return "–"; const u = e.verdict.checks.find((c) => c.id === "unseen")?.data; return u ? <Signed value={u.unseen_ret}>{lost(u.unseen_ret)}</Signed> : "–"; } },
+    { key: "unseen", header: "Unseen part", numeric: true, cell: (e) => { if (isLegacyEmptied(e)) return "–"; const u = e.verdict.checks.find((c) => c.id === "unseen")?.data; return u ? <Signed value={unseenRet(u)}>{lost(unseenRet(u))}</Signed> : "–"; } },
     { key: "verdict", header: "Verdict", cell: (e) => isLegacyEmptied(e) ? "Not shown" : <VerdictBadge v={e.verdict.verdict} label={badgeLabel(e.verdict)} /> },
   ];
 

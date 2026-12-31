@@ -65,7 +65,9 @@ export function ScanPage() {
   const [paid, setPaid] = usePersisted<boolean>("stratlab.scan.paid", true), known = me ? !!me.plan_info?.features?.scans : null, pro = known ?? paid;
   useEffect(() => { if (known != null) setPaid(known); }, [known, setPaid]);
   const { view: f, set, reset } = useViewState("scan", { ...SCAN_PAGE, set: "" }, { scan: ["", ...SCAN_LIST.map((s) => s.id), OWN], held: [...HELD.map((o) => o.value), TYPED], show: SHOW.map((o) => o.value), ord: ORDER.map((o) => o.value), col: COLOUR.map((o) => o.value) }, ["q", "scan"]);
-  const [sets, setSets] = useState<ScanSets | null>(null), [setsFailed, setSetsFailed] = useState(false), [setsTry, setSetsTry] = useState(0);        // the groups couldn't be read: said with a Try again (RC6-005)
+  // the groups are one market's: the moment the other is picked they are nobody's, so no group of the old market is ever asked of the new one (it was: a 404 on each switch)
+  const [held, setHeld] = useState<{ of: string; sets: ScanSets } | null>(null), sets = held?.of === region ? held.sets : null, setSets = (x: ScanSets | null) => setHeld(x && { of: region, sets: x });
+  const [setsFailed, setSetsFailed] = useState(false), [setsTry, setSetsTry] = useState(0);        // the groups couldn't be read: said with a Try again (RC6-005)
   const [out, setOut] = useState<GridOut | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState<{ text: string; code: string } | null>(null);
   const [own, setOwn] = useState<OwnOut | null>(null), [alertRule, setAlertRule] = useState("st_s2");
   const [building, setBuilding] = useState(params.get("scan") === OWN);

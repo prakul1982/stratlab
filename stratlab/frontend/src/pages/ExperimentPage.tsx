@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, dataUrl } from "../lib/api";
 import { useApp } from "../lib/app";
 import { candleSpan, charge, fall, fmtDate, money, monthYear, num, pct, periodName, price, priceDp, qty, TF_NAME, tzOf, when } from "../lib/format";
-import { checkTone, heroSummary, qtyNote, readablePoints, SHARPE_MIN_DAYS, runDays, tradeListFacts, unseenAccount, upDown, holdFall, verdictLines } from "../lib/tradeUi";
+import { checkTone, heroSummary, qtyNote, readablePoints, SHARPE_MIN_DAYS, runDays, tradeListFacts, unseenAccount, unseenRet, upDown, holdFall, verdictLines } from "../lib/tradeUi";
 import { isCurrentSetup, rulesTested } from "../lib/compare";
 import { runName } from "../lib/rules";
 import type { Basket, BasketRow, Check, Experiment, Notebook, Trade, WalkForward, WFWindow } from "../lib/types";
@@ -181,7 +181,8 @@ export function CheckCard({ c, cur, capital, account }: { c: Check; cur: string;
           <p className="k-small k-muted">Both figures are profit as a share of the starting {money(capital, cur)}, so they add up to the total return.
             {d.hold != null && <> Buying and holding made {pct(d.hold)} from the first day of the unseen part.</>}</p>
           {account && <p className="k-small" data-testid="unseen-account">Over the unseen part the account itself went from {money(account.from, cur, 0)} to {money(account.to, cur, 0)}: <Signed value={account.ret}>{pct(account.ret)}</Signed>.
-            {d.hold != null && (d.unseen_ret > d.hold) !== (account.ret > d.hold) && <> Measured that way it {account.ret > d.hold ? "beat" : "trailed"} buying and holding, the other way round from the check.</>}</p>}
+            {d.hold != null && d.unseen_own != null && <> The check holds {pct(d.unseen_own)} against it: the same trades, as a share of what the account held when that part began.</>}
+            {d.hold != null && d.unseen_own == null && (d.unseen_ret > d.hold) !== (account.ret > d.hold) && <> Measured that way it {account.ret > d.hold ? "beat" : "trailed"} buying and holding, the other way round from the check.</>}</p>}
         </div>
       ) : null}
       {c.id === "unseen" && d?.spanning > 0 && (
@@ -516,7 +517,7 @@ function ExperimentView({ nb, e, reload }: { nb: Notebook; e: Experiment; reload
           <BehindPart label="The account up close" info={<>{money(cap, cur)} start. {HELP.equity}</>}>
             <XYChart ariaLabel="Account value over the test, with the unseen part shaded" times={e.series.t} tz={tz} height={260} compare
               format={(x) => money(x, cur)} axisFormat={(x) => moneyCompact(x, cur ?? "INR")} refs={[{ v: cap }]} split={e.series.split}
-              splitNotes={unseen ? [`built part: ${pct(unseen.built_ret)}`, `unseen part: ${pct(unseen.unseen_ret)} of the start`] : undefined}
+              splitNotes={unseen ? [`built part: ${pct(unseen.built_ret)}`, `unseen part: ${pct(unseenRet(unseen))}`] : undefined}
               series={[
                 { id: "strategy", label: "Strategy", values: e.series.equity, color: "var(--ink)", width: 2 },
                 { id: "hold", label: "Buy and hold", values: e.series.buy_hold, color: "var(--muted)", width: 1.5, dash: "5 4" },

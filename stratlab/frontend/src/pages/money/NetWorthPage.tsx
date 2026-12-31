@@ -290,13 +290,13 @@ function loanRate(r: Row): string {
 
 function PrepayBox({ loan, onClose }: { loan: Row; onClose: () => void }) {
   const { fail } = useApp();
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(""), [bad, setBad] = useState<string>();
   const [got, setGot] = useState<Prepay | null>(null);
   const [busy, setBusy] = useState(false);
   const work = async () => {
     const n = rupees(amount) ?? 0;
-    if (!(n > 0)) return;
-    setBusy(true);
+    if (!(n > 0)) { setBad("Type how much you would prepay, in rupees."); return; }
+    setBad(undefined); setBusy(true);
     try { setGot(await api<Prepay>("/money/net-worth/prepay", { method: "POST", body: { id: loan.id, amount: n } })); }
     catch (e) { fail(e); } finally { setBusy(false); }
   };
@@ -305,7 +305,7 @@ function PrepayBox({ loan, onClose }: { loan: Row; onClose: () => void }) {
       <div className="k-stack">
         <FigureLine label="The loan today" figures={[{ label: "Owed today", value: inr(loan.value), note: loanRate(loan) }, { label: "EMI", value: inr(loan.facts.emi) }, { label: "EMIs left", value: loan.facts.left }]} />
         <FormGrid onSubmit={(e) => { e.preventDefault(); void work(); }}>
-          <Field label="Prepay" unit="₹" inputMode="decimal" placeholder="1,00,000" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <Field label="Prepay" unit="₹" inputMode="decimal" placeholder="1,00,000" value={amount} error={bad} onChange={(e) => setAmount(e.target.value)} />
           <FormActions><button type="submit" className="btn" disabled={busy}>Work it out</button></FormActions>
         </FormGrid>
         {got && (got.closes
