@@ -38,3 +38,17 @@ def test_the_lowest_point_of_the_day_names_the_clock_its_time_is_on(off, zone):
             "account": {"capital": 10000, "equity": 9900, "realised": -100.0, "trades": 2}, "closed": trades, "equity_curve": [], "started_at": f"2026-10-15T09:30:00{off}"}
     f = risk.summary([snap], today="2026-10-16")["currencies"][0]["deepest_fall"]
     assert (f["at"], f["zone"]) == ("10:05", zone)
+
+
+# ---------- an options session on expiry day says so in words, with no computer date ----------
+def test_the_expired_contracts_note_has_no_computer_date():
+    import re
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app.models import OptionStrategy
+    from app.options.engine import Contracts, OptionsEngine
+    s = OptionStrategy(underlying="NIFTY", legs=[{"side": "buy", "opt": "CE"}], timing={"entry": "09:30", "lastEntry": "15:35", "squareoff": "15:39"})
+    e = OptionsEngine(s)
+    rows = [{"opt": o, "strike": k, "symbol": f"N{k}{o}"} for o in ("CE", "PE") for k in (24950, 25000, 25050)]
+    e.step(datetime(2026, 11, 3, 15, 45, tzinfo=ZoneInfo("Asia/Kolkata")), 25000.0, Contracts(rows, 75, "2026-11-03", "NFO"), {}, True)
+    assert "expired" in e.note and not re.search(r"\d{4}-\d\d", e.note)
