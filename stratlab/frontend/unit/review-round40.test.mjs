@@ -31,3 +31,12 @@ test("the day after an expiry the stock futures' contracts have expired, not \"0
   const src = readFileSync(new URL("../src/pages/trade/StockFuturesPage.tsx", import.meta.url), "utf8");
   assert.match(src, /same\.td === 0 && same\.e \? `expired on /);
 });
+
+test("\"This week\" names crypto when it counts some", async () => {
+  const { soonRows } = await import("../src/lib/netWorthPicture.ts");
+  const row = (id, cls, value) => ({ id, name: id, cls, kind: cls, asset_class: cls, value });
+  const what = (rows) => soonRows(rows).find((r) => r.id === "week");
+  assert.equal(what([row("a", "crypto", 100)]).value, 100);
+  assert.equal(what([row("a", "crypto", 100)]).what, "shares, funds, savings, crypto");
+  assert.equal(what([row("a", "cash", 100)]).what, "shares, funds, savings");
+});
