@@ -20,7 +20,7 @@ from ...narrative import headlines as H
 from ...narrative import text as T
 from .. import refs
 from .. import spec as S
-from .base import Ctx, count_spans, raw, usable
+from .base import Ctx, count_spans, counted_layers, mostly_lenders, raw, usable
 
 FAMILY_NAMES = {"banks": "Banks", "nbfc": "Non-bank lenders", "insurance": "Insurers", "it_services": "IT services", "pharma": "Pharmaceuticals",
                 "hospitals": "Hospitals", "fmcg": "Consumer staples", "autos": "Automobiles", "chemicals": "Chemicals", "power": "Power",
@@ -508,7 +508,8 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
     # supports that page's finding; the parts' leaders and their shares are each part's own page's finding, so they are not repeated here
     # design round 3: the lines saying what is not shown stay on the lens page, after its pictures (alone at the back, or first on a
     # page, they made a page 4% full or a page with no finding)
-    wc = m.lens.working_capital or {}
+    # round 42 (IN Non-bank lenders: "Working-capital days are not stored yet"): a lender has no stock and no customers' bills to count days of
+    wc = {} if mostly_lenders(ctx, [x.def_.id for x in counted_layers(ctx)]) else m.lens.working_capital or {}
     wc_line = {"key": ids["wc"], "spans": [{"text": "Working-capital days are not stored yet, so they are not shown."}]}
     seg_words = [b.model_copy(update={"priority": 2, "span": 12 // max(len(seg_words), 1)}) for b in seg_words]     # side by side
     if wc.get("state") == "unavailable" and seg_words:      # the lines stay together on the lens page, under its pictures

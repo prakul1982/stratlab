@@ -187,6 +187,7 @@ def value_map(groups: list[dict], *, w: float, h: float, title: str = "", how: s
     line = names_note("No market value", [d.member for d in sc.dropped])
     many = sum(len(g["items"]) for g in shown) > TILE_MANY
     small = 0
+    named_, bare = [], []                                      # the companies whose name is in their box, and those whose name is not
     said_: set[int] = set()                                    # the parts whose name and share are on the map
     inner = box.h - 2 * ms.lh(SMALL) - tk.S1                   # two lines under the map: what is too small for its words
     for gi, (g, b) in enumerate(squarify(shown, box.x, box.y, box.w, inner)):
@@ -236,7 +237,9 @@ def value_map(groups: list[dict], *, w: float, h: float, title: str = "", how: s
                     got = (*f, False) if f else None
             if got is None:
                 small += 1
+                bare += [it] if it["name"] else []
                 continue
+            named_.append(it["v"])
             z, ls, serif = got
             sc.text(q.x + pad, q.y + 0.06, tw, it["name"], z, bold=not serif, head=serif, color=ink, role="named")
             y2 = q.y + 0.06 + len(ls) * ms.lh(z) + 0.02
@@ -249,8 +252,12 @@ def value_map(groups: list[dict], *, w: float, h: float, title: str = "", how: s
     rest = [f"{g['name']} {g['share'] or ('under 0.1%' if g['tiny'] else '')}".strip() for i, g in enumerate(order) if i not in said_]
     tail = "A box too small for a name is in the list of every company at the back." if small else ""
     words = (("The other parts" if said_ else "The parts") + ", the largest first: " + ", ".join(rest) + ". " if rest else "") + line
+    # round 42 (IN Non-bank lenders: the third largest company, ₹1.50 lakh cr, in a large box with no name, its long word wider than the box, beside named
+    # ones a third its size): a company larger than half of the named ones is named under the map
+    wide = sorted((i for i in bare if named_ and i["v"] > sorted(named_)[len(named_) // 2]), key=lambda i: -i["v"])[:3]
+    long_ = ("Too narrow for its name: " if len(wide) == 1 else "Too narrow for their names: ") + ", ".join(f"{i['name']} {i['display']}".strip() for i in wide) + "." if wide else ""
     room = 2 * ms.lh(SMALL)
-    for t in ((words + " " + tail).strip(), words.strip(), tail):
+    for t in (" ".join(x for x in w3 if x).strip() for w3 in ((words.strip(), long_, tail), (words.strip(), long_), (words.strip(), tail), (long_, tail), (words.strip(),), (tail,))):
         if t and ms.text_height([t], SMALL, box.w) <= room + 1e-6:
             sc.text(box.x, box.bottom - room, box.w, t, SMALL, color=tk.C["muted"], role="note")
             break

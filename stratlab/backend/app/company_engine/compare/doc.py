@@ -756,6 +756,9 @@ def face(cmp: Cmp):
     sub = ("Each pair of bars is on its own scale, and the longer bar is the larger figure." if two else
            "Each row is on its own scale: the longest bar is the largest figure.") + " Larger is not always better." + (
                f" {cmp.top_word()}, profit and returns: year to {yr}." if yr else "")
+    # round 42 (Analog Devices beside Texas Instruments: sales of the year to Oct 2025 over a growth rate that runs to Oct 2026)
+    if any(x["key"] == "sales_cagr_5y" for x in measures) and cagr_ends(cmp):
+        sub += " Growth: to each one's latest year."
     b = S.visual("face_bars", "face", "", {"measures": measures, "order": list(cmp.syms), "names": {s: cmp.name(s) for s in cmp.syms}, "sub": sub,
                                            "deck_only": True},
                  "A row a measure, a bar a company, each row on its own scale: the full colour marks the larger figure of the row.", min_h=2.6)
@@ -1421,7 +1424,8 @@ def not_compared(cmp: Cmp) -> list[tuple[str, list, list[dict], str]]:
         odd = [s for s in cmp.syms if months.get(s) not in (None, common)]
         out.append(("years", [{"text": "The same year-end"}], [cmp.name(s) for s in odd],
                     "Its year ends in another month: each of its years is set beside the others' year that ends nearest it, and "
-                    "the column names each month."))
+                    "the column names each month." if len(odd) == 1 else
+                    "Their years end in other months: each year is set beside the others' year that ends nearest it, and the column names each month."))
     return out
 
 

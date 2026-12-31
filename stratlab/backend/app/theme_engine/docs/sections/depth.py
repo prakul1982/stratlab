@@ -514,7 +514,9 @@ def family_kpis(ctx: Ctx) -> list[DocSection] | None:
         word = "highest" if k["direction"] != "lower" else "lowest"
         fam_n = family_name(fam).lower()
         fam_n = fam_n if T.plural(fam_n) else f"{fam_n} companies"        # round 4: never "of the software that disclose it"
-        head = ([{"text": f"Of the {T.number_word(len(items))} largest, "}, S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']}, "}] if n > len(items) else
+        # round 42 (IN Non-bank lenders: "Of the six largest, Bajaj Finance has the highest NII / assets", with Power Finance and REC larger and no figure
+        # stored): the largest of those with the figure, as the chart's own words say
+        head = ([{"text": f"Of the {T.number_word(len(items))} largest by revenue with a figure for it, "}, S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']}, "}] if n > len(items) else
                 [S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']} of the {fam_n} with a figure for it, "}]) + \
             [top["cell"]]
         if usable(ctx, k["ref"]):          # ov r1: "the median of the 7 with a figure for it is few"

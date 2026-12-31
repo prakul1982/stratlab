@@ -308,7 +308,10 @@ def for_section(kind: str, model: ThemeModel, layer_id: str | None = None) -> li
     elif kind == "value_chain":
         p["L"] = largest_layer(model) or "-"
     if kind == "economics":
-        if p["B"] == "-" and chart_margin(model) == "roa" and (one := _most_told(model, "roa")):          # ov r1: "Median net margin" over a chart of the return on assets
+        # round 42 (IN Non-bank lenders: "Median net margin 16.5%" over one part's return on assets, on a page with no net margin): so too where the
+        # theme's own median return is of too few companies to set the part's against
+        roa = chart_margin(model) == "roa"
+        if roa and (p["B"] == "-" or not refs.usable(model, "theme:roa:median")) and (one := _most_told(model, "roa")):          # ov r1: "Median net margin" over a chart of the return on assets
             return headline("economics_one", model, **{**p, "B": one})
         p["LAST"] = last_label(model, "theme:ebitda:series") or "-"
         if p["B"] != "-" and _part_with_no_median(model):
