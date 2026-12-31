@@ -188,3 +188,28 @@ def test_two_totals_with_nothing_to_choose_between_them_are_left_out_and_said():
 def test_a_difference_the_statement_explains_is_no_doubt(more, want):
     f = facts(Revenues=y(80.0), **{CONTRACTS: y(100.0)}, **{c: y(v) for c, v in more.items()})
     assert annual(f) == want
+
+
+def test_a_total_given_again_without_the_shareholders_part_leaves_the_period_in_doubt():
+    """LifeMD's spring of 2026: -$8.87 m, its shareholders', then a total of -$8.49 m; in other periods the two are different figures."""
+    q = ("2026-01-01", "2026-03-31")
+    f = facts(NetIncomeLoss=y(14.354) + said(*q, ("2026-05-06", -8.873)), ProfitLoss=y(15.62) + said(*q, ("2026-05-06", -8.873), ("2026-11-12", -8.493)))
+    assert "2026-03-31" not in sec._results(f, {}, "USD", False, "quarter").rows[1]
+    # the same total as stood beside the newest of the shareholders' is no correction (Versus Systems)
+    f = facts(NetIncomeLoss=y(-4.0) + said(*q, ("2026-05-06", -1.5), ("2026-11-12", -1.328)), ProfitLoss=y(-4.5) + said(*q, ("2026-05-06", -1.5), ("2026-11-12", -1.5), ("2026-11-14", -1.5)))
+    assert sec._results(f, {}, "USD", False, "quarter").rows[1]["2026-03-31"] == -1.328e6
+
+
+def test_of_two_starts_a_day_apart_the_newer_report_speaks():
+    """Hyperliquid Strategies' quarter to Sep 2025: -$13.4 m, not the -$1.2 m its shell filed for a run that began a day later."""
+    f = facts(NetIncomeLoss=said("2025-07-01", "2025-09-30", ("2026-11-05", -13.399)) + said("2025-07-02", "2025-09-30", ("2025-12-08", -1.213)))
+    assert owners(f, "quarter") == {"2025-09-30": -13.4}
+
+
+def test_the_years_of_the_company_whose_registration_was_taken_over_are_not_its_own():
+    """Johnson Controls' year to Sep 2015: $1,563 m; the $551 m of five days before is Tyco's."""
+    old, new = said("2014-09-27", "2015-09-25", ("2015-11-13", 551.0, "10-K")), said("2014-10-01", "2015-09-30", ("2017-11-21", 1563.0, "10-K"))
+    f = facts(NetIncomeLoss=old + new + said("2015-10-01", "2016-09-30", ("2017-11-21", -868.0, "10-K")), Revenues=said("2014-09-27", "2015-09-25", ("2015-11-13", 9902.0, "10-K"))
+              + said("2014-10-01", "2015-09-30", ("2017-11-21", 17100.0, "10-K")) + said("2015-10-01", "2016-09-30", ("2017-11-21", 20837.0, "10-K")))
+    p = page(f)
+    assert p["pl"]["cols"] == ["Sep 2015", "Sep 2016"] and p["pl"]["rows"]["Net Profit"] == [1563.0, -868.0] and p["pl"]["rows"]["Sales"] == [17100.0, 20837.0]

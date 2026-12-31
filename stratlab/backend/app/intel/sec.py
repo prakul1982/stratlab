@@ -305,10 +305,19 @@ def _owners_rows(facts: dict, rows: list[dict], unit: str) -> list[dict]:
     total = _facts(facts, "ProfitLoss", unit)
     same = {(f.get("start"), f["end"]) for f in total if f.get("val") is not None and have.get((f.get("start"), f["end"], f.get("accn"))) == f["val"]}
     others = {(f.get("start"), f["end"], f.get("accn")) for c in MINORITY_PROFIT + MINORITY_PARTS for f in _facts(facts, c, unit) if f.get("val")}
+    # a filer whose shareholders' part is at times another figure than the total: a total given again without the part says nothing sure of it, so the
+    # period is in doubt (LifeMD's spring of 2026: -$8.9 m of the shareholders', then a total of -$8.5 m; whole_firms)
+    apart = any(f.get("val") is not None and have.get((f.get("start"), f["end"], f.get("accn")), f["val"]) != f["val"] for f in total)
+    beside_last = {(f.get("start"), f["end"], f.get("filed")): f.get("val") for f in total}
+    unsure = kept.setdefault(("a total alone", unit), {})
     for f in total:
         k = f.get("start"), f["end"]
         if k in same and f.get("val") is not None and (f.get("filed") or "") > last[k][0] and f["val"] != last[k][1] and (*k, f.get("accn")) not in others:
+            if apart and beside_last.get((*k, last[k][0])) == f["val"]:
+                continue                    # the same total as beside the shareholders' newest figure: nothing was corrected
             rows.append(f)
+            if apart:
+                unsure[f["end"]] = f["val"]
     kept[key] = rows
     return rows
 
@@ -679,7 +688,7 @@ def quarterly(facts: dict, concepts: tuple, unit: str = "USD", as_given: bool = 
         by_start: dict[str, list[tuple[str, float]]] = {}
         most = LONG_QUARTER if any(TWELVE_WEEKS[0] <= _days(*k) <= TWELVE_WEEKS[1] for k in latest) else 100
         spans = ((80, most), (160, 200), (245, 285), (340, 380)) if most > 100 else ((80, 100), (170, 195), (260, 285), (340, 380))
-        for (start, end), v in latest.items():
+        for (start, end), v in sorted(latest.items(), key=lambda kv: line.newest(kv[0]).filed):          # two starts a day apart: the newer report's
             d = _days(start, end)
             if 80 <= d <= most:
                 mine[end] = v
@@ -2030,13 +2039,18 @@ def owners_profit(read) -> dict[str, float]:
     return out
 
 
-def whole_firms(facts: dict, unit: str, read, ni: dict[str, float]) -> list[str]:
+def whole_firms(facts: dict, unit: str, read, ni: dict[str, float], kind: str = "quarter") -> list[str]:
     """The quarters whose only filed profit is the whole firm's, in a year whose shareholders had another part of it (Andersen Group's 2025: a loss of
-    $130 m, $2.3 m of it its shareholders'; its quarters before the listing give the firm's alone): not the owners' profit, so in doubt."""
+    $130 m, $2.3 m of it its shareholders'; its quarters before the listing give the firm's alone), and the periods given again since only in that total (_owners_rows): not the owners' profit
+    for sure, so in doubt."""
+    alone = (_lines.of[1] if getattr(_lines, "of", None) and _lines.of[0] is facts else {}).get(("a total alone", unit), {})
+    corrected = [e for e, v in ni.items() if e in alone and alone[e] == v]
+    if kind != "quarter":
+        return corrected
     total, said, others = read(PROFIT_TOTAL), read(NET_INCOME[:3]), read(MINORITY_PROFIT)
     own_y, total_y = flows(facts, NET_INCOME[:2], "annual", unit), flows(facts, PROFIT_TOTAL, "annual", unit)
     apart = [y for y, v in own_y.items() if y in total_y and abs(v - total_y[y]) > CLEARLY * max(abs(v), abs(total_y[y]))]
-    return [e for e, v in ni.items() if total.get(e) == v and e not in said and e not in others and any(0 <= _days(e, y) < 350 for y in apart)]
+    return corrected + [e for e, v in ni.items() if e not in corrected and total.get(e) == v and e not in said and e not in others and any(0 <= _days(e, y) < 350 for y in apart)]
 
 
 def owner_sign(owners: dict, total: dict, minority: dict, pretax: dict | None = None) -> None:
@@ -2105,6 +2119,22 @@ def eps_ttm(facts: dict, cur: str, year_end: str, year: dict, to: str | None = N
     if year.get(year_end) is not None:
         return {"value": year[year_end], "basis": "year", "end": year_end}
     return None
+
+
+def _another_companys_years(facts: dict, unit: str, flows_: list[dict]) -> None:
+    """A year given twice, a few days apart, with two net profits: the newer report's is the company's, the other its predecessor's (Johnson Controls' year to
+    Sep 2015, $1,563 m; the $551 m of 25 Sep is Tyco's, whose registration it took over): nothing of the older one stays."""
+    ni = flows_[1]
+    filed: dict[str, str] = {}
+    for c in NET_INCOME[:2]:
+        for e, day in _newest_filed(facts, c, unit).items():
+            filed[e] = max(filed.get(e, ""), day)
+    ends = sorted(ni)
+    for a, b in zip(ends, ends[1:]):
+        if 0 < _days(a, b) <= 10 and not _alike(ni.get(a, 0.0), ni.get(b, 0.0), 2.5) and a in filed and b in filed and filed[a] != filed[b]:
+            old = min(a, b, key=filed.get)
+            for d in flows_:
+                d.pop(old, None)
 
 
 def _merge_year_ends(rev: dict, others: list[dict], balances: list[dict] = ()) -> None:
@@ -2328,8 +2358,8 @@ def _results(facts: dict, subs: dict, cur: str, lender: bool, kind: str) -> _Res
     pretax, tax = read(PRETAX), read(TAX)
     # (a report's other line for the parent's part speaks as its profit before tax does: Right on Brands' losses, its total filed without the minus sign)
     owner_sign(ni, read(PROFIT_TOTAL), read(MINORITY_PROFIT), {**read(("IncomeLossAttributableToParent",)), **pretax})
-    if kind == "quarter":
-        for e in whole_firms(facts, cur, read, ni):
+    if AS_GIVEN not in kind:
+        for e in whole_firms(facts, cur, read, ni, kind):
             del ni[e]
     # a loss-making company whose income statement stops at the loss before tax (nothing to tax): that is its profit
     # (MS1-013: Micromem's 20-F tags ProfitLossBeforeTax and no ProfitLoss)
@@ -2388,6 +2418,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     capex_a, div_a = flows(facts, CAPEX, "annual", cur), flows(facts, DIVIDENDS, "annual", cur)
     ppe, debt, equity, cash = instants(facts, PPE, cur), _debt(facts, cur), _equity(facts, cur), instants(facts, CASH, cur)
 
+    _another_companys_years(facts, cur, [rev_a, ni_a, op_a, filed_op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a])
     _merge_year_ends(rev_a, [ni_a, op_a, filed_op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a], [ppe, debt, equity, cash])
 
     op_costs_a = flows(facts, OPERATING_COSTS, "annual", cur)
