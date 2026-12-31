@@ -12,7 +12,7 @@ On a document's laid-out pages (`pages`: the analysis deck and the guide, as gat
 On the documents themselves (`docs`: DocSpecs or their JSON):
 - D5 (P1) a page title that states no finding: a section's headline with no figure, company, part or primer statement in it (the
   appendix aside): a label ("Ownership") or a template's words alone;
-- D6 (P1) a weak company line printed: a person's biography, a name or a list, boilerplate, cut text (narrative/blurbs.weak);
+- D6 (P1) a weak company line printed: a person's biography, a name or a list, boilerplate, cut text: one that does not prove itself (app/one_sentence);
 - D7 (P1) an empty section: no picture and no table, or the page of a part with no company counted;
 - D8 (P1, round 3) a title that generalises from a subset: it cites a figure of under two thirds of the companies without saying whose,
   or says "all the companies" over a figure some lack;
@@ -472,7 +472,7 @@ def _plain_text(c) -> str:
 
 def doc_checks(model, docs: dict) -> list[Finding]:
     """D5-D10 and D12-D16 and D19 on each document; guide201: D21-D23 on the guide; depth210: D24 on the sector lens page."""
-    from ..narrative import blurbs as BL
+    from ... import one_sentence, what_it_does
     out: list[Finding] = []
     named: set = set()
     for kind, spec in sorted((docs or {}).items()):
@@ -515,7 +515,7 @@ def doc_checks(model, docs: dict) -> list[Finding]:
                     continue
                 seen.add((sym, text))
                 mc = model.companies.get(sym)
-                why = BL.weak(text, mc.company.name if mc else "")
+                why = "" if what_it_does.OURS.match(text) else one_sentence.why_not(text, (mc.company.name if mc else "") or sym, sym)
                 if why:
                     out.append(_f("D6", f"{subj}:{sym}", f"a weak company line ({why}): '{text[:80]}'"))
     return out

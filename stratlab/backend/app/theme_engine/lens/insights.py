@@ -61,9 +61,11 @@ def _layer_rankings(model: ThemeModel) -> list[Insight]:
             top = max(sorted(revs), key=lambda s: revs[s])
             share = f"co:{top}:share:{lid}"
             tail = ", {agg:" + share + "} of the part's revenue" if refs.usable(model, share) else ""
-            out.append(Insight(id=f"largest:{lid}", kind="ranking", family=fam,
-                               data_refs=[f"co:{top}:revenue"] + ([share] if tail else []),
-                               text="{name:" + top + "} is the largest of {layer:" + lid + "} by revenue, {agg:co:" + top + ":revenue}" + tail))
+            text = "{name:" + top + "} is the largest of {layer:" + lid + "} by revenue, {agg:co:" + top + ":revenue}" + tail
+            if refs.short_of_revenue(model, lid):
+                text = "{name:" + top + "} is the largest by revenue of the {agg:layer:" + lid + ":revenue:sum#n} companies with a figure in {layer:" + lid + \
+                    "}, {agg:co:" + top + ":revenue}" + (", {agg:" + share + "} of theirs" if tail else "")
+            out.append(Insight(id=f"largest:{lid}", kind="ranking", family=fam, data_refs=[f"co:{top}:revenue"] + ([share] if tail else []), text=text))
         m = _metric(model, lid)
         if m:
             vals = {s: _co_value(model, s, m) for s in x.members}

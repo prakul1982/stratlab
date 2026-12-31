@@ -63,6 +63,8 @@ By default it only reports. With `UI_LINT_STRICT=1` any problem that is not acce
 | R31 | A switch its choices don't fill (owner, 24 Dec: "some places this India and US are not proper UI"): a row of choices in one box whose space over and under them (or at its two sides) differs by more than 2px, as when a form makes the switch as tall as the box beside it |
 | R32 | A button twice (owner, 26 Dec 2026): two buttons with the same words on one page that are not one per row of a list, or two filled buttons in one card, form or page head |
 | R33 | Off its box's middle (owner, 30 Dec 2026: "keep in check that everything is center aligned"): in a box, an icon square, date tile or button more than 2 px off the middle of the words beside it, or the lot more than 2 px off the box's own middle; a button's words more than 2 px off its middle; tiles side by side whose figures or notes stand on different lines |
+| R34 | Small words (review, 31 Dec 2026): a word or a figure drawn under 12 px, on the page or in a picture (an SVG's own scaling counted), the letters only the eye gets included |
+| R35 | Faint words (review, 31 Dec 2026): a word or a figure under 4.5:1 against what is behind it (3:1 from 24 px, or 18.66 px bold), opacity counted; a control that is off and words over a gradient are left out |
 
 The thresholds live in `ui-lint-rules.ts`; the table above is the same text as the rule list at the top of
 `ui-lint.spec.ts`, which is what the report prints.

@@ -15,7 +15,7 @@ import { SaveButton, SavedList } from "../components/SavedSearches";
 import { Behind, BehindPart, CalmHead, filterChips, FilterBar, HowMade, Key, Lead, NameBars, parseCustom, Pick, PickMany, PictureWait, StackCols, ViewControls } from "../components/viz";
 import { apiPath, lockedFilters, MATCHES, planLine, readQuery, snippetParts, totalLine, whereLine, writeQuery,
   type DocAnswer, type DocHit, type DocQuery, type DocRegion, type DocStatus } from "../lib/docSearch";
-import { Badge, Card, DataTable, EmptyState, ErrorState, PlanNote, ScrollList, Skeleton, Suggest, type Column, type SuggestItem } from "../components/kit";
+import { Badge, Card, CsvIcon, DataTable, EmptyState, ErrorState, PlanNote, ScrollList, Skeleton, Suggest, type Column, type SuggestItem } from "../components/kit";
 import { IconSquare, type IconName, type Tint } from "../components/kit/blocks";
 import { Figures } from "../components/invest/Figures";
 import { useEvenPairs } from "../lib/evenPairs";
@@ -255,7 +255,7 @@ export function DocSearchPage() {
               <div className="viz-headline"><h2>Extracts, {newest ? "newest first" : "best matches first"}</h2><span className="k-note">in the companies’ own words</span>
                 <ViewControls label="The extracts">
                   <Pick label="Order" value={ans.by_date ? "new" : query.sort} fallback="" disabled={ans.by_date} onChange={(v) => go({ sort: v })} options={[{ value: "", label: "Best matches" }, { value: "new", label: "Newest first" }]} />
-                  {canExport && <button type="button" className="btn quiet sm" aria-label="Download CSV: every extract" title="Download every extract as a CSV file, to open in a spreadsheet" onClick={csv} disabled={getting}>{getting ? "Downloading…" : "All extracts (CSV)"}</button>}
+                  {canExport && <CsvIcon says="Download CSV: every extract" title="Download every extract as a CSV file, to open in a spreadsheet" onClick={csv} busy={getting}>{getting ? "Downloading…" : "All extracts (CSV)"}</CsvIcon>}
                 </ViewControls></div>
               {ans.by_date && <p className="k-note">So many documents match that they’re shown newest first; add words or a filter to narrow them.</p>}
               <ScrollList label={`Results for ${ans.q}`} testId="ds-hits-box" onEnd={atPage < ans.pages ? loadMore : undefined}>

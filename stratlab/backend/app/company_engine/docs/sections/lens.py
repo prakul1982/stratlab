@@ -29,7 +29,7 @@ TALL_H = 3.4                     # depth210: the least height of two rows of til
 TILES_A_ROW = 3                  # depth210: tiles side by side with no charts under them
 TABLE_DEF_WORDS = 60             # a definition in the appendix table of every measure
 WHY_WORDS = 48                   # a measure's reason for no value in the appendix table
-DEF_WORDS = 90                  # a measure's definition on the page, cut at a whole clause
+DEF_WORDS = 90                  # a measure's definition on the page, past which its asides go
 LINE_MIN = 3                     # cdeck2b: a measure is drawn over time from three periods (as its tile's own line is; two are in the table)
 LINES_MOST = 6
 POINTS_MOST = 12
@@ -433,13 +433,11 @@ def lens(ctx: Ctx):
     if not multi and len(groups) < 2 and not tall and not (ctx.on_variants and len(tiles) > TILES_A_ROW):
         # cdeck2b: with no lines to draw, what each measure on the tiles is, in a table on the page (every measure, with its value or why
         # it has none, is in the appendix)
-        from ....theme_engine.narrative.text import whole_clause
-
         def what(m):
             if how := arithmetic(ctx, m):           # depth210: a worked-out measure's row says what it was worked out from
                 return how
             d = " ".join(str(m["definition"] or "").split())
-            return text(whole_clause(d, DEF_WORDS) if len(d) > DEF_WORDS else d) if d and not _digits(d) else None
+            return text(_short(d, DEF_WORDS)) if d and not _digits(d) else None
         # R211: the measures with a figure, a row each: its latest, its period and what it is; the others are named in one line under it
         listed = shown[:PAGE_ROWS_WITH_TILES]
         rrows = [S.row(m["id"], {"m": _name_cell(m), "latest": cell(ctx, f"kpi:{m['id']}@{m['labels'][-1]}"),
@@ -550,11 +548,18 @@ def none_words(ms: list[dict]) -> str:
     return f"none of the measures its industry reports{named} was found in the documents read so far"
 
 
+# what a definition can lose and still be the definition: whose words it is, when it is read, an aside
+_ASIDE = re.compile(r"(?<! or)(?:;[^;]*|:[^:]*|\s*\([^()]*\)|, (?:as|where|when) [^,]*(?:, \w+ \w+)?|,? (?:at the (?:quarter|period|year)'s end|in the (?:period|quarter|year))|"
+                    r", (?:the last (?:four|twelve) \w+|the latest year|annualised|a year's rate))$")
+
+
 def _short(t: str, n: int) -> str:
-    """Words cut at a whole clause within n characters (a table row on one or two lines; never mid-word, never an ellipsis)."""
-    from ....theme_engine.narrative.text import whole_clause
+    """A definition without its asides, the last first, until it is within n characters. ov r1 ("Borrowings less cash and liquid investments at the
+    period's", "... against the same", "Dividends paid and shares bought back over cash"): no more of it is cut, however long: the row takes a second line."""
     t = " ".join(str(t or "").split()).rstrip(".")
-    return t if len(t) <= n else whole_clause(t, n).rstrip(".,;:")
+    while len(t) > n and (less := _ASIDE.sub("", t).rstrip(".,;:")) != t and " " in less:
+        t = less
+    return t
 
 
 def _digits(t: str) -> bool:

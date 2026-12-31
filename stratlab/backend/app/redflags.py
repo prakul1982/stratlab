@@ -33,6 +33,8 @@ RUN_AT = {"IN": ("Asia/Kolkata", "21:00"), "US": ("America/New_York", "19:30")} 
 FIRST_DAYS = {"IN": 45, "US": 90}     # how far back the first run reads
 OVERLAP = 2                           # days read again each run (late filings, corrected rows)
 KEEP_DAYS = 400                       # the stored months a query can reach
+MARK_ROWS, MARK_REST, MONTH_REST = 40, 0.03, 1.0       # reclassify_stored: rows read at once (about 20 ms), and the rests after them and after a month
+_rest = time.sleep
 REBUILD_DAYS = 90                     # read again when the rules change: the page's default range
 PAGE = 25
 MAX_PAGE = 100
@@ -62,6 +64,12 @@ _mem = TTLCache(max_items=60)
 KEEP = 600                              # seconds a month's rows are kept: only the evening's read changes them, and it drops its own months here
 
 
+class Read(dict):
+    """A stored row already read under today's rules, so nothing reads it again (reread). Reading one takes half a millisecond: a page of
+    90 days did it for every row on every open, 3 to 5 seconds before the first answer (30 Dec 2026)."""
+    __slots__ = ()
+
+
 class Months:
     """Items kept one document per month under `prefix`+region+":"+month, merged by id."""
 
@@ -70,6 +78,16 @@ class Months:
 
     def key(self, region: str, month: str) -> str:
         return f"{self.prefix}{region}:{month}"
+
+    def ruled(self, region: str) -> bool:
+        """Whether its rows are labelled by the rules of filings.py (India's red flags): its months say which version they were read under."""
+        return self.prefix == KEY and region == "IN"
+
+    def save(self, region: str, month: str, rows: list[dict]) -> None:
+        k = self.key(region, month)
+        doc = {"items": rows, **({"rules": filings.RULES_VERSION} if self.ruled(region) and all(type(i) is Read for i in rows) else {})}
+        db.set_setting(k, json.dumps(doc, separators=(",", ":")))
+        _mem.set(k, None, 0)
 
     def load(self, region: str, month: str) -> list[dict]:
         k = self.key(region, month)
@@ -81,6 +99,8 @@ class Months:
         except Exception:
             raw, keep = {}, 60                 # a read that failed is tried again within the minute
         items = [i for i in raw.get("items") or [] if isinstance(i, dict) and i.get("id") and i.get("at")]
+        if self.ruled(region):                 # a month kept under other rules is read under today's once here, until the evening's job keeps it so
+            items = [Read(i) for i in items] if raw.get("rules") == filings.RULES_VERSION else todays(items)
         _mem.set(k, items, keep)
         return items
 
@@ -99,10 +119,7 @@ class Months:
                         new += 1
                     if replace or r["id"] not in have:
                         have[r["id"]] = r
-                k = self.key(region, month)
-                db.set_setting(k, json.dumps({"items": sorted(have.values(), key=lambda x: (x["at"], x["id"]), reverse=True)},
-                                             separators=(",", ":")))
-                _mem.set(k, None, 0)
+                self.save(region, month, sorted(have.values(), key=lambda x: (x["at"], x["id"]), reverse=True))
         return new
 
     def replace_day(self, region: str, day: str, items: list[dict]) -> int:
@@ -111,9 +128,7 @@ class Months:
         with _lock:
             kept = [i for i in self.load(region, month) if i["at"][:10] != day]
             rows = kept + [i for i in items if i["at"][:10] == day]
-            k = self.key(region, month)
-            db.set_setting(k, json.dumps({"items": sorted(rows, key=lambda x: (x["at"], x["id"]), reverse=True)}, separators=(",", ":")))
-            _mem.set(k, None, 0)
+            self.save(region, month, sorted(rows, key=lambda x: (x["at"], x["id"]), reverse=True))
         return len(items)
 
     def between(self, region: str, frm: date, to: date) -> list[dict]:
@@ -219,9 +234,9 @@ class Runner:
                 continue
             fails = 0
             if rebuild:
-                flags.replace_day("IN", day.isoformat(), items)
+                flags.replace_day("IN", day.isoformat(), todays(items))
             else:
-                new += flags.add("IN", items, replace=True)       # a row read again keeps today's label and summary
+                new += flags.add("IN", todays(items), replace=True)       # a row read again keeps today's label and summary
             got += 1
             through = day.isoformat()
             if self.pause:
@@ -357,8 +372,12 @@ def current(region: str, rows: list[dict]) -> list[dict]:
     ICICIBANK's depositories certificate still read "Debt raise" after the rules changed)."""
     if region != "IN":
         return rows
-    out = [x for x in (reread(i) for i in rows) if x]
-    return filings.one_per_filing(out)
+    return filings.one_per_filing(todays(rows))
+
+
+def todays(rows: list[dict]) -> list[dict]:
+    """Rows as today's rules read them, the routine ones left out; a row already read so passes as it is."""
+    return [i if type(i) is Read else Read(x) for i in rows if type(i) is Read or (x := reread(i))]
 
 
 def reread(i: dict) -> dict | None:
@@ -386,33 +405,35 @@ def reread(i: dict) -> dict | None:
 
 def reclassify_stored(region: str = "IN", today: date | None = None) -> int:
     """Every stored month of a region's list rewritten under today's rules, with no source read: a row that is now
-    routine goes, the rest carry today's label. Done once per rules version (state "classified"). Returns how many
-    rows changed or went."""
+    routine goes, the rest carry today's label, and the month says which rules read it, so no page reads its rows again.
+    Done once per rules version (state "classified" and "marked"), as the process starts, so that the first person to open Filings doesn't
+    wait for it: one month at a time, a slice of rows at a time with a rest between (a row is half a millisecond of the processor, and a page
+    asked for meanwhile goes first); one that is cut short goes on from the months not marked yet. Returns how many rows changed or went."""
     if region != "IN":
         return 0
     st = state(region)
-    if st.get("classified") == filings.RULES_VERSION:
+    if st.get("classified") == st.get("marked") == filings.RULES_VERSION:
         return 0
     today = today or datetime.now(ZoneInfo("Asia/Kolkata")).date()
     changed, m = 0, date(today.year, today.month, 1)
     first = today - timedelta(days=KEEP_DAYS)
-    with _lock:
-        while m >= date(first.year, first.month, 1):
-            month = m.strftime("%Y-%m")
-            rows = flags.load(region, month)
-            kept = []
-            for i in rows:
-                x = reread(i)
-                if x is None or x.get("category") != i.get("category") or x.get("severity") != i.get("severity"):
-                    changed += 1
-                if x is not None:
-                    kept.append(x)
-            if len(kept) != len(rows) or any(a != b for a, b in zip(kept, rows)):
-                k = flags.key(region, month)
-                db.set_setting(k, json.dumps({"items": kept}, separators=(",", ":")))
-                _mem.set(k, None, 0)
-            m = date(m.year - (m.month == 1), (m.month - 2) % 12 + 1, 1)
-    _set_state(region, classified=filings.RULES_VERSION, classified_at=_now(), classified_changed=changed)
+    while m >= date(first.year, first.month, 1):
+        month = m.strftime("%Y-%m")
+        with _lock:
+            raw = db.json_value(db.get_setting(flags.key(region, month)), {})
+            rows = [i for i in raw.get("items") or [] if isinstance(i, dict) and i.get("id") and i.get("at")]
+            todo = bool(rows) and raw.get("rules") != filings.RULES_VERSION
+            if todo:
+                now = []
+                for k in range(0, len(rows), MARK_ROWS):
+                    now += [reread(i) for i in rows[k:k + MARK_ROWS]]
+                    _rest(MARK_REST)
+                changed += sum(x is None or (x.get("category"), x.get("severity")) != (i.get("category"), i.get("severity")) for i, x in zip(rows, now))
+                flags.save(region, month, [Read(x) for x in now if x])
+        if todo:
+            _rest(MONTH_REST)
+        m = date(m.year - (m.month == 1), (m.month - 2) % 12 + 1, 1)
+    _set_state(region, classified=filings.RULES_VERSION, marked=filings.RULES_VERSION, classified_at=_now(), classified_changed=changed)
     return changed
 
 

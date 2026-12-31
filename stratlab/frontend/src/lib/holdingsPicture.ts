@@ -7,7 +7,7 @@ import { TYPED } from "./viewState";
 export interface HoldRow { symbol: string; name: string; sector: string; qty: number; avg: number | null; price: number | null; value: number | null; invested: number | null; pnl: number | null; pnl_pct: number | null; day: number | null; day_pct: number | null;
   weight: number | null; market?: "IN" | "US"; session?: string | null; kind?: string; kind_label?: string | null; via?: string | null }
 export interface HoldFacts { stage: number | null; st_up: boolean | null; red: number | null; amber: number | null; results: { date: string } | null }
-export interface HoldHistory { days: string[]; stocks: Record<string, { c: (number | null)[]; steps?: [string, number, number][] }>; index: { key: string; name: string; c: (number | null)[] }[]; left_out: string[]; traded: number }
+export interface HoldHistory { days: string[]; stocks: Record<string, { c: (number | null)[]; steps?: [string, number, number][] }>; index: { key: string; name: string; c: (number | null)[] }[]; /** the held companies that split off a business within these days */ parted?: { symbol: string; ex_date: string }[]; left_out: string[]; traded: number }
 
 export const HOLD_VIEW = { show: "picture", acct: "", mkt: "", sec: "", gain: "", trend: "", q: "", worth: "", wt: "", mv: "", kind: "", fil: "", res: "", line: "value", vs: "in", size: "value", color: "gain", group: "none", cols: "" };
 export const HOLD_FILTERS = ["acct", "mkt", "sec", "gain", "trend", "q", "worth", "wt", "mv", "kind", "fil", "res"] as const;

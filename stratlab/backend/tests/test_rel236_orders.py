@@ -120,8 +120,8 @@ def test_the_group_s_order_book_is_led_with_only_when_enough_of_the_group_is_in_
         assert "Median Order book" not in raw
     big, about = _theme({s: 50000.0 + i for i, s in enumerate(by[-3:])})
     assert not refs.thin(big, big.aggregates[ref]) and refs.usable(big, ref)
-    k = {"ref": ref}                                                                       # the workbook's live formula asks the same rule
-    assert W._Builder(small, date(2026, 12, 25)).enough(k) * 2 >= a.of > 6 and W._Builder(big, date(2026, 12, 25)).enough(k) == W.MIN_N
+    # the workbook's live formula asks the same rule (ov r1: by the figure's id, so that the parts' medians ask it too)
+    assert W._Builder(small, date(2026, 12, 25)).enough(ref) * 2 >= a.of > 6 and W._Builder(big, date(2026, 12, 25)).enough(ref) == W.MIN_N
     from app.company_engine.figures.sector import medians
     hist = [FigureValue(key="x", value=1, period=big.companies[by[-1]].figures.ops.kpis["orders_held"].period)]
     peers = {"BIG": {}, "MID": {}, **{f"S{i}": ({"2026-09": 5.0} if i < 3 else {}) for i in range(8)}}

@@ -117,6 +117,8 @@ def _theme(x: dict, store) -> tuple[list, list[tuple[str, str]]]:
     about_of = kept_about(x["region"])
     about = {s: t for s in model.companies if (t := about_of(s))}
     out = [f for f in F.check(model, {}) if D.blocks(f)]
+    from . import what_it_does
+    about = what_it_does.with_entries(about, x["region"], {s: mc.company.name or s for s, mc in model.companies.items()})
     left, bad = files.look(model, about, x["name"], datetime.now(IST).date())
     out += [_left(kind, y) for kind, ys in left.items() for y in ys] + bad
     return out, [(s, model.companies[s].company.name or s) for y in model.layers for s in y.members]
@@ -234,9 +236,10 @@ def words(st: dict | None = None) -> str:
 
 def admin_row() -> dict:
     """The job's row on Admin -> Data -> Jobs."""
+    from . import company_entries
     from .admin_jobs import _row
     st = status()
     found = st.get("found") or []
     return _row("engine-nightly", "Nightly check of the decks", "Once a night from 3:30 AM IST", st.get("at") if st.get("done") else None, None,
-                [words(st), *found], running=_running.locked(), check=f"{len(found)} with a fault: {'; '.join(found[:3])}" if found else None,
+                [words(st), company_entries.words(), *found], running=_running.locked(), check=f"{len(found)} with a fault: {'; '.join(found[:3])}" if found else None,
                 note="Makes a changing sample of theme and company decks and workbooks again and checks them, with no AI and nothing kept. A fault is listed under Needs your attention.")

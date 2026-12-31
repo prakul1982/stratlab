@@ -12,6 +12,7 @@ import { Card, DataTable, ErrorState, Signed, type Column } from "../components/
 import { Behind, BehindPart, Facts, filterChips, FilterBar, FindBox, fits, holdsOf, HowMade, Lead, parseCustom, Pick, PickMany, Plot, useCompaniesRow, ViewControls, type Drawn, type Mark } from "../components/viz";
 import "./sectors.css";
 import { Figures, type InvestFigure } from "../components/invest/Figures";
+import { DEMERGER_LINE } from "../components/DemergerNote";
 
 /* Sector rotation's rows (Release 241): each sector a row with every company in it as a circle at its own move, the middle company marked, and the
  * sector's middle move over six periods beside it. The rotation map is the page's other view. Figures: the closes the Heatmap reads. */
@@ -139,6 +140,7 @@ export function SectorRows({ region, onDay }: { region: Region; onDay: (d: strin
           <HowMade>
             <p>{about}</p>
             <p>The moves are from each company's daily closes. A company with no close by the start of a period has no move over it.</p>
+            <p>{DEMERGER_LINE}</p>
             {small.length > 0 && <p data-testid="sr-small">With fewer than {least} companies, so without a row: {small.map((s) => `${s.name} (${s.n})`).join(", ")}.</p>}
             <p>The rotation map, the page's other view, shows where each sector stands against the market and which way it is going.</p>
           </HowMade>) },

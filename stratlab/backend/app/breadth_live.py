@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import breadth, db, job_status, leader, memguard, official_close
+from . import breadth, db, demergers, job_status, leader, memguard, official_close
 
 LIVE_KEY = "breadth:live:"           # breadth:live:<group> = {"day", "fields", "points": [[HH:MM, ...], ...]}
 LIVE_STATUS_KEY = "breadth:livestatus"
@@ -107,8 +107,8 @@ def count(base: dict[str, list], quotes: dict[str, dict], symbols: list[str], da
         out["adv" if px > prev else "dec" if px < prev else "unch"] += 1
         if not b:
             continue
-        if b[0] and abs(prev / b[0] - 1) > SPLIT_GAP:
-            continue            # a split or bonus went ex today: the stored sums are of the old prices (the stock isn't below them)
+        if (b[0] and abs(prev / b[0] - 1) > SPLIT_GAP) or (day and any(a["ex_date"] == day for a in demergers.known("IN", s))):
+            continue            # a split, a bonus or a demerger went ex today: the stored sums are of the old prices (the stock isn't below them)
         top, bottom = (b[5], b[6]) if len(b) > 6 else (None, None)
         if top is not None and bottom is not None:
             # a new 52-week high: the day's high above every high of the last 251 sessions (breadth.flags' rule); the day's range

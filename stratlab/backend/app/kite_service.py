@@ -671,6 +671,7 @@ class KiteService:
             traded = v.get("last_trade_time")
             if hasattr(traded, "tzinfo") and traded.tzinfo is None:
                 traded = traded.replace(tzinfo=IST)          # the broker's clock is India's: say so, so no reader's zone moves it
+            prev = self._prev(k, traded, prev, ohlc.get("open") or None)
             row = {
                 "price": last, "prev_close": prev, "open": ohlc.get("open"), "high": ohlc.get("high"),
                 "low": ohlc.get("low"), "volume": v.get("volume"), "at": traded.isoformat() if hasattr(traded, "isoformat") else None,
@@ -718,6 +719,21 @@ class KiteService:
     @whole_candles
     def history(self, token: int, tf: str, days: int, continuous: bool | None = None, ttl: float | None = None,
                 store: bool = True, max_wait: float | None = None) -> list[dict]:
+        """_history's candles with a demerger set level (demergers.level): one of the two doors every price history comes in by."""
+        bars = self._history(token, tf, days, continuous=continuous, ttl=ttl, store=store, max_wait=max_wait)
+        return self._level(token, bars)
+
+    def _level(self, token, bars: list[dict]) -> list[dict]:
+        try:
+            from . import demergers
+            who = demergers.share_of(self._by_token.get(int(token)))
+            return demergers.level(*who, bars) if who else bars
+        except Exception as e:                       # the candles as they are rather than none
+            print("demergers in candles:", token, type(e).__name__, str(e)[:120])
+            return bars
+
+    def _history(self, token: int, tf: str, days: int, continuous: bool | None = None, ttl: float | None = None,
+                 store: bool = True, max_wait: float | None = None) -> list[dict]:
         """Candles for a token. Futures on daily candles use Kite's continuous series unless told otherwise;
         `ttl` overrides how long a cached answer is reused (live polling wants fresh candles). `store=False` leaves
         the answer out of the cache (a whole-market read would push everything else out of it). `max_wait`: KiteBusy
@@ -817,6 +833,24 @@ class KiteService:
 
     @whole_candles
     def history_range(self, token: int, tf: str, start: datetime, end: datetime) -> list[dict]:
+        """_range's candles with a demerger set level, one after these candles too: a page of older minutes is drawn beside the newer ones, and
+        the gap is measured from the minutes on both sides of the ex-date (blocks every viewer shares)."""
+        bars = self._level(token, self._range(token, tf, start, end))
+        if not bars:
+            return bars
+        from . import demergers
+        who = demergers.share_of(self._by_token.get(int(token)))
+        for a in demergers.since(*who, str(bars[-1]["t"])[:10], datetime.now(IST).date().isoformat()) if who else ():
+            day = datetime.combine(date.fromisoformat(a["ex_date"]), dtime(0, 0), IST)
+            _, g = demergers._gap(self._range(token, tf, day - timedelta(days=demergers.LATE_DAYS), day + timedelta(days=demergers.LATE_DAYS)), a["ex_date"])
+            f = demergers.factor(g["prev"], g["first"], a, g["high"]) if g else None
+            if f is None:                            # its first price can't be read: nothing to set these level with
+                return []
+            if f != 1.0:
+                bars = [{**b, **{x: b[x] * f for x in ("o", "h", "l", "c")}} for b in bars]
+        return bars
+
+    def _range(self, token: int, tf: str, start: datetime, end: datetime) -> list[dict]:
         """Candles of a token from `start` up to `end` (aware times), read in blocks of BLOCK_DAYS calendar days that every
         viewer of the instrument shares: scrolling a minute chart back asks for one more block, never for the years in
         between, and two people on the same chart cost one request. Each block is one request, paced with the rest of the
@@ -857,6 +891,18 @@ class KiteService:
                 seen.add(b["t"])
                 got.append(b)
         return got
+
+    @staticmethod
+    def _prev(key: str, traded, prev, first):
+        """A quote's previous close; on a demerger's own day, that day's first price (demergers.level_prev)."""
+        try:
+            from . import demergers
+            who = demergers.share_of({"symbol": key.split(":", 1)[1]})
+            day = traded.astimezone(IST).date() if hasattr(traded, "astimezone") else datetime.now(IST).date()
+            return demergers.level_prev(*who, day.isoformat(), prev, first) if who else prev
+        except Exception as e:                       # the quote as it is rather than none
+            print("demergers in a quote:", key, type(e).__name__, str(e)[:120])
+            return prev
 
     def _market_of(self, token) -> str | None:
         """"IN" for a token that trades on the stock exchanges (a stock, an ETF, an index: NSE or BSE), else None. The

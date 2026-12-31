@@ -87,7 +87,8 @@ test("LIVE14B-007 / LIVE14A-012: the signed-out /plans gives the sample deck its
   assert.match(login, /import \{ SampleDeckLink, SampleDeckPageLink, useSampleDeck \} from "\.\.\/components\/SampleDeck";/);
   // (changed on purpose, price102: Free makes one theme deck a month as a marked PDF)
   // (changed on purpose, price102 R103: the line's words are one constant, and the line is drawn once, under the cards or in the phone's fold)
-  assert.match(login, /const DECK_LINE = 'Free makes one theme deck a month as a PDF, marked "Made with StratLab"; Basic and Pro make more, as PDF or PowerPoint\.';/);
+  // (moved on purpose, 30 Dec 2026: content/trust.ts, so that the start-up frame says the same words)
+  assert.match(read("src/content/trust.ts"), /const DECK_LINE = 'Free makes one theme deck a month as a PDF, marked "Made with StratLab"; Basic and Pro make more, as PDF or PowerPoint\.';/);
   assert.match(login, /const deckLine = <p className="small muted" data-testid="sample-deck-line">\{DECK_LINE\} <SampleDeckLink label="Download a sample deck" \/><SampleDeckPageLink \/><\/p>;/);
   assert.match(read("src/components/PlanCompare.tsx"), /0 \(a sample deck to download\)/);
 });

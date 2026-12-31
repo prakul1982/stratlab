@@ -67,6 +67,33 @@ and what its artifacts now hold differently. A test checks that every current ve
   column with no figure and a table of names alone; "all four of these".
 - 2026-12-31, round 15, under the same versions: the parts of a loss add up to what is spent, rounded as printed; a theme part of unlike businesses gives way to the
   company's filed industry (Coal India is a miner, Jaiprakash Power a power company); the company's own circle finds its name further off; the method page keeps its terms.
+- 2026-12-31, round 16, under the same versions: a sentence on what a company does is printed only where it proves itself (app/one_sentence, asked by
+  app/what_it_does.own): one whole sentence, of this company, saying in the present what it makes, sells or runs. Nothing is cut or repaired: the
+  next source is read, and a deck with none says it plainly from our own fields, its industry and the largest businesses it reports. A line of our fields is not called AI's words.
+- 2026-12-31, round 16, under the same versions: the theme engine's check of every printed figure and sentence (app/adds_up.py). A year half or more of whose profit
+  before tax is other income and one-offs is not said as kept from each 100 of sales (TajGVK). Every flow that shows in the year's cash has its band (ITC). A measure's
+  definition loses only its asides, never half a thought.
+  What a company does: a dated or legal aside beside its name is left out ("Sobha Limited, incorporated in 1995, is a real estate developer ..."), and a plain word
+  ("innovative", "dedicated to", "segment", "holding company") no longer refuses a true sentence. A company with no sentence, industry or segments of its own
+  has no line, and Admin lists it (engine_watch.line_said) without a mail. tools/company_lines builds the list of every line and says what changed in it.
+- 2026-12-31, round 16, under the same versions: a comparison's figures and titles are held to the same check (app/adds_up.py): each company's margins, returns and
+  growth from its own years, who is said to be the largest and the smallest, and the count of largest figures face to face.
+- 2026-12-31, the plain line, under the same versions: "What it does" is the company's own sentence; where only a "We ..." sentence is true it is quoted ("In its own words:
+  “...”"); then the kept encyclopedia entry's opening, with its credit; then "Its largest business by revenue is A, then B."; a class name only without segments, and never one
+  that says nothing ("etc.", "Miscellaneous", "houses"). The model's business holds the entry (`entry`).
+- 2026-12-31, round 17, under the same versions: a digit in a company's own name (Q2 Holdings, F5) is no figure in its words, so its deck is made; the credit of the
+  encyclopedia's line stands inside the sentence, and the table that prints it is headed "What it says", not "In its own documents".
+- 2026-12-31, round 18, under the same versions: a growth that prints as 0.0% "stayed level", it did not grow; a group's name is never the last line of a page.
+- 2026-12-31, rounds 19 and 20, under the same versions: a quote that ends with its own full stop gets no second one; a peer kept out of a median for its size says so
+  ("is an unusual share of its revenue, with no operating profit stored to check it against"); a short name no word starts like is letters (MBIA, VTEX).
+- 2026-12-31, round 21, under the same versions: an encyclopedia entry of the parent or of a namesake (another legal ending, or no India where the name says India) is not the
+  company's; a hyphened rank ("the world's second-largest") and "is one of India's leading manufacturer" are refused.
+- 2026-12-31, round 22, under the same versions: a comparison whose highest net margin or return on equity is not from the business alone (docs/per100.outside)
+  does not title its page with it: the EBITDA margin does, over bars of it, or the figures are set side by side, and the note names the company and why. One
+  company's line drawn alone keeps its own colour.
+- 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
+  figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
+  itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

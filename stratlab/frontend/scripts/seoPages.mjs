@@ -14,7 +14,7 @@ import { AD_PAGE } from "../src/content/ad.ts";
 import { nextAdvanceTaxDue, TAX_FAQ, TAX_FILES_LINE, TAX_LEDE, TAX_TRUST, taxHeadline, taxPage } from "../src/content/taxLanding.ts";
 import { DEFAULT_BUSINESS, inline, legalCards, legalRow, LEGAL_BLOCKS as POLICY_BLOCKS, LEGAL_UPDATED } from "../src/content/legal.ts";
 import { ABOUT_BLOCKS } from "../src/content/about.ts";
-import { CANCEL_NOTE, DATA_LINE, TRUST_LINE } from "../src/content/trust.ts";
+import { CANCEL_NOTE, DATA_LINE, DECK_LINE, TRUST_LINE } from "../src/content/trust.ts";
 /** Every page drawn from the policy text: the policies and /about (kept apart in the app so a policy page doesn't download it). */
 const LEGAL_BLOCKS = { "/about": ABOUT_BLOCKS, ...POLICY_BLOCKS };
 import { INDIA_PRICING_LINE, KEY, PLAN_IDS, PLAN_NAME, PRICE, WHO } from "../src/lib/plans.ts";
@@ -231,8 +231,9 @@ export function plansFrame(template, { heading, summary, after = "" }) {
     + `<p class="small muted lp-center lp-india" data-boot-js>${text(INDIA_PRICING_LINE)}</p>\n`
     + `<div class="lp-prices" data-boot-js>${PLAN_IDS.map(card).join("")}</div>\n`
     + `<div class="lp-faq lp-all-features" data-boot-js><details><summary>Every feature, plan by plan</summary><p class="small muted">Opening the lists…</p></details></div>\n`
-    + `<p class="small muted lp-center" data-boot-js>${text(HERO_TRUST)}</p>\n`
-    + `<p class="small muted" data-boot-js>Slide decks are on Basic and Pro. </p>\n<span class="lp-skel lp-skel-fine" data-boot-js></span>\n`
+    // the box "Good to know" of pages/Login.tsx Pricing: its first two lines, and the place of the ones that come with the prices
+    + `<section class="kb-card" data-boot-js aria-label="Good to know"><header class="kb-head"><h2>Good to know</h2></header><div class="lp-know"><p class="small muted">${text(HERO_TRUST)}</p>`
+    + `<p class="small muted">${text(DECK_LINE)} </p><span class="lp-skel lp-skel-fine"></span></div></section>\n`
     + `${b[1].replace('class="boot-foot"', 'class="boot-foot boot-text"')}\n</div>\n</section>\n</div>`;
   // with email sign-in off in /config.js, signin-early.js marks the page and the email ways go (index.html), as on /login
   const early = '<script src="/signin-early.js" defer fetchpriority="high"></script>';

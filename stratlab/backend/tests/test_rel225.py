@@ -72,11 +72,13 @@ def test_a_companys_line_is_its_own_sentence_and_nothing_else():
     from app import what_it_does as W
     itc = ("Established in 1910, ITC is the largest cigarette manufacturer and seller in the country. ITC operates in four business segments at present - "
            "FMCG Cigarettes, FMCG Others, Paperboards, Paper and Packaging, and Agri Business.")
-    assert W.tidy(itc, "IN") == "ITC is the largest cigarette manufacturer and seller in the country"
-    assert W.tidy("From its own filings: 10-K; 8-K", "US") == "" and W.tidy(None, "IN") == "" and W.tidy("Ltd.", "IN") == ""
+    # (changed on purpose, ov r1's one gate: a rank or a figure is never the line, and a sentence too long for it is left out, not cut)
+    assert W.tidy(itc, "IN", "ITC Ltd") == ""
+    own = "ITC makes cigarettes, packaged foods, paperboards and packaging. " + itc
+    assert W.tidy(own, "IN", "ITC Ltd", "ITC", "ITC") == "ITC makes cigarettes, packaged foods, paperboards and packaging"
+    assert W.tidy("From its own filings: 10-K; 8-K", "US", "ITC Ltd") == "" and W.tidy(None, "IN", "ITC Ltd") == "" and W.tidy("Ltd.", "IN", "ITC Ltd") == ""
     long = "The company makes " + "very useful things for many people, " * 12
-    got = W.tidy(long, "IN")
-    assert len(got) <= W.MOST + 1 and got.endswith("…") and " ".join(got[:-1].split()) in " ".join(long.split())
+    assert W.tidy(long, "IN", "ITC Ltd") == ""
 
 
 def test_a_slow_slide_between_two_groups_is_not_a_change_of_class():

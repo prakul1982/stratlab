@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Card, CardHead, type Column, CsvButton, DataTable, EmptyState, TitleNote } from "../../components/kit";
+import { Card, CardHead, type Column, CsvButton, CsvIcon, DataTable, EmptyState, TitleNote } from "../../components/kit";
 import { BoxRow, FactBoxes, FigureLine, FigureTiles, OpenBoxes, Rows, SlimRow, SplitBar, SumRow, Tag, Turn } from "../../components/kit/blocks";
-import { Download } from "../../components/Icons";
 import { Pick } from "../../components/viz";
 import { dateOnly, inr, money, qty as qtyText, signTone } from "../../lib/format";
 import { fyLink } from "../../lib/fy";
@@ -171,7 +170,7 @@ export function ForeignList({ fa, years, onYear, getting, onCsv }: { fa: Fa; yea
         actions={<>
           <Pick label="Year" testId="us-fa-year" value={String(fa.cy)} onChange={(c) => onYear(Number(c))} options={years.map((c) => ({ value: String(c), label: String(c) }))} />
           {n > 0 && <button type="button" className="btn quiet sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide the lines" : n === 1 ? "See the line" : `See the ${n} lines`}</button>}
-          <button type="button" className="btn quiet sm" disabled={getting} onClick={onCsv}><Download size={16} />{getting ? "Making the CSV…" : "Download CSV"}</button>
+          <CsvIcon says="Download CSV: Schedule FA" title="Download the list as a CSV file, to open in a spreadsheet" busy={getting} onClick={onCsv} />
         </>} />
       <p className="k-small k-muted">Schedule FA, Table A3. {fa.label}: every US share you held in the calendar year, one line for each purchase{n ? `, ${n} in all` : ""}.</p>
       {!n ? <EmptyState title={`No US shares were held in ${fa.cy}`}>Pick another calendar year above.</EmptyState>

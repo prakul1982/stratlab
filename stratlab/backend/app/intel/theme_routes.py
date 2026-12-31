@@ -3018,6 +3018,10 @@ def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, d
                 body = engine_door.admit(base64.b64decode(got["value"]), (got.get("meta") or {}).get("door"))
             except ValueError:
                 body = None
+            if body is not None:               # Release 257: passed today's checks, so the list of kept decks says so too (sample_deck.passes_today)
+                hk = computed.hkey(computed._keyed("deck:theme", list(key)))
+                if ((computed.index("deck:theme")["entries"].get(hk) or {}).get("meta") or {}).get("checks") != engine_door.check_key():
+                    computed.touch("deck:theme", hk, checks=engine_door.check_key(), drawn=(got.get("meta") or {}).get("drawn"))
     if body is None:
         body = files.file_for(kind, format, r, theme, m, dive, profile, marked=marked, primer=primer)
         if body is None:

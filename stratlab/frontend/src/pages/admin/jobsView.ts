@@ -30,9 +30,9 @@ export const jobLight = (j: Pick<JobRow, "state" | "last_run" | "error" | "runni
 /** "fine", "needs a look" or "not run yet", for a job's mark read aloud. */
 export const jobWord = (j: Pick<JobRow, "state" | "last_run" | "error" | "running">): string => ({ ok: "fine", warn: "needs a look", bad: "needs a look", idle: "not run yet" })[jobLight(j)];
 
-/** The hours written over a day's clock at a width: every three hours only where "midnight" and "3 am" have room beside each other, else every six. */
+/** The hours written over a day's clock at a width: every three hours only where "midnight" and "3 am" have room beside each other, else every six, and on a narrow clock (a phone's 160px) every twelve. */
 export function hourMarks(w: number): { m: number; text: string; end: "start" | "middle" | "end" }[] {
-  const at = w >= 720 ? [0, 180, 360, 540, 720, 900, 1080, 1260, 1440] : w >= 300 ? [0, 360, 720, 1080, 1440] : [0, 360, 720, 1080];
+  const at = w >= 720 ? [0, 180, 360, 540, 720, 900, 1080, 1260, 1440] : w >= 256 ? [0, 360, 720, 1080, 1440] : [0, 720, 1440];
   return at.map((m) => ({ m, text: m % 1440 === 0 ? (w >= 720 ? "midnight" : "12 am") : m === 720 ? "noon" : `${(m / 60) % 12} ${m < 720 ? "am" : "pm"}`, end: !m ? "start" : m === 1440 ? "end" : "middle" }));
 }
 export type Run = [string, State, string | null];

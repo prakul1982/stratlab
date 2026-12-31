@@ -1,6 +1,7 @@
 import { rememberMarket } from "./homeMarket";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/auth-js";
+import { turns, type Turns } from "./saves";
 import { api, ApiError, bootPublic, setApiHandlers, supabase } from "./api";
 import { publicGet } from "./http";
 import { clearLocalData } from "./localData";
@@ -152,7 +153,10 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   }, [notify]);
 
   const uidRef = useRef<string | undefined>(undefined);
+  // an answer that comes after a later ask's is dropped: it is how the account stood before (31 Dec: a slow /me from before the payments opened, or a plan was paid for, put the old state back)
+  const meAsked = useRef(0), meKept = useRef(0);
   const refreshMe = useCallback(async () => {
+    const n = ++meAsked.current;
     try {
       // one quiet second try when the server or the network had a moment (a 503 or no answer): the person sees the
       // error and its Retry button only if that fails too (R5O-002)
@@ -161,6 +165,8 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
         await new Promise((ok) => window.setTimeout(ok, ME_RETRY_MS));
         return api<Me>("/me");
       });
+      if (n < meKept.current) return;
+      meKept.current = n;
       setMe(m);
       rememberMarket(m.prefs?.market);
       keepMe(uidRef.current, m);
@@ -170,7 +176,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
       setDataNote(m.data_note ?? null);
       setDataKnown(true);
     } catch (e) {
-      setMeError((e as Error).message);
+      if (n > meKept.current) setMeError((e as Error).message);
     }
   }, []);
 
@@ -308,15 +314,14 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   /** Save some of the preferences in one request (two at once could each overwrite the other's change). The requests go one at a
    * time, in the order they were made: two quick changes (My space's card moved up twice) sent at once could land the other way
    * round, and the account kept the older layout while this screen showed the newer one. */
-  const prefsQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const prefsLine = useRef<Turns | null>(null);
+  prefsLine.current ??= turns();
   const savePrefs = useCallback(async (p: Prefs, quiet = false) => {
     if (p.space) { setSpaceHere(p.space); saveView(p.space); }
     if (p.market) { rememberMarket(p.market); try { localStorage.removeItem("stratlab.research.region"); } catch { /* storage off */ } }
     setMe((m) => (m ? { ...m, prefs: { level: m.prefs?.level ?? null, ...(m.prefs ?? {}), ...p, space: p.space ? viewToServer(p.space) : m.prefs?.space } } : m));
     const body = p.space ? { ...p, space: viewToServer(p.space) } : p;
-    const sent = prefsQueue.current.then(() => api("/me/prefs", { method: "PUT", body }));
-    prefsQueue.current = sent.catch(() => undefined);
-    try { await sent; return true; } catch (e) { if (!quiet) fail(e); return false; }
+    try { await prefsLine.current!.send(() => api("/me/prefs", { method: "PUT", body })); return true; } catch (e) { if (!quiet) fail(e); return false; }
   }, [fail]);
   const setLevel = useCallback((l: Level) => savePrefs({ level: l }), [savePrefs]);
   const setFocus = useCallback((f: Focus) => savePrefs({ focus: f }), [savePrefs]);

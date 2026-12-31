@@ -68,6 +68,39 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 15, under the same versions: a whole name with its verb after another sentence begins its own; "New Zealand" keeps its capitals; "BHC" is said in words;
   a board's structure is no business; a part's words have a subject; parts past the palette share one legend entry; a loss far above revenue is not called a unit gap; the
   dots' caption says which are named.
+- 2026-12-31, round 16, under the same versions: a sentence on what a company does is printed only where it proves itself (app/one_sentence, asked by
+  app/what_it_does.own): one whole sentence, of this company, saying in the present what it makes, sells or runs. Nothing is cut or repaired: the
+  next source is read, and a company with none has no line on its card or row. A line cut for a small card is printed only where what is left still proves itself.
+- 2026-12-31, round 16, under the same versions: every printed total, share, median, count and trend is worked out again from the parts printed beside it
+  (app/adds_up.py) before a document leaves; a line that doesn't add up is left out and told to Admin. A company's share of a part's revenue counts a revenue filed
+  under two names once ("McDonald's leads with 48.5% of the part's $55.5 bn", 41.4% before), and the appendix names the companies that are in the totals once. Five
+  yearly points are four years of growth. Quarters whose middle shares miss a hundred say why.
+  A card with no sentence of the company's own says the largest businesses it reports, as our words.
+- 2026-12-31, round 16, under the same versions: the workbook leaves unsaid what the deck does: "few" for a median of a few companies that are a small part of
+  their group, and no total for a part's market value without its largest companies (31 of 14,463 cells gave a figure where the deck says none).
+- 2026-12-31, the plain line, under the same versions: a company with no sentence of its own that proves itself takes the opening of its kept encyclopedia entry
+  (company_entries), without its seat on a card, credited under the picture ("The line on Chevron is from Wikipedia, CC BY-SA."); then the largest businesses it reports. Every
+  document is made from a fresh copy of the same words (`Ctx.fresh`).
+- 2026-12-31, round 17, under the same versions: a check's note ends with a whole clause ("... 10 times its revenue or more", not "... net profit −53 AUD million on");
+  a sentence that adds to one not printed ("is also engaged in ...") is never a card's line; a digit in a company's own name is no figure.
+- 2026-12-31, round 18, under the same versions: a part's ring counts one business filed twice once, as the part's total does; a dot off a P/E chart's scale stands on the
+  drawn scale's edge; a table's few tall last rows that fill a page are left whole, so a group's name is never the last line of a page.
+- 2026-12-31, round 19, under the same versions: the lenders' money page says what they take in a year, not that their borrowers pay it (a bank's fees are in it);
+  a part of one or two companies prints "few" in every table where they have the figure, "–" only where none has; "and" before the last name of a credit; "Median net margin". A quote
+  that ends with its own full stop gets no second one; the table of the lines the pages had no room for has a name of its own.
+- 2026-12-31, round 20, under the same versions: a band of lenders or insurers is what its part "takes in" (an insurer's income is its investments' too); a company of a
+  part too small for a median that the balance page's title counts is named under its table ("One more company owes more than its equity: J K Cements, in a part with no count here."); a short name no
+  word starts like is letters (MBIA, VTEX).
+- 2026-12-31, round 21, under the same versions: an encyclopedia entry of the parent or of a namesake (another legal ending, or no India where the name says India) is not the
+  company's; a hyphened rank ("the world's second-largest") and "is one of India's leading manufacturer" are refused.
+- 2026-12-31, round 22, under the same versions: a share of a part's revenue whose total lacks some of its companies is said of the companies with a figure
+  (refs.short_of_revenue: the part's title and rows, the flow's names, a company's page and the finding on the largest), and never of the part; the matrix of who sells
+  what names the companies it chooses from; a doubtful latest figure at the end of a drawn line is listed under "Figures to read with care".
+- 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
+  figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
+  itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.
+- 2026-12-31, round 23, under the same versions: a company of the deck keeps its page to itself (two short ones no longer share one: IndiGo's figures stood unnamed under
+  "Revenue at GMR Airports").
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

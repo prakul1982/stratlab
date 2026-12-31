@@ -25,6 +25,7 @@ import { SaveButton, SavedList } from "../components/SavedSearches";
 import { themeReady, themeSnap } from "../lib/savedSnap";
 import { Badge, Card, ErrorState, Notice, Working } from "../components/kit";
 import { CalmHead, useOpenRow } from "../components/viz";
+import { DEMERGER_LINE } from "../components/DemergerNote";
 import { foreignTheme, ideasBeside, sameByName, twinNames, type Market } from "../lib/themeMarket";
 
 /* ================= Themes: a theme deep dive =================
@@ -329,7 +330,7 @@ export function ThemesPage() {
             {dive && <ThemeMade key={`made-${id}`} page={PAGE} dive={dive} sections={sections} biz={biz} />}
             <ThemeUnder key={id} page={PAGE} r={r} dive={dive} web={v2Dive} parts={sections} prices={shownPrices} pricesBusy={pricesBusy} news={news} newsBusy={newsBusy} ipos={ipos} biz={biz} theme={q} region={region}
             more={<div className="theme-section">{boxes}<ThemeIdeas ideas={ideas} onGo={go} />{saved}</div>}
-            made={<><p className="k-note">{HOW_MAPPED}</p><p className="k-note">The text on this page that describes how a layer or sub-theme works is written by AI from general knowledge, with no figures. Every company of the theme's official industries is listed, whatever the AI says; a company the AI added from another industry is kept only while its own description doesn't show otherwise, with its words shown where they confirm the work. Every figure is from the companies' reported numbers or stored pages, with its year and basis.</p></>} />
+            made={<><p className="k-note">{HOW_MAPPED}</p><p className="k-note">{DEMERGER_LINE}</p><p className="k-note">The text on this page that describes how a layer or sub-theme works is written by AI from general knowledge, with no figures. Every company of the theme's official industries is listed, whatever the AI says; a company the AI added from another industry is kept only while its own description doesn't show otherwise, with its words shown where they confirm the work. Every figure is from the companies' reported numbers or stored pages, with its year and basis.</p></>} />
           </div>
           {/* on every theme with figures (owner, 7 Nov: "did you remove the blog button for me too?": it showed only when the figures were notable); the
               page's very last row (R217, the owner, 24 Dec), under everything a reader sees */}

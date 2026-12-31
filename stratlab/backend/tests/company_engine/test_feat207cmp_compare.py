@@ -343,7 +343,10 @@ def test_titles_state_a_finding_each_once_and_never_on_a_measure_only_some_have(
     _cs, both, _p = built["four"]
     h = {s.id: s.headline for s in both[doc.KIND].sections}
     # rel225: on the shareholders' profit, without the subsidiaries' other owners' part (it was 30.7% and 5.7% on the group's)
-    assert h["returns"] == "Hindustan Unilever earned the most on its equity in the year to Mar 2026, 30.6%; Voltas the least, 5.8%"
+    # ov r1: Hindustan Unilever's net profit of the year is above its operating profit (a one-off gain), so its return on equity leads no title: the four are set
+    # side by side, and the note names it and why
+    assert h["returns"] == "Return on equity, year to Mar 2026: Hindustan Unilever 30.6%; ITC 29.0%; Maruti Suzuki India 14.4% and Voltas 5.8%"
+    assert any("the return on equity of Hindustan Unilever (net profit was above" in (b.excluded_note or "") for b in blocks(both[doc.KIND], "returns").values())
     assert h["size"] == "Maruti Suzuki India's sales grew fastest over five years, +21.1% a year; Hindustan Unilever's slowest, +6.5%"
     assert h["valuation"].startswith("Voltas' P/E")                             # a name ending in s takes the apostrophe alone
     _cs, mixed, _p = built["mixed"]

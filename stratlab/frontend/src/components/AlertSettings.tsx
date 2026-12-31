@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type ApiError } from "../lib/api";
 import { alertsApi } from "../lib/alerts";
@@ -10,6 +10,7 @@ import { Tag } from "./kit/blocks";
 import { SetBox, SetBoxes } from "./SetBox";
 import { SwitchBox } from "./Switch";
 import { TipsSwitch } from "./TipsCard";
+import { useKept } from "../lib/useKept";
 
 /** Settings → Notifications: where messages go (email, Telegram; the phone is on the Get the app page), saved with Save, and what to send
  * (the report after each market closes, a message for every paper trade, tips), each kept as its switch is pressed. */
@@ -27,9 +28,10 @@ export function AlertSettingsCard() {
   // only when what is kept changes: a switch pressed below never empties a box half typed
   const kept = { tg: me?.alerts.telegram_chat_id || "", email: me?.alerts.email || "" };
   useEffect(() => { setAlerts({ tg: kept.tg, email: kept.email }); }, [kept.tg, kept.email]);
-  const [sending, setSending] = useState<"daily" | "enabled" | null>(null);
+  // the two switches are saved together, so each press is made on the last one, and the saves take turns
+  const mine = useMemo(() => ({ daily: me?.alerts.daily_report ?? true, every: !!me?.alerts.enabled }), [me?.alerts.daily_report, me?.alerts.enabled]), [{ daily, every }, setSends] = useState(mine);
+  const change = useKept(mine, (s) => api("/me/alerts", { method: "PUT", body: { alerts_enabled: canAlert && s.every, telegram_chat_id: kept.tg || null, alert_email: kept.email || null, daily_report: s.daily } }).then(() => undefined), setSends);
   if (!me) return null;
-  const daily = me.alerts.daily_report ?? true, every = me.alerts.enabled;
   const ch = me.alerts.channels ?? { push: true, telegram: true, email: true };
   // why "Send a test" is off, in words that name only what this page has (the Telegram and email boxes show only where the
   // server can send by them; the phone is on the Get the app page)
@@ -55,12 +57,11 @@ export function AlertSettingsCard() {
   };
   // a switch keeps its own answer and leaves the two addresses as they are kept
   const turn = async (what: "daily" | "enabled", on: boolean) => {
-    setSending(what);
     try {
-      await api("/me/alerts", { method: "PUT", body: { alerts_enabled: what === "enabled" ? on : canAlert && every, telegram_chat_id: kept.tg || null, alert_email: kept.email || null, daily_report: what === "daily" ? on : daily } });
+      await change((s) => (what === "daily" ? { ...s, daily: on } : { ...s, every: on }));
       await refreshMe();
       notify(what === "daily" ? `The daily report is ${on ? "on" : "off"}.` : `Messages for paper trades are ${on ? "on" : "off"}.`);
-    } catch (e) { fail(e); } finally { setSending(null); }
+    } catch (e) { fail(e); }
   };
   const sendCode = async () => {
     try { await api("/me/alerts/telegram/code", { method: "POST" }); notify("Code sent to your Telegram chat."); } catch (e) { fail(e); }
@@ -132,8 +133,8 @@ export function AlertSettingsCard() {
         <CardHead title={<>What to send <TitleNote>press a switch to change it</TitleNote></>} info="The daily report is a short report on your paper trades after each market closes. Tips and reminders are a welcome, a nudge to test your first strategy, a reminder before your trial or the launch offer ends, and what's new if you've been away: each comes once. Payment receipts always come." />
         <SetBoxes n={3}>
           {/* off and marked Basic on a plan without it, never on-and-grey as if it were sent (DP2-030) */}
-          <SwitchBox name="Daily report" line={canReport ? "A short report after each market closes" : "After each close. On the Basic plan"} icon="list" tint="blue" on={canReport && daily} disabled={!canReport || sending === "daily"} onChange={(on) => void turn("daily", on)} />
-          <SwitchBox name="Every paper trade" line={canAlert ? "A message as each one happens" : "As each one happens. On the Basic plan"} icon="candles" tint="orange" on={canAlert && every} disabled={!canAlert || sending === "enabled"} onChange={(on) => void turn("enabled", on)} />
+          <SwitchBox name="Daily report" line={canReport ? "A short report after each market closes" : "After each close. On the Basic plan"} icon="list" tint="blue" on={canReport && daily} disabled={!canReport} onChange={(on) => void turn("daily", on)} />
+          <SwitchBox name="Every paper trade" line={canAlert ? "A message as each one happens" : "As each one happens. On the Basic plan"} icon="candles" tint="orange" on={canAlert && every} disabled={!canAlert} onChange={(on) => void turn("enabled", on)} />
           <TipsSwitch />
         </SetBoxes>
         {/* which alerts are chosen elsewhere: an alert email's "Manage emails" opens the page its alerts were set on, and the rest land here (R69-002) */}

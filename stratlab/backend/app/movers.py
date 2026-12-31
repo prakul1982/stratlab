@@ -131,10 +131,10 @@ def lists_of(rows: list[dict], marks: dict[str, list] | None) -> dict[str, list[
     return {"gainers": up, "losers": down, "traded": traded, "spikes": spikes, "highs": highs, "lows": lows}
 
 
-def live_marks(marks: dict[str, list], quoted: dict[str, list], day: str, stored: dict[str, list]) -> dict[str, list]:
+def live_marks(marks: dict[str, list], quoted: dict[str, list], day: str, stored: dict[str, list], parted=frozenset()) -> dict[str, list]:
     """LIVE13A-012: the 52-week marks for a day still trading (or closed but not yet run): a stock that has traded that day is marked a new
     high when the day's high is above its 52-week high to the last close (the 251 sessions before the day, the count's own rule), a new
-    low the same way. A stock whose previous close is far from its stored close (a split or bonus went ex) isn't marked; one with no
+    low the same way. A stock whose previous close is far from its stored close (a split or bonus went ex), or in `parted` (a demerger did), isn't marked; one with no
     trade that day has no mark, so it is on none of the day's lists."""
     from .breadth_live import SPLIT_GAP
     out = {}
@@ -144,7 +144,7 @@ def live_marks(marks: dict[str, list], quoted: dict[str, list], day: str, stored
             continue
         hi, lo, base = _num(m[1]), _num(m[2]), _num((stored.get(s) or [None])[0])
         qhi, qlo, prev = _num(q[3]) or q[0], _num(q[4]) or q[0], _num(q[1])
-        split = bool(base and prev and abs(prev / base - 1) > SPLIT_GAP)
+        split = s in parted or bool(base and prev and abs(prev / base - 1) > SPLIT_GAP)
         out[s] = [day, hi, lo, int(not split and hi is not None and qhi > hi), int(not split and lo is not None and qlo < lo)]
     return out
 
@@ -165,7 +165,7 @@ def view(region: str, universe: str | None = None, min_cap: float | None = None,
     if with_live:
         stocks, live, _ = heatmap.live_rows(region, doc)
     if live:
-        marks = live_marks(marks, live["quoted"], live["day"], doc.get("stocks") or {})
+        marks = live_marks(marks, live["quoted"], live["day"], doc.get("stocks") or {}, heatmap._parted(region, doc.get("day"), live["day"]))
         day = live["day"]
     g = breadth.GROUPS[group]
     out = {"market": region, "universe": group, "universe_name": g["name"], "universes": heatmap.universes(region), "as_of": doc.get("day"),

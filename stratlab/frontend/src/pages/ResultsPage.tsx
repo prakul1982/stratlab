@@ -21,7 +21,7 @@ import { EvenGrid } from "../components/invest/EvenGrid";
 import { ResultDays } from "../components/invest/ResultDays";
 import { downloadCsv } from "../lib/csvDownload";
 import { tableCsv } from "../components/kit/DataTable";
-import { usePhone } from "../components/kit";
+import { CsvIcon, usePhone } from "../components/kit";
 import { parseCustom } from "../components/viz/chips";
 import { ReportScope } from "../components/kit/ReportFigure";
 import { capAt, laterDays, movesEmpty, purposeShown, quarterLabel, reportedQuarter, whenShort } from "../lib/resultsRows";
@@ -475,7 +475,7 @@ export function ResultsPage() {
           <Box title={(on && daysList.find((d) => d.value === on)?.label) || chosen.label} note={said} testId="results-picture"
             tools={<><Seg label="Shown as" value={look} onChange={(v) => set({ look: v })} options={group === "later" ? RESULT_LOOKS.filter((o) => o.value !== "two") : RESULT_LOOKS} />
               {look === "two" ? null : <Pick label="Order" value={f.sort} fallback="cap" onChange={(v) => set({ sort: v })} options={sorts} />}
-              {look !== "two" && chosen.rows.length > 0 && <button type="button" className="btn quiet sm" onClick={() => saveCsv.current?.()} data-testid="results-csv">CSV</button>}</>}>
+              {look !== "two" && chosen.rows.length > 0 && <CsvIcon says={`Download CSV: ${chosen.label}`} onClick={() => saveCsv.current?.()} data-testid="results-csv" />}</>}>
             {!chosen.rows.length ? <EmptyBox icon="calendar" name={n ? "No company here meets these filters" : "None here"} action={n ? <button type="button" className="btn quiet sm" onClick={clear}>Clear filters</button> : undefined}>{n ? "Another box may have some, or take a filter off." : group === "held" ? "No results day of these two weeks has gone by yet." : "Nothing is announced for these days yet."}</EmptyBox>
               : look === "two" ? (
                 <div className="viz-part rd-two">

@@ -43,6 +43,9 @@ TEMPLATES: dict[str, list[str]] = {
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}, revenue {agg:layer:<L>:revenue:sum}",
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}",
               "{layer:<L>}: its companies"],
+    # ov r1: a total that lacks some of the part's companies is said as those companies'
+    "layer_some": ["In {layer:<L>}, {agg:layer:<L>:revenue:sum#n} of {agg:layer:<L>:revenue:sum#of} companies have a revenue figure, {agg:layer:<L>:revenue:sum} together",
+                   "{layer:<L>}: its companies"],
     # ov r1 (Airlines and travel: "the widest margin is in" a part at 6.5%, beside one of a single company at 38.9%): a part with too few companies for a median is not in it
     "economics_some": ["Of the parts with enough companies for a median, {layer:<B>} has the widest EBITDA margin: {agg:layer:<B>:ebitda:median} against "
                        "{agg:theme:ebitda:median} for the companies counted that file it",
@@ -277,6 +280,8 @@ def for_section(kind: str, model: ThemeModel, layer_id: str | None = None) -> li
     if kind == "layer" and layer_id:
         p["L"] = layer_id
         p["S"] = layer_leader(model, layer_id) or "-"
+        if refs.short_of_revenue(model, layer_id) > 1:
+            return headline("layer_some", model, **p)
     elif kind == "economics":
         p["B"] = best_layer(model) or "-"
     elif kind == "price":

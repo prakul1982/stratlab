@@ -469,6 +469,12 @@ function History({ names, coverage, partsH, index }: { names: string[]; coverage
                           labels={label(chain)} times={days(chain)} sync="pos-history" ranges={false} format={(v) => `${v.toFixed(1)}%`} height={200} ariaLabel={`${name} at-the-money IV by day`} />
                       </ChartBox>
                     </div>
+                    {/* the two levels each recorded day kept and no page drew (31 Dec): how far the strike that hurts buyers most stood from the index */}
+                    <ChartBox title={`${name} and its max pain, near the money`} empty={chain.filter((p) => p.max_pain != null || p.spot != null).length < 2} emptyText={`Not enough recorded days of ${name} to draw yet.`}>
+                      <LineChart testId="chain-pain" lines={[{ values: chain.map((p) => p.spot), color: "var(--series-1)", width: 2, label: name },
+                        { values: chain.map((p) => p.max_pain), color: "var(--series-2)", width: 2, label: "Max pain" }]}
+                        labels={label(chain)} times={days(chain)} sync="pos-history" ranges={false} legend format={strike} height={200} ariaLabel={`${name} and its max pain strike by day`} />
+                    </ChartBox>
                   </>
                 )}
             </div>
@@ -482,7 +488,7 @@ function Locked({ plan, coverage }: { plan: string; coverage?: Coverage }) {
   return (
     <div className="k-stack k-tight">
       <p className="k-small k-muted">
-        Charts of each participant's positions and long / short shares by day, the FII and DII cash flows, each index's PCR and ATM IV by day, and where today's IV sits among the recorded days, are on the {plan} plan.
+        Charts of each participant's positions and long / short shares by day, the FII and DII cash flows, each index's PCR, ATM IV and max pain by day, and where today's IV sits among the recorded days, are on the {plan} plan.
         {coverage?.participants.days ? ` The participant history covers ${spanLine(coverage.participants)}.` : ""} Today's numbers here are on every plan.
       </p>
       <Link to="/plans" className="btn quiet sm k-btn-end">See the {plan} plan</Link>

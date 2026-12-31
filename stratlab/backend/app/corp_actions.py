@@ -1405,6 +1405,7 @@ def company(region: str, symbol: str, sources: dict | None, today: date | None =
                               **({"special": round(year["special"], 4), "regular": round(year["regular"], 4),
                                   "special_words": dividends.special_words(year["special"], year["specials"][-1]["date"], len(year["specials"]), CUR[region])}
                                  if year and year["specials"] else {}),
+                              **({"parted_words": w} if (w := dividends.parted_words(None, year)) else {}),
                               **({"adjusted": True} if any(r.get("now_amount") for r in divs) else {})} if divs else None,
             "ahead_known": ahead_known(region, load_cached(region)["rows"], load_cached(region).get("declared_at")) if region == "US" else True, "note": NOTE}
 

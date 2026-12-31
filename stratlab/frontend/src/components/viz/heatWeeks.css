@@ -9,7 +9,7 @@
 .viz-heatw tbody th > span { vertical-align: middle; } .viz-heatw tbody td { height: 26px; }
 .viz-heatw tbody td > button, .viz-heatw tbody td > span { display: grid; place-items: center; width: 100%; height: 26px; border: 0; border-radius: 4px; padding: 0; }
 .viz-heatw tbody td > span { background: var(--chip); }
-.viz-heatw tbody td > button { background: color-mix(in srgb, var(--c) var(--h), var(--card)); color: var(--ink); font: 500 12.5px var(--sans); cursor: pointer; }
+.viz-heatw tbody td > button { background: color-mix(in srgb, var(--c) calc(var(--h) * var(--deep, 1)), var(--card)); color: var(--ink); font: 500 12.5px var(--sans); cursor: pointer; }
 .viz-heatw tbody td > button:hover { box-shadow: 0 0 0 1.5px var(--ink-2); } .viz-heatw tbody td > button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
 .viz-heatw tbody td:last-child { text-align: right; } .viz-heatw tbody td b { font-weight: 600; }
 .viz-heatw tfoot td { height: 24px; color: var(--muted); font-size: 12.5px; text-align: center; vertical-align: bottom; } .viz-heatw tfoot span { display: inline-block; white-space: nowrap; margin: 0 -30px; }

@@ -96,10 +96,10 @@ def documents(model: ThemeModel, sets: dict[str, dict], about: dict | None = Non
     sections in both; for a reader outside COMPANY_FLAGS_AUDIENCE the documents as served (no roll-up). The guide is not changed."""
     from ...company_engine.docs.sections import flags as flags_page
     from ..docs import analysis, web
-    from ..docs.sections.base import Ctx, ctx_for
+    from ..docs.sections.base import ctx_for
     if not flags_page.allowed(audience, env):
         base = ctx_for(model, "analysis", about, None, primer)
-        fresh = lambda kind: Ctx(model, kind, base.blurbs, base.layer_text, base.insights, base.primer, [], base.lines)   # noqa: E731
+        fresh = base.fresh
         return {"model": model, "analysis": analysis.build(model, ctx=fresh("analysis")), "web": web.build(model, ctx=fresh("web")),
                 "trends": None}
     over, trends = overlay(model, sets)
@@ -107,7 +107,7 @@ def documents(model: ThemeModel, sets: dict[str, dict], about: dict | None = Non
     roll = {"sets": {s: fs for s, fs in (sets or {}).items() if s in counted(over)}, "region": over.header.region}
 
     def fresh(kind):
-        c = Ctx(over, kind, base.blurbs, base.layer_text, base.insights, base.primer, [], base.lines)
+        c = base.fresh(kind)
         c.rollup = roll
         c.trends = trends
         return c

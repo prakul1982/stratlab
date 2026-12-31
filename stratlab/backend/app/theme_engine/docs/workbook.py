@@ -195,11 +195,11 @@ class _Builder:
         """Which rows a figure of `name` is counted from: the part's (a cell naming it), or every one."""
         return (f"(Part={part})*" if part else "") + f'(Counted="{YES}")*ISNUMBER({name})'
 
-    def med(self, key: str, part: str | None, what: str = "MEDIAN", floor: int = MIN_N, count: str = "") -> str:
-        """A part's median (or lowest, highest) of a measure by the model's rules: "–" with no figure, "few" under three."""
+    def med(self, key: str, part: str | None, what: str = "MEDIAN", floor: int = MIN_N, count: str = "", scope: str = "") -> str:
+        """A part's median (or lowest, highest) of a measure by the model's rules: "–" with no figure, "few" under three, or under what `enough` asks."""
         name, rows = NAME_OF[key], self.f(NAME_OF[key], part)
         got = f"ROUND({what}(IF({rows},{name})),{6 if KIND_OF[key] in ('pct', 'chg') else 4})"          # (ov r1: once, where it is shown: rounded here to two decimals, 24.5475 read 24.6x beside the deck's 24.5x)
-        inner = f'IF(SUM({rows})=0,"{fmt.DASH}",IF(SUM({rows})<{MIN_N},"{fmt.TOO_FEW}",{got}))'
+        inner = f'IF(SUM({rows})=0,"{fmt.DASH}",IF(SUM({rows})<{self.enough(f"{scope}:{key}:median")},"{fmt.TOO_FEW}",{got}))'
         return f'IF({count}<{floor},"{fmt.TOO_FEW}",{inner})' if count and floor > MIN_N else inner
 
     def live(self, sh: X.Sheet, row: int, col: int, formula: str, code: str, style: X.Style, check: str = "", array: bool = True) -> str:
@@ -312,10 +312,11 @@ class _Builder:
     def scope(self, lid: str) -> str:
         return "theme" if lid == "theme" else f"layer:{lid}"
 
-    def enough(self, k: dict) -> int:
-        """The companies a lens measure's median needs in the sheet: MIN_N, or (Release 236) half the group where those found are a small part of
-        it by size (refs.thin): the sheet says "few" with the pages, and shows the median once enough companies have a figure."""
-        a = self.m.aggregates.get(k["ref"])
+    def enough(self, ref: str) -> int:
+        """The companies a median needs in the file: MIN_N, or (Release 236) half the group where those found are a small part of it by size
+        (refs.thin): the sheet says "few" with the pages, and shows the median once enough companies have a figure. (ov r1, US Telecom: the
+        industry's own measures followed it and the parts' medians did not, so the file gave a ROE of 22.2% where the deck says few.)"""
+        a = self.m.aggregates.get(ref)
         return max(MIN_N, (int(a.of) + 1) // 2) if a is not None and a.n >= MIN_N and R.thin(self.m, a) else MIN_N
 
     def floor(self, lid: str) -> int:
@@ -323,6 +324,10 @@ class _Builder:
 
     def total(self, which: int, part: str | None, lid: str) -> str:
         """A part's revenue (0) or market value (1): the companies not set to No, whatever their number (rel236: a sum needs no floor)."""
+        # ov r1 (Indian airlines: a part's market value of ₹1,370 cr, the largest airline having none stored): what the deck leaves unsaid, the file does too
+        a = self.m.aggregates.get(f"{self.scope(lid)}:{('revenue', 'cap')[which]}:sum")
+        if a is not None and a.value is None and any(self.amounts[self.scope(lid)][which].values()):
+            return f'"{fmt.DASH}"'
         name = (("Revenue_counted", "Market_value_counted") if self.split[which] else ("Revenue", "Market_value"))[which]
         got = f'SUMIFS({name},{f"Part,{part}," if part else ""}Counted,"<>{NO}")'
         if lid == "theme" and self.twice[which]:
@@ -383,7 +388,7 @@ class _Builder:
                 if k in DEBT and lid in lenders:
                     sh.set(row, c, "n.a.", S_STATE)          # a lender's debt is its business
                 else:
-                    self.live(sh, row, c, self.med(k, part, floor=self.floor(lid), count=f"$B{row}"), self.fmt_of(KIND_OF[k]), st, f"{sc}:{k}:median")
+                    self.live(sh, row, c, self.med(k, part, floor=self.floor(lid), count=f"$B{row}", scope=sc), self.fmt_of(KIND_OF[k]), st, f"{sc}:{k}:median")
                 self.at[(lid, k)] = X.ref(row, c)
             for k, c in (("count", 2), ("revenue", 3), ("cap", 5)):
                 self.at[(lid, k)] = X.ref(row, c)
@@ -397,9 +402,9 @@ class _Builder:
                             + (", ".join(miss[:4]) if miss else "a large company") + ", so shares of it run high.", wide)
         if any(x.def_.id not in self.own for x in self.layers):
             row = self.note(sh, row, "A part of fewer than three companies has its totals and no median of its own (few); its companies are in the whole theme's.", wide)
-        row = self.note(sh, row, "few: fewer than three companies have the figure, so no median is given. "
+        row = self.note(sh, row, "few: fewer than three companies have the figure, or a few that are a small part of their group, so no median is given. "
                         + ("n.a.: the measure does not apply (a lender's debt is its business). " if lenders and "debt_equity" in keys else "")
-                        + "–: not stored. How each is built is on Sources and method.", wide)
+                        + "–: not stored, or a market value that would leave out the part's largest companies. How each is built is on Sources and method.", wide)
         # how many companies each median is over, below
         row += 1
         sh.set(row, 1, "How many companies each median is over", S_SECTION)
@@ -469,7 +474,7 @@ class _Builder:
         cnt = lambda row, part, lid: (f"SUM({self.f(NAME_OF[k], part)})", "#,##0", f"{self.scope(lid)}:{k}:median#n", True)       # noqa: E731
 
         def get(what, suffix):
-            return lambda row, part, lid: (self.med(k, part, what, self.floor(lid), self.count_of(part)), code, f"{self.scope(lid)}:{k}:median{suffix}", True)
+            return lambda row, part, lid: (self.med(k, part, what, self.floor(lid), self.count_of(part), self.scope(lid)), code, f"{self.scope(lid)}:{k}:median{suffix}", True)
         out = [("Companies", 11, cnt), ("Median", 10, get("MEDIAN", ""))]
         return out + ([] if short else [("Lowest", 10, get("MIN", "#min")), ("Highest", 10, get("MAX", "#max"))])
 
@@ -771,7 +776,7 @@ class _Builder:
                 kind = fmt.kind_of(k["id"], "", k["unit"])
                 dp = 4 if kind in ("pct", "chg") else 2
                 sh.set(row, 1, text(lens._measure(k)), S_LABEL)
-                self.live(sh, row, 2, f'IF(COUNT({rng})<{self.enough(k)},"{fmt.TOO_FEW}",ROUND(MEDIAN({rng}),{dp}))', self.kpi_fmt(kind), S_LABEL_B, k["ref"], array=False)
+                self.live(sh, row, 2, f'IF(COUNT({rng})<{self.enough(k["ref"])},"{fmt.TOO_FEW}",ROUND(MEDIAN({rng}),{dp}))', self.kpi_fmt(kind), S_LABEL_B, k["ref"], array=False)
                 what = text(LIB.means(k))
                 sh.set(row, 3, what, S_NOTE.but(valign="center", align="left", indent=1))
                 sh.merges.append(f"C{row}:{X.ref(row, wide - 3)}")
@@ -915,7 +920,7 @@ class _Builder:
             ("What that rests on", "; ".join(f"{w}: {fmt.count(n)}" for w, n in sorted(mix.items(), key=lambda t: -t[1])) + ". Checked in its own words: "
              "the company's own description shows the theme's work." if mix else ""),
             ("A median", "The middle company of those counted in the part that have the figure, rounded to two places. Left out: a figure in words (n.m., n.a.) and one "
-                         "our checks flagged (sheet Figures with care). Fewer than three companies with the figure: few, no median."),
+                         "our checks flagged (sheet Figures with care). Fewer than three companies with the figure, or a few that are a small part of their group: few, no median."),
             ("Revenue and market value", "Added up over the companies counted. Where a parent and its listed subsidiary are both counted, the subsidiary's revenue and "
                                          "the parent's stake in it are counted once."),
             ("The years", "Each line is the same companies in every year shown. A margin together is their profit over their revenue, not an average of their margins."),

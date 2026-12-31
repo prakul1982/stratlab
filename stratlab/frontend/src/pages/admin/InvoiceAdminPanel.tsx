@@ -4,7 +4,7 @@ import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { dateOnly, money } from "../../lib/format";
 import { openInvoice } from "../../components/InvoicesCard";
-import { Card, CardHead, DataTable, Disclosure, ErrorState, Field, FormActions, FormGrid, Select, Skeleton, type Column } from "../../components/kit";
+import { Card, CardHead, CsvIcon, DataTable, Disclosure, ErrorState, Field, FormActions, FormGrid, Select, Skeleton, type Column } from "../../components/kit";
 import { useAdmin } from "./AdminContext";
 
 type Seller = { legal_name: string; address: string; state: string; gstin: string; pan: string; lut_arn: string; email: string; prefix: string };
@@ -73,7 +73,7 @@ export function InvoiceAdminPanel() {
           actions={<>
             <input className="k-input adm-year" placeholder="2026-27" value={asked} onChange={(e) => setAsked(e.target.value)} aria-label="Financial year"
               onKeyDown={(e) => { if (e.key === "Enter") load(asked.trim()); }} />
-            {!!rows.length && <button type="button" className="btn quiet sm" onClick={csv}>Download CSV</button>}
+            {!!rows.length && <CsvIcon says="Download CSV: the invoices" onClick={csv} />}
           </>} />
         <p className="k-note k-muted">{rows.length ? `${rows.length} invoice${rows.length === 1 ? "" : "s"} in this financial year.` : "No invoices in this financial year yet."} Type another year and press Enter.</p>
         {/* none yet: the line above says so, not a table of headers over nothing (admin90) */}

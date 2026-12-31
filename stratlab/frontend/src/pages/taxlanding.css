@@ -83,7 +83,7 @@
 /* calc179: the example's tag beside the box's label, and its answer, two lines kept for it while it is asked for (the page keeps still) */
 .txl-exwrap { position: relative; display: flex; flex-direction: column; }
 .txl-exwrap input[data-example] { padding-right: 92px; color: var(--muted); }
-.txl-ex-tag { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11.5px; pointer-events: none; }
+.txl-ex-tag { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; pointer-events: none; }
 .txl-example { min-height: 2.7em; font-size: 15px; line-height: 1.35; }
 .txl-example .txl-big { font-size: 1.15em; }
 /* calc179: on a phone the example's answer joins the first screen, and the broker-file button stays in it (e2e/tax129, e2e/calc179): the space

@@ -43,7 +43,7 @@ test("phone: tap targets reach 44px, and a space card's line is read in full (R7
 });
 
 test("strikes, the coverage line and the screens counter read plainly (R76-007, R76-009, R76-011)", () => {
-  assert.equal((read("src/pages/OptionsPage.tsx").match(/r\.strike\.toLocaleString\("en-IN"/g) ?? []).length, 2);
+  assert.equal((read("src/pages/OptionsPage.tsx").match(/r\.strike\.toLocaleString\("en-IN"/g) ?? []).length, 1);      // (changed on purpose, 31 Dec: the two views of the chain share one strike column)
   assert.match(read("src/pages/PositioningPage.tsx"), /The participant history covers \$\{spanLine\(coverage\.participants\)\}\./);
   assert.match(read("src/pages/Screens.tsx"), /data-testid="screens-left">\{saved\.count\} of \{saved\.limit\} saved\./);
 });

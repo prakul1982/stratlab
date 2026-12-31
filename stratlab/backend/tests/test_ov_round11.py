@@ -71,7 +71,7 @@ def _about(text, name, sym, region="IN"):
     from unittest import mock
     ctx = NS(sym=sym, model=NS(business=NS(summary=NS(text=text)), header=NS(name=name, region=region)))
     with mock.patch.object(O.H, "short_name", lambda m, s: short_name(name)):
-        return O._about(ctx)
+        return O.own_words(ctx)
 
 
 def test_the_companys_page_says_the_work_wherever_it_stands_in_the_text():

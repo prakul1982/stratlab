@@ -320,7 +320,7 @@ def ranked_windows(text: str, keywords: list[str], width: int = 600, limit: int 
         if BOILERPLATE.search(piece):
             continue
         kinds = sum(1 for p in pats if p.search(piece))
-        nums = len(re.findall(r"\d+(?:\.\d+)?\s*(?:%|per ?cent|crore|cr\b|bps|basis points)", piece, re.I))
+        nums = len(re.findall(r"(?<!\d)\d+(?:\.\d+)?\s*(?:%|per ?cent|crore|cr\b|bps|basis points)", piece, re.I))
         scored.append((kinds * 2 + min(nums, 6), a, b))
     picked, total = [], 0
     for score, a, b in sorted(scored, key=lambda x: (-x[0], x[1])):

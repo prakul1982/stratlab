@@ -91,7 +91,8 @@ def test_a_plain_company_line_is_not_weak_and_a_company_name_with_an_honorific_i
 def test_no_golden_document_prints_a_weak_company_line_and_apollos_is_not_a_biography():
     model, about = F.golden("hospitals")
     lines = BL.blurbs(model, about)
-    assert "Reddy" not in lines["APOLLOHOSP"] and not BL.weak(lines["APOLLOHOSP"], model.companies["APOLLOHOSP"].company.name)
+    # (changed on purpose, ov r1's one gate: none of its stored sentences proves itself, so it prints none; its biography never)
+    assert lines["APOLLOHOSP"] == ""
     assert all(not BL.weak(t, model.companies[s].company.name) for s, t in lines.items() if t)
 
 

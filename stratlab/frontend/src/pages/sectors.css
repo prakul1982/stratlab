@@ -15,7 +15,7 @@
 .sr-head .sr-cells [data-on] { color: var(--ink); font-weight: 600; }
 .sr-cell { display: grid; place-content: center; min-height: 30px; border-radius: 6px; background: var(--chip); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 .sr-cell small { display: none; } .sr-cell[data-on] { box-shadow: inset 0 0 0 1.5px var(--field-line); }
-.sr-cell.up { background: color-mix(in srgb, var(--up) var(--k), var(--card)); } .sr-cell.down { background: color-mix(in srgb, var(--down) var(--k), var(--card)); }
+.sr-cell.up { background: color-mix(in srgb, var(--up) calc(var(--k) * var(--deep, 1)), var(--card)); } .sr-cell.down { background: color-mix(in srgb, var(--down) calc(var(--k) * var(--deep, 1)), var(--card)); }
 .sr-cell.s1 { --k: 12%; } .sr-cell.s2 { --k: 22%; } .sr-cell.s3 { --k: 32%; } .sr-cell.s4 { --k: 41%; } .sr-cell.s5 { --k: 50%; }
 .sr-wait { position: absolute; inset: 40px 0 0; } .sr-none { padding: 24px 0; }
 @media (max-width: 1200px) { .sr-row { grid-template-columns: 150px minmax(0, 1fr) 372px; gap: 10px; } .sr-cell { font-size: 12px; } }

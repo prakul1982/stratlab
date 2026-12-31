@@ -65,7 +65,7 @@ RANGES = {
                                                 "-10 means 10% below the high; 0 means at the high."),
     # Release 241 (the owner: "maximum level of filtering"): the size as an amount and the moves the heatmap already keeps for every listed stock
     "market_cap": ("Market value", "cap", "The share price times the shares, in ₹ crore for India and $ million for the US."),
-    "chg_1m": ("1-month price change", "%", "The last close against the close 30 days earlier." + (NO_MOVE := " A stock listed later than that, or with no recent closes, has none.")),
+    "chg_1m": ("1-month price change", "%", "The last close against the close 30 days earlier." + (NO_MOVE := " A stock listed later than that, or with no recent closes, has none. A business split off in between isn't counted as a fall.")),
     "chg_3m": ("3-month price change", "%", "The last close against the close 91 days earlier." + NO_MOVE),
     "chg_1y": ("1-year price change", "%", "The last close against the close a year earlier." + NO_MOVE),
     "vol_x": ("Volume against its average", "x", "The last day's shares traded as a multiple of the 20 sessions before it. 2 means twice as many."),
@@ -448,6 +448,8 @@ def build_index(region: str, store: bool = True) -> dict:
         due = due or (stock_pages.eps_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
         # LIVE15A-016: an Indian page built before today's share-count rules (TCS ₹8.49 lakh cr on the source's count): built again (once)
         due = due or (stock_pages.cap_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
+        # an Indian page whose range and trend still count a business split off within the year as a fall (demergers.level): built again (once)
+        due = due or (stock_pages.level_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
         # Release 236: a page built before today's rules for EBITDA (US) and capex (India): built again (once), behind the pages with stale numbers
         rule = not due and stock_pages.figure_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
         # Release 230: a business of some size with a price and no market value (McDonald's, SBI Cards)
@@ -568,6 +570,12 @@ def load_index(region: str) -> dict:
         if hit and db.in_request() and _reread(region):
             return hit[1]
     return _read_index(region)
+
+
+def held(region: str) -> bool:
+    """Whether the market's index is in memory, however old."""
+    with _mem_lock:
+        return region in _mem
 
 
 _rereading: set = set()

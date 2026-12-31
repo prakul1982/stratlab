@@ -79,6 +79,11 @@
 //   R33 off its box's middle                 a box with an icon square, a date tile or buttons beside its words: two of them on one line whose middles
 //                                            are > 2px apart, or the lot > 2px off the box's own middle; a button's words or icon > 2px off its middle;
 //                                            tiles side by side whose names, figures or notes stand on different lines
+// Review, 31 Dec ("no words or figures under 12px on any page"):
+//   R34 small words                          a word or a figure drawn under 12px, on the page or in a picture (an SVG's own scaling counted); what only
+//                                            the eye gets (aria-hidden: a heatmap tile's words) counts too
+//   R35 faint words                         a word or a figure under 4.5:1 against what is behind it (3:1 from 24px, or from 18.66px bold), its own and its
+//                                            parents' opacity counted; a control that is off, and words over a picture or a gradient, are left out
 export interface Violation { rule: string; element: string; key: string; detail: string }
 export interface LintOpts { phone: boolean; mark: boolean }
 export interface PageFrame { h1Top: number; h1Left: number; right: number }
@@ -909,6 +914,60 @@ export function lintPage(opts: LintOpts): LintResult {
     }
   }
 
+  // ---- R34 small words -------------------------------------------------------------------------------------------------------------
+  {
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      const e = t.parentElement, said = (t.textContent ?? "").trim();
+      if (!e || !/[\p{L}\p{N}]/u.test(said) || e.closest("script, style, noscript, [hidden], .sr-only, .lc-aria") || closedDetails(e)) continue;
+      const svg = e instanceof SVGElement ? (e as SVGGraphicsElement).getScreenCTM?.() : null, size = px(S(e).fontSize) * (svg ? Math.hypot(svg.a, svg.b) : 1);
+      if (size >= 11.95) continue;
+      const r = R(e), s = S(e);
+      if (r.width < 2 || r.height < 2 || r.right <= 0 || r.left >= vw || s.visibility === "hidden" || Number(s.opacity) === 0) continue;
+      add("R34", e, `"${said.slice(0, 24)}" is drawn at ${Math.round(size * 10) / 10}px`);
+    }
+  }
+
+  // ---- R35 faint words -------------------------------------------------------------------------------------------------------------
+  {
+    type C = [number, number, number, number];
+    // a mix of two colours is computed as oklab(…) or color(…): the browser itself says which red, green and blue that is
+    const dot = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true }), seen = new Map<string, C | null>();
+    const mix = (c: string): C | null => { if (!dot) return null; dot.clearRect(0, 0, 1, 1); dot.fillStyle = c; dot.fillRect(0, 0, 1, 1); const d = dot.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+    const read = (c: string): C | null => {
+      if (seen.has(c)) return seen.get(c)!;
+      const n = /^rgba?\(/.test(c) ? (c.match(/\(([^)]+)\)/)?.[1] ?? "").split(/[ ,/]+/).filter(Boolean).map(parseFloat) : [], v = n.length >= 3 ? [n[0], n[1], n[2], n[3] ?? 1] as C : /^(ok(lab|lch)|lab|lch|color|hsla?)\(/.test(c) ? mix(c) : null;
+      seen.set(c, v); return v;
+    };
+    const lum = (c: number[]) => { const f = (v: number) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+    const over = (top: number[], a: number, below: number[]) => [0, 1, 2].map((i) => top[i] * a + below[i] * (1 - a));
+    const faint = new Map<Element, true>(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      const e = t.parentElement, said = (t.textContent ?? "").trim();
+      if (!e || faint.has(e) || !/[\p{L}\p{N}]/u.test(said) || e.closest("script, style, noscript, [hidden], .sr-only, .lc-aria, :disabled, [aria-disabled=true]") || closedDetails(e)) continue;
+      const r = R(e), s = S(e), svg = e.closest("svg");
+      if (r.width < 2 || r.height < 2 || r.right <= 0 || r.left >= vw || s.visibility === "hidden") continue;
+      const layers: { c: C; a: number }[] = []; let see = 1, known = true;
+      if (svg && e instanceof SVGElement) {                  // in a picture: the bar or circle drawn before it, under its middle
+        const x = r.left + r.width / 2, y = r.top + r.height / 2, shapes = Array.from(svg.querySelectorAll("rect, circle")).filter((q) => q.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING);
+        for (const q of shapes.reverse()) { const b = R(q), f = read(S(q).fill); if (f && f[3] > 0 && b.left <= x && b.right >= x && b.top <= y && b.bottom >= y) layers.push({ c: f, a: f[3] * Number(S(q).opacity) * Number(S(q).fillOpacity) }); }
+      }
+      for (let p: Element | null = e; p; p = p.parentElement) {
+        const q = S(p), c = read(q.backgroundColor);
+        see *= Number(q.opacity);
+        if (layers.some((l) => l.a >= 0.99)) continue;       // solid already: only the opacity over it still counts
+        if (q.backgroundImage !== "none") { known = false; break; }
+        if (c && c[3] > 0) layers.push({ c, a: c[3] });
+      }
+      const ink = read(svg && e instanceof SVGElement ? s.fill : s.color);
+      if (!known || !ink || see < 0.05) continue;
+      let back: number[] = [255, 255, 255];
+      for (const l of layers.reverse()) back = over(l.c, l.a, back);
+      const a = lum(over(ink, ink[3] * see, back)), b = lum(back), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), size = px(s.fontSize), need = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
+      if (ratio < need - 0.05) { faint.set(e, true); add("R35", e, `"${said.slice(0, 24)}" is ${ratio.toFixed(1)}:1 against what is behind it, rgb(${back.map(Math.round).join(", ")}) (${need}:1 needed)`); }
+    }
+  }
+
   // ---- R19 wrapped badge (G8) ----------------------------------------------------------------------------------------------------
   for (const b of all) {
     if (b.matches("button, [role=button], a.btn, .k-chip, [role=radio], [role=tab], .info-btn, .chip-x, input, select, textarea, option, table, td, th, tr") || !shown(b)) continue;
@@ -1248,7 +1307,7 @@ export function lintPage(opts: LintOpts): LintResult {
     if (counts[f.rule] <= 25) violations.push({ rule: f.rule, element: f.el === document.body ? "body" : labelOf(f.el), key: f.el === document.body ? "body" : keyOf(f.el), detail: f.detail });
   }
   if (opts.mark) {
-    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00", R31: "#00a8ff", R32: "#c0ca33", R33: "#0a84ff" };
+    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00", R31: "#00a8ff", R32: "#c0ca33", R33: "#0a84ff", R34: "#ff66c4", R35: "#b8860b" };
     const st = document.createElement("style");
     st.textContent = Object.entries(colour).map(([r, c]) => `[data-uilint~="${r}"]{outline:3px solid ${c} !important;outline-offset:-2px !important}`).join("\n");
     document.head.appendChild(st);

@@ -773,6 +773,7 @@ class Business(Contract):
     drivers: list[str] = []
     risks_named: list[Quoted] = []
     capex_plans: list[CapexPlan] = []
+    entry: Quoted | None = None          # ov r1 (additive): the opening of its kept encyclopedia entry, its address in source_ref.ref
 
 
 class Range52w(Contract):

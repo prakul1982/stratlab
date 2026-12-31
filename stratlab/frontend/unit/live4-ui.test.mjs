@@ -57,10 +57,10 @@ test("LIVE4-010: the results calendar is compact on a phone and its headers fit 
   assert.match(invCss, /\.inv-day \.k-table thead th \{ white-space: nowrap; \}/);
   // (updated on purpose, fix11 LIVE10A-027: the company name now shows on a phone row too; the arrows and plain line stay hidden)
   assert.match(invCss, /\.k-tbl-wrap\.compact \.res-moves, \.k-tbl-wrap\.compact \.res-plain \{ display: none; \}/);
-  // the day's CSV button shares the day's heading line; on a phone it says "CSV"
+  // the day's CSV button shares the day's heading line; (changed on purpose, 31 Dec) it is the arrow alone at every width, as every table's, its words in its name
   assert.match(invCss, /\.inv-day > \.k-eyebrow \+ \.k-tbl-tools \{ grid-column: 2;/);
-  assert.match(read("src/components/kit/DataTable.tsx"), /<span className="k-csv-verb">Download <\/span>CSV/);
-  assert.match(css, /@media \(max-width: 640px\) \{ \.k-csv-verb \{ display: none; \} \}/);
+  assert.match(read("src/components/kit/DataTable.tsx"), /<CsvIcon data-csv=\{name\} says=\{`\$\{text\}: \$\{label\}`\}/);
+  assert.match(css, /\.btn\.csv-ic\.csv-ic \{ flex: none; justify-content: center; width: 36px;/);
 });
 
 test("LIVE4-014: ICICI Direct and Motilal Oswal follow their own help pages; HDFC and Other say what to look for", async () => {
@@ -196,11 +196,17 @@ test("LIVE4-012: a page's (i) ends its lede when there is no as-of badge, never 
   assert.match(nw, /: error \? undefined : \([\s\S]{0,400}<button type="button" className="btn" disabled><Plus size=\{16\} \/>Add an entry<\/button>/);
 });
 
-test("LIVE4-013: the usual-range note says which spans are the industry's; an India bank gets the bank spans", () => {
+test("LIVE4-013: the usual-range note says which spans are the industry's; an India bank gets the bank spans", async () => {
   const r = read("src/components/Research.tsx");
   assert.doesNotMatch(r, /adjusted for the company's industry where it differs/);
   assert.match(r, /it is the same span for every industry/);
-  assert.match(read("src/pages/Research.tsx"), /industry=\{c\.industry \?\? \(c\.bank \? "bank" : null\)\}/);
+  // (changed on purpose, 30 Dec 2026: the live answer now carries an India company's industry too, so the rule moved to lib/bands bandIndustry;
+  // a lender is still a bank's spans, with an industry's name or without)
+  assert.match(read("src/pages/Research.tsx"), /industry=\{bandIndustry\(c\)\}/);
+  const { bandIndustry } = await import("../src/lib/bands.ts");
+  assert.equal(bandIndustry({ bank: true }), "bank");
+  assert.equal(bandIndustry({ bank: true, industry: "Microfinance Institutions" }), "bank");
+  assert.equal(bandIndustry({ industry: "Refineries" }), "Refineries");
   assert.doesNotMatch(read("src/lib/help.ts"), /adjusted for the company's industry;/);
 });
 

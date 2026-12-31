@@ -63,7 +63,7 @@ USERS = {
     **{f"follow211-{i}": (f"u-follow211-{i}", f"follow211{i}@example.com", "free" if i < 16 else "basic") for i in range(24)},
     # lane B of the overhaul's e2e (e2e/ov-help, ov-invite, ov-plans, ov-popups and ov-settings.spec.ts): its own accounts, Free, Basic and
     # Pro in turn, one per test and project (the load accounts end at 339)
-    **{f"own-{i}": (f"u-own-{i}", f"own{i}@example.com", ("free", "basic", "pro")[i % 3]) for i in range(60)},
+    **{f"own-{i}": (f"u-own-{i}", f"own{i}@example.com", ("free", "basic", "pro")[i % 3]) for i in range(110)},
     "free-token": ("u-free", "free@example.com", "free"),
     "basic-token": ("u-basic", "basic@example.com", "basic"),
     "pro-token": ("u-pro", "pro@example.com", "pro"),

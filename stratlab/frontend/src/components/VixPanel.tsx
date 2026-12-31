@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError } from "../lib/api";
-import { vixChange, vixFreshness, vixNum, vixPercentileLine, type Vix } from "../lib/vix";
+import { vixChange, vixFreshness, vixGap, vixNum, vixPercentileLine, type Vix } from "../lib/vix";
 import { ChartEmpty, LineChart } from "./Charts";
-import { Badge, Card, CardHead, ErrorState, FactTable, Skeleton } from "./kit";
+import { Badge, Card, CardHead, ErrorState, Skeleton } from "./kit";
+import { FigureTiles, RangeBar } from "./kit/blocks";
 import "../pages/trade/trade.css";
 import "../pages/trade/positioning.css";
 import { asOf, fmtDate, IST } from "../lib/format";
@@ -41,6 +42,11 @@ export function VixPanel({ v, error }: ReturnType<typeof useVix>) {
   const q = v?.quote;
   const ivNow = v?.nifty_iv.today;
   const fresh = v ? vixFreshness(v) : null;
+  const vixNow = v?.value ?? null;
+  const range = (lo?: number | null, hi?: number | null) => (lo != null && hi != null ? `${vixNum(lo)} – ${vixNum(hi)}` : null);
+  /** the value now as a dot on the span it moved in */
+  const bar = (lo: number | null | undefined, hi: number | null | undefined, of: string) => (lo != null && hi != null && hi > lo && vixNow != null
+    ? <RangeBar low={lo} high={hi} min={lo} max={hi} value={vixNow} label={`${vixNum(vixNow)} now, on ${of}'s range of ${vixNum(lo)} to ${vixNum(hi)}`} /> : undefined);
   const val = (x: ReactNode | null, missing: string) => (x == null || x === false ? <span className="k-small k-muted">{missing}</span> : x);
   return (
     <Card testId="vix-panel" label="India VIX">
@@ -56,17 +62,21 @@ export function VixPanel({ v, error }: ReturnType<typeof useVix>) {
         : (
           <>
             <div data-testid="vix-figs">
-              <FactTable label="India VIX figures" itemHead="Figure" figureHead="Now" noteHead="What it is" rows={[
-                { id: "vix", k: "India VIX", v: val(v.value != null ? vixNum(v.value) : null, "Not read yet"),
-                  n: vixChange(q ?? null) ? <span data-testid="vix-change">{vixChange(q ?? null)} from {q?.prev_close != null ? vixNum(q.prev_close) : "the last close"}</span> : undefined },
-                { id: "range", k: fresh?.rangeLabel ?? "Today's range", v: val(q?.low != null && q?.high != null ? `${vixNum(q.low)} – ${vixNum(q.high)}` : null, "Not available"),
-                  n: q?.open != null || q?.range_off_line ? <span data-testid="vix-range-note">{[q?.open != null ? `Opened at ${vixNum(q.open)}` : "",
-                    // the exchange's day range can hold an opening tick the minute chart starts after (R79-002)
-                    q?.range_off_line ? "The exchange's range includes ticks the chart below doesn't draw" : ""].filter(Boolean).join(". ")}</span> : undefined },
-                { id: "pct", k: "Percentile, past year", v: val(v.percentile.percentile != null ? String(Math.round(v.percentile.percentile)) : null, "Not enough days yet"),
-                  n: <span data-testid="vix-pct">{vixPercentileLine(v.percentile)}{v.percentile.low != null && v.percentile.high != null ? `; range ${vixNum(v.percentile.low)} – ${vixNum(v.percentile.high)}` : ""}</span> },
-                { id: "iv", k: VIX_IV_LABEL, v: val(ivNow ? `${ivNow.iv.toFixed(2)}%` : null, "Not recorded yet"),
-                  n: ivNow ? vixIvLine(ivNow.strike, upperFirst(chainWithTime(ivNow, vixTime(ivNow.as_of))), strike, !!ivNow.rolled) : undefined },
+              {/* each figure in its own tile, the two ranges and the percentile drawn as bars (31 Dec: the day's open and the exchange's own year range were sent and never shown) */}
+              <FigureTiles label="India VIX figures" cols={3} tiles={[
+                { label: "India VIX", value: val(v.value != null ? vixNum(v.value) : null, "Not read yet"),
+                  note: vixChange(q ?? null) ? <span data-testid="vix-change">{vixChange(q ?? null)} from {q?.prev_close != null ? vixNum(q.prev_close) : "the last close"}</span> : undefined },
+                q?.open != null && { label: "Opened at", value: vixNum(q.open), testId: "vix-open", note: vixNow != null ? `${vixGap(vixNow, q.open)} since` : undefined },
+                { label: fresh?.rangeLabel ?? "Today's range", testId: "vix-day-range", value: val(range(q?.low, q?.high), "Not available"), under: bar(q?.low, q?.high, "the day"),
+                  // the exchange's day range can hold an opening tick the minute chart starts after (R79-002)
+                  note: q?.range_off_line ? <span data-testid="vix-range-note">The exchange's range includes ticks the chart below doesn't draw</span> : range(q?.low, q?.high) ? "lowest and highest of the day" : undefined },
+                q?.year_low != null && q.year_high != null && { label: "Past year's range", testId: "vix-year-range", value: range(q.year_low, q.year_high), under: bar(q.year_low, q.year_high, "the past year"),
+                  note: "lowest and highest at any moment, from the exchange" },
+                { label: "Percentile, past year", value: val(v.percentile.percentile != null ? String(Math.round(v.percentile.percentile)) : null, "Not enough days yet"),
+                  under: v.percentile.percentile != null ? <RangeBar low={0} high={100} min={0} max={100} value={v.percentile.percentile} label={vixPercentileLine(v.percentile)} /> : undefined,
+                  note: <span data-testid="vix-pct">{vixPercentileLine(v.percentile)}{v.percentile.low != null && v.percentile.high != null ? `; range ${range(v.percentile.low, v.percentile.high)}` : ""}</span> },
+                { label: VIX_IV_LABEL, value: val(ivNow ? `${ivNow.iv.toFixed(2)}%` : null, "Not recorded yet"),
+                  note: ivNow ? vixIvLine(ivNow.strike, upperFirst(chainWithTime(ivNow, vixTime(ivNow.as_of))), strike, !!ivNow.rolled) : undefined },
               ]} />
             </div>
             <div className="k-two">

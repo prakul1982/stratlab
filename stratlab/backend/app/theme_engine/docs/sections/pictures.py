@@ -334,7 +334,7 @@ def part_keys(ctx: Ctx, syms: list[str], lender: bool) -> tuple[str, ...]:
 
 def part(ctx: Ctx, x) -> DocSection | None:
     """A part's page: how much of its sales its largest company makes, and its companies' figures beside it."""
-    from .chain import LARGEST, TOP_N, _scatter, does_line
+    from .chain import LARGEST, TOP_N, _scatter, credit, does_line
     m = ctx.model
     lid = x.def_.id
     if not on(ctx, "analysis") or not usable(ctx, f"layer:{lid}:revenue:sum"):
@@ -353,10 +353,11 @@ def part(ctx: Ctx, x) -> DocSection | None:
         full *= 2
     cols = [{"id": k, "label": label(k)} for k in keys]
     cols[0]["max"] = full
-    rows = []
+    rows, said = [], []
     for s in ordered[:SHARE_ROWS]:
-        line = does_line(ctx, s)
+        line = does_line(ctx, s, entry=True)
         line = "" if line and BL.weak(line, m.companies[s].company.name) else line
+        said.append((s, line))
         rows.append({"key": s, "name": S.name_cell(m, s), "sales": S.ref_cell(m, f"co:{s}:revenue"),
                      **({"share": S.ref_cell(m, own)} if refs.usable(m, own := f"co:{s}:share:{lid}") else {}),
                      "cells": {k: S.ref_cell(m, f"co:{s}:{k}") for k in keys}, **({"does": S.blurb_cell(m, s, line)} if line else {})})
@@ -375,6 +376,8 @@ def part(ctx: Ctx, x) -> DocSection | None:
     foot = {"ebitda": f"{label('ebitda')}: what is left of each sale after running costs.", "roa": "Return on assets: the profit of a year on every unit of assets.",
             "net": f"Net margin: the profit left of each unit of {noun(lender)}."}.get(keys[0], f"{label(keys[0])}: a year's profit on the shareholders' own money.") + \
         " Market value is at the latest close."
+    if by := credit(ctx, said):
+        foot += " " + "".join(z["text"] for z in by)
     if len(ordered) > SHARE_MUST:
         foot += " Every company of the part is in the table at the back."
     # the two measures the old page set against one another, when they are not among the columns (a US part's net margin and ROE): two columns
@@ -384,7 +387,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
     wide = {"cols": [*cols[:-1], *[{"id": k, "label": label(k)} for k in extra], cols[-1]],
             "rows": [{**r, "cells": {**r["cells"], **{k: S.ref_cell(m, f"co:{r['key']}:{k}") for k in extra}}} for r in rows]}
     b = S.visual("part_share", f"part:{lid}", "Its largest company, and the others",
-                 {**wide, "whole": S.ref_cell(m, f"layer:{lid}:revenue:sum"), "others": ring, "lead": lead, "foot": foot, "noun": noun(lender),
+                 {**wide, "whole": S.ref_cell(m, f"layer:{lid}:revenue:sum"), "others": ring, "lead": lead, "foot": foot, "noun": noun(lender), "short": bool(short),
                   "must": min(SHARE_MUST, len(rows))},
                  "The blue circle is the largest company's sales, the light ring the rest of the part's; a row a company beside it.", min_h=3.8)
     beside: list[dict] = []
@@ -408,7 +411,9 @@ def part(ctx: Ctx, x) -> DocSection | None:
         spans.append(t((" and others" if len(x.adjacent) > LARGEST else "") + " (why is in the lists at the back)."))
     if spans:
         blocks.append(S.words(f"what:{lid}", spans, priority=3))
-    head = [S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)} of "), S.layer_cell(m, lid)]
+    head = [S.name_cell(m, top), t(" is the one company with a revenue figure in "), S.layer_cell(m, lid), t(", "), S.ref_cell(m, f"co:{top}:revenue")] \
+        if short and short[0]["value"] == 1 else [t("Of the "), short[0], t(" companies with a revenue figure, "), S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)}")] if short else \
+        [S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)} of "), S.layer_cell(m, lid)]
     return S.section(f"layer:{lid}", "layer", x.def_.name, head, blocks)
 
 
@@ -456,7 +461,8 @@ def company(ctx: Ctx, sym: str) -> DocSection | None:
         a, z = whole[0].period.label, whole[-1].period.label
         foot += [t("  Revenue went from "), S.ref_cell(m, f"co:{sym}:hist:sales:{a}"), t(f" in {a} to "), S.ref_cell(m, f"co:{sym}:hist:sales:{z}"), t(f" in {z}.")]
     if refs.usable(m, share):
-        foot += [t("  It has "), S.ref_cell(m, share), t(" of the revenue of "), S.layer_cell(m, lid), t(".")]
+        some = _with_revenue(ctx, f"layer:{lid}:revenue:sum")
+        foot += [t("  It has "), S.ref_cell(m, share), t(" of the revenue of "), *([t("the "), some[0], t(" companies with a figure in " if some[0]["value"] != 1 else " company with a figure in ")] if some else []), S.layer_cell(m, lid), t(".")]
     does = ctx.blurbs.get(sym) or ""
     if not priced:                                # the others have theirs drawn; with nobody's closes kept the pages stay as they were
         return _company_years(ctx, sym, whole, years, foot, does)
@@ -579,13 +585,18 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
         n = count_spans(ctx, f"layer:{s['key']}:members:count", "company", "companies")
         top = [S.name_cell(m, c) for c in by_revenue(ctx, [c for c in D.layer_of(m, s["key"]).members if usable(ctx, f"co:{c}:revenue")])[:LARGEST]]
         one = raw(ctx, f"layer:{s['key']}:members:count") == 1
-        text = [t("Its " if one else "Largest of " if top else "With "), *n, *([t(": "), *commas(top)] if top else []), t("." if usable(ctx, ref) or not (why := size_why(ctx, s["key"])) else f". {why[0].upper()}{why[1:]}.")]
+        start = "Its " if one else "Largest of " if top else "With "
+        if some := _with_revenue(ctx, ref) if top else None:
+            # ov r1 (Real estate: "Largest of 7 companies: Property Share Platina, Property Share Titania", the large office trusts with no figure stored)
+            start = "The one of " if some[0]["value"] == 1 else "Largest of the "
+            n = [*([] if some[0]["value"] == 1 else [some[0], t(" of ")]), n[0] if n[0]["value"] == some[1]["value"] else some[1], t(" companies with a figure")]
+        text = [t(start), *n, *([t(": "), *commas(top)] if top else []), t("." if usable(ctx, ref) or not (why := size_why(ctx, s["key"])) else f". {why[0].upper()}{why[1:]}.")]
         parts.append({"key": s["key"], "name": s["name"], "words": text, "cell": S.ref_cell(m, ref) if usable(ctx, ref) else t("No revenue figure")})
     lender = theme_margin_key(ctx) == "roa" or mostly_lenders(ctx, [s["key"] for s in stages])
     short = _with_revenue(ctx, "theme:revenue:sum")
     lead = [*([t("Together the "), short[0], t(" of "), short[1], t(" companies with a revenue figure ")] if short else [t("Together the companies ")]),
             t("have an income of " if lender else "sell "), S.ref_cell(m, "theme:revenue:sum"),
-            t(f" in a year. The thicker the band, the more that part {'earns from its customers' if lender else 'sells'}.")]
+            t(f" in a year. The thicker the band, the more that part {'takes in' if lender else 'sells'}.")]          # ov r1: an insurer's income is its investments' too
     b = S.visual("parts_flow", "chain", "What each part sells", {"parts": parts, "total": S.ref_cell(m, "theme:revenue:sum"),
                                                                 "count": [short[0], t(" companies")] if short else count_spans(ctx, "theme:members:count", "company", "companies"), "lead": lead, "noun": noun(lender)},
                  "Each band is a part of the theme, as thick as its companies' sales in the latest year; beside it, its largest companies.", min_h=3.8)
@@ -631,6 +642,12 @@ def note(ctx: Ctx, unit: str) -> tuple[list[dict], object] | None:
 
 
 # ---------- 39: the year ----------
+def apart(quarters: list[dict]) -> str:
+    """ov r1 (Real estate: 26.9%, 22.7%, 22.8% and 23.5% of a year are 95.9% of it): each quarter's share is of its own middle company; said where the four
+    printed don't come to a hundred."""
+    return "" if abs(sum(q.get("value") or 0 for q in quarters) - 100) < 0.15 else " Each share is the middle company's for that quarter, so the four don't add up to a full year."
+
+
 def dial(ctx: Ctx, bid: str, quarters: list[dict], priority: int = 1):
     m = ctx.model
     if not on(ctx) or len(quarters) != 4 or any((q.get("value") or 0) <= 0 for q in quarters):
@@ -641,7 +658,8 @@ def dial(ctx: Ctx, bid: str, quarters: list[dict], priority: int = 1):
     foot = [t("Dashed ring: "), S.ref_cell(m, "pic:level"), t(", what every quarter would bring in a perfectly level year.")]
     b = S.visual("year_dial", bid, "The share of a year's revenue that each three months bring", {"quarters": qs, "level": S.ref_cell(m, "pic:level"),
                                                                                               "lead": lead, "foot": foot},
-                 "Each quarter of the dial is three months; the further out it reaches, the more of the year's sales they bring.", priority=priority, min_h=3.6)
+                 "Each quarter of the dial is three months; the further out it reaches, the more of the year's sales they bring." + apart(quarters),
+                 priority=priority, min_h=3.6)
     return b if fits(b) else None
 
 

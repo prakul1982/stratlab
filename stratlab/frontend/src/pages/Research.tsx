@@ -11,6 +11,7 @@ import {
   REGION_NAME, atPrice, holderRowName, STARTER_TICKERS, canonTicker, linkLabel, indexWhen, metricText, monthsOld, priceLabel, pulseClosedDay, pulseDelayedAt, pulseLede, researchApi, resultsFiled, scaleFor, staleQuarter, trendValue, useRegion, withMore,
   type Company, type CompareAI, type Idea, type IndexLevel, type PulseAI, type PulseData, type Quote, type Region,
 } from "../lib/research";
+import { bandIndustry } from "../lib/bands";
 import { askAgain, PULSE_PENDING_EVERY_MS, PULSE_SLOW_MS, pulseLoad } from "../lib/pulseLoad";
 import { bseTwinMoved, delistedLine, regionOf } from "../lib/researchFormat";
 import {
@@ -486,7 +487,7 @@ function CompanyView() {
           // still being read with the rest of the page (the encyclopedia entry comes second): its place is held
           : c.lazy?.length ? <span className="co-what co-what-wait" aria-hidden="true" />
           // a company with no line says so in the line's own place: nothing moves when the page arrives, and no strip is left empty
-          : <span className="co-what co-what-wait" data-testid="co-what-none"> No short description of this company is written yet. Its results, owners and filings are in the boxes below.</span>}</>} />
+          : <span className="co-what co-what-wait" data-testid="co-what-none"> No short description is written yet. Its results and filings are below.</span>}</>} />
         {!phone && buttons}
         {!phone && badges}
         {/* a company that no longer trades says so first, and offers nothing that needs a live share (DD-012) */}
@@ -550,7 +551,7 @@ function CompanyView() {
           {gaps}
           {c.metrics.length > 0 && <Card id="co-numbers"><CardHead title="Key numbers" info={HELP.researchMetrics} />
             <ReportScope section="Key numbers" source={`The company's reported figures and the latest price${c.numbers_at ? `, worked out ${fmtDate(c.numbers_at)}` : ""}`}>
-              <MetricsGrid groups={c.metrics} currency={ccy} industry={c.industry ?? (c.bank ? "bank" : null)} />   {/* India's pages have no industry name: a lender is still a bank's spans (LIVE4-013) */}
+              <MetricsGrid groups={c.metrics} currency={ccy} industry={bandIndustry(c)} />   {/* India's pages have no industry name: a lender is still a bank's spans (LIVE4-013) */}
             </ReportScope></Card>}
           {byYear}
           <div className={saleGoes && about ? "k-cols" : "k-stack"}>{about}{saleGoes}</div>

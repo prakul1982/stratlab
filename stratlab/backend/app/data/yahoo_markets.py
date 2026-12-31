@@ -10,7 +10,7 @@ from datetime import datetime
 import threading
 
 from ..intel.net import SourceError
-from ..intel.yahoo import INTERVAL, Yahoo
+from ..intel.yahoo import INTERVAL, Yahoo, _levelled
 from .calendar import trading_bars
 from .coinbase import DataError
 
@@ -245,7 +245,7 @@ class YahooProvider:
         there. Pence and cents converted as in `history`; never a weekend candle for a weekday market (MW-1)."""
         from .. import chart_feed
         try:
-            c = self.yahoo._chart(inst["token"], "1m", chart_feed.MINUTE_REACH["delayed"], "1m", 60)
+            c = _levelled(inst["token"], self.yahoo._chart(inst["token"], "1m", chart_feed.MINUTE_REACH["delayed"], "1m", 60))
         except SourceError as e:
             raise DataError(str(e)) from None
         k = self._scale(inst, c["meta"])

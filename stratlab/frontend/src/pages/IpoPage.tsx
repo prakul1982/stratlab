@@ -18,6 +18,7 @@ import { AlertPop, Behind, BehindPart, CalmHead, HowMade, PictureWait, type Behi
 import { IpoCard, PaidBars, PeerBars, UseBars, Years } from "../components/ipo/IpoCard";
 import { Download } from "../components/Icons";
 import { LockedPreview } from "../components/LockedPreview";
+import { useKept } from "../lib/useKept";
 import "./ipo.css";
 
 /* /invest/ipos/:id: one issue, drawn (Release 241, picture 71; IpoCard.tsx) with every table behind it closed, a line each (O7's tables, one a kind). The issue's
@@ -512,12 +513,12 @@ const Documents = ({ d, t }: { d: IpoDetail; t: Tab | null }) => (
 );
 
 /** "Remind me": every date of this one issue, whatever the general IPO alert is set to. */
-function Remind({ d, onSave }: { d: IpoDetail; onSave: (issues: string[]) => void }) {
+function Remind({ d, onSave }: { d: IpoDetail; onSave: (id: string, yes: boolean) => void }) {
   const p: AlertPrefs = d.prefs, all = p.issues ?? [], on = all.includes(d.ipo.id), us = d.ipo.market === "US";
   return (
     <AlertPop text={on ? "Reminder on" : "Remind me"} on={on} label="Reminder for this issue" testId="ipo-remind">
       <div className="ipo-alerts" data-testid="ipo-remind-box">
-        {p.allowed ? <CheckField checked={on} onChange={(yes) => onSave(yes ? [...all, d.ipo.id] : all.filter((x) => x !== d.ipo.id))} label={us ? "Message me when this offering prices and starts trading" : "Message me when this issue opens, closes, is allotted and lists"} />
+        {p.allowed ? <CheckField checked={on} onChange={(yes) => onSave(d.ipo.id, yes)} label={us ? "Message me when this offering prices and starts trading" : "Message me when this issue opens, closes, is allotted and lists"} />
           : <PlanNote plan="basic">IPO alerts are on the {p.plan} plan: a message when an issue opens, closes, is allotted or lists. This page stays free.</PlanNote>}
         {p.allowed && on && !p.channels.length && <p className="k-callout k-small" role="status">There is nowhere to send it yet: add a phone, Telegram or a confirmed email in <Link className="link" to="/settings#notifications">Settings</Link>.</p>}
         <p className="k-note">One message on the morning of each date. Alerts for every IPO are set on the <Link className="link" to={`/invest/ipos?m=${d.ipo.market}`}>IPOs page</Link>.</p>
@@ -569,11 +570,9 @@ export function IpoPage() {
     } catch (e) { fail(e); } finally { if (alive.current) setBusy(false); }
   };
 
-  const remind = async (issues: string[]) => {
-    if (!d) return;
-    const { on, events, markets, sme } = d.prefs;
-    try { const got = await ipoApi.saveAlerts({ on, events, markets, sme, issues }); setD((cur) => (cur ? { ...cur, prefs: got } : cur)); } catch (e) { fail(e); }
-  };
+  // the whole choice goes in every save: a tick on and off again take turns
+  const change = useKept(d?.prefs, ({ on, events, markets, sme, issues }) => ipoApi.saveAlerts({ on, events, markets, sme, issues: issues ?? [] }), (prefs) => setD((cur) => (cur ? { ...cur, prefs } : cur)));
+  const remind = (id: string, yes: boolean) => { change((p) => ({ ...p, issues: [...(p.issues ?? []).filter((x) => x !== id), ...(yes ? [id] : [])] })).catch(fail); };
 
   const r = d?.ipo;
   const badge = r ? badgeOf(r) : null;
