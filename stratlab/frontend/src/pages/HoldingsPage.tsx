@@ -334,7 +334,7 @@ function HoldingsPageInner() {
     // a missing figure says why, so a dash is never a puzzle (R1-053)
     { key: "pnl", header: "Unrealised P&L", numeric: true, line: true, cell: (r) => (r.pnl == null
       ? <>–<span className="k-sub-line">{r.price == null ? "no price yet" : "no average price"}</span></>
-      : <><span className={tone(r.pnl)}>{money(r.pnl, cur(r), 0)}</span><span className="k-sub-line"><Signed value={r.pnl}>{pct(r.pnl_pct)}</Signed></span></>) },
+      : <><span className={tone(r.pnl)}>{r.pnl > 0 ? "+" : ""}{money(r.pnl, cur(r), 0)}</span><span className="k-sub-line"><Signed value={r.pnl}>{pct(r.pnl_pct)}</Signed></span></>) },
     // a price from another session (a US stock's last session, seen during India's) says which day its change is from
     // the column says whose move it is in a word (the totals above name the day), so the table still fits a laptop
     { key: "day", header: t?.session && t.session < istToday() ? "Last session" : "Today", numeric: true, cell: (r) => (r.day == null ? "–" : <><span className={tone(r.day)}>{money(r.day, cur(r), 0)}</span><span className="k-sub-line"><Signed value={r.day}>{pct(r.day_pct, 2)}</Signed></span>

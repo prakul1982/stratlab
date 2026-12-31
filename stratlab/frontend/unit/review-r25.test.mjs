@@ -110,3 +110,9 @@ test("31 Dec 2026: a sector of a large account names its largest eight, and one 
   assert.match(read("src/pages/HoldingsPage.tsx"), /held\.length \? heldLine\(held, 8, true\) :/);
   assert.match(read("src/components/HoldingsActions.tsx"), /share\$\{d\.qty === 1 \? "" : "s"\}`/);
 });
+
+test("31 Dec 2026: a company whose results are missing doesn't say they are below; a gain in the holdings list has its plus; a phone's year line leaves the name its room", () => {
+  assert.match(read("src/pages/Research.tsx"), /\? "results and filings" : "filings"\} are below\./);
+  assert.match(read("src/pages/HoldingsPage.tsx"), /\{r\.pnl > 0 \? "\+" : ""\}\{money\(r\.pnl, cur\(r\), 0\)\}/);
+  assert.match(read("src/components/holdpic.css"), /\.hold-year \{ margin-inline-start: 0; width: 56px; \}/);
+});
