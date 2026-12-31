@@ -22,6 +22,17 @@ test("Holdings: every filter and its last button on one line at 1280, a filter t
   await sane(page, errors);
 });
 
+test("Holdings: on a computer whose letters are a little wider, More filters does not stay on a second line beside Picture and List", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a phone has two rows of its own");
+  await page.setViewportSize({ width: 1300, height: 900 });
+  const errors = await open(page, "/holdings", "My Holdings"), row = page.getByRole("group", { name: "Which holdings" }).locator(".viz-filters").first();
+  const lines = () => row.evaluate((r) => new Set([...r.children].map((c) => Math.round((c.getBoundingClientRect().top + c.getBoundingClientRect().bottom) / 2 / 6))).size);
+  await page.addStyleTag({ content: ".viz-bar .viz-pick, .viz-bar .viz-pick-box { letter-spacing: .02em; }" });
+  await page.setViewportSize({ width: 1280, height: 900 });      // the row is looked at again
+  await expect.poll(lines).toBe(1);
+  await sane(page, errors);
+});
+
 test("Results: the list's heads on one line, and every company's name has room", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   for (const region of ["IN", "US"]) {
