@@ -109,3 +109,47 @@ def test_a_symbol_that_is_no_company_is_kept_so_nothing_links_its_404(w):
     stock_pages._mark_thin("US", "THINCO", False)
     stock_pages._no_page_kept.clear()
     assert stock_pages.no_page_symbols("US") == set()
+
+
+# ---- 31 Dec: PSKY was still a 404, as SKYD's stored page had not been built again since the rule above ----
+@pytest.fixture
+def skyd(monkeypatch):
+    url = "https://www.sec.gov/Archives/edgar/data/%s/000204161026000054/%s"
+    page = lambda price_at, *files: {"ts": 9e12, "facts": {"symbol": "X", "v": stock_pages.FACTS_VERSION, "price": 10.0, "price_at": price_at, "filings": [{"url": url % f} for f in files]}}      # noqa: E731
+    kept = {stock_pages.CIKS_KEY: {"rows": {"SKYD": 2041610, "AAA": 1, "BBB": 2}},
+            "stocks:page:US:SKYD": page("2026-12-30", (2041610, "skyd-20260930.htm"), (2041610, "psky-20260630.htm")),
+            "stocks:page:US:AAA": page("2026-12-30", (1, "form-20260630.htm")), "stocks:page:US:BBB": page("2026-12-30", (2, "form-20260930.htm"))}
+    writes = []
+    monkeypatch.setattr(stock_pages, "_setting", lambda k: kept.get(k))
+    monkeypatch.setattr(stock_pages, "_put", lambda k, v: writes.append(k) or kept.__setitem__(k, json.loads(json.dumps(v))))
+    monkeypatch.setattr(stock_pages, "us_page_of_cik", lambda cik: {2041610: "SKYD", 1: "AAA", 2: "BBB"}.get(cik))
+    monkeypatch.setattr(stock_pages, "companies", lambda region: stock_pages.Listed({s: {"name": s, "sym": s, "bse": None} for s in ("SKYD", "AAA", "BBB")} if region == "US" else {}))
+    monkeypatch.setattr(stock_pages.db, "all_settings_with_prefix", lambda p: [(k, json.dumps(v)) for k, v in kept.items() if k.startswith(p)])
+    stock_pages._renames_memo.clear()
+    stock_pages._formers_seen.clear()
+    yield kept, writes, stock_pages.Pages(gather=lambda region, co: pytest.fail("no page is built for this"))
+    stock_pages._renames_memo.clear()
+    stock_pages._formers_seen.clear()
+
+
+def test_a_former_ticker_is_kept_when_the_stored_page_is_served(skyd, monkeypatch):
+    kept, writes, pages = skyd
+    monkeypatch.setattr(stock_pages, "fresh", lambda stored, region: True)
+    assert stock_pages.renamed_to("US", "PSKY") is None
+    assert pages.get("US", "SKYD", {})["price"] == 10.0
+    assert stock_pages.renamed_to("US", "PSKY") == "SKYD"
+    pages.mem.clear()
+    pages.get("US", "SKYD", {})
+    assert writes.count(stock_pages.RENAMED_KEY) == 1                                       # once, not on every view
+    kept.pop(stock_pages.RENAMED_KEY)
+    stock_pages._formers_seen.clear()
+    pages._as_served("US", "SKYD", kept["stocks:page:US:SKYD"]["facts"])                    # an older copy, served while its build goes on
+    assert set(kept[stock_pages.RENAMED_KEY]["rows"]) == {"PSKY"}
+
+
+def test_the_evenings_pass_over_the_stored_pages_keeps_every_former_ticker_in_one_write(skyd):
+    from datetime import datetime, timezone
+    kept, writes, pages = skyd
+    pages.refresh_prices("US", lambda region, symbol: [], gap=0, now=datetime(2026, 12, 31, 23, 30, tzinfo=timezone.utc))
+    assert set(kept[stock_pages.RENAMED_KEY]["rows"]) == {"PSKY"}                           # "form", in two registrants' files, is no ticker
+    assert stock_pages.renamed_to("US", "PSKY") == "SKYD" and writes.count(stock_pages.RENAMED_KEY) == 1

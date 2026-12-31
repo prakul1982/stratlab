@@ -576,21 +576,51 @@ def former_tickers(symbol: str, f: dict | None) -> dict[str, int]:
 
 
 def keep_former_tickers(symbol: str, f: dict | None) -> None:
-    """A US page just built: the former tickers its filings name (former_tickers) kept with the renames, but for one the SEC's list gives to a
-    company today, or one kept already."""
+    """A US page's facts: the former tickers its filings name (former_tickers) kept with the renames (keep_formers)."""
     try:
         old = former_tickers(symbol, f)
-        if not old:
-            return
-        now, have = ((_setting(CIKS_KEY) or {}).get("rows")) or {}, dict(((_setting(RENAMED_KEY) or {}).get("rows")) or {})
-        new = {t: c for t, c in old.items() if t not in now and t not in have}
-        if new and now:
-            day = date.today().isoformat()
-            _put(RENAMED_KEY, {"at": datetime.now(timezone.utc).isoformat(), "rows": {**have, **{t: {"cik": c, "at": day} for t, c in new.items()}}})
-            for t in new:
-                _renames_memo.pop(t, None)
     except Exception as ex:
-        print("stock pages: former tickers not kept:", symbol, str(ex)[:120])
+        print("stock pages: former tickers not read:", symbol, str(ex)[:120])
+        return
+    keep_formers(old)
+
+
+_formers_lock = threading.Lock()
+_formers_seen: set[str] = set()        # the former tickers settled in this process (kept, or found to be listed), so a page that names one costs no read; bounded
+
+
+def keep_formers(old: dict[str, int]) -> bool:
+    """Former tickers ({ticker: SEC number}) kept with the renames, in one write, but for one the SEC's list gives to a company today, or one
+    kept already. Whether they were settled (False: the SEC's list isn't there to ask, or the storage failed)."""
+    if not old:
+        return True
+    try:
+        with _formers_lock:
+            now, have = ((_setting(CIKS_KEY) or {}).get("rows")) or {}, dict(((_setting(RENAMED_KEY) or {}).get("rows")) or {})
+            if not now:
+                return False
+            new = {t: c for t, c in old.items() if t not in now and t not in have}
+            if new:
+                day = date.today().isoformat()
+                rows = {**have, **{t: {"cik": c, "at": day} for t, c in new.items()}}
+                rows = dict(sorted(rows.items(), key=lambda kv: str((kv[1] or {}).get("at") or ""), reverse=True)[:RENAMED_MAX])
+                _put(RENAMED_KEY, {"at": datetime.now(timezone.utc).isoformat(), "rows": rows})
+                for t in new:
+                    _renames_memo.pop(t, None)
+        return True
+    except Exception as ex:
+        print("stock pages: former tickers not kept:", ",".join(list(old)[:5]), str(ex)[:120])
+        return False
+
+
+def note_formers(old: dict[str, int]) -> None:
+    """keep_formers for a page only served or gone through, not built (PSKY's address stayed a 404 until SKYD's page was next built, though
+    the stored page named it): the storage is asked once a ticker, not on every view."""
+    old = {t: c for t, c in old.items() if t not in _formers_seen}
+    if old and keep_formers(old):
+        if len(_formers_seen) + len(old) > 2 * RENAMED_MAX:
+            _formers_seen.clear()
+        _formers_seen.update(old)
 
 
 def stored_cik(symbol: str) -> int | None:
@@ -2769,6 +2799,9 @@ class Pages:
             return True
 
     def _as_served(self, region: str, symbol: str, f: dict | None) -> dict | None:
+        """A stored page as it is served: its former tickers kept (a page kept in memory was noted when it was read), an older one brought in line."""
+        if region == "US" and f:
+            note_formers(former_tickers(symbol, f))
         if f and self.older and (f.get("v") or 1) < FACTS_VERSION:
             try:
                 return self.older(region, symbol, f)
@@ -2816,6 +2849,8 @@ class Pages:
             self.mem.set(key, stored.get("facts") or {}, 600)
             if not stored.get("facts"):
                 _mark_thin(region, symbol, True)       # a page stored before the sitemap kept track of these
+            elif region == "US":
+                note_formers(former_tickers(symbol, stored["facts"]))
             return stored.get("facts")
         with self.lock:
             if len(self.building) > 5000:          # mem100: one lock a company ever built, never let go: the idle ones go
@@ -2963,6 +2998,7 @@ class Pages:
             self.settled[region] = (day.isoformat(), {}, {})
         _, fine, waits = self.settled[region]
         held = rows.packed() if isinstance(rows, kept_texts.Pairs) else rows
+        formers: dict[str, set[int]] = {}              # the former tickers the stored US pages name, kept in one write below: no page is built for it
         with memguard.heavy("page-prices"):         # the pass goes through every stored page of the market, one after another
             for at_row, (key, kept) in enumerate(held):
                 if kept is not None and (fine.get(key) is kept or official and waits.get(key) is kept and official(key[len(prefix):], day.isoformat()) is None):
@@ -2971,6 +3007,9 @@ class Pages:
                 stored = db.json_value(raw, {}) if not isinstance(raw, dict) else raw
                 f = stored.get("facts") or {}
                 symbol = key[len(prefix):]
+                if region == "US" and f:
+                    for t, c in former_tickers(symbol, f).items():
+                        formers.setdefault(t, set()).add(c)
                 # a page read at today's close before the exchange's official close was known: that close now, with no read
                 # of prices (R7O-004)
                 if f and official and str(f.get("price_at") or "") == day.isoformat() and not f.get("price_official"):
@@ -2994,6 +3033,7 @@ class Pages:
                 # only the sort key and where the stored text is are kept: parsed, thousands of due pages were some 70 MB held for the few
                 # hundred a run reads (MEM-001), and as text some 130 (mem253); a page is unpacked and parsed again when its turn comes
                 due.append(((tries.get(symbol, 0), long_stale(stored), -(shown_cap(stored["facts"]) or 0)), symbol, at_row))
+        note_formers({t: next(iter(c)) for t, c in formers.items() if len(c) == 1})        # (a name several registrants' files share is no ticker)
         # the largest companies first, and a page the source had no newer close for at an earlier try after the rest; a
         # page whose own last close is weeks old (a suspended or delisted company) after those a close or two behind: the
         # tries start again at every deploy, and such pages took every pass (R90-002: "0 updated" for 17 hours, the pages
