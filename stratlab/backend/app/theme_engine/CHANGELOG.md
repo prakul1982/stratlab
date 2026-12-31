@@ -121,6 +121,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 32 (2), under the same versions: the workbook's Figures with care also lists a figure that only the industry's median leaves out, with why.
 - 2026-12-31, round 33, under the same versions: the profit pool's key calls its blocks "with no name on them", not narrow (one may be wide and low); a deck's block may say its section's sentence
   once more on a page of its own (meta "again"), or give it to the web page (meta "web_note").
+- 2026-12-31, round 35, under the same versions: a title that one part leads "the parts" speaks only for the parts shown where the theme
+  has more, a part of one or two companies too (Paper: "leads the parts on ROCE, 11.0%", its two specialty makers above 18%).
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

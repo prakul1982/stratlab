@@ -563,7 +563,7 @@ class _Builder:
                 continue
             back = lambda q: ends.get(_months_back(q.period_end, 12)) if q.period_end else None  # noqa: E731
             worked(f"{label}, change on the year", lambda i, field=field: None if (j := back(qs[i])) is None else _yoy_f(S(field, i), S(field, j)),
-                   f"Against the {word} ending twelve months before; blank where that one is not stored; n.m. from a loss or nil.")
+                   f"Against the {word} ending twelve months before; blank where that one is not stored; n.m. from a loss or nil, or beyond 1,000%.")
         if row == first:
             self._drop(sh, first - 1)
             row = first - 1
@@ -588,7 +588,7 @@ class _Builder:
                 return row
             return end
         grow = "Revenue" if self.lender else "Sales"
-        since = "Over the year before's, less one; n.m. from a loss or nil; blank where the year before is not stored."
+        since = "Over the year before's, less one; n.m. from a loss or nil, or beyond 1,000%; blank where the year before is not stored."
 
         def growth(row: int) -> int:
             for line, get, key, label in (("sales", P, "sales_growth", grow), ("profit", P, "profit_growth", "Net profit"), ("net_worth", B, "book_growth", "Net worth")):
@@ -1360,10 +1360,13 @@ def _fcf_e(fcf: str | None, cfo: str | None, capex: str | None) -> str | None:
 
 
 def _yoy_f(now: str | None, before: str | None) -> str | None:
-    """The change on a period before: blank where either is not stated, n.m. from a loss or nil base (model/ratios.yoy)."""
+    """The change on a period before: blank where either is not stated, n.m. from a loss or nil base, or beyond ±1,000%
+    (model/ratios.no_change)."""
     if now is None or before is None:
         return None
-    return f'IF(OR(NOT(ISNUMBER({now})),NOT(ISNUMBER({before}))),"",IF({before}<=0,"n.m.",{now}/{before}-1))'
+    from ... import stock_pages
+    most = f"{stock_pages.NOT_MEANINGFUL / 100:g}"
+    return f'IF(OR(NOT(ISNUMBER({now})),NOT(ISNUMBER({before}))),"",IF({before}<=0,"n.m.",IF(ABS({now}/{before}-1)>{most},"n.m.",{now}/{before}-1)))'
 
 
 def _own_f(owners: str | None, profit: str | None) -> str | None:
