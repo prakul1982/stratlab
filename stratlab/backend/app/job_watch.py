@@ -303,6 +303,7 @@ LOOPS: tuple[Loop, ...] = (
 ONCE = {
     "library-seed-once": "fills the strategy library when it is empty or a week old, then ends (row: Library seed)",
     "outreach_setup": "trades a new mail grant code once, then ends within 15 minutes",
+    "kept_pages": "looks at every kept theme page once after a release that changed the checks, then ends",
     "auth-keys": "reads the sign-in keys at start, then ends",
     "stall-watch": "prints the threads' stacks when the process stands still; runs in every container from its first second",
 }

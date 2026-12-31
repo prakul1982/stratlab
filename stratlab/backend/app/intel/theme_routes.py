@@ -641,7 +641,7 @@ JOBS_MAX = 6                # AI parts being written at once, across every theme
 # ops20 (live 12 Dec: three themes put in shadow recorded no build for hours while the nightly re-check kept AI parts running): a kind of
 # background work with a pool of its own runs at most that many at once, apart from JOBS_MAX: it neither waits behind the people's AI parts
 # nor takes one of their places
-POOL_MAX = {"engine-shadow": 1, "theme-page": 2, "theme-file": 1, "theme-news": 1}      # us211: a theme's page made behind it; its deck's file drawn
+POOL_MAX = {"engine-shadow": 1, "theme-page": 2, "theme-file": 1, "theme-news": 1, "theme-check": 2}      # us211: a theme's page made behind it; its deck's file drawn
 _jobs: dict = {}            # (part, market, theme, ...) -> {"state": "running" | "done" | "failed", "message", "code", "at", "done": Event}
 _jobs_lock = threading.Lock()
 
@@ -2012,7 +2012,7 @@ def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depend
     kept_dive = dive
     dive = said_plainly(for_page(dive), m)     # rel236: no part named only by how its companies earn, in what changed too
     out = R.ok({**dive, "refresh_state": state} if said else dive)
-    if ready_key and not said and not kept_dive.get("updating"):
+    if ready_key and not said and not kept_dive.get("updating") and not kept_dive.get("checking"):
         _keep_ready(ready_key, kept_dive, out)
     return out
 
@@ -2918,34 +2918,117 @@ def _made_page(r: str, theme: str, m: dict, refresh: bool, by: str | None, first
           f"engine {time.monotonic() - worked:.0f}s)")
 
 
+def _refused(r: str, tid: str, entry: dict) -> bool:
+    """Whether a kept page is known not to pass today's checks (served.fit has looked)."""
+    from ..theme_engine import served
+    variant = "gated" if (entry.get("dive") or {}).get("engine_plan") == "gated" else "all"
+    return served._unfit.get((r, tid, variant)) == (entry.get("built"), engine_door.check_key())
+
+
+def _unchecked(entry: dict) -> bool:
+    """Whether a kept page was made under earlier checks and today's have not looked at it yet."""
+    return bool((entry.get("dive") or {}).get("docspec_web")) and entry.get("check") != engine_door.check_key()
+
+
+def _check_kept(r: str, theme: str, m: dict, entry: dict, ok: bool) -> None:
+    """Today's checks on a page kept under earlier ones, away from the request: passed, it says so and is served as it is; not passed, it is
+    never shown again and is made again now."""
+    from ..theme_engine import serve, served
+    tid = serve.theme_id(theme, m)
+    if not served.fit(r, tid, entry, ok):
+        served.mark_due(r, tid)              # else its build finds the kept page made of the same figures and leaves it (served.current)
+        later(("theme-page", r, tid), lambda: _make_page(r, theme, m, first=True), wait=0)
+
+
+# speed260: a release that changes the checks leaves every kept page to be looked at once by the new ones; the first person to open each theme
+# waited for that. They are looked at one at a time when nothing heavy is running, once a set of checks, and the thread ends.
+KEPT_CHECKED = "engine:served:checked"       # the checks every kept page was last looked at with
+CHECK_AFTER, CHECK_PAUSE = 240.0, 5.0        # seconds after the start; between two themes
+
+
+def check_kept_pages(pause: float | None = None, turn: float = 1800.0) -> int:
+    """Look at every stored theme's kept pages with today's checks; how many were looked at. Nothing is read when it was done already."""
+    from .. import leader
+    from ..theme_engine import serve, served
+    now, n = engine_door.check_key(), 0
+    if db.get_setting(KEPT_CHECKED) == now:
+        return 0
+    for e in list(computed.index(theme_library.KIND)["entries"].values()):
+        meta, r = e.get("meta") or {}, e.get("region")
+        name = meta.get("q")
+        if not name or meta.get("rules") != theme_base.RULES:
+            continue
+        if not leader.leading():
+            return n                         # another process has the jobs now: it looks at them itself
+        with memguard.heavy_idle(f"kept page check {r} {name}", turn) as got:
+            if not got:
+                return n                     # busy all this time: the views look at them, and the next start tries again
+            m = {"_library": name}
+            tid = serve.theme_id(name, m)
+            for ok in (True, False):
+                entry = served.get(r, tid, ok)
+                if entry is None or not _unchecked(entry) or _refused(r, tid, entry):
+                    continue
+                n += 1
+                if not served.fit(r, tid, entry, ok):
+                    served.mark_due(r, tid)
+                    hit = theme_library.stored(r, name)
+                    if hit is not None:
+                        _make_page(r, name, {**hit["payload"], "_library": hit["name"]})
+                    break
+        time.sleep(CHECK_PAUSE if pause is None else pause)
+    db.set_setting(KEPT_CHECKED, now)
+    if n:
+        print(f"theme pages: {n} kept pages looked at with this release's checks")
+    return n
+
+
+def start_checking_kept() -> None:
+    def run():
+        time.sleep(CHECK_AFTER)
+        try:
+            check_kept_pages()
+        except Exception as e:
+            print("theme pages: the kept pages were not all looked at:", type(e).__name__, str(e)[:120])
+    threading.Thread(target=run, daemon=True, name="kept-pages").start()
+
+
 def page_dive(r: str, theme: str, m: dict, profile: dict | None, refresh: bool = False, by: str | None = None, wait: float | None = None,
               asked: bool = False) -> dict:
     """us211: the dive a theme's page and decks are served from, never built inside the request: the kept one (theme_engine/served) at once,
     looked at again behind the page (marked "updating" when it is known to be behind the theme's map, the newest close or the engine's
     versions, or a Refresh is being made); with none kept, its first one is made behind the request, waited for at most PAGE_WAIT, then
     Preparing. With READ_BEHIND off (the test suite) it is worked out in the call, as before. ov252: a page behind only the engine's versions (a
-    release) is built again in its turn (served.release_turn), or at once when a file of it is asked for (`asked`)."""
+    release) is built again in its turn (served.release_turn), or at once when a file of it is asked for (`asked`).
+    speed260 (live, 31 Dec 2026: 12 s for US semiconductors on the first open after a restart): a page kept under earlier checks was given
+    today's inside the request (served.fit: a second or more of work, ten and more while a new process is busy). It passed the checks of its
+    day, so it is shown marked "checking" while today's look at it behind the request; one known not to pass is not shown."""
     if not BEHIND_ON:
         return engine_dive(r, theme, m, dive_of(r, theme, m, refresh, by=by, behind=not refresh), profile)
     from ..theme_engine import plan_gate, serve, served
     tid, ok = serve.theme_id(theme, m), plan_gate.allowed(profile)
     mode = serve.served_mode(r, tid)
-    entry = served.get(r, tid, ok)
-    if entry is not None and not served.fit(r, tid, entry, ok):
+    entry, checking = served.get(r, tid, ok), False
+    if entry is not None and _unchecked(entry) and not asked and not refresh and not _refused(r, tid, entry):
+        kept, checking = entry, True
+        later(("theme-check", r, tid, (kept["dive"].get("engine_plan") or "all")), lambda: _check_kept(r, theme, m, kept, ok), wait=0)
+    elif entry is not None and not served.fit(r, tid, entry, ok):
+        served.mark_due(r, tid)
         entry = None                           # ov252 (one door): kept under earlier checks and today's don't pass it: made again, "preparing" meanwhile
     if entry is not None and entry.get("mode") != mode:
         entry = None                           # the owner's rollback (or its lifting) is never answered with the version it took away
     key = ("theme-page", r, tid)
     stamp = computed.hkey(dive_key(r, theme, m))
     if entry is not None and not refresh:
+        shown = {**entry["dive"], "checking": True} if checking else entry["dive"]
         late = bool(m.get("_older")) or entry.get("map") != stamp or _newer_close(r, entry["dive"])
         now = time.time()
         if not late and not asked and (r, tid) not in served._due and entry.get("code") != served.code():
             if now - _looked.get((r, tid), 0.0) <= served.LOOK_EVERY:
-                return entry["dive"]
+                return shown
             if not served.release_turn(now):            # looked at again when the next turn is due, answered from memory until then
                 _looked[(r, tid)] = now - served.LOOK_EVERY + served.RELEASE_GAP
-                return entry["dive"]
+                return shown
         late = late or served.behind(entry, stamp)
         if late or (r, tid) in served._due or now - _looked.get((r, tid), 0.0) > served.LOOK_EVERY:
             j = later(key, lambda: _make_page(r, theme, m), wait=0)
@@ -2953,9 +3036,10 @@ def page_dive(r: str, theme: str, m: dict, profile: dict | None, refresh: bool =
                 if len(_looked) > 500:
                     _looked.clear()
                 _looked[(r, tid)] = now
-        return {**entry["dive"], "updating": True} if late else entry["dive"]
+        return {**shown, "updating": True} if late else shown
     j = later(key, lambda: _make_page(r, theme, m, refresh, by, first=True), wait=PAGE_WAIT if wait is None else wait)
-    entry = served.get(r, tid, ok) or entry
+    made = served.get(r, tid, ok)
+    entry = made if made is not None and not _refused(r, tid, made) else entry       # one that failed today's checks is not what the build left
     if entry is not None:
         return {**entry["dive"], "updating": True} if j["state"] == "running" else entry["dive"]
     if j["state"] == "failed":                 # its figures could not be worked out: the last ones kept, said not ready, else tried again

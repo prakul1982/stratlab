@@ -79,6 +79,21 @@ def tune_gc() -> bool:
     return True
 
 
+# speed260: a thread that only computes (a job, a whole market's index read) holds the interpreter for this long before another gets it. A page
+# asks for it some fifty times (each read from the database gives it up), so with three jobs at work a page's own tenth of a second took a second
+# and more, most of all in the minutes after a start. Measured with three such jobs: a theme's page 2.7 s with Python's 5 ms, 2.1 s with 1 ms, the
+# IPO list 1.0 s and 0.2 s; the jobs lose about one hundredth of their pace.
+SWITCH_EVERY = 0.001
+
+
+def tune_switching() -> bool:
+    """Set how long one thread holds the interpreter; SWITCH_TUNE=0 leaves Python's own."""
+    if os.environ.get("SWITCH_TUNE") == "0":
+        return False
+    sys.setswitchinterval(SWITCH_EVERY)
+    return True
+
+
 def malloc_trim() -> bool:
     libc = _glibc()
     if libc is None:

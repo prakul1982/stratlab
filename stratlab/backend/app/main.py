@@ -404,7 +404,9 @@ _first_warm = threading.Event()
 
 def warm_first() -> None:
     began, said = time.monotonic(), []
-    for name, fn in (("instruments", lambda: kite.ready() and kite.search("RELIANCE", False, 1)), ("company names", lambda: isin_list())):
+    for name, fn in (("instruments", lambda: kite.ready() and kite.search("RELIANCE", False, 1)), ("company names", lambda: isin_list()),
+                     # speed260: both markets' index of companies: every theme, company page and screen reads it, and the first after a start waited for it
+                     ("companies", lambda: [screens.load_index(r) for r in ("IN", "US")])):
         t = time.monotonic()
         try:
             fn()
@@ -532,6 +534,11 @@ def _theme_recheck_start():
     theme_recheck.job.start()
 
 
+def _check_kept_start():
+    from .intel import theme_routes
+    theme_routes.start_checking_kept()
+
+
 def start_jobs():
     try:
         manager.resume()  # crypto sessions always; India ones once Kite is logged in
@@ -587,6 +594,7 @@ def start_jobs():
     _start("ai_providers.job", ai_providers.job.start)          # measures the AI models every 6 hours
     _start("memory-janitor", lambda: threading.Thread(target=memguard.janitor, daemon=True, name="memory-janitor").start())   # expired cache entries out, the heap trimmed (MEM-001)
     _start("auth-keys", lambda: threading.Thread(target=auth_warm_keys, daemon=True, name="auth-keys").start())   # auth141: sign-in keys read at start
+    _start("kept_pages", _check_kept_start)               # speed260: once a release that changed the checks: ends when every kept page was looked at
     _start("theme_recheck.job", _theme_recheck_start)     # r66e: every stored theme checked again after a version change, one at a time
     _start("social.job", social.job.start)           # social103: X and LinkedIn's daily theme post, once a day when switched on
     _start("autofix", lambda: threading.Thread(target=autofix.loop, daemon=True, name="autofix").start())   # self-healing: retries what failed, emails the owner only when that fails (owner, 4 Nov)
