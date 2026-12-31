@@ -434,7 +434,7 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
         if not (usable(ctx, f"co:{s}:sales_3y") and usable(ctx, f"co:{s}:{yk}")):
             xv = None                    # round 4: a figure that is not meaningful (n.m.) is not plotted ("Elitecon International, n.m.")
         if xv is None or yv is None:
-            gone.append({"member": s, "why": "no three-year growth or margin figure"})
+            gone.append({"member": s, "why": "no three-year growth or margin figure", "size": raw(ctx, f"co:{s}:revenue")})
             continue
         pts.append({"key": s, "name": S.name_cell(m, s)["text"], "x": xv, "y": yv, "size": raw(ctx, f"co:{s}:revenue"), "group": lname[s],
                     "cells": {"x": S.ref_cell(m, f"co:{s}:sales_3y"), "y": S.ref_cell(m, f"co:{s}:{yk}")}})
@@ -445,9 +445,11 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
     # revenue (pts are in revenue order); a signed growth figure is never put after "grew" ("grew +5.1%")
     top = pts[:TOP_GROWERS]
     fast = max(top, key=lambda p: p["x"])
+    # round 38 (US Steel: "Of the ten largest by revenue, Southern Copper grew fastest", with ArcelorMittal, POSCO and Nucor larger and no growth figure stored)
+    figured = " with both figures" if any((g["size"] or 0) > (top[-1]["size"] or 0) for g in gone) else ""
     head = ([{"text": "Revenue growth of the companies together was "}, S.ref_cell(m, "theme:revenue_3y:growth"),
              {"text": " a year over three years; "}] if usable(ctx, "theme:revenue_3y:growth") else []) + \
-        [{"text": f"{'of' if usable(ctx, 'theme:revenue_3y:growth') else 'Of'} the {T.number_word(len(top))} largest by revenue, "},
+        [{"text": f"{'of' if usable(ctx, 'theme:revenue_3y:growth') else 'Of'} the {T.number_word(len(top))} largest by revenue{figured}, "},
          S.name_cell(m, fast["key"]),
          {"text": " grew fastest, at " if fast["x"] > 0 else " shrank least, at "}, fast["cells"]["x"], {"text": " a year"}]
     meta = {"points": pts, "x_label": "Revenue growth a year, 3 years", "y_label": label(yk), "unit": "%", "members": [p["key"] for p in pts],

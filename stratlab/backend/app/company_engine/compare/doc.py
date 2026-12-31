@@ -1394,7 +1394,7 @@ def not_compared(cmp: Cmp) -> list[tuple[str, list, list[dict], str]]:
         odd = [s for s in cmp.syms if bases[s] == "standalone"]
         out.append(("basis", [{"text": "Consolidated figures"}], [cmp.name(s) for s in odd],
                     "Filed as standalone statements only (the company alone); the others' are consolidated (with their subsidiaries). Each is "
-                    "printed as filed and named so on every page's source line."))
+                    "printed as filed, and the table of the companies says which statements each one's are."))
     if len({R.CR.amount_unit(cmp.m(s)) for s in cmp.syms}) > 1:                       # ov252: a filer in yuan beside one in dollars
         said = "; ".join(f"{cmp.short(s)}: {cmp.m(s).header.currency}" for s in cmp.syms)
         out.append(("currency", [{"text": "Amounts from the accounts"}], [cmp.name(s) for s in cmp.syms],

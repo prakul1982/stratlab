@@ -1740,6 +1740,23 @@ def eps_rule_due(f: dict | None) -> bool:
     return (f.get("eps_rule") or 0) < EPS_RULE and f.get("pe_basis") == "year" and files_quarters(f)
 
 
+BOOK_RULE = 1                   # a US page's P/B is on the newest filed quarter's book value (rel225); a page kept from before has no number here
+
+
+def book_rule_behind(f: dict | None) -> bool:
+    """Round 38 (Pinnacle Financial Partners: 1.8x its book, the $7.0 bn of the year before its merger over the shares of after it; its newest quarter's
+    book is $14.6 bn, 0.9x): whether a US page, or a theme's kept piece of one, of a company that files quarters gives a P/B worked out
+    before the book value was the newest quarter's. Its price is read again every day, its book value only when the page is built."""
+    if not isinstance(f, dict) or f.get("region") != "US" or f.get("no_numbers") or f.get("not_company") or _num(f.get("pb")) is None:
+        return False
+    return (f.get("book_rule") or 0) < BOOK_RULE and not f.get("book_as_of") and files_quarters(f)
+
+
+def book_rule_due(f: dict | None) -> bool:
+    """...and it is built again ahead of its turn, once: a bank's, lender's or insurer's page, which is read on its P/B, and a larger company's."""
+    return book_rule_behind(f) and (bool(f.get("bank")) or (_num(f.get("market_cap")) or 0) >= FIGURE_RULE_MIN["US"])
+
+
 def files_quarters(f: dict | None) -> bool:
     """Whether a US company's filings give it quarterly earnings per share: it doesn't "report yearly", whatever its P/E is on."""
     return bool((f or {}).get("eps_q"))
@@ -2242,6 +2259,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
                                                       "shares_apart", "shares_agree", "cap_rule", "eps_rule", "demerger_on", "level_on", "cut_on", "acts")
                                if checks.get(k) is not None},
+        **({"book_rule": BOOK_RULE} if region == "US" else {}),
         **({"book_as_of": p["balance_now"]["at"]} if region == "US" and (p.get("balance_now") or {}).get("equity") is not None else {}),
         "region": region, "symbol": symbol, "name": name, "exchange": exchange,
         # data100: a US company's SEC number, so an old ticker of it that has no page of its own finds its page now (renamed_to)
@@ -2467,6 +2485,8 @@ def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
         return False                     # r581: a financial filer's revenue below its net profit: built again (at most hourly)
     if revenue_part_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # e78: a revenue below the net profit, built before the principal line was read: built again
+    if book_rule_behind(stored["facts"]) and now - ts >= UNREAD_FRESH:
+        return False                     # round 38: a P/B on the year's book value, built before it was the newest quarter's
     if eps_rule_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # a P/E on the year for a company that files quarters, built before they were read whole
     if (stored["facts"].get("annual_unread") or stored["facts"].get("quarters_unread") or stored["facts"].get("type_unread")

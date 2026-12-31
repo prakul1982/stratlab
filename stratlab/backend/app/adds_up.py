@@ -840,15 +840,17 @@ def _leads_part(d, ln, m):
         return f"{more[0].split(':')[1]} has more" if more else "the share is another company's"
 
 
-@claim(r"[Oo]f the (\w+) largest by revenue, \{([^}]+)\} (?:grew fastest|shrank least), at <(\d+)>")
+@claim(r"[Oo]f the (\w+) largest by revenue(?P<both> with both figures)?, \{([^}]+)\} (?:grew fastest|shrank least), at <(\d+)>")
 def _grower(d, ln, m):
     for *_, b, meta in _blocks(d, "scatter"):
         # the picture of growth alone: the page of a theme on the web draws its valuation as dots too, with another measure across
         pts = [p for p in meta.get("points") or [] if isinstance(p.get("size"), int | float)
                and str(((p.get("cells") or {}).get("x") or {}).get("ref") or "").endswith(":sales_3y")]
         top = sorted(pts, key=lambda p: -p["size"])[:_NUMBER.get(m[1], 10)]
-        if top and m[2] in {p["key"] for p in top} and max(p["x"] for p in top) > next(p["x"] for p in top if p["key"] == m[2]) + NEAR:
+        if top and m[3] in {p["key"] for p in top} and max(p["x"] for p in top) > next(p["x"] for p in top if p["key"] == m[3]) + NEAR:
             return "another of them grew faster"
+        if top and pts and not m["both"] and any((g.get("size") or 0) > top[-1]["size"] for g in meta.get("dropped") or []):
+            return "a larger company has no growth figure"
 
 
 def _drawn_lines(d: Doc, key: str) -> list[dict]:

@@ -58,7 +58,6 @@ from .sections.base import DISCLAIMER, Ctx
 VERSION = 5                        # part of the kept file's key (serve.v2_workbook): raised when what a workbook holds or looks like changes
 YEARS_MAX = 11                     # ten years of change and the year before the first (the model keeps eleven: figures/long.YEARS_KEPT)
 QUARTERS_MAX = 13
-GAPS_MOST = 8                      # the data gaps the cover lists
 OUR_WORDS = ("long piece", "build's inputs", "were parsed")      # a gap told in the store's own words says nothing to a reader: not on the cover
 BOOK_FAMILIES = ("banks", "nbfc", "insurance", "life_insurance", "mortgage_insurance")
 # a band's basis ends with where its closes came from (model/valuation.band): the feeds are not named in print, so that part is left out
@@ -1207,11 +1206,8 @@ class _Builder:
         gaps = [*self.left_out, *self.model_gaps()]
         if gaps:
             row = self.part(sh, row + 1, "Not in the stored filings yet", last)
-            for t in gaps[:GAPS_MOST]:
+            for t in gaps:          # round 38: every one ("And 13 more: the deck's method page lists them" was not so: that page names the pages left out, not each figure)
                 self.para(sh, row, 1, last, t, S_NOTE)
-                row += 1
-            if len(gaps) > GAPS_MOST:
-                self.para(sh, row, 1, last, f"And {len(gaps) - GAPS_MOST} more: the deck's method page lists them.", S_NOTE)
                 row += 1
         self.para(sh, row + 1, 1, last, DISCLAIMER + " The model sheets are arithmetic on inputs you can change: not a forecast.", S_NOTE)
 

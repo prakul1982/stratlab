@@ -1731,9 +1731,11 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     # latest annual report's year isn't today's: a company with two classes of shares stops giving a single count
     # (Berkshire's cover page last did in 2011), and an old count would put the market value far out. None then.
     fresh = (date.fromisoformat(ends[-1]) - timedelta(days=400)).isoformat()
-    shares = None
+    shares, cover_was = None, None
     for f in ((facts.get("dei") or {}).get("EntityCommonStockSharesOutstanding") or {}).get("units", {}).get("shares", []):
         if f.get("val") and f["end"] >= fresh and (shares is None or f["end"] >= shares[0]):
+            # round 38: the day the count was filed and the count before it, to tell a split the count already has in it (split_since)
+            cover_was = {"filed": str(f.get("filed") or ""), "before": shares[1]} if shares else None
             shares = (f["end"], float(f["val"]))
     # a cover-page count from before the latest year's end, while the balance sheet gives every share outstanding at
     # that end: the balance sheet's (R8V-002: Itaú's cover count stopped at one class, 4,958,290,359 ordinary shares,
@@ -1827,6 +1829,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            "cik": facts_json.get("cik"), "sic": sic, "shares": shares[1] if shares else None, "shares_at": shares[0] if shares else None,
            "fiscal_year_end": subs.get("fiscalYearEnd"),
            "shares_from": "cover" if shares and from_cover else None, "avg_shares": avg, "no_cover_count": no_cover_count,
+           **({"cover_was": cover_was} if shares and from_cover and cover_was and cover_was["filed"] else {}),
            **({"shares_apart": True} if shares_apart else {}), **({"shares_agree": True} if shares_agree else {}),
            # the periods the latest figures run to, and earnings per share for the P/E (R7V-002, R7V-003)
            "year_end": ends[-1], "ttm_end": max(rev_q) if has_ttm else None, "eps": eps_ttm(facts, cur, ends[-1], eps_a),
@@ -2800,10 +2803,17 @@ def split_since(p: dict, splits: list[dict] | None, today: str | None = None) ->
         # a foreign filer: its US price history's "split" is often a change in how many ordinary shares a depositary share stands for
         # (AstraZeneca's 1-for-2 of 2 Feb 2026, its ordinary shares listed in place of ADSs), which the depositary ratio already covers
         return p
+    was = p.get("cover_was") if isinstance(p.get("cover_was"), dict) and p.get("shares_from") == "cover" else {}
     k, done = 1.0, []
     for s_ in sorted(splits, key=lambda s_: str(s_.get("date") or "")):
         d, n, m = str(s_.get("date") or "")[:10], s_.get("numerator"), s_.get("denominator")
         if d > at and (today is None or d <= today) and n and m and n > 0 and m > 0 and n != m:
+            # round 38: a cover's day comes before the day its report is filed, and a report filed after a split may give the count on the new
+            # basis already (GlobalTech's amended 10-Q of Oct 2026 gives 50,712,030 shares at 13 Aug where the first gave 152,136,091; its 1-for-3 was on
+            # 27 Aug: put on today's basis once more, its market value was a third of the real one). Such a split is in the count: the
+            # count moved by its ratio from the one before it
+            if d <= str(was.get("filed") or "")[:10] and was.get("before") and abs(math.log(shares / was["before"] / (n / m))) <= BASIS_NEAR:
+                continue
             k *= n / m
             done.append(f"{_fmt_ratio(n, m)} on {d}")
     if not done:
