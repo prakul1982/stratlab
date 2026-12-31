@@ -142,5 +142,5 @@ test("31 Dec 2026: the AIS part's name is said once: its card's title is a main 
 test("31 Dec 2026: a box alone in a My space card takes the card's width on a phone, never half of it with its figure on two lines", () => {
   assert.match(read("src/pages/minehome.css"), /\.kb-tile:last-child:not\(:first-child\) \{ grid-column: auto; \}/);
   // and a card's one button on a phone is as tall as its line, so it never stands on the box under it
-  assert.match(read("src/pages/minehome.css"), /\.mine \.mine-slot \.k-card-head:has\(> \.k-card-actions\) > \.k-card-actions \{ height: auto;/);
+  assert.doesNotMatch(read("src/styles.css"), /\.mine-slot \.k-card-head:has\(> \.k-card-actions > a:only-child\) > \.k-card-actions,/);
 });

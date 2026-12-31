@@ -1,7 +1,7 @@
 /* My space (MineHome.tsx, MineCells.tsx, MineMarkets.tsx; approved 29 Dec 2026): a card each with a gap between, outlined boxes in it. Each card's place and width are styles.css's .mine-slot */
 .mine .mine-slot > .k-card { gap: var(--s3); border-color: var(--box-line); border-radius: 16px; } .mine-first { min-height: 640px; }
 
-.mine .mine-slot .k-card-head { min-height: 34px; align-items: center; } .mine .mine-slot .k-card-head:has(> .k-card-actions) > .k-card-actions { height: auto; align-items: center; } .mine-say { margin: 0; }
+.mine .mine-slot .k-card-head { min-height: 34px; align-items: center; } .mine .mine-slot .k-card-head > .k-card-actions { height: auto; align-items: center; } .mine-say { margin: 0; }
 .space-home .mine-slot .k-card-head:has(> .k-card-actions > a:only-child) { align-items: center; } .mine .calm-head .k-lede { max-width: none; }
 /* an outlined part of a card: a small line over it, then its picture */
 .mine-part { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; min-width: 0; padding: 12px 15px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); } .mine-part p { margin: 0; }

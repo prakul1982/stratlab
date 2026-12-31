@@ -1609,7 +1609,6 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 /* owner (18 Nov, "center align everything properly"): a head that keeps its one control at the top beside a title that may wrap centres
    that control on the title's first line (a box the line's height, the control centred in it), not 2-7px above or below it */
 .space-home .k-card-head:has(> .k-card-actions > a.link:only-child) > .k-card-actions,
-.mine-slot .k-card-head:has(> .k-card-actions > a:only-child) > .k-card-actions,
 .k-chart-plain > .k-card-head > .k-card-actions { height: calc(var(--t-card) * 1.5); }
 .k-card-actions > .k-chipwrap { max-width: 100%; }
 .k-card-actions .btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
