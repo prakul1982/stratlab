@@ -6,8 +6,18 @@ from app.kite_service import IST, token_valid
 from app.options import recorder
 
 
+def india_ends(monkeypatch, year: int = 2026):
+    """The installed package with India's holidays to the end of `year` and no further, whichever version is installed: 4.13.5, out on 31 Dec
+    2026, has 2027 and 4.13.4 has not. The other markets keep what the package has."""
+    import exchange_calendars as xc
+    real, india = calendar._calendar, xc.get_calendar("XBOM", end=f"{year}-12-31")
+    monkeypatch.setattr(calendar, "_calendar", lambda code: india if code == "XBOM" else real(code))
+    calendar._holiday_cache.clear()
+
+
 def test_every_market_says_where_its_holidays_come_from_and_how_far_ahead(monkeypatch):
     monkeypatch.setattr(calendar, "CIRCULARS", {})      # hol207: without a circular beside the list, as this test means it
+    india_ends(monkeypatch)
     from app import platform_check
     calendar._extra.clear()
     monkeypatch.setattr(calendar, "extra_holidays", lambda m: set())
@@ -50,6 +60,7 @@ def test_the_exchanges_list_extends_indias_coverage(monkeypatch):
     assert row["next"] == "2027-03-22" and row["state"] == "ok"
     assert calendar.coverage("IN", date(2027, 1, 20))["next_name"] == "Republic Day"
     calendar._holiday_cache.clear()
+    calendar._extra.clear()
 
 
 def test_exchange_holidays_weekends_and_always_open_markets():
@@ -192,6 +203,29 @@ def _kept(monkeypatch, auto):
     from app import db
     calendar._extra.clear()
     monkeypatch.setattr(db, "get_setting", lambda k: json.dumps(auto[k]) if k in auto else None)
+
+
+def test_the_exchanges_list_wins_over_the_packages_own_copy_of_the_year(monkeypatch):
+    """31 Dec 2026: the package's new version has India's 2027. A holiday the exchange moves opens on its old day and shuts on its new one, in
+    every segment that follows the list; a year the list doesn't hold is still the package's, and so are the years before."""
+    class Package:                                   # shut on 17 May 2027, and on 1 May 2028; every other weekday is a session
+        from pandas import Timestamp as _T
+        first_session, last_session = _T("2006-01-02"), _T("2028-12-29")
+
+        def is_session(self, day):
+            return day not in ("2025-10-02", "2027-05-17", "2028-05-01")
+    monkeypatch.setattr(calendar, "_calendar", lambda code: Package())
+    monkeypatch.setattr(calendar, "CIRCULARS", {})
+    calendar._holiday_cache.clear()
+    _kept(monkeypatch, {calendar.AUTO + "IN": {"days": ["2025-12-25", "2027-01-26", "2027-05-18"]}})
+    for m in ("IN", "MCX", "CDS"):
+        assert calendar.is_trading_day(m, date(2027, 5, 17)) and not calendar.is_trading_day(m, date(2027, 5, 18)), m
+        assert not calendar.is_trading_day(m, date(2028, 5, 1)) and not calendar.is_trading_day(m, date(2025, 10, 2)), m
+    assert not calendar.is_trading_day("US", date(2027, 5, 17))              # another market's calendar is its own
+    _kept(monkeypatch, {})                                                   # no list read: the package's year stands
+    assert not calendar.is_trading_day("IN", date(2027, 5, 17)) and calendar.is_trading_day("IN", date(2027, 5, 18))
+    calendar._extra.clear()
+    calendar._holiday_cache.clear()
 
 
 def test_the_circulars_2027_holidays_stand_until_the_exchanges_list_has_the_year(monkeypatch):
