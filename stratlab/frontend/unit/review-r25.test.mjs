@@ -102,5 +102,6 @@ test("31 Dec 2026: on a phone the chart page's buttons and an empty watchlist's 
   // the list picker stands there from the start: Set alert stood in its place until the lists came, and a finger met the picker instead
   assert.match(read("src/pages/ChartPage.tsx"), /: <Pick label="Add to"[^\n]*\(lists\.lists \?\? \[\]\)\.map/);
   assert.match(read("src/components/viz/addbox.css"), /\.viz-filters > \.viz-add \{ flex-basis: 160px; \}/);
+  assert.match(read("src/pages/WatchlistPage.tsx"), /!facts && left\.length > 1 && !now\.worst \? \{ label: "Worst in a month"/);
   assert.match(read("src/pages/watchlist.css"), /\.watch-opening \{ min-height: 428px; padding-inline: 18px; \}/);
 });
