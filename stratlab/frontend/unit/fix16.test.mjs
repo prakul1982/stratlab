@@ -22,7 +22,7 @@ test("LIVE12B-001: the home page's start-up block wears the landing's hero frame
   // sized by rules copied into index.html; unit/fix17.test.mjs checks it in full)
   const files = Object.fromEntries(pageFiles(template));
   const home = files["index.html"];
-  assert.match(home, /<div class="lp-hero ruled boot-hero" data-boot>\n<div class="lp-wrap lp-hero-grid"><div class="stack g22 lp-hero-copy">/);
+  assert.match(home, /<div class="lp" data-boot>\n<div class="lp-hero ruled boot-hero">\n<div class="lp-wrap lp-hero-grid"><div class="stack g22 lp-hero-copy">/);
   assert.match(home, /<h1 class="serif lp-h1">Is your trading idea <em>skill<\/em> or luck\?<\/h1>/);
   // the crawler's paragraphs and company links are still in the HTML
   assert.match(home, /<p class="boot-text">Trade, the strategy lab: /);

@@ -1,6 +1,7 @@
 /* The landing, /plans, /help, /faq and the sign-in pages in the shared boxes (the overhaul, 30 Dec 2026: the approved pictures 61 and 111). Every part is one outlined card on
  * the page's own paper; the bands, the ruled ground and the lists under hairlines are gone. In the site's first stylesheet (entry.tsx), because the start-up
  * frames draw the hero, the sign-in card and the policies from the HTML before any code is here. */
+.lp[data-boot] { min-height: 0; }   /* a start-up frame stands under its own header, not in it */
 .lp .lp-wrap.lp-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .lp .lp-sec { padding: 0; margin: 16px 0; background: none; border: 0; } .lp .lp-sec-first { padding-top: clamp(28px, 4vw, 44px); }
 .lp .lp-card { border-color: var(--box-line); border-radius: 16px; padding: 20px; }
