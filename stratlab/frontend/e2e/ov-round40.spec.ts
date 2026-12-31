@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, sessionAs } from "./pages-kit";
+import { API, open, sessionAs } from "./pages-kit";
 
 const LOAD8 = sessionAs("load-8", "u-load-8", "load8@example.com");
 // A small laptop (1024 wide), which no test had measured: a list keeps its last column in view, and a page's button stands beside its title (31 Dec 2026).
@@ -12,6 +12,15 @@ for (const [path, ready, who] of [["/research/earnings-calls", "Earnings calls",
     await expect(lists.first()).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => lists.evaluateAll((bs) => bs.map((b) => b.scrollWidth - b.clientWidth).filter((n) => n > 1))).toEqual([]);
   });
+
+test("the watchlist's row buttons are inside the box at 1024, badges and all", async ({ page, request }) => {
+  const put = await request.put(`${API}/research/watchlist`, { headers: { Authorization: "Bearer load-8" }, data: { items: ["RELIANCE", "TCS", "INFY", "HDFCBANK", "ITC"].map((symbol) => ({ region: "IN", symbol })) } });
+  expect(put.ok()).toBeTruthy();
+  await open(page, "/research/watchlist", "Your India watchlist", LOAD8);
+  const list = page.locator("#list .k-tbl-wrap").first();
+  await expect(list).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => list.evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(1);
+});
 
 test("a page's switch stands beside its title at 1024, not on a line of its own", async ({ page }) => {
   await open(page, "/trade/positioning/stocks", "Every stock", LOAD8);
