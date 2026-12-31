@@ -121,9 +121,11 @@ def peers(ctx: Ctx):
     xl, yl = _label(x, ctx), _label(y, ctx)
     # ov r1 (RenovoRx, priced on its book value with no return stored: circles of four of its ten peers and not of itself): where the company has the
     # multiple and no circle, the bars show it beside every peer that has it; nor (Embecta: three circles for its ten peers) where it has neither
-    # and fewer than half of its peers have both
+    # and fewer than half of its peers have both; nor (Ryerson, a loss maker: five peers' circles under the title of its own EBITDA margin) where it has
+    # neither of the two and another of the page's figures to be set beside theirs
     drawn_ = any(p.get("me") for p in pts)
-    alone = not drawn_ and (usable(ctx, f"co:{sym}:{y}") or len(pts) * 2 < len(members))
+    alone = not drawn_ and (usable(ctx, f"co:{sym}:{y}") or len(pts) * 2 < len(members) or
+                             not usable(ctx, f"co:{sym}:{x}") and any(usable(ctx, f"co:{sym}:{k}") for k, _l in cols if k in HEAD_WORDS))
     if len(pts) >= 3 and not alone:
         # cfix191 (the live MARUTI deck's "P/E (%)"): each axis names its own measure's unit (a multiple "x", a return "%"), never the
         # chart's one default unit for both

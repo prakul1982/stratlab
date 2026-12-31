@@ -106,6 +106,11 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 26, under the same versions: a US theme says how many of its companies are "foreign filers" (the form they file is known, where they are based
   is not); a card's median is "the middle one of its family", not of the whole industry.
 - 2026-12-31, round 27, under the same versions: a part's margin a lender has too (its net margin) is printed in the table of the parts, not "n.a." beside the part's own page.
+- 2026-12-31, round 28, under the same versions: a holder and the company it holds that file one business's revenue under one name are one company in every measure
+  (US Restaurants: Restaurant Brands and its partnership, once in the revenue total and twice in the profit pool, the margins together and the medians); the
+  guide's parts name their largest companies by revenue, what the bar beside them measures (Semiconductors: ASML was left out for want of a market value).
+- 2026-12-31, round 29, under the same versions: the credit under a part's picture names only the companies whose lines it has room for (Oil and gas credited Expand
+  Energy's, which was not on the page).
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

@@ -134,6 +134,20 @@ def safe_words(t: str, fallback: str) -> str:
     return fallback if S.numbers_in(t) else t
 
 
+def said_periods(cmp: Cmp, of: dict[str, str]) -> str:
+    """Each company's own period in words: once when it is one for all of them, else by name."""
+    same = set(of.values())
+    return next(iter(same)) if len(same) == 1 and len(of) == len(cmp.syms) else "; ".join(f"{cmp.short(s)}, {p}" for s, p in of.items())
+
+
+def fits_caption(t: str) -> bool:
+    """A sentence that stands under a page-wide picture in the lines it has there."""
+    from ...theme_engine.layout import measure as ms
+    from ...theme_engine.layout import tokens as tk
+    from ...theme_engine.viz.base import HOW, how_lines
+    return len(ms.wrap(t, HOW, tk.CONTENT_W)) <= how_lines(tk.CONTENT_W)
+
+
 # ---------- aligned periods ----------
 def _end(label: str, iso: str | None) -> date | None:
     if iso:
@@ -890,16 +904,21 @@ def industry(cmp: Cmp):
         rows.append({"key": s, "name": cmp.name(s), "cells": cells})
     first = {kid: per[next(s for s in cmp.syms if kid in per[s] and per[s][kid]["shown"])][kid] for kid in shared}
     cols = [{"id": kid, "label": L._label(first[kid]), "better": "higher"} for kid in shared]
-    periods = []
+    ends = {}
     for s in cmp.syms:
         labs = [per[s][k]["labels"][-1] for k in shared if latest(s, k)]
         if labs:
-            periods.append(f"{cmp.short(s)}, {L.mid(L.period_words(labs[-1]))}")
-    how = safe_words("A row a company, a column a measure, each company's latest reported period (" + "; ".join(periods) + "): the darker "
+            ends[s] = L.mid(L.period_words(labs[-1]))
+    periods = said_periods(cmp, ends)
+    how = safe_words("A row a company, a column a measure, each company's latest reported period (" + periods + "): the darker "
                      "the cell, the higher the figure among the companies shown, which says where it stands, not which is better. Not found: "
                      "the documents read so far do not have it.",
-                     "A row a company, a column a measure, each company's latest reported period: the darker the cell, the higher the "
+                     plain := "A row a company, a column a measure, each company's latest reported period: the darker the cell, the higher the "
                      "figure among the companies shown. Not found: the documents read so far do not have it.")
+    # ov r1 (HDFC, Nippon Life India and UTI Asset Management: the page left out for a sentence a line too long): long names' periods go under the picture
+    under = ""
+    if not fits_caption(how):
+        how, under = plain, safe_words(f"The latest periods: {periods}.", "")
     if len(shared) == 1:
         # one measure: bars, a company without it named under them with why (a one-column heatmap is two blocks of colour)
         kid = shared[0]
@@ -909,11 +928,11 @@ def industry(cmp: Cmp):
             return latest(x, kid) or (("text", "Not its industry's measure") if mm is None else
                                       ("text", L.STATUS.get(mm["gap"] or "not_disclosed", L.NOT_DISCLOSED)))
         blocks = [bars(cmp, "industry_card", safe_words(L._label(first[kid]), "An industry measure") + ", latest period", of,
-                       safe_words("A bar a company, its latest reported period (" + "; ".join(periods) + ").",
+                       safe_words("A bar a company, its latest reported period (" + periods + ").",
                                   "A bar a company, its latest reported period."))]
     else:
         blocks = [S.visual("scorecard", "industry_card", "The industry's measures, latest period", {"rows": rows, "cols": cols, "scale": "level"},
-                           how, min_h=1.2 + 0.42 * len(rows))]
+                           how, min_h=1.2 + 0.42 * len(rows), **({"excluded_note": under} if under else {}))]
     for kid in shared[:KPIS_MOST]:
         hold = [s for s in cmp.syms if latest(s, kid)]
         pts = [(e, s, lab) for s in hold for lab in per[s][kid]["labels"] if (e := _kpi_end(cmp.m(s), kid, lab)) is not None]

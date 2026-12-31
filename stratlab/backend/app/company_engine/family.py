@@ -50,8 +50,9 @@ INDUSTRIES = Path(__file__).with_name("industries.json")
 INSURER_FAMILIES = ("insurance", "life_insurance", "mortgage_insurance")      # R211: the last two are US families (us_industries.json)
 LENDER_FAMILIES = ("banks", "nbfc") + INSURER_FAMILIES
 # a bank or an insurer (not one that sells others' policies) is one by its licence and its accounts: the exchange's own industry says so, and no
-# theme it is listed in changes it
-STATED_FAMILIES = ("banks",) + INSURER_FAMILIES
+# theme it is listed in changes it; ov r28: nor a fund house (SBI Funds Management, filed as an asset management company, in the Capital markets theme:
+# "A company of the exchanges and brokers family", looking for its daily turnover, its family's median without one other fund house)
+STATED_FAMILIES = ("banks", "asset_managers") + INSURER_FAMILIES
 CONGLOMERATE_MAX = 60.0
 OUTSIDE_MIN = 30.0                  # cdeck2a: more than this % of stated segment revenue outside the company's family marks it diversified
 REVENUE_MAJORITY = 50.0             # cdeck2a: % of stated segment revenue in one unrelated family that makes it the company's family

@@ -361,6 +361,12 @@ def with_entries(about: dict, region: str, names: dict[str, str]) -> Words:
     return out
 
 
+def credit_words(names: list[str]) -> str:
+    """Whose lines on a page are the encyclopedia's, and its licence: one sentence under the picture that prints them."""
+    who = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1] if names else ""
+    return "" if not who else f"The line on {who} is from Wikipedia, CC BY-SA." if len(names) == 1 else f"The lines on {who} are from Wikipedia, CC BY-SA."
+
+
 def _short(name: str) -> str:
     from .theme_engine.narrative.text import short_name
     return short_name(name)

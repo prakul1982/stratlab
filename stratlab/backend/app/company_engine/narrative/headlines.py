@@ -373,7 +373,11 @@ def coins(model, sym: str, Y: str, fin: bool = False) -> list[dict] | None:
 
 
 def spent(model, sym: str, Y: str, fin: bool = False) -> list[dict] | None:
-    """rel247: a loss year's coins: what the company spends for each hundred of its sales (docs/per100.spent)."""
+    """rel247: a loss year's coins: what the company spends for each hundred of its sales (docs/per100.spent), or,
+    where most of the loss is outside its running costs, what it loses."""
+    from ..docs import per100
+    if per100.lost_outside(model, Y):
+        return first(model, ["For every ", Ref(f"per100:all@{Y}"), " ", Name(sym), " bills, it loses ", Ref(f"per100:short@{Y}")])
     return first(model, ["For every ", Ref(f"per100:all@{Y}"), " of revenue, " if fin else " ", Name(sym), *([" spends "] if fin else [" bills, it spends "]),
                          Ref(f"per100:spent@{Y}")])
 

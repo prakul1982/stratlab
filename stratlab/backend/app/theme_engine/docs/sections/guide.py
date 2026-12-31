@@ -7,7 +7,7 @@ from __future__ import annotations
 from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import spec as S
-from .base import Ctx, count_spans, raw, shown_layers, size_why, sized_layers, usable, with_cap
+from .base import Ctx, by_revenue, count_spans, raw, shown_layers, size_why, sized_layers, usable, with_cap
 from .figures import economics
 from .overview import _insight_item, kpi_tiles
 
@@ -202,10 +202,14 @@ def lanes(ctx: Ctx) -> DocSection | None:
     most = OWN_MAX if len(counted_) <= OWN_MAX else OWN_MAX - 1          # the last lane names the smaller parts
     big = {x.def_.id for x in sized_layers(ctx)[:most]}
     rest = [x for x in counted_ if x.def_.id not in big]
-    by_value = True
+    ranked = {"revenue": False, "cap": False}
     for x in [x for x in counted_ if x.def_.id in big]:     # design round 1: the largest parts with a company counted (the others a line)
-        top = with_cap(ctx, x.members or x.adjacent)[:LARGEST]
-        by_value = by_value and usable(ctx, f"co:{top[0]}:cap") if top else by_value
+        # ov r28 (Semiconductors: Applied Materials, Lam Research and KLA beside the revenue bar of the part that page 1 names ASML the largest of, which had no
+        # market value stored): the names are ranked by what the bar beside them measures, as the value chain's are; by market value where no revenue is
+        every = x.members or x.adjacent
+        known = [s for s in every if usable(ctx, f"co:{s}:revenue")]
+        top = (by_revenue(ctx, known) if known else with_cap(ctx, every))[:LARGEST]
+        ranked["revenue" if known else "cap"] = True
         rref = f"layer:{x.def_.id}:revenue:sum"
         lanes_.append({"key": x.def_.id, "name": x.def_.name, "text": S.text_cell(ctx.layer_text.get(x.def_.id, "")),
                        "items": [S.name_cell(m, s) for s in top],
@@ -221,11 +225,11 @@ def lanes(ctx: Ctx) -> DocSection | None:
     if not lanes_:
         ctx.omit("lanes", "the model has no layer with a member")
         return None
+    words_ = " by revenue" if not ranked["cap"] else "" if ranked["revenue"] else " by market value"
     blocks = [S.visual("lanes", "lanes", ("Each part's revenue, and its largest companies" if any("revenue" in x for x in lanes_) else
-                                               "The parts and their largest companies") + (" by market value" if by_value else ""), {"lanes": lanes_},
-                       "Each lane is one part of the industry: what it does, and its largest companies by market value"
-                       + ("." if by_value else ", or by revenue where its largest have no market value stored."), min_h=3.0)]
-
+                                               "The parts and their largest companies") + words_, {"lanes": lanes_},
+                       "Each lane is one part of the industry: what it does, and its largest companies" +
+                       (words_ or " by revenue, or by market value where no revenue is stored") + ".", min_h=3.0)]
     return S.section("lanes", "lanes", "The parts of the industry", H.for_section("lanes", m), blocks)
 
 
