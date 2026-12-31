@@ -175,3 +175,12 @@ test("ov252: a theme whose builds don't pass the checks says so, and one with it
   assert.match(d.heldNote({ engine_web_fallback: "gates" }), /being checked/);
   for (const x of [null, {}, { docspec_web: web }, { docspec_web: web, engine_web_fallback: "last_known_good" }, { docspec_web: web, engine_fallback: "last_known_good" }]) assert.equal(d.heldNote(x), null);
 });
+
+test("a section's headline that is also one of its cards is said once, on the card (31 Dec 2026)", () => {
+  const text = [{ text: "Sales grew " }, { text: "12%", ref: "co:X:sales" }, { text: " a year over five years" }];
+  const s = { id: "findings", title: "What the filings show", headline: "Sales grew 12% a year over five years.", blocks: [{ kind: "icons", items: [{ key: "a", text }, { key: "b", text: "Debt is low" }] }] };
+  assert.deepEqual(d.shownHeadline(s), []);
+  assert.equal(d.shownHeadline({ ...s, headline: "Sales grew faster than its peers" }).length, 1);
+  assert.equal(d.shownHeadline({ id: "x", headline: "One line", blocks: [] }).length, 1);
+  assert.deepEqual(d.shownHeadline({ id: "x", blocks: [{ kind: "text" }] }), []);
+});
