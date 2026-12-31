@@ -1,19 +1,23 @@
 import { expect, test } from "@playwright/test";
 import { openRow } from "./calm-kit";
-import { API, open, sane, touchable } from "./pages-kit";
+import { heard, open, sane, touchable } from "./pages-kit";
 
 // Holdings under its picture, as approved (29 Dec 2026): what made the gain, the sectors, the dividends by month and by date, the filings by kind, and the file with its two buttons.
-const ADMIN = { Authorization: "Bearer admin-token" }, whole = (v: number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(Math.abs(v));
+const whole = (v: number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(Math.abs(v));
 
-test("under the picture every figure is the server's, and each part does what it says", async ({ page, request }, info) => {
-  const get = async (p: string) => (await request.get(`${API}${p}`, { headers: ADMIN })).json(), held = await get("/holdings"), acts = await get("/holdings/corp-actions");
-  const errors = await open(page, "/holdings", "What made your gain");
+interface Held { rows: unknown[]; totals: { pnl: number | null; no_cost?: number; count: number }; allocation: { sector: string; value: number }[] }
+interface Acts { ahead: unknown[]; received: { total: number }[]; received_total: number }
+
+test("under the picture every figure is the server's, and each part does what it says", async ({ page }, info) => {
+  const view = heard<Held>(page, "/holdings"), dividends = heard<Acts>(page, "/holdings/corp-actions");
+  const errors = await open(page, "/holdings", "What made your gain"), held = await view(), acts = await dividends();
   const gain = await openRow(page, "h-summary"), bars = page.getByTestId("h-gains");
   await expect(bars.getByRole("listitem")).toHaveCount(held.rows.length, { timeout: 30_000 });
-  if (held.totals.pnl != null) await expect(bars).toContainText(whole(held.totals.pnl));
+  // the page reads its prices again while the market is open: each figure is held against its latest answer
+  if (held.totals.pnl != null) await expect(async () => { await expect(bars).toContainText(whole((await view()).totals.pnl!), { timeout: 500 }); }).toPass({ timeout: 15_000 });
   if (held.totals.no_cost) await expect(gain).toContainText("Not in these totals");
   const sectors = await openRow(page, "h-sectors");
-  for (const a of held.allocation) await expect(sectors).toContainText(whole(a.value));
+  await expect(async () => { for (const a of (await view()).allocation) await expect(sectors).toContainText(whole(a.value), { timeout: 500 }); }).toPass({ timeout: 15_000 });
   if (acts.ahead.length + acts.received.length) { const d = await openRow(page, "holdings-dividends"); await expect(d.getByRole("list", { name: "Dividends in total" })).toContainText(whole(acts.received_total)); if (acts.ahead.length) await expect(page.getByTestId("div-ahead").locator("time")).toHaveCount(acts.ahead.length); }
   // the orders their tables could be sorted in are a pick now
   const paid = [...acts.received].sort((a, b) => b.total - a.total);

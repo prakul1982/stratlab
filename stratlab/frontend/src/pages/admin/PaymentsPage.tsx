@@ -196,7 +196,7 @@ export function PaymentsPage() {
             </section>
           </div>
           <FigureStrip label="Payments now" figures={[
-            { label: "Paid now", value: paying == null ? "–" : String(paying), note: st ? `of ${st.users} people` : undefined },
+            { label: "Paid now", value: paying == null ? "–" : paying.toLocaleString("en-IN"), note: st ? `of ${st.users.toLocaleString("en-IN")} people` : undefined },
             { label: "Renew this week", value: String(renew.length), note: renew.length ? money(renew.reduce((n, x) => n + (x.currency === "INR" || !x.currency ? x.amount ?? 0 : 0), 0), "INR") : "none in 7 days" },
             { label: "Payment failed", value: String(failed.length), note: failed[0] ? `newest ${dateOnly(failed[0].created_at)}` : "none in this period" },
             { label: "Refunds", value: String(refunds.length), note: refunds.length ? money(refunds.reduce((n, x) => n + (x.currency === "INR" ? x.amount : 0), 0), "INR") : "none in this period" },

@@ -1,6 +1,7 @@
 """24 Oct 2026 deep audit of notebooks after a run (DA-030 .. DA-041): similar coins over a shorter window aren't counted,
 a shared link's own card picture and a real 404 when it's off, the library sorted by the gap to buy and hold with its
 repeated sentence gone, its group named as today and its dates kept fresh, and a run's trades as a CSV file on Pro."""
+import html
 import csv
 import io
 from datetime import datetime, timedelta, timezone
@@ -74,7 +75,7 @@ def test_the_public_verdict_says_whether_it_keeps_a_card_picture(api, store):  #
     assert page.headers["cache-control"] == "no-cache" and f"/v/{token}.png" in page.text
     api.delete(f"/notebooks/{nb['id']}/experiments/1/share")
     gone = api.get(f"/v/{token}", follow_redirects=False)
-    assert gone.status_code == 404 and "isn&#x27;t available" in gone.text
+    assert gone.status_code == 404 and "isn't available" in html.unescape(gone.text)
 
 
 # ---------- DA-037: sorted by the gap to buy and hold; the repeated sentence and the old group name gone ----------

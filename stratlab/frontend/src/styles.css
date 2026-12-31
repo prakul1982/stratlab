@@ -1642,6 +1642,8 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 /* a row of figures: each is label, number, note on a shared subgrid, so a label that wraps to two lines never pushes its
    number below its neighbours' */
 .k-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s4) var(--s5); }
+/* four of them where four don't fit (a tablet, a 1024 window): two rows of two, never three and one alone (ui-lint R9) */
+@media (min-width: 641px) and (max-width: 1100px) { .k-stats:where(:has(> :nth-child(4):last-child)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* VR2-020: the funds' cost and behaviour card holds seven figures: four across (4 + 3), not five (5 + 2, a second row of two) */
 .mf-stats .k-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* never 3 across: seven made 3 + 3 + 1 at 1280 (UI checker R9) */
 @media (min-width: 1000px) { .mf-stats .k-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -3454,6 +3456,12 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .k-tbl-wrap.k-fit .k-table th, .k-tbl-wrap.k-fit .k-table td { overflow-wrap: normal; word-break: normal; }
   .k-tbl-wrap.k-fit .k-table tbody th > a:first-child, .k-tbl-wrap.k-fit .k-table tbody th > b:first-child,
   .k-tbl-wrap.k-fit .k-table :is(button, .btn, .k-badge, .k-chip, .k-delta) { white-space: nowrap; }
+  /* still wider than its box (a 1024 window, Admin beside its menu): closer cells, slightly smaller words, and a row's name and its buttons on two lines */
+  .k-tbl-wrap.k-fit.k-tight.k-tight.k-tight.k-tight .k-table.k-table :is(th, td) { padding-inline: 4px; font-size: 13px; }
+  @media (max-width: 1100px) { .k-tbl-wrap.k-fit.k-tight.k-tight.k-tight.k-tight .k-table.k-table :is(th, td) { padding-inline: 3px; } }
+  .k-tbl-wrap.k-fit.k-tight.k-tight .k-table :is(tbody th > a:first-child, tbody th > b:first-child, thead button) { white-space: normal; text-align: inherit; }
+  .k-tbl-wrap.k-fit.k-tight.k-tight .k-table :is(td, th).k-wrap { min-width: 4.25rem; }
+  .k-tbl-wrap.k-fit.k-tight.k-tight .k-table td .btn { padding-inline: 6px; } .k-tbl-wrap.k-fit.k-tight .k-table td.k-act .k-row { gap: 4px; }
 }
 
 /* LIVE21B-012: the tax report's sales name a fund in full ("Parag Parikh Flexi Cap Fund - Direct Plan - Growth"): on a laptop two lines at most,

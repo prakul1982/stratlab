@@ -823,7 +823,11 @@ def not_on_plan(plan: str, key: str, what: str, monthly: bool = True, after: str
 
 
 def named_plan(message: str) -> str | None:
-    """The plan a 402's words send the reader to ("basic" or "pro"), so the page can add its price."""
+    """The plan a 402's words send the reader to ("basic" or "pro"), so the page can add its price: the last one named, since the
+    reader's own comes first ("Your Basic plan keeps 10 saved screens. ... Pro gives 25." put Basic's price under a Basic reader's
+    limit); of two that both do ("Basic and Pro", "Basic goes to 10 and Pro to..."), the smaller."""
     import re
-    m = re.search(r"\b(Basic|Pro)\b", message or "")
-    return m.group(1).lower() if m else None
+    names = re.findall(r"\b(?:Basic|Pro)\b", message or "")
+    if not names:
+        return None
+    return "basic" if re.search(r"\bBasic\b[^.;:]*\band Pro\b", message) else names[-1].lower()

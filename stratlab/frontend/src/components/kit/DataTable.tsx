@@ -246,7 +246,9 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
   // LIVE5-002 (globally): a list table wider than its box on a desktop (a 1280 screen, a narrow Admin column) lets its words wrap and its
   // cells' padding narrow (`k-fit`), so every column is in view without sideways scrolling; figures stay on one line. Measured again when
   // the box's width changes. A grid read across on purpose (an option chain, periods) keeps its scroll.
-  const [fit, setFit] = useState(false);
+  // Some boxes are narrower than that allows (a list in a 1024 window, Admin beside its own menu): a table still wider then is drawn tight
+  // (`k-tight`), its names on two lines, so its last column, the row's buttons more often than not, is not left past the edge.
+  const [fit, setFit] = useState<0 | 1 | 2>(0);
   const [boxW, setBoxW] = useState(0);
   useEffect(() => {
     const b = box.current;
@@ -259,11 +261,11 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
     const b = box.current, t = b?.querySelector(":scope > table");
     return b && t && !phone ? watchSize(t, () => { if (t.clientWidth > b.clientWidth + 1) setGrown((n) => n + 1); }) : undefined;
   }, [phone]);
-  useLayoutEffect(() => { setFit(false); }, [boxW, columns.length, allRows.length]);
+  useLayoutEffect(() => { setFit(0); }, [boxW, columns.length, allRows.length]);
   useLayoutEffect(() => { if (scrollEnd) { snapToEnd(box.current); markScrolled(box.current); } }, [scrollEnd, columns.length, allRows.length, boxW]);
   useLayoutEffect(() => {
     const b = box.current;
-    if (!fit && !phone && !grid && !scrollEnd && b && b.scrollWidth > b.clientWidth + 1) setFit(true);      // site87: 2px over is over (ui-lint R29 counts it)
+    if (fit < 2 && !phone && !grid && !scrollEnd && b && b.scrollWidth > b.clientWidth + 1) setFit(fit ? 2 : 1);      // site87: 2px over is over (ui-lint R29 counts it)
     // ui100: a fit table's short words stay on one line: a column whose every cell is a few characters (a year "Mar 2026", a date, a code)
     // keeps them whole while the long words beside it wrap (the theme page's Year column broke "Mar / 2026" at 1440)
     if (fit && b) keepShort(b);
@@ -373,7 +375,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
     {((file && file.rows.length > 0 && !menuCsv) || (cardsNow && selectAll && allRows.length > 0) || (sortBy && !sortAt)) && (
       <div className="k-tbl-tools">{cardsNow && allBox(true)}{!sortAt && sortBy}{file && file.rows.length > 0 && !menuCsv && <CsvButton name={file.name} label={label} columns={allColumns} rows={file.rows} />}</div>)}
     {sortBy && sortAt && createPortal(sortBy, sortAt)}
-    <div ref={box} data-grid={grid || scrollEnd ? "" : undefined} className={`k-tbl-wrap${stack ? " stack" : ""}${stack && compact ? " compact" : ""}${taps ? " tap" : ""}${stack && columns.some((c) => c.lead) ? " has-lead" : ""}${stack && columns.some((c) => c.up) ? " has-up" : ""}${columns.some((c) => c.narrow === false || c.tight === false) ? " has-narrow" : ""}${fit ? " k-fit" : ""}${pinHead ? " pinhead" : ""}`} role="region" aria-label={stack && phone ? `${label}, as cards` : `${label}, scrolls sideways`} tabIndex={0}
+    <div ref={box} data-grid={grid || scrollEnd ? "" : undefined} className={`k-tbl-wrap${stack ? " stack" : ""}${stack && compact ? " compact" : ""}${taps ? " tap" : ""}${stack && columns.some((c) => c.lead) ? " has-lead" : ""}${stack && columns.some((c) => c.up) ? " has-up" : ""}${columns.some((c) => c.narrow === false || c.tight === false) ? " has-narrow" : ""}${fit ? " k-fit" : ""}${fit === 2 ? " k-tight" : ""}${pinHead ? " pinhead" : ""}`} role="region" aria-label={stack && phone ? `${label}, as cards` : `${label}, scrolls sideways`} tabIndex={0}
       onScroll={scrollEnd ? (e) => markScrolled(e.currentTarget) : undefined}>
       <table className="k-table" aria-label={label} role={stack ? "table" : undefined}>
         <thead>

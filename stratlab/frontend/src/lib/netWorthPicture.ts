@@ -53,6 +53,6 @@ export function soonRows(rows: NwRow[]): Soon[] {
   const by = new Map<string, number>(), dated = ["deposits"]; for (const r of rows) if ((r.value ?? 0) > 0) by.set(classOf(r), (by.get(classOf(r)) ?? 0) + r.value!);
   const sum = (test: (c: string) => boolean) => [...by].reduce((s, [c, v]) => s + (test(c) ? Math.round(v) : 0), 0);
   const sell = sum((c) => ![...WEEK, ...LOCKED, ...dated].includes(c));
-  return [{ id: "week", name: "This week", what: "shares, funds, savings", value: sum((c) => WEEK.includes(c)), tint: "blue" }, { id: "matures", name: "When it matures", what: "deposits", value: sum((c) => dated.includes(c)), tint: "gold" },
+  return [{ id: "week", name: "This week", what: `shares, funds, savings${(by.get("crypto") ?? 0) > 0 ? ", crypto" : ""}`, value: sum((c) => WEEK.includes(c)), tint: "blue" }, { id: "matures", name: "When it matures", what: "deposits", value: sum((c) => dated.includes(c)), tint: "gold" },
     { id: "locked", name: "Locked away", what: "provident funds and NPS", value: sum((c) => LOCKED.includes(c)), tint: "green" }, ...(sell > 0 ? [{ id: "sell", name: "Has to be sold first", what: "gold, property and other", value: sell, tint: "orange" as const }] : [])];
 }
