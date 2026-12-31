@@ -125,3 +125,18 @@ test("no empty strip on a phone or a computer: a page ends one card's distance a
   await settle(page);
   for (const n of await page.locator(".lp-plan-note").all()) expect((await n.boundingBox())!.height, "one line of words").toBeLessThan(30);
 });
+
+test("on paper nothing can be pressed: what a shut box holds is printed, on a page the server draws and on one the app draws", async ({ page }) => {
+  for (const path of ["/stocks/in/RELIANCE", "/library", "/tax/advance-tax"]) {
+    await visit(page, path, /./);
+    await settle(page);
+    const shut = page.locator("main details.kbx:not([open])");
+    expect(await shut.count(), `${path}: there is a shut box`).toBeGreaterThan(0);
+    await page.emulateMedia({ media: "print" });
+    // everything under the box's own head has a height on the paper
+    const heights = await shut.evaluateAll((all) => all.map((d) => { const kids = [...d.children].filter((c) => c.tagName !== "SUMMARY"); return Math.round(Math.max(0, ...kids.map((c) => c.getBoundingClientRect().height))); }));
+    expect(Math.min(...heights), `${path}: ${heights.join(", ")}`).toBeGreaterThan(8);
+    await page.emulateMedia({ media: "screen" });
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+});
