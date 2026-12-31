@@ -74,6 +74,9 @@ def test_a_rise_lengthens_the_loan():
     # the EMI was kept through the cuts, so the balance fell faster: the same EMI now takes more months than before
     assert last["date"] == "2026-10-01" and last["to"] == 8.25 and last["months_change"] > 0
     assert last["interest_if_same_emi"] > last["interest_before"] and last["interest_if_new_emi"] > last["interest_before"]
+    # the new EMI and its interest are set against the same EMI: a cut lowers both, a rise raises both, at every reset
+    for c in c["changes"]:
+        assert (c["interest_if_new_emi"] > c["interest_same_months_before"]) == (c["to"] > c["from"]) == (c["emi_change"] > 0)
 
 
 def test_mclr_and_fixed_loans():
