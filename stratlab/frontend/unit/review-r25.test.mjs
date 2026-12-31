@@ -102,7 +102,7 @@ test("31 Dec 2026: on a phone the chart page's buttons and an empty watchlist's 
   // the list picker stands there from the start: Set alert stood in its place until the lists came, and a finger met the picker instead
   assert.match(read("src/pages/ChartPage.tsx"), /: <Pick label="Add to"[^\n]*\(lists\.lists \?\? \[\]\)\.map/);
   assert.match(read("src/components/viz/addbox.css"), /\.viz-filters > \.viz-add \{ flex-basis: 160px; \}/);
-  assert.match(read("src/pages/WatchlistPage.tsx"), /!facts && left\.length > 1 && !now\.worst \? \{ label: "Worst in a month"/);
+  assert.match(read("src/pages/WatchlistPage.tsx"), /!facts && left\.length > 1 && !now\.worst \? \{ label: endLabel\("Worst", "in a month", null, "in a month"\)/);
   assert.match(read("src/pages/watchlist.css"), /\.watch-opening \{ min-height: 428px; padding-inline: 18px; \}/);
 });
 
@@ -141,4 +141,6 @@ test("31 Dec 2026: the AIS part's name is said once: its card's title is a main 
 
 test("31 Dec 2026: a box alone in a My space card takes the card's width on a phone, never half of it with its figure on two lines", () => {
   assert.match(read("src/pages/minehome.css"), /\.kb-tile:last-child:not\(:first-child\) \{ grid-column: auto; \}/);
+  // and a card's one button on a phone is as tall as its line, so it never stands on the box under it
+  assert.match(read("src/pages/minehome.css"), /\.mine \.mine-slot \.k-card-head:has\(> \.k-card-actions\) > \.k-card-actions \{ height: auto;/);
 });
