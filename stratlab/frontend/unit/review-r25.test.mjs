@@ -138,3 +138,7 @@ test("31 Dec 2026: the AIS part's name is said once: its card's title is a main 
   assert.match(read("src/styles.css"), /\.behind-part > \.tp-part \{ margin-top: 0; padding-top: 0; border-top: 0; \}/);
   assert.match(read("src/styles.css"), /input:placeholder-shown \{ text-overflow: ellipsis; \}/);
 });
+
+test("31 Dec 2026: a box alone in a My space card takes the card's width on a phone, never half of it with its figure on two lines", () => {
+  assert.match(read("src/pages/minehome.css"), /\.kb-tile:last-child:not\(:first-child\) \{ grid-column: auto; \}/);
+});
