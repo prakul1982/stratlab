@@ -32,6 +32,16 @@ test("Homes and Settings: what couldn't be read is never said to be empty", asyn
   await expect(accounts).not.toContainText("None yet");
 });
 
+test("A short idea is asked when to buy back, never when to sell", async ({ page }) => {
+  await open(page, "/new", "What trading idea do you want to test?");
+  await page.getByRole("textbox", { name: "Describe your trading idea" }).fill("Short NIFTY 50 when the price crosses below the 20-day average, with a 2% trailing stop");
+  await page.getByRole("button", { name: "Build my notebook" }).click();
+  await page.getByRole("button", { name: "Build with these rules" }).click();
+  await expect(page.locator("main")).toContainText("When should it buy back?");
+  await expect(page.locator("main")).toContainText("Your idea says when to sell short but not when to buy back");
+  await expect(page.locator("main")).not.toContainText("when to buy but not when to sell");
+});
+
 test("Earnings calls: 'Every day' opens, now and from the choice kept on this device", async ({ page }) => {
   const errors = await open(page, "/research/earnings-calls?days=every", "Earnings calls and meets");
   await expect(page.locator("main")).toContainText("calls and meetings");

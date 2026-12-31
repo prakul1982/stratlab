@@ -505,7 +505,7 @@ function NotebookView() {
           onAnswered={(answered) => saveGaps({ ...gaps, answered })} />
       )}
       {(!gaps || experiments.length > 0) && s.entry.length > 0 && !s.exit.length && !(s.shortExit ?? []).length && (
-        <Notice tone="warn" role="status">No sell rule is set: {(() => {
+        <Notice tone="warn" role="status">No {s.side === "short" ? "buy-back" : "sell"} rule is set: {(() => {
           // what closes a trade without a sell rule: the stop, the target, the trailing stop, a time limit, the day's square-off
           const ways = [s.risk.sl > 0 && "stop loss", s.risk.tgt > 0 && "target", (s.risk.trail ?? 0) > 0 && "trailing stop", (s.risk.maxBars ?? 0) > 0 && "time limit",
             s.tf !== "1d" && s.session?.squareoff && `${s.session.squareoff} square-off`].filter(Boolean);

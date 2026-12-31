@@ -69,6 +69,8 @@ function questions(s: Strategy, gaps: GapInfo, hasInstrument: boolean, defaults:
         ] });
     }
   });
+  // a short is closed by buying back: its questions say so, never "when to buy but not when to sell"
+  const [into, outOf, outRule] = sell ? ["sell short", "buy back", "buy-back"] : ["buy", "sell", "sell"];
   if (!m.has("exit")) {
     // the default sell rule is already in the rules (withDefaultExit), so leaving this question changes nothing
     const opts: Opt[] = [];
@@ -80,10 +82,10 @@ function questions(s: Strategy, gaps: GapInfo, hasInstrument: boolean, defaults:
       opts.push({ label: `${sell ? "Buy back" : "Sell"} when ${plain(d.l)} ${opSay(d.op)} ${d.r.t === "num" ? d.r.v : plain(d.r)}`, rec: true,
         explain: "Exit when the entry condition no longer holds.", apply: (st) => ({ ...st, exit: defaultExit(st) }) });
     }
-    opts.push({ label: r.tgt > 0 ? (r.sl > 0 ? "Only my stop loss and target" : "Only my target") : r.sl > 0 ? "No sell rule, only my stop loss" : "No sell rule", rec: !opts.length,
+    opts.push({ label: r.tgt > 0 ? (r.sl > 0 ? "Only my stop loss and target" : "Only my target") : r.sl > 0 ? `No ${outRule} rule, only my stop loss` : `No ${outRule} rule`, rec: !opts.length,
       explain: r.tgt > 0 ? (r.sl > 0 ? "Exit only at a fixed loss or gain." : "Exit only at a fixed gain.") : r.sl > 0 ? "A trade closes only if the stop loss is hit, or at the end of the test." : "A trade closes only at a stop loss or a target, if you set one, or at the end of the test.", apply: (st) => ({ ...st, exit: [] }) });
-    qs.push({ id: "exit", short: "Sell rule", title: "When should it sell?",
-      why: spoke ? `We couldn't turn what your words say about selling into a rule. ${dflt.length ? "Until you choose, the default below is the sell rule." : "Add it under The rules, or choose one here."}` : !s.entry.length ? "No rule is written yet." : dflt.length ? "Your idea says when to buy but not when to sell. Until you choose, the default below is the sell rule." : "Your idea says when to buy but not when to sell, and no sell rule is set.",
+    qs.push({ id: "exit", short: sell ? "Buy-back rule" : "Sell rule", title: `When should it ${outOf}?`,
+      why: spoke ? `We couldn't turn what your words say about ${sell ? "buying back" : "selling"} into a rule. ${dflt.length ? `Until you choose, the default below is the ${outRule} rule.` : "Add it under The rules, or choose one here."}` : !s.entry.length ? "No rule is written yet." : dflt.length ? `Your idea says when to ${into} but not when to ${outOf}. Until you choose, the default below is the ${outRule} rule.` : `Your idea says when to ${into} but not when to ${outOf}, and no ${outRule} rule is set.`,
       options: opts });
   }
   if (!m.has("tf")) {
@@ -102,15 +104,15 @@ function questions(s: Strategy, gaps: GapInfo, hasInstrument: boolean, defaults:
         { label: `${lv[0]}% (smallest)`, explain: "Small losses; normal wiggles may hit it.", apply: (st) => ({ ...st, risk: { ...st.risk, sl: lv[0] } }) },
         { label: `${lv[1]}% (middle)`, suggest: true, explain: "Room for normal moves; losses stay moderate.", apply: (st) => ({ ...st, risk: { ...st.risk, sl: lv[1] } }) },
         { label: `${lv[2]}% (widest)`, explain: "More room, bigger losses, smaller positions.", apply: (st) => ({ ...st, risk: { ...st.risk, sl: lv[2] } }) },
-        { label: "No stop loss", rec: true, explain: s.exit.length ? `A losing trade runs until the ${sell ? "buy-back" : "sell"} rule fires.` : "A losing trade runs until the end of the test.", apply: (st) => ({ ...st, risk: { ...st.risk, sl: 0 } }) },
+        { label: "No stop loss", rec: true, explain: s.exit.length ? `A losing trade runs until the ${outRule} rule fires.` : "A losing trade runs until the end of the test.", apply: (st) => ({ ...st, risk: { ...st.risk, sl: 0 } }) },
       ] });
   }
   if (!m.has("tgt")) {
     const sl = r.sl || suggestedStop(s.tf), times = (n: number) => (r.sl > 0 ? ` (${n}× the stop)` : ""), hasExit = s.exit.length > 0;
     // never a target the person didn't ask for: "No target" is the default, and it is what the rules hold (R5O-010)
-    qs.push({ id: "tgt", short: "Target", title: "Take profit at a fixed gain?", why: hasExit ? "Your sell rule will close trades; a target also closes a trade at a fixed gain." : "Without a sell rule, a target is what closes a trade at a gain.",
+    qs.push({ id: "tgt", short: "Target", title: "Take profit at a fixed gain?", why: hasExit ? `Your ${outRule} rule will close trades; a target also closes a trade at a fixed gain.` : `Without a ${outRule} rule, a target is what closes a trade at a gain.`,
       options: [
-        { label: hasExit ? "No target, let the sell rule decide" : "No target", rec: true, explain: hasExit ? "Trades run until the sell rule fires." : r.sl > 0 ? "Trades close at the stop loss or at the end of the test." : "Trades stay open until the end of the test.",
+        { label: hasExit ? `No target, let the ${outRule} rule decide` : "No target", rec: true, explain: hasExit ? `Trades run until the ${outRule} rule fires.` : r.sl > 0 ? "Trades close at the stop loss or at the end of the test." : "Trades stay open until the end of the test.",
           apply: (st: Strategy) => ({ ...st, risk: { ...st.risk, tgt: 0 } }) },
         { label: `${+(sl * 2).toFixed(2)}%${times(2)}`, explain: r.sl > 0 ? "A gain of twice the stop." : "Closes the trade at this gain.", apply: (st) => ({ ...st, risk: { ...st.risk, tgt: +(sl * 2).toFixed(2) } }) },
         { label: `${+(sl * 3).toFixed(2)}%${times(3)}`, explain: "A bigger gain; fewer trades reach it.", apply: (st) => ({ ...st, risk: { ...st.risk, tgt: +(sl * 3).toFixed(2) } }) },
