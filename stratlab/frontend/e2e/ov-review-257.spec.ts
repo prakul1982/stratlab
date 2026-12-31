@@ -173,11 +173,13 @@ test("the shared boxes: tags that wrap start at the name's edge, and a row that 
 test("a table that grows after it was measured, as its font arrives, still fits its box", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "a phone's rows are cards");
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, "/research/themes?region=IN&q=India%20steel%20and%20mining", "steel", who);
-  const wrap = page.locator(".k-tbl-wrap.stack", { has: page.locator("table") }).first();
-  await expect(wrap).toBeVisible({ timeout: 30_000 });
-  await expect(wrap).not.toHaveClass(/k-fit/);
-  await page.addStyleTag({ content: ".k-tbl-wrap:not(.k-fit) .k-table th { letter-spacing: .09em; }" });        // nothing is drawn again: only the words are wider
+  await open(page, "/trade/events", "Index changes", who);
+  const table = page.getByRole("table", { name: /^Index changes/ }).first();
+  await expect(table).toBeVisible({ timeout: 30_000 });
+  await table.evaluate((t) => { t.parentElement!.id = "grows"; });
+  const wrap = page.locator("#grows");
+  await expect(wrap).toHaveClass(/^(?!.*k-fit).*k-tbl-wrap/);
+  await page.addStyleTag({ content: "#grows:not(.k-fit) > table { min-width: calc(100% + 40px); }" });        // nothing is drawn again: the table is only wider than when it was measured
   await expect(wrap).toHaveClass(/k-fit/);
   expect(await wrap.evaluate((w) => w.scrollWidth - w.clientWidth)).toBeLessThanOrEqual(1);
 });
