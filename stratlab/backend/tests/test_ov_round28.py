@@ -51,3 +51,9 @@ def test_a_loss_outside_the_running_costs_is_not_spent(monkeypatch):
     assert not per100.lost_outside(None, "Mar 2026")
     _lines(monkeypatch, ebitda=180.0, profit=240.0)
     assert not per100.lost_outside(None, "Mar 2026")
+
+
+def test_the_caption_of_a_loss_said_as_lost_is_one_the_last_check_knows():
+    """"Costs and losses for every ₹100 billed": 312 of the lab's decks carried a line the check of claims did not know."""
+    from app import adds_up as A
+    assert all(A._HELD.search(f"{say} for every <0> billed") for say in ("Spent", "Costs and losses"))
