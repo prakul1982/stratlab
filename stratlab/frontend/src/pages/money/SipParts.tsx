@@ -27,6 +27,7 @@ type Way = { key: string; name: string; short: string; how: string; invested: nu
 
 const rate = (v: number | null | undefined) => (v == null ? "–" : pctPlain(v * 100, 1));
 /** A return in the kit's colours (green above zero, red below). */
+const percent = (v: number | null | undefined) => (v == null ? null : Math.round(v * 1e4) / 100);          // a file's rate is in %, as the table shows it
 const rateNode = (v: number | null | undefined) => <Signed value={v}>{rate(v)}</Signed>;
 const ptsNode = (v: number | null | undefined) => <Signed value={v}>{v == null ? "–" : `${signed(v, 1)} pts`}</Signed>;
 const span = (days: number) => (days >= 365 ? `${(days / 365).toFixed(1)} years` : days >= 60 ? `${Math.round(days / 30)} months` : `${days} days`);
@@ -48,7 +49,7 @@ function Ways({ res, ask }: { res: Reply; ask: SipAsk }) {
     { key: "name", header: "How the money went in", rowHeader: true, cell: (x) => x.name, csv: (x) => x.name },
     { key: "in", header: "Put in", numeric: true, sortValue: (x) => x.invested, csv: (x) => x.invested, cell: (x) => inr(x.invested) },
     { key: "val", header: "Value", numeric: true, sortValue: (x) => x.value, csv: (x) => x.value, cell: (x) => inr(x.value) },
-    { key: "xirr", header: "XIRR", numeric: true, sortValue: (x) => x.xirr, csv: (x) => x.xirr, cell: (x) => rateNode(x.xirr) },
+    { key: "xirr", header: "XIRR", numeric: true, sortValue: (x) => x.xirr, csvHeader: "XIRR a year (%)", csv: (x) => percent(x.xirr), cell: (x) => rateNode(x.xirr) },
     { key: "fall", header: "Worst fall", numeric: true, sortValue: (x) => x.fall, csv: (x) => x.fall, cell: (x) => pctPlain(x.fall, 1) },
     ...(ways.some((x) => x.avg != null) ? [{ key: "avg", header: "Average cost", numeric: true, sortValue: (x: Way) => x.avg ?? null, csv: (x: Way) => x.avg ?? null, cell: (x: Way) => money(x.avg ?? null, "INR", 2) }] : []),
     { key: "ch", header: "Charges", numeric: true, sortValue: (x) => x.charges, csv: (x) => x.charges, cell: (x) => inr(x.charges) },
@@ -105,9 +106,9 @@ function Starts({ res }: { res: Reply }) {
       <PlanNote>The same SIP from every start month, and dip rules with their luck check, are on the {res.plan} plan.</PlanNote></Card>);
   const cols: Column<SpreadRun>[] = [
     { key: "s", header: "Started", rowHeader: true, cell: (x) => monthLong(x.start), sortValue: (x) => x.start, csv: (x) => x.start },
-    { key: "x", header: "XIRR", numeric: true, cell: (x) => rateNode(x.xirr), sortValue: (x) => x.xirr, csvHeader: "XIRR (a year, as a fraction)", csv: (x) => x.xirr },
+    { key: "x", header: "XIRR", numeric: true, cell: (x) => rateNode(x.xirr), sortValue: (x) => x.xirr, csvHeader: "XIRR a year (%)", csv: (x) => percent(x.xirr) },
     { key: "f", header: "Worst fall", numeric: true, cell: (x) => pctPlain(x.deepest_fall_pct, 1), sortValue: (x) => x.deepest_fall_pct, csvHeader: "Worst fall (%)", csv: (x) => x.deepest_fall_pct },
-    ...(s.dip ? [{ key: "p", header: "No dip rule", numeric: true, cell: (x: SpreadRun) => rateNode(x.plain_xirr), sortValue: (x: SpreadRun) => x.plain_xirr ?? null, csv: (x: SpreadRun) => x.plain_xirr ?? null }] : []),
+    ...(s.dip ? [{ key: "p", header: "No dip rule", numeric: true, cell: (x: SpreadRun) => rateNode(x.plain_xirr), sortValue: (x: SpreadRun) => x.plain_xirr ?? null, csvHeader: "No dip rule, XIRR a year (%)", csv: (x: SpreadRun) => percent(x.plain_xirr) }] : []),
   ];
   const years = `${s.years} year${s.years === 1 ? "" : "s"} each`;
   return (

@@ -22,12 +22,12 @@ const WHOSE = [{ value: "official", label: "StratLab's own" }, { value: "users",
 const SHOW = [{ value: "picture", label: "Picture" }, { value: "list", label: "List" }];
 /** what "Clear" puts back: the filters, not the order or whether the rules are drawn or listed */
 const LIB_FILTERS: (keyof typeof LIB_VIEW)[] = ["market", "verdict", "whose", "hold", "side", "tf", "fall", "made", "years"];
-const fig = (v: (e: LibEntry) => number | null | undefined) => (e: LibEntry) => v(e) ?? "";
+const fig = (v: (e: LibEntry) => number | null | undefined) => (e: LibEntry) => { const x = v(e); return x == null ? "" : Math.round(x * 100) / 100; };
 /** the list as a file: every figure its rows and their details show */
 const LIB_CSV: Column<LibEntry>[] = [
   { key: "name", header: "Strategy", cell: () => null, csv: strategyName }, { key: "by", header: "By", cell: () => null, csv: (e) => e.author }, { key: "market", header: "Market", cell: () => null, csv: libMeta },
   { key: "side", header: "Direction", cell: () => null, csv: (e) => LIB_SIDE.find(([v]) => v === (e.side || "long"))?.[1] ?? e.side },
-  { key: "from", header: "Tested from", cell: () => null, csv: (e) => e.range?.from ?? "" }, { key: "to", header: "Tested to", cell: () => null, csv: (e) => e.range?.to ?? "" },
+  { key: "from", header: "Tested from", cell: () => null, csv: (e) => e.range?.from?.slice(0, 10) ?? "" }, { key: "to", header: "Tested to", cell: () => null, csv: (e) => e.range?.to?.slice(0, 10) ?? "" },
   { key: "ret", header: "After costs, %", cell: () => null, csv: fig((e) => shownStats(e).ret) }, { key: "bh", header: "Buy and hold, %", cell: () => null, csv: fig((e) => e.stats.buy_hold) },
   { key: "gap", header: "Against buy and hold, points", cell: () => null, csv: fig((e) => e.vs_hold?.gap) }, { key: "mdd", header: "Worst fall, %", cell: () => null, csv: fig((e) => shownStats(e).mdd) },
   { key: "hmdd", header: "Buy and hold's worst fall, %", cell: () => null, csv: fig((e) => e.stats.hold_mdd) }, { key: "unseen", header: "Unseen period, %", cell: () => null, csv: fig((e) => shownStats(e).unseen) },

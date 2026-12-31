@@ -90,12 +90,12 @@ export function EtfGapsPage() {
     } },
     ...(hasInav ? [
       { key: "inav", header: "iNAV", numeric: true, cell: (r: EtfGap) => (r.inav == null ? "–" : price(r.inav, "INR")) },
-      { key: "ig", header: "Gap to iNAV", numeric: true, cell: (r: EtfGap) => gapShort(r.inav_gap) }] : []),
+      { key: "ig", header: "Gap to iNAV", numeric: true, csvHeader: "Gap to iNAV (%)", csv: (r: EtfGap) => r.inav_gap, cell: (r: EtfGap) => gapShort(r.inav_gap) }] : []),
     { key: "nav", header: "Value of what it holds", numeric: true, cell: (r) => <>{r.nav == null ? "–" : price(r.nav, "INR")}{r.nav_date && <span className="k-sub-line">{asOf(r.nav_date)}</span>}
       {/* a NAV dated a day with no trading has no close to set against it (DF-006); an overseas fund's NAV is of later prices (DF-008) */}
       {r.nav_closed_day ? <span className="k-sub-line">a day with no trading</span> : r.fund === "intl" && r.nav != null ? <span className="k-sub-line">from overseas closes</span> : null}</> },
     // one day's close against that day's NAV: never today's price against yesterday's NAV (the day's market move)
-    { key: "ng", header: "Gap at the close", numeric: true, cell: (r) => (r.nav_gap != null
+    { key: "ng", header: "Gap at the close", numeric: true, csvHeader: "Gap at the close (%)", csv: (r) => r.nav_gap, cell: (r) => (r.nav_gap != null
       // the close the gap is worked out from, with its day: its direction agrees with the close and NAV it names (R6O-018)
       ? <><b className={Math.abs(r.nav_gap) > 1 ? "kb-down" : undefined}>{gapShort(r.nav_gap)}</b>{r.nav_price_day && <span className="k-sub-line">{r.nav_price != null ? `${price(r.nav_price, "INR")}, ` : ""}{fmtDate(r.nav_price_day, { year: false })} close</span>}
         {/* never dropped for being wide: said so, with what it usually means (DF-001) */}
