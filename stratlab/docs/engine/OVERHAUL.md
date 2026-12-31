@@ -7,20 +7,24 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (31 Dec, 5:20 pm IST; read this first after a restart)
-- LIVE since 2:27 am IST: PR 609, every signed-in page in the new design. Since 8:54 am: PR 613 (Release 256), public pages and Admin. Since 2:58 pm: PR 614
-  (Release 257), main 7e6f858: the sample deck back, split-offs taken out of price histories, every total worked out again before a deck leaves.
-- LIVE since 5:11 pm IST: PR 615 (Release 258), main de27a5adc: memory work (718 to 338 MB in the same local test), 135 features walked through, slow-load faults,
-  old US tickers inside the app, the repository's front page. To read live after a few hours: the "held by" line (before: 840.8 MB at 3:28 pm). PSKY leads to SKYD
-  only after SKYD's page is next rebuilt (its filings name the old ticker; the record is written at a build).
-- Next: `claude/pages-259` (local, worktree /home/user/ov-main): a nought in a source's candle filled (gold, 30 Dec), then engine rounds and the review's fixes.
-- Creators: no paid promotion (owner, 31 Dec); the offer is the free Pro year only. Next batch picked, goes in when the queue is empty.
-- After it: engine round 30 on (until two clean rounds in a row, `ov-eng`); the whole-site review as a beginner and as an expert (`ov-t`); held work; clean-up last.
-- Daily deck check, 31 Dec 3:55 pm IST: no theme served with known issues. New: VEDL's company page leaves out "What most investors miss" (a line ends on
-  "at"). Still served old: JKPAPER (24 Dec), US gold-miner (26 Dec). All three are in engine round 30.
-- The evening run rewrites closes; themes holding VEDL, TRIVENI, VERANDA and BHAGYANGR are worked out again by the site's own re-check.
+## Where it stands (31 Dec, 11:05 pm IST; read this first after a restart)
+- LIVE: PR 615 (Release 258), main de27a5adc, since 5:11 pm IST.
+- IN ITS FULL RUN: PR 616 (Release 259, `claude/pages-259`, 9c468d418): both reviews (expert, beginner), engine rounds 32 to 38, every record of a person erased,
+  the exchange's holiday list over the package's copy. Its first run found six small faults, all fixed. After it is live: a zero on the tax report, a shared filings
+  link, the reader's own scan alert, typed figures in the DCF Excel, US Semiconductors by its stored name, the founding price after midnight, memory, errors; and the
+  first refusal lines of JKPAPER, US gold miners and VEDL to the engine agent.
+- NEXT, Release 260 (`claude/pages-260`, local, worktree /home/user/ov-main): the data gaps (US IPO list from the SEC's registrations, every company on the widest map,
+  index tiles on the exchange's close, old tickers) and every standing text checked are merged. It waits for the engine's round 43: WRONG ON LIVE, the revenue of some US lenders,
+  insurers and property lenders (a part or a double count in place of the filed total: Ally, Blackstone Mortgage, KKR Real Estate, Ladder, Granite Point, Cincinnati
+  Financial 2022, some banks' single quarters). Asked for: the whole US set against filed totals, India too, a standing check, a slow rebuild of stored pages.
+- RUNNING: engine agent (`ov-eng`, round 43 frozen alone, then 44 and 45: two clean rounds in a row wanted); a fresh confirming review of the whole site (`ov-r2`,
+  twelve jobs). A round counts as clean only with no serious or medium fault.
+- THEN: clean-up (branches, code, website), page-parts test in the full run, issue 371, one last look at every page.
+- For a person: a lawyer reads the new Privacy and Terms lines and says whether help reports and invite notes may stay after an account closes; whether the alerts that
+  need a saved address should also use the sign-in email; public pages for property trusts; SKK (now RNTZ) has no source for its rename.
+- Creators: no paid promotion (owner, 31 Dec); the free Pro year only. Next batch picked, goes in when the queue is empty.
 - Releases go as soon as the full run is clean, any hour but 7:30 to 8:30 am IST (owner, 30 Dec). Three agents at a time.
-- Railway: the limit stays 25 (owner, 31 Dec): 21.93 at 3:25 pm IST; about 25 to 25.9 expected at the reset (4 Jan 4:55 pm IST). Read it morning and evening,
+- Railway: the limit stays 25 (owner, 31 Dec): 22.06 at 7:37 pm IST; about 25 to 25.9 expected at the reset (4 Jan 4:55 pm IST). Read it morning and evening,
   tell the owner at least a day before it looks set to be reached, ask by 2 Jan if it is still tight. Grouped releases.
 
 ## Railway usage (owner, 29 Dec: "we need to check what's up with this Railway usage"): do this FIRST, before the lanes
