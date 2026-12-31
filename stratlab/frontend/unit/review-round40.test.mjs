@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 /* The fresh round of 31 Dec 2026: one test a fault it found. */
 import { register } from "node:module";
 import assert from "node:assert/strict";
@@ -24,4 +25,9 @@ test("sessions' times are on their market's clock; of several markets, on none o
   assert.equal(V.clockOf([at("IN"), at("IN", "Asia/Kolkata")]), "Asia/Kolkata");
   assert.equal(V.clockOf([at("US", "America/New_York")]), "America/New_York");
   assert.equal(V.clockOf([at("US", "America/New_York"), at("CRYPTO", "UTC")]), null);
+});
+
+test("the day after an expiry the stock futures' contracts have expired, not \"0 trading days to go\"", () => {
+  const src = readFileSync(new URL("../src/pages/trade/StockFuturesPage.tsx", import.meta.url), "utf8");
+  assert.match(src, /same\.td === 0 && same\.e \? `expired on /);
 });
