@@ -386,6 +386,8 @@ a.link { margin-inline: -2px; }
   .side-hide:hover, .side-show:hover { background: var(--side-hover); color: var(--ink); }
   .shell.slim { --side: 76px; }
 }
+/* a small laptop starts with the strip (Shell "small"), so the frame drawn before the app has its width too */
+@media (min-width: 901px) and (max-width: 1180px) { .shell.boot-shell { --side: 76px; } .boot-shell > .sidebar { overflow: hidden; } }
 @media (max-width: 900px) {
   /* a short page's spare height goes to the page, not the top bar; the analytics question, while it is asked, is the row between them */
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }

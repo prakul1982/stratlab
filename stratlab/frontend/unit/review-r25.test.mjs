@@ -120,3 +120,10 @@ test("31 Dec 2026: a company whose results are missing doesn't say they are belo
 test("31 Dec 2026: a holding with no price today says so in the picture, not that its buy price is missing", () => {
   assert.match(read("src/components/HoldingsPicture.tsx"), /b\.rows\.every\(\(x\) => x\.price == null\) \? "No price yet" : view\.color === "gain" \? "No buy price"/);
 });
+
+test("31 Dec 2026: a small laptop (901 to 1180px) starts with the menu as its strip, so the pages have the room they are laid out for", () => {
+  const s = read("src/components/Shell.tsx");
+  assert.match(s, /usePersisted<boolean>\("stratlab\.side\.slim\.small", true\), small = useMedia\("\(min-width: 901px\) and \(max-width: 1180px\)"\)/);
+  assert.match(s, /\? adminSlim : small \? smallSlim : siteSlim;/);
+  assert.match(read("src/styles.css"), /\(max-width: 1180px\) \{ \.shell\.boot-shell \{ --side: 76px; \}/);
+});
