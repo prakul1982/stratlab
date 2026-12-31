@@ -105,6 +105,68 @@ def test_a_sentence_says_what_its_figures_say():
     assert "2 of 3, not one of three" in _why("company", _doc(peers, title=rank("one")))[0]
 
 
+# ---------- comparisons, and the page of a theme on the web (their first dump, 31 Dec 2026: 440 comparisons and 52 pages) ----------
+def _vs(measure, **by):
+    return _table([(s, {"v": _cell(f"{measure}@Dec 2025~{s}", t, v, "pct")}) for s, (t, v) in by.items()], bid=measure)
+
+
+def _title(*parts):
+    return [{"text": x["name"], "name": x["name"]} if isinstance(x, dict) and "ref" not in x else x if isinstance(x, dict) else {"text": x} for x in parts]
+
+
+PAIR = {"symbol": "A+B+C", "symbols": ["A", "B", "C"]}
+
+
+def test_a_comparison_s_title_ranks_the_companies_as_their_figures_do():
+    t = _vs("rs:net_margin", A=("−4.5%", -4.5), B=("−62.3%", -62.3), C=("−9.0%", -9.0))
+    size = lambda s, x: _cell(f"rs:net_margin@Dec 2025#size~{s}", f"{x}%", x, "pct")          # noqa: E731
+    said = lambda a, x, b, y: _title({"name": a}, " lost the least of its sales in the year to Dec 2025, a net loss of ", size(a, x), "; ", {"name": b},          # noqa: E731
+                                     " the most, ", size(b, y))
+    doc = lambda title: _doc(t, title=title, header=PAIR, sid="margins")          # noqa: E731
+    assert _why("compare", doc(said("A", 4.5, "B", 62.3))) == []          # (a loss said as its size, its id's company behind the mark: "#size~A")
+    assert A.unproven("compare", doc(said("A", 4.5, "B", 62.3))) == []
+    assert "A has −4.5%, C −9.0%" in _why("compare", doc(said("C", 9.0, "B", 62.3)))[0]
+    assert "B has −62.3%, C −9.0%" in _why("compare", doc(said("A", 4.5, "C", 9.0)))[0]
+
+
+def test_a_comparison_s_margins_and_growth_are_worked_out_for_each_company():
+    rows = [("s", {f"{s}{y}": _cell(f"st:sales@Mar {y}~{s}", f"₹{v:g} cr", v) for s, y, v in (("A", 2023, 100.0), ("A", 2026, 133.1), ("B", 2023, 50.0), ("B", 2026, 50.0))}),
+            ("p", {"A": _cell("st:profit@Mar 2026~A", "₹13 cr", 13.31), "B": _cell("st:profit@Mar 2026~B", "₹5 cr", 5.0)})]
+    ok = _table([*rows, ("m", {"A": _cell("rs:net_margin@Mar 2026~A", "10.0%", 10.0, "pct"), "B": _cell("rs:net_margin@Mar 2026~B", "10.0%", 10.0, "pct")}),
+                 ("g", {"A": _cell("co:A:sales_cagr_3y@~A", "+10.0%", 10.0, "chg"), "B": _cell("co:B:sales_cagr_3y@~B", "0.0%", 0.0, "chg")})])
+    assert _why("compare", _doc(ok, header={"symbols": ["A", "B"]})) == []
+    bad = _table([*rows, ("m", {"B": _cell("rs:net_margin@Mar 2026~B", "20.0%", 20.0, "pct")}), ("g", {"A": _cell("co:A:sales_cagr_3y@~A", "+12.0%", 12.0, "chg")})])
+    assert [w.split(";")[0] for w in _why("compare", _doc(bad, header={"symbols": ["A", "B"]}))] == [
+        "rs:net_margin@Mar 2026~B prints 20.0%", "co:A:sales_cagr_3y@~A prints +12.0%"]
+
+
+def test_face_to_face_the_largest_figures_are_counted_again():
+    m = [{"key": k, "cells": {s: _cell(f"rs:{k}@Dec 2025~{s}", f"{v}%", v, "pct") for s, v in zip("ABC", vs, strict=True)}} for k, vs in
+         (("roe", (3.0, 2.0, 1.0)), ("roce", (3.0, 2.0, 1.0)), ("net_margin", (1.0, 2.0, 2.0)))]          # (the last is a tie: nobody's)
+    face = {"id": "face", "kind": "face_bars", "title": "", "rows": [], "meta": {"measures": m}}
+    say = lambda who, n: _doc(face, title=_title({"name": who}, f" has the largest figure on {n} of these three"), header=PAIR, sid="face")          # noqa: E731
+    assert _why("compare", say("A", "two")) == []
+    assert len(_why("compare", say("A", "three"))) == len(_why("compare", say("B", "two"))) == 1
+
+
+def test_who_grew_fastest_is_read_off_the_picture_of_growth_alone():
+    """The page on the web draws the valuation as dots as well (US Biotech, Indian automotive: a true title was called untrue by another picture's scale)."""
+    dots = lambda key, vs: {"id": key, "kind": "scatter", "title": "", "rows": [], "meta": {"points": [          # noqa: E731
+        {"key": s, "x": v, "size": 10.0 - i, "cells": {"x": _cell(f"co:{s}:{key}", f"{v:+}%", v, "chg")}} for i, (s, v) in enumerate(vs)]}}
+    title = lambda s, v: _title("Of the two largest by revenue, ", {"name": s}, " grew fastest, at ", _cell(f"co:{s}:sales_3y", f"{v:+}%", v, "chg"), " a year")          # noqa: E731
+    growth, value = dots("sales_3y", [("A", 20.6), ("B", 19.9)]), dots("pe", [("B", 88.0), ("A", 41.0)])
+    assert _why("web", _doc(growth, value, title=title("A", 20.6))) == []
+    assert "another of them grew faster" in _why("web", _doc(growth, value, title=title("B", 19.9)))[0]
+
+
+def test_the_company_said_to_lead_its_part_has_the_largest_share():
+    t = _table([(s, {"v": _cell(f"co:{s}:share:p", f"{v}%", v, "pct")}) for s, v in (("A", 48.0), ("B", 30.0))])
+    lead = lambda s, v: [{"text": "In "}, {"text": "The part", "layer": "p"}, {"text": ", "}, {"text": s, "name": s}, {"text": " leads with "},          # noqa: E731
+                         _cell(f"co:{s}:share:p", f"{v}%", v, "pct"), {"text": " of the part's sales"}]
+    assert _why("web", _doc(t, title=lead("A", 48.0))) == []
+    assert "A has more" in _why("web", _doc(t, title=lead("B", 30.0)))[0]
+
+
 # ---------- the last check ----------
 def test_a_line_that_fails_goes_alone_and_admin_is_told(monkeypatch):
     spec = _company("tcs")

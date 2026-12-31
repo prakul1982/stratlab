@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from statistics import median
 
 COMPANY = ("company", "company_web")
+COMPARE = ("compare", "compare_web")          # (several companies: each figure's id ends in its company, "st:sales@Mar 2026~TCS")
 NEAR = 1e-6
 
 _NUM = re.compile(r"(\d[\d,]*(?:\.\d+)?)(?:\s?(lakh cr|cr|tn|bn|m|k)\b)?")
@@ -49,6 +50,11 @@ class Doc:
     def v(self, ref: str) -> float | None:
         c = self.cells.get(ref)
         return value(c) if c else None
+
+
+def _plain(ref: str) -> str:
+    """The id of the signed figure a size is of: "rs:net_margin@Dec 2025#size", and in a comparison "…#size~GAIA"."""
+    return ref.replace("#size", "")
 
 
 def value(c: dict | None) -> float | None:
@@ -245,9 +251,7 @@ def _worked(d: Doc) -> dict[str, tuple[float | None, str]]:
     """{id: (what the printed figures behind it give, how)}: every figure of a company worked out from its own filed lines."""
     out: dict[str, tuple[float | None, str]] = {}
     v = d.v
-    years = [r.split("@", 1)[1] for r in d.cells if r.startswith("st:sales@")]
-    before = {y: f"{y[:-4]}{int(y[-4:]) - 1}" for y in years if y[-4:].isdigit()}
-    for y in {r.split("@", 1)[1] for r in d.cells if r.startswith(("st:", "rs:", "per100:")) and "@" in r and not r.endswith("#size")}:
+    for y in {r.split("@", 1)[1] for r in d.cells if r.startswith(("st:", "rs:", "per100:")) and "@" in r and "#size" not in r}:
         sales, profit, worth = v(f"st:sales@{y}"), v(f"st:profit@{y}"), v(f"st:net_worth@{y}")
         out[f"rs:ebitda_margin@{y}"] = _over(v(f"st:ebitda@{y}"), sales), "EBITDA over sales"
         out[f"rs:net_margin@{y}"] = _over(profit, sales), "net profit over sales"
@@ -263,22 +267,35 @@ def _worked(d: Doc) -> dict[str, tuple[float | None, str]]:
             was = v(f"q:sales@{m.group(1)} {int(m.group(2)) - 1}")
             now = v(f"q:sales@{m.group(1)} {m.group(2)}")
             out[r] = (None if now is None or not was or was < 0 else (now / was - 1) * 100), "the quarter over the same quarter a year before"
-    if years and before:
-        last = max(years, key=lambda y: (y[-4:], y))
-        for k in ("sales", "profit"):
-            for n in (3, 5, 10):
-                was = f"{last[:-4]}{int(last[-4:]) - n}"
-                for sym in {r.split(":")[1] for r in d.cells if r.startswith("co:") and r.endswith(f":{k}_cagr_{n}y")} & {_own(d)}:
-                    out[f"co:{sym}:{k}_cagr_{n}y"] = _growth(v(f"st:{k}@{last}"), v(f"st:{k}@{was}"), n), f"{was} to {last}"
-        for n in (5, 10):
-            for r in d.cells:
-                if r.endswith(f":cfo_to_profit_{n}y"):
-                    ys = [f"{last[:-4]}{int(last[-4:]) - i}" for i in range(n)]
-                    a, b = ([v(f"st:{k}@{y}") for y in ys] for k in ("cfo", "profit"))
-                    out[r] = (None if None in a or None in b else _over(sum(a), sum(b))), f"{n} years added up"
-        for k in ("ebitda_margin", "net_margin", "roe", "roce", "debt_equity"):          # the year's own figure under its other name
-            out[f"co:{_own(d)}:{k}"] = v(f"rs:{k}@{last}"), f"the figure of {last}"
+    for sym in _companies(d):
+        _over_years(d, out, sym, f"~{sym}" if d.kind in COMPARE else "")
     return out
+
+
+def _over_years(d: Doc, out: dict, sym: str, end: str) -> None:
+    """One company's growth rates and sums of years, and its latest year's figures under their other name. `end` closes its ids in a comparison."""
+    v = lambda ref: d.v(f"{ref}{end}")          # noqa: E731
+    years = [y for r in d.cells if r.startswith("st:sales@") and r.endswith(end) and (y := r.split("@", 1)[1].removesuffix(end))[-4:].isdigit()]
+    if not years:
+        return
+    last, at = max(years, key=lambda y: (y[-4:], y)), f"@{end}" if end else ""
+    back = lambda n: f"{last[:-4]}{int(last[-4:]) - n}"          # noqa: E731
+    for k in ("sales", "profit"):
+        for n in (3, 5, 10):
+            out[f"co:{sym}:{k}_cagr_{n}y{at}"] = _growth(v(f"st:{k}@{last}"), v(f"st:{k}@{back(n)}"), n), f"{back(n)} to {last}"
+    for n in (5, 10):
+        for r in d.cells:
+            if r.endswith(f":cfo_to_profit_{n}y{at}") and (not end or r.startswith(f"co:{sym}:")):
+                a, b = ([v(f"st:{k}@{back(i)}") for i in range(n)] for k in ("cfo", "profit"))
+                out[r] = (None if None in a or None in b else _over(sum(a), sum(b))), f"{n} years added up"
+    for k in ("ebitda_margin", "net_margin", "roe", "roce", "debt_equity"):          # the year's own figure under its other name
+        out[f"co:{sym}:{k}{at}"] = v(f"rs:{k}@{last}"), f"the figure of {last}"
+
+
+def _companies(d: Doc) -> list[str]:
+    """The companies a document is of: one, or a comparison's."""
+    h = d.spec.get("header") or {}
+    return [str(x) for x in h.get("symbols") or []] if d.kind in COMPARE and isinstance(h, dict) else [_own(d)]
 
 
 def _own(d: Doc) -> str:
@@ -287,12 +304,12 @@ def _own(d: Doc) -> str:
 
 
 def _company(d: Doc) -> Iterator[Fault]:
-    if d.kind not in COMPANY:
+    if d.kind not in (*COMPANY, *COMPARE):
         return
     worked = _worked(d)
     for sid, bid, path, c in d.places:
-        got = worked.get(c["ref"].removesuffix("#size"))
-        if got and c["ref"].endswith("#size") and got[0] is not None and value(c) is not None:          # (a size prints without its sign)
+        got = worked.get(_plain(c["ref"]))
+        if got and "#size" in c["ref"] and got[0] is not None and value(c) is not None:          # (a size prints without its sign)
             got, c = (abs(got[0]), got[1]), {**c, "value": abs(value(c))}
         if got and _off(got[0], c, 1.5 if c["ref"].startswith("st:ccc") else 0.0002):
             yield Fault(sid, bid, _item(path), f"{c['ref']} prints {c['text']}; {got[1]} gives {got[0]:.2f}")
@@ -518,8 +535,8 @@ def _moved(d, ln, m):
 @claim(r"\b(earned|lost|a net loss of|the net loss(?: was)?|the loss before tax was|The operating loss \(EBITDA\) was) <(\d+)>")
 def _made(d, ln, m):
     v = ln.signed(m[2])
-    if v is not None and ln.cells[int(m[2])]["ref"].endswith("#size") and not isinstance(ln.cells[int(m[2])].get("lead"), dict):          # a size alone: its own signed figure elsewhere
-        v = d.v(ln.cells[int(m[2])]["ref"].removesuffix("#size"))
+    if v is not None and "#size" in ln.cells[int(m[2])]["ref"] and not isinstance(ln.cells[int(m[2])].get("lead"), dict):          # a size alone: its own signed figure elsewhere
+        v = d.v(_plain(ln.cells[int(m[2])]["ref"]))
     if v is not None and (v < 0) != (m[1] != "earned") and v != 0:
         return f"“{m[1]}” of {v:g}"
 
@@ -579,7 +596,7 @@ def _costs_took(d, ln, m):
 @claim(r"<(\d+)>[^<]*(?:against a (?:peer )?median of|the peer median is) <(\d+)>")
 def _same_measure(d, ln, m):
     i = next((i for i in range(int(m[1]), -1, -1) if ln.cells[i].get("kind") != "date"), int(m[1]))
-    a, b = ln.key(i).removesuffix("#size"), ln.key(m[2])
+    a, b = _plain(ln.key(i)), ln.key(m[2])
     ra, rb = ln.cells[i]["ref"], ln.cells[int(m[2])]["ref"]
     if rb.startswith("co:peers:") and a != b:
         return f"{a} beside the peers' {b}"
@@ -794,10 +811,21 @@ def _weighted(d, ln, m):
         return f"{a:g} together, {b:g} in the middle"
 
 
+@claim(r"\{([^}:]+)\} leads with <(\d+)> of the part's ")
+def _leads_part(d, ln, m):
+    ref = str(ln.cells[int(m[2])].get("ref") or "")
+    of = ref.split(":share:")[-1]
+    more = [r for r, c in d.cells.items() if r.endswith(f":share:{of}") and (value(c) or 0) > (ln.v(m[2]) or 0) + NEAR]
+    if f"co:{m[1]}:share:" not in ref or more:
+        return f"{more[0].split(':')[1]} has more" if more else "the share is another company's"
+
+
 @claim(r"[Oo]f the (\w+) largest by revenue, \{([^}]+)\} (?:grew fastest|shrank least), at <(\d+)>")
 def _grower(d, ln, m):
     for *_, b, meta in _blocks(d, "scatter"):
-        pts = [p for p in meta.get("points") or [] if isinstance(p.get("size"), int | float)]
+        # the picture of growth alone: the page of a theme on the web draws its valuation as dots too, with another measure across
+        pts = [p for p in meta.get("points") or [] if isinstance(p.get("size"), int | float)
+               and str(((p.get("cells") or {}).get("x") or {}).get("ref") or "").endswith(":sales_3y")]
         top = sorted(pts, key=lambda p: -p["size"])[:_NUMBER.get(m[1], 10)]
         if top and m[2] in {p["key"] for p in top} and max(p["x"] for p in top) > next(p["x"] for p in top if p["key"] == m[2]) + NEAR:
             return "another of them grew faster"
@@ -875,7 +903,74 @@ def _parts_up(d, ln, m):
 
 
 # ---------- the check ----------
-FIGURES: tuple[Rule, ...] = (_prints, _wholes, _company, _peers, _theme)
+def _measure(ref: str) -> str:
+    """What a comparison's figure is of, without its company and its year: "rs:net_margin", "pe"."""
+    head = _plain(ref).split("~")[0].split("@")[0]
+    return head.split(":", 2)[2] if head.startswith("co:") else head
+
+
+def _ranked(d: Doc, ln: Line) -> str | None:
+    """A comparison's title sets the largest figure of one measure against the smallest ("X kept the largest share of its sales …; Y the smallest"): what
+    is wrong with it, "" when its figures bear it out, None when it is no such sentence. A loss is ranked by its sign, as it is written."""
+    if d.kind not in COMPARE or not 1 <= len(ln.cells) <= 2 or any("~" not in str(c.get("ref")) for c in ln.cells) or len({_measure(c["ref"]) for c in ln.cells}) > 1:
+        return None
+    if not re.search(r"\b(?:the (?:most|least|highest|lowest|largest|smallest|fewest|same|larger|higher|slowest)|more|grew|fell|faster|fastest|slowest|nearest|earned|kept|than|against|made a net loss|"
+                     r"lost|spent|generated|brought in|used|highest|lowest|have the same|had the same)\b|below nil", ln.text):
+        return None
+    what, said = _measure(ln.cells[0]["ref"]), set(_PERIOD.findall(ln.printed))
+    of: dict[str, tuple[float, str, str]] = {}
+    for r, c in d.cells.items():
+        if "~" not in r or "#size" in r or _measure(r) != what or value(c) is None:
+            continue
+        sym, y = r.split("~")[1], r.split("~")[0].split("@")[-1]
+        if (y in said or not said or not _PERIOD.search(y)) and (sym not in of or (y[-4:], y) > (of[sym][1][-4:], of[sym][1])):
+            of[sym] = value(c), y, c["text"]
+    ends = re.split(r"<\d+>", ln.text)
+    sides = [re.findall(r"\{([^}:]+)\}", ends[0]), re.findall(r"\{([^}:]+)\}", "".join(ends[1:]))]
+    for i, (c, pick) in enumerate(zip(ln.cells, (max, min), strict=False)):
+        sym = c["ref"].split("~")[1]
+        if sym not in of:
+            return None
+        if sym not in sides[i]:
+            return f"the figure is {sym}'s"
+        far = pick(of, key=lambda x: of[x][0])
+        if of[far][2] != of[sym][2]:          # (two figures that print the same are the same)
+            return f"{far} has {of[far][2]}, {sym} {of[sym][2]}"
+    if len(ln.cells) == 1 and len({t for *_, t in of.values()}) > 1:
+        return "they are not the same"
+    return ""
+
+
+def _ranks(d: Doc) -> Iterator[Fault]:
+    for sid, bid, path, sp in d.lines:
+        if path and path[-1] in _TITLES or not bid:
+            if why := _ranked(d, ln := Line(sp)):
+                yield Fault(sid, bid, _item(path), f"“{ln.printed[:140]}”: {why}")
+
+
+def _face(d: Doc) -> Iterator[Fault]:
+    """"X has the largest figure on five of these eight": counted again from the bars beside it."""
+    if d.kind not in COMPARE:
+        return
+    for s in d.spec.get("sections") or []:
+        rows = next((b["meta"]["measures"] for b in s.get("blocks") or [] if b.get("kind") == "face_bars" and (b.get("meta") or {}).get("measures")), None)
+        ln = Line(s.get("headline_spans") or [])
+        m = re.search(r"(?:each have|has) the larg(?:est|er) figure on (all )?(\w+) of these(?: (\w+))?", ln.text)
+        if not rows or not m:
+            continue
+        led = dict.fromkeys(_companies(d), 0)
+        for r in rows:
+            got = {k: c for k, c in r["cells"].items() if value(c) is not None}
+            top = max(got.values(), key=value)["text"] if got else ""
+            first = [k for k, c in got.items() if c["text"] == top]
+            if len(first) == 1:
+                led[first[0]] += 1
+        named, n, of = re.findall(r"\{([^}:]+)\}", ln.text[:m.start()]), _NUMBER.get(m[2]), _NUMBER.get(m[3]) if m[3] else len(rows)
+        if of != len(rows) or n != max(led.values()) or sorted(named) != sorted(k for k, x in led.items() if x == n):
+            yield Fault(str(s.get("id") or ""), "", (), f"“{ln.printed[:140]}”: the bars give {led} of {len(rows)}")
+
+
+FIGURES: tuple[Rule, ...] = (_prints, _wholes, _company, _peers, _theme, _ranks, _face)
 
 
 def _sentences(d: Doc) -> Iterator[Fault]:
@@ -957,4 +1052,4 @@ def unproven(kind: str, spec: dict) -> list[str]:
     d = read(kind, spec)
     skip = {_periods}
     return [ln.text for *_, sp in d.lines if (ln := Line(sp)).cells and not ln.quoted and _CLAIMING.search(ln.text) and not _HELD.search(ln.text)
-            and not any(p.search(ln.text) for p, fn in CLAIMS if fn not in skip)]
+            and not any(p.search(ln.text) for p, fn in CLAIMS if fn not in skip) and _ranked(d, ln) is None]

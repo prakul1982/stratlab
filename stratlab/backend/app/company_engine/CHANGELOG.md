@@ -76,6 +76,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   What a company does: a dated or legal aside beside its name is left out ("Sobha Limited, incorporated in 1995, is a real estate developer ..."), and a plain word
   ("innovative", "dedicated to", "segment", "holding company") no longer refuses a true sentence. A company with no sentence, industry or segments of its own
   has no line, and Admin lists it (engine_watch.line_said) without a mail. tools/company_lines builds the list of every line and says what changed in it.
+- 2026-12-31, round 16, under the same versions: a comparison's figures and titles are held to the same check (app/adds_up.py): each company's margins, returns and
+  growth from its own years, who is said to be the largest and the smallest, and the count of largest figures face to face.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

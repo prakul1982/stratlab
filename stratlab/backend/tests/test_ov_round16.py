@@ -86,3 +86,22 @@ def test_a_company_that_moved_its_year_end_still_has_its_four_years():
     a, b = line("Ambuja", ("Dec 2021", 100), ("Mar 2023 15m", 0), ("Mar 2026", 146)), line("JK", ("Mar 2022", 100), ("Mar 2026", 145))
     assert (D._span(a), D._span(b)) == (4.25, 4.0) and D._fastest([a, b]) is b
     assert D._grew([a, b], b, "") == " grew faster over four years, "
+
+
+@pytest.mark.parametrize("slug", ["telecom", "real-estate"])
+def test_the_workbook_leaves_unsaid_what_the_deck_does(slug):
+    """Each checked cell of a theme's file against the deck's print: a median of a few companies that are a small part of their group is "few", and a part's
+    market value without its largest companies has no total (31 of 14,463 cells gave a figure where the deck says none)."""
+    from datetime import date
+
+    from app import xlsx_book as X
+    from app.theme_engine.docs import refs as R
+    from app.theme_engine.docs import workbook as W
+    from tests.theme_engine.r2b_fixtures import golden
+    m = golden(slug)[0]
+    b = W._Builder(m, date(2026, 12, 30))
+    got = X.evaluate(b.build())
+    unsaid = {ref: got[at] for ref, at in b.checks.items() if not R.usable(m, ref)}
+    want = {"telecom": "layer:network-equipment-makers:pe:median", "real-estate": "layer:rent-yielding-commercial-property-trusts:cap:sum"}[slug]
+    assert want in unsaid
+    assert set(unsaid.values()) <= {"few", "–", "n.a."}
