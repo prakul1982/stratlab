@@ -8,7 +8,7 @@ import "./viz/scatter.css";
 import "./moneypic.css";
 
 interface Ran { start: string; end: string; instalments: number; invested: number; value: number; gain: number; gain_pct: number; xirr: number | null; charges: number; days?: number; days_below?: number; deepest_fall_pct: number; series?: SipPoint[] }
-export interface SipDrawn { /** the last day, when the window ends before the prices do */ until?: string; ask: SipAsk; legs: { symbol: string; weight: number }[]; result: Ran; lump: { value: number; gain: number; series: { d: string; value: number }[] } | null }
+export interface SipDrawn { /** the last day, when the window ends before the prices do */ until?: string; ask: SipAsk; legs: { symbol: string; name?: string; weight: number }[]; result: Ran; lump: { value: number; gain: number; series: { d: string; value: number }[] } | null }
 
 /** Test a SIP's first card: the money put in, and what it was worth every day, with the figures of the test under it. */
 export function SipPicture({ drawn, also, unit, controls, note }: { drawn: SipDrawn | null; also: string; unit: string; controls: ReactNode; /** what is happening, in place of a picture; over it, what to know about the result drawn */ note: ReactNode }) {

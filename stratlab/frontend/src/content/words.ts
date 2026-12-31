@@ -40,5 +40,13 @@ export function wordAsked(q: string): Word | null {
   const t = plain(q).replace(/^(?:what (?:is|are|does|do)|what s|whats|meaning of|explain|define) (?:an? |the )?/, "").replace(/ (?:mean|means|meaning|stand for)$/, "");
   return t.length < 2 ? null : WORDS.find((w) => [w.word, ...w.word.split(/[(),]| and | or /)].map(plain).some((n) => n && (n === t || `${n}s` === t || n === `${t}s`))) ?? null;
 }
+/** The other names a figure's label uses for a word of the list. */
+const ALSO: [RegExp, string][] = [[/^Return on equity$/, "ROE (return on equity)"], [/^Return on assets$/, "ROA"], [/^Operating margin$/, "OPM"], [/^Revenue growth$/, "Sales growth"], [/^Gross bad loans$/, "Bad loans (NPA)"],
+  [/^Long-term debt to equity$/, "Debt to equity"], [/^Price range$/, "Price band"]];
+/** What a figure's label means, when it is one of the site's explained words ("P/E", "Lot"): the one list Help shows, never a second wording. */
+export const meaningOf = (label: string): string | undefined => { const name = ALSO.find(([re]) => re.test(label))?.[1] ?? label; return WORDS.find((w) => w.word === name)?.text; };
+/** Figures with their labels' meanings: the label is then pressed for it where it stands (31 Dec 2026: a reader new to shares met "P/E 24.1x" and
+ * "Debt to equity" at the top of a company, and the words that explain themselves were in a table further down). */
+export const withMeanings = <T extends { label: string }>(figures: T[]): (T & { means?: string })[] => figures.map((f) => ({ ...f, means: meaningOf(f.label) }));
 /** An explanation of the same name ("Supertrend", "P/E ratio (price to earnings)") already tells the word, and more. */
 export const toldBy = (w: Word, title?: string): boolean => !!title && ` ${plain(title)} `.startsWith(` ${plain(w.word.split(/[(,]/)[0])} `);

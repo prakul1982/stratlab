@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import { dayIn, fmtDate, marketTz, pct, price, qtyShort } from "../../lib/format";
 import { useViewState } from "../../lib/viewState";
 import { plausibleRange, type Company, type Region } from "../../lib/research";
+import { withMeanings } from "../../content/words";
 import { cardFigures, heldToYear, PERIOD_WORDS, periodPoints, PERIODS, rangeLine, returnRows, yearFacts, type Period, type Point, type ReturnBases, type ReturnRow } from "../../lib/viz";
 import { Skeleton } from "../kit";
 import { Box, FigureLine, FigureTiles, GainBars, RangeBar } from "../kit/blocks";
@@ -109,8 +110,8 @@ export function CompanyCard({ c, region, symbol, notes, files, foot, onRetry, on
         </div>
       </Box>
       {foot}
-      <div className="co-day" data-testid="day-facts" data-r={strip.filter((f) => f.note).length}>{c && <FigureLine label="Today and the year" figures={strip} />}</div>
-      {c ? <FigureTiles tiles={figures.map((f) => ({ ...f, tone: f.tone }))} cols={6} label={`${c.name}: main figures`} testId="company-figures" /> : <div className="co-figures-wait" aria-hidden="true" />}
+      <div className="co-day" data-testid="day-facts" data-r={strip.filter((f) => f.note).length}>{c && <FigureLine label="Today and the year" figures={withMeanings(strip)} />}</div>
+      {c ? <FigureTiles tiles={withMeanings(figures)} cols={6} label={`${c.name}: main figures`} testId="company-figures" /> : <div className="co-figures-wait" aria-hidden="true" />}
       {notes}
       {files}
     </div>

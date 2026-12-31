@@ -21,7 +21,15 @@ export type RuleAlert = Omit<StockAlert, "kind" | "op"> & { kind: "rule"; op: Ru
 export type AnyAlert = StockAlert | RuleAlert;
 export interface AlertsPage {
   active: AnyAlert[]; triggered: AnyAlert[]; limit: number; count: number; channels: string[];
-  email: string | null; email_confirmed: boolean;
+  email: string | null; email_confirmed: boolean; /** the IPO reminders that are on; null for none */ ipos?: IpoReminders | null;
+}
+export interface IpoReminder { id: string; name: string; market: "IN" | "US"; kind: "open" | "close" | "allotment" | "listing" | null; date: string | null; expected: boolean }
+export interface IpoReminders { on: boolean; markets: ("IN" | "US")[]; allowed: boolean; plan: string; issues: IpoReminder[] }
+/** The next date an IPO reminder waits for: "Opens", "Expected to list". The day itself is said by its tile. */
+export function reminderNext(r: IpoReminder): string {
+  if (!r.kind || !r.date) return "Every date of it has passed";
+  if (r.market === "US") return r.expected ? "Expected to price and start trading" : "Starts trading";
+  return { open: "Opens for bidding", close: "Closes for bidding", allotment: r.expected ? "Allotment expected" : "Allotment", listing: r.expected ? "Expected to list" : "Lists" }[r.kind];
 }
 export interface AlertBody {
   region: Region; symbol: string; kind: AlertKind; op: AlertOp; value: number | null; period: number | null; repeat: boolean; note: string | null;

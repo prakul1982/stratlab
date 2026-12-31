@@ -59,6 +59,12 @@ export function yearHasTrades(y: { count: number; not_counted?: { sales: number 
   return y.count > 0 || (y.intraday?.count ?? 0) > 0 || (y.business?.segments.length ?? 0) > 0 || !!y.units || (y.not_counted?.sales ?? 0) > 0;
 }
 
+/** The other years with something in them beside the one on screen, newest first: said as a file is read (31 Dec 2026: the report opened on the year
+ * being filed, with one sale, and the eight sales of this year were a picker away with nothing saying so). */
+export function otherYears<Y extends { fy: number } & Parameters<typeof yearHasTrades>[0]>(years: readonly Y[], shown: number | null): Y[] {
+  return years.filter((y) => y.fy !== shown && yearHasTrades(y)).sort((a, b) => b.fy - a.fy);
+}
+
 /** A year with nothing the tax could be worked out from: no sale, no income saved and no tax (Release 236). No page says what is due for it, only
  * what to add (the server's rule for the advance tax is money_routes._nothing_entered). */
 export function taxYearEmpty(y: Parameters<typeof yearHasTrades>[0] & { inputs?: { saved?: boolean } | null; total?: { available?: boolean; total?: number | null } | null }): boolean {

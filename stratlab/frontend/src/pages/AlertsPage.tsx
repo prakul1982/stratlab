@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { TrendWords } from "../components/TrendWords";
 import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
-import { ago, fmtDate, pct, price } from "../lib/format";
-import { CHANNEL_NAME, CONDITIONS, alertsApi, type AlertsPage as Page, type AnyAlert, type StockAlert } from "../lib/alerts";
+import { ago, fmtDate, istToday, pct, price } from "../lib/format";
+import { CHANNEL_NAME, CONDITIONS, alertsApi, reminderNext, type AlertsPage as Page, type AnyAlert, type StockAlert } from "../lib/alerts";
 import { ALERT_ALLOWED, ALERT_FILTERS, ALERT_MARKETS, ALERT_REPEATS, ALERT_SET, ALERT_SORTS, ALERT_VIEW, ALERT_WITHIN, KIND_NAMES, alertSortDown, closestOf, daysText, filterAlerts, goText, isNear, lineOf, most, nextAlertSort, sortAlerts,
   type AlertLine } from "../lib/alertPage";
 import { AlertForm } from "../components/AlertForm";
@@ -24,7 +24,7 @@ import "../components/holdpic.css";
 import "./alerts.css";
 import { Figures } from "../components/invest/Figures";
 import { AlertRows, FiredRows, KindBoxes } from "../components/invest/AlertRows";
-import { Box, EmptyBox } from "../components/kit/blocks";
+import { Box, BoxRow, DateTile, EmptyBox, Rows, dateTint, inDays } from "../components/kit/blocks";
 import { useEvenPairs } from "../lib/evenPairs";
 
 const EXTRA = ["days", "note", "set", "sent"];
@@ -177,6 +177,14 @@ export function AlertsPage() {
           {page.channels.length > 0 && page.email && !page.email_confirmed && <p className="k-note">Alerts go to your email too once you've confirmed the address in Settings (Notifications).</p>}
           </div>
         </Card>
+        {/* the reminders set on an IPO's own page are found again here, beside every other alert (31 Dec 2026) */}
+        {page.ipos && <Box title="IPO reminders" note={page.ipos.issues.length || undefined} testId="alerts-ipos" tools={<Link className="btn quiet sm" to="/invest/ipos">{page.ipos.on ? "IPO alerts" : "All IPOs"}</Link>}>
+          {!page.ipos.allowed && <PlanNote plan="basic">IPO alerts are on the {page.ipos.plan} plan, so these are kept and not sent.</PlanNote>}
+          <Rows label="IPO reminders">
+            {page.ipos.on && <BoxRow icon="bell" tint="blue" name="Every IPO" to="/invest/ipos">In {page.ipos.markets.map((m) => (m === "IN" ? "India" : "the US")).join(" and ")}, on the dates picked on the IPOs page</BoxRow>}
+            {page.ipos.issues.map((r) => <BoxRow key={r.id} {...(r.date ? { lead: <DateTile date={r.date} tint={dateTint("ipo", r.date, istToday())} />, under: inDays(r.date, istToday()) } : { icon: "check" as const, tint: "grey" as const })} name={r.name} to={`/invest/ipos/${r.id}`}>{reminderNext(r)}</BoxRow>)}
+          </Rows>
+        </Box>}
         {/* today's and earlier ones both stand open (the owner, 30 Dec 2026), one box each: set it again or delete it */}
         <div className="even-pair" data-testid="alerts-fired">
           <Box title="Fired today" note={firedNow || undefined} tools={firedAll.length > 0 && <><CsvButton name="fired alerts" label="Fired alerts" columns={firedCols} rows={firedAll} /><button className="btn quiet sm" title="Takes every fired alert off this page, today's and earlier ones" disabled={busy === "clear"} onClick={clear}>Clear the list</button></>}>

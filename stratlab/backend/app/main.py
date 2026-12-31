@@ -3194,7 +3194,7 @@ def alerts_page(profile) -> dict:
     to = alerts.newsletter_email(profile)
     return {"active": [alert_view(a) for a in active], "triggered": [alert_view(a) for a in done],
             "limit": stock_alert_limit(profile), "count": len(active), "channels": stock_alerts.channels(profile),
-            "email": to, "email_confirmed": bool(to) and alerts.email_confirmed(profile)}
+            "email": to, "email_confirmed": bool(to) and alerts.email_confirmed(profile), "ipos": ipo.reminders(profile)}
 
 
 def alert_seed(region: str, sym: str) -> dict | None:
