@@ -7,15 +7,17 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (31 Dec, 2:50 am IST; read this first after a restart)
+## Where it stands (31 Dec, 6:15 am IST; read this first after a restart)
 - LIVE since 2:27 am IST: PR 609, main 82900a509: every signed-in page (My space, Money and tax, Trade, Invest, company, Full analysis, theme, menu) in the new design.
-  Checked on the live site, computer and phone: 30 pages (X-ray only empty: the test account has no holdings), no page error, nothing scrolls sideways. The Screener's results were not checked live (it needs a POST).
-- Next release: branch `claude/pages-256` (no PR yet): the Trade review's fixes (ov-r 73f22938d) and one shared rule for the line on what a company does
-  (`app/what_it_does.py`: 11 of 48 large companies had none on live). Then add: the Invest review (ov-r), engine rounds (ov-engine), public pages (ov-p).
-- Agents, three at a time: public pages then Admin (ov-p); reviewer: Invest, then the rest of My space and Money (ov-r); engine rounds until two clean in a row (ov-eng).
-- Releases go as soon as the full run is clean, any hour but 7:30 to 8:30 am IST (owner, 30 Dec).
-- GitHub gave no runner from about 2:00 am IST: main's own run (52838416908) and a merge job stood queued. Look again before the next release.
-- Railway: 21.46 of 25 at 2:40 am IST, about 0.03 to 0.036 an hour: 24.8 to 25.4 by the reset (4 Jan 4:55 pm IST). Read again morning and evening.
+- Next release: PR 613, branch `claude/pages-256` (draft, e7cf3e52d): public pages, Admin, the Trade and Invest review fixes, one line on what a company does
+  (`app/what_it_does.py`), engine rounds 1 to 10. Its full run on 225561372 (run 52865136899): server 13,612 and unit tests clean, 15 browser checks failed, all layout.
+  Fixed: the start-up frames of the landing, sign-in and plans pages, Admin's jobs list. With the agents: public pages (ov-p: library on a phone, A to Z, tile figures,
+  unsubscribe) and Invest (ov-r: breadth's chart labels, results by day, Filings' height, margin funding's plan note, the home strip, the Screener on a phone).
+  Then: join both, run those specs, mark ready, and merge it by hand once green (it changes .github, so the merge job holds). Never 7:30 to 8:30 am IST.
+- After it: engine rounds 11 on (ov-eng), once one exact head is clean through every engine folder and the sweep. No round has been clean yet.
+- Releases go as soon as the full run is clean, any hour but 7:30 to 8:30 am IST (owner, 30 Dec). Three agents at a time.
+- Railway: the limit stays 25 (owner, 31 Dec: "keep it at 25, we'll increase it if needed"): tell the owner at least a day before it looks set to be reached.
+  21.58 of 25 at 5:50 am IST; about 24.5 expected at the reset (4 Jan 4:55 pm IST). Few, grouped releases until then.
 
 ## Railway usage (owner, 29 Dec: "we need to check what's up with this Railway usage"): do this FIRST, before the lanes
 Read on 29 Dec: get-bill says the period's use is past the plan's included amount and near the hard limit, and at the hard limit the
