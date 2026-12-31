@@ -220,27 +220,42 @@ def peer_circles(points: list[dict], *, w: float, h: float, x_label: str = "Retu
     far = {id(p) for p in shown if not (fx[0] <= p["x"] <= fx[1] and fy[0] <= p["y"] <= fy[1])}
     if far:
         foot = (foot + " " if foot else "") + OFF_NOTE
-    said, base, items = [], foot, len(sc.items)
-    for _ in range(6):                        # a circle with no clear room for its name is named under the scale, in a line kept for it
-        first: list = []
-        for _again in range(5):               # the names that found no room are placed first, before one goes under the scale
-            left = _circles(sc, shown, far, (fx, fy), Box(0, top, w, h - top), foot, x_label, y_label, unit, y_word, lab, said, first)
-            new = [n for n in left if n not in said]
-            if not new or len(shown) > 20:
+    base, items = foot, len(sc.items)
+    me = next((p["name"] for p in shown if p.get("me")), "")
+
+    def draw(front: bool) -> list[str]:
+        said, foot = [], base
+        for _ in range(6):                    # a circle with no clear room for its name is named under the scale, in a line kept for it
+            first: list = []
+            for _again in range(5):           # the names that found no room are placed first, before one goes under the scale
+                left = _circles(sc, shown, far, (fx, fy), Box(0, top, w, h - top), foot, x_label, y_label, unit, y_word, lab, said, first, front)
+                new = [n for n in left if n not in said]
+                if not new or len(shown) > 20:
+                    break
+                first = new + [n for n in first if n not in new]
+                del sc.items[items:]
+            if not new:
                 break
-            first = new + [n for n in first if n not in new]
             del sc.items[items:]
-        if not new:
-            break
+            said += new
+            foot = (base + " " if base else "") + "Also drawn, with no clear room for a name: " + "; ".join(said[:FOOT_MOST]) + (
+                f"; and {len(said) - FOOT_MOST} more" if len(said) > FOOT_MOST else "") + "."
+        return said
+    said = draw(False)
+    # ov r1 (Pony AI: its own circle, under three others, was the one with no name): where the company of the page finds no room for its name, it is
+    # drawn over its peers and holds it
+    unnamed = lambda names: bool(me) and any(n.startswith(f"{me}, ") for n in names)          # noqa: E731
+    if unnamed(said):
         del sc.items[items:]
-        said += new
-        foot = (base + " " if base else "") + "Also drawn, with no clear room for a name: " + "; ".join(said[:FOOT_MOST]) + (
-            f"; and {len(said) - FOOT_MOST} more" if len(said) > FOOT_MOST else "") + "."
+        said = draw(True)
+        if unnamed(said):
+            del sc.items[items:]
+            said = draw(False)
     sc.meta["named"] = [p["name"] for p in shown if not any(n.startswith(p["name"]) for n in said)]
     return sc
 
 
-def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, unit, y_word, lab, said, first) -> list[str]:
+def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, unit, y_word, lab, said, first, front=False) -> list[str]:
     from ..layout.scene import seg_hits_box
     fh = ms.text_height([foot], tk.SMALL, area.w) + tk.S1 if foot else 0.0
     narrow = area.w < 6
@@ -278,7 +293,11 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
     if foot:
         sc.text(area.x, area.bottom - fh + tk.S1, area.w, foot, tk.SMALL, color=C["muted"], role="note")
     # the largest at the back, the company over a peer of its size, so no circle hides a smaller one
-    order = sorted(shown, key=lambda p: (-rad[id(p)], bool(p.get("me"))))
+    order = sorted(shown, key=lambda p: (front and bool(p.get("me")), -rad[id(p)], bool(p.get("me"))))
+    if front:                           # (a peer wholly under it stays in sight: then no name is worth it)
+        a = order[-1]
+        if any(math.hypot(X(vx[id(q)]) - X(vx[id(a)]), Y(vy[id(q)]) - Y(vy[id(a)])) + rad[id(q)] <= rad[id(a)] + 0.03 for q in order[:-1]):
+            return [f"{a['name']}, "]
     circ = {}
     for p in order:
         i = id(p)

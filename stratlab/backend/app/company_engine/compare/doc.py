@@ -279,10 +279,10 @@ def table(cmp: Cmp, bid: str, title: str, cols_def: list[tuple[str, str, object]
         for cid, _lab, fn in cols_def:
             cells[cid] = cell_of(cmp, s, fn(s))
         rows.append(S.row(s, cells))
-    if not any(c.get("ref") for r in rows for c in r["cells"].values() if isinstance(c, dict)):
-        return None
     # ov r1 (KLA, Applied Materials and Lam Research: "Not stored" down the whole of Capex and Free cash flow): a column with a figure for no company is left out
-    kept = [c for c in cols_def if any(not isinstance(r["cells"][c[0]], dict) or r["cells"][c[0]].get("text") != "Not stored" for r in rows)]
+    kept = [c for c in cols_def if any(not isinstance(r["cells"][c[0]], dict) or r["cells"][c[0]].get("text") not in ("Not stored", "n.a.") for r in rows)]
+    if not kept:          # (Phillips 66, Valero and Marathon Petroleum: three pages of a table with the companies' names and nothing beside them)
+        return None
     if len(kept) < len(cols_def):
         cols_def = kept
         for r in rows:
@@ -363,8 +363,11 @@ def compared(cmp: Cmp, sec):
         return None
     has = lambda c: isinstance(c, dict) and c.get("ref") and isinstance(c.get("value"), (int, float))          # noqa: E731
     hold = {r["key"] for b in sec.blocks if b.kind == "table" for r in b.rows or [] for k, c in r["cells"].items() if k != "cap" and has(c)}
-    if not hold or len(hold) >= 2:
+    if len(hold) >= 2 or not hold and any(b.visual for b in sec.blocks):
         return sec
+    if not hold:          # (the same three: "Valuation now and against its own history" over their market values alone)
+        cmp.omit(sec.id, "no multiple is stored for these companies" if sec.id == "valuation" else "none of these companies has these figures stored")
+        return None
     cmp.omit(sec.id, safe_words(f"only {cmp.short(next(iter(hold)))} has these figures stored", "only one of these companies has these figures stored"))
     return None
 
@@ -1386,6 +1389,13 @@ def build(cs: R.CompareSet, audience: str = "") -> DocSpec:
             secs.append(got)
     secs.append(method(cmp, warning))
     secs = [s for s in secs if s is not None]
+    if any(" / " in year_of(cmp, k) for k in ("st:sales", "rs:net_margin", "st:net_worth")):
+        # ov r1 (Abbott, Medtronic, Boston Scientific: "Every company in the same year" under "year to Dec 2025 / Apr 2026"): years a few months apart are said so
+        for b in (b for s in secs for b in s.blocks):
+            for f in ("how_to_read", "excluded_note"):
+                t = getattr(b, f, "") or ""
+                if re.search(r"every company in the same year", t, re.I):
+                    setattr(b, f, re.sub(r"([Ee])very company in the same year", r"\1very company in its year that ends nearest the others'", t))
     h = header_of(cmp)
     if warning:
         h["warning"] = warning

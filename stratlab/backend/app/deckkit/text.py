@@ -60,6 +60,9 @@ def whole_clause(text: str, limit: int) -> str:
         rest = text[len(t):] if text.startswith(t) else ""
         if re.match(r"\s+[a-z]", rest) and len(_BARE.sub("", t)) >= 24:
             t = _no_joiner(_BARE.sub("", t))
+        # ov r1 (Kite Realty: "... and redevelopment of high-quality, open-air[, grocery-anchored shopping centers]"): describing words go with their noun
+        if re.match(r",\s+[a-z]+-[a-z]+\s+[a-z]|\s+[a-z]", rest) and len(_DESCRIBING.sub("", t)) >= 24:
+            t = _no_joiner(_DESCRIBING.sub("", t))
         return t.rstrip(" ,;:-–—(")
     least = max(24, int(limit * 0.4))
     for at in sorted({m.start() for rx in (_CLAUSE_END, _CLAUSE_LEAD) for m in rx.finditer(cut)}, reverse=True):
@@ -80,7 +83,8 @@ _DANGLING = re.compile(r"\s+(?:engaged|involved|focused|located|based|headquarte
 _TAIL = re.compile(r"\s+(?:(?:in|over|within|by|for|of|during|under)\s+)?an?\s+[\w.]+-(?:year|month|quarter|week|day)$|,\s*(?:all|some|most|both|each|any|also|so|then)$", re.I)
 _BARE = re.compile(r"\s+(?:(?:by|to|of|at|from|over|under|above|about|around|nearly|some|approximately|up)\s+)*[₹$]?\d[\d,.]*$|"
                    r"\s+(?:to\s+\w+\s+|(?:by|with|for|of|as|in|on|through)\s+)?(?:(?:an?|the|its)\s+)?[\w-]+-(?:led|driven|based|powered|enabled)$", re.I)
-_JOINER = re.compile(r"[\s,;:(–-]+(?:and|or|of|the|a|an|for|in|to|with|by|on|at|from|its|their|&)$", re.I)
+_DESCRIBING = re.compile(r"\s+(?:of|in|for|to|with|by|on|from|at)\s+(?:(?:the|its|an?)\s+)?[a-z]+-[a-z]+(?:,\s+[a-z]+-[a-z]+)+$")
+_JOINER = re.compile(r"[\s,;:(–-]+(?:and|or|of|the|a|an|for|in|to|with|by|on|at|from|under|between|against|per|via|into|upon|its|their|&)$", re.I)
 
 
 def _no_joiner(text: str) -> str:

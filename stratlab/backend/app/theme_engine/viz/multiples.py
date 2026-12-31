@@ -140,6 +140,9 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
                 group=f"{vid}:{g['name']}:last" if not shared else f"{vid}:last")
         a, b = str(pts[0].get("label", "")), str(pts[-1].get("label", ""))
         wa, wb = ms.width(a, size) + 0.02, ms.width(b, size) + 0.02
+        if px0 + wa + tk.S2 >= px1 - wb and re.fullmatch(r"[A-Z][a-z]{2} \d{4}", a):          # ov r1 (US Telecom: Qualcomm's panel with "Sep 2026" alone): its year where the month has no room
+            a = a[-4:]
+            wa = ms.width(a, size) + 0.02
         if px0 + wa + tk.S2 < px1 - wb:      # the first period under the line's start when there is room beside the latest
             sc.text(px0, py1 + tk.S1 / 2, wa, a, size, h=lab_h, max_lines=1, color=tk.C["muted"], role="tick")
             mid = len(pts) // 2

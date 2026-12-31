@@ -15,7 +15,7 @@ PART = 0.15                    # ...and this much above it, as a share of the pe
 MORE = 1.5                     # ov r1: ...and its share of the period's profit this many times the usual one: income that grew with the business lifts no year
 LEAST = 3                      # other periods a median needs
 QUARTER_PAGES = ("cover", "peers", "valuation", "assumes", "quarters")
-YEAR_PAGES = ("financials", "margins", "cash")
+YEAR_PAGES = ("business", "financials", "margins", "cash")
 OUTSIDE_PAGES = ("findings", "financials", "margins", "peers")
 
 
@@ -65,7 +65,7 @@ def note(ctx: Ctx, kind: str) -> str | None:
         what = "that profit is in the last twelve months' earnings behind the P/E" if kind != "quarters" else "part of that profit is from outside its business"
         return f"Other income in the {_and(labs)} quarter{'s' if len(labs) > 1 else ''} was far above its other quarters': {what}." if labs else None
     if kind in YEAR_PAGES:
-        labs = years(ctx)[-2:]
+        labs = [x for x in years(ctx)[-2:] if kind != "business" or x == ctx.Y]          # ov r1 (Hindustan Unilever's coins: "it keeps ₹23.36"): the account's page is of one year
         those = "those years'" if len(labs) > 1 else "that year's"
         what = f"{those} profit, margins and returns hold income from outside its business" if kind != "cash" else f"{those} profit holds income its operations did not bring in"
         return f"Other income in the year{'s' if len(labs) > 1 else ''} to {_and(labs)} was far above its other years': {what}." if labs else None
@@ -81,6 +81,8 @@ def with_note(ctx: Ctx, sec: DocSection) -> DocSection:
     tiles it joins their own caption (the web page's only: the slide's cover has no line to spare, and the pages on the P/E say it there). Unchanged
     where nothing lifted what it prints."""
     t = note(ctx, sec.kind)
+    if t and t.endswith("behind the P/E.") and "P/E" not in sec.model_dump_json():
+        return sec          # ov r1 (Hindustan Unilever's P/B page): a page with no P/E on it has nothing that profit lifted
     at = next((i for i, b in enumerate(sec.blocks) if b.kind != "text"), None)
     if not t or at is None:
         return sec

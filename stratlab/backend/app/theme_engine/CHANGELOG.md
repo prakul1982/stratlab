@@ -53,6 +53,16 @@ and what its artifacts now hold differently. A test checks that every current ve
   "the other N companies" of a ring counts those with a revenue; a count of companies over a limit is "–" where no company of the part has the figure, never 0; a table's
   note goes to the appendix with it; the appendix's last thin page takes rows from the part of the table before it; a company's line has no heading inside it and no comma
   between its name and its verb.
+- 2026-12-30, round 11, under the same versions: a part whose companies are placed in no segment is drawn in the mix by its own name, never as "The other parts"; the page's
+  own company is always named on its circles; the two halves of a table side by side have one height of heading. A company's line is not a business that stopped, not a
+  mission, not the letters of its name nobody explained ("PIL"), and not a line that says nothing of the work while another does (`what_it_does.worth`); its name in a
+  line is the short one, whatever verb follows. A founder's initials stand apart from the next word ("A.K. Capital Services").
+- 2026-12-30, round 12, under the same versions: a company's line leaves out its law form and the letters it gives a thing of its own, a sentence too long for a line gives its
+  whole clauses, a line of presence, sponsorship or parentage alone is none; "the 32 hotel companies"; a part's line doesn't repeat its name; the note of the measures not
+  stored adds up with the title.
+- 2026-12-30, round 13, under the same versions: a median that is one company's figure prints as that company does; the fastest growth is never one from a tiny base (who is
+  left out is named); balance sheets with no median of the whole theme are titled by the part drawn; a profile page leaves out margins that mean nothing; a panel names its
+  first period too; names drop "Public Limited Company" and spaced "S A"; a company's line drops headings run into its text; a workbook's years are named by one month.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

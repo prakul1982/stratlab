@@ -89,6 +89,14 @@ def _risks(ctx: Ctx) -> list[tuple[int, dict]]:
     return out
 
 
+def _out(mv) -> str:
+    """When the results came out, for the row. ov r1 (HDFC Bank's results of Saturday 17 Oct 2026, "During market hours"): with neither close of the
+    move that day's own, the market was shut that day."""
+    if mv.when and mv.measured_to and mv.results_date and str(mv.results_date)[:10] not in (str(mv.measured_from)[:10], str(mv.measured_to)[:10]):
+        return "With the market shut"
+    return results_react.WHEN.get(mv.when, "–").capitalize()
+
+
 def risks(ctx: Ctx):
     m = ctx.model
     field, pts = _closes(ctx)
@@ -140,14 +148,14 @@ def risks(ctx: Ctx):
         # move is of the session that answered the results, and the row names it
         ms = m.price.results_moves
         timed, spans = any(ms[i].when for i in moves), any(ms[i].measured_to for i in moves)
-        rows = [S.row(f"m{i}", {"date": cell(ctx, f"move:date@{i}"), **({"when": text(results_react.WHEN.get(ms[i].when, "–").capitalize())} if timed else {}),
+        rows = [S.row(f"m{i}", {"date": cell(ctx, f"move:date@{i}"), **({"when": text(_out(ms[i]))} if timed else {}),
                                 **({k: cell(ctx, f"move:{k}@{i}") if usable(ctx, f"move:{k}@{i}") else text("–") for k in ("to", "from")} if spans else {}), "own": cell(ctx, f"move:pct@{i}"),
                                 "ix": cell(ctx, f"move:index_pct@{i}") if usable(ctx, f"move:index_pct@{i}") else text("–")})
                 for i in reversed(moves)]
         blocks.append(S.table("moves_table", "Results days: the share and the index", [S.col("date", "Results day"), *([S.col("when", "Out")] if timed else []),
                               *([S.col("to", "Close of"), S.col("from", "Against the close of")] if spans else []), S.col("own", "The share", True), S.col("ix", "The index", True)], rows,
                               "The change in the close: results out before the close, that day's against the day before's; results out after it, the "
-                              "next session's against that day's" + ("" if all(ms[i].when for i in moves) else "; where the time isn't known, the session "
+                              "next session's against that day's; out with the market shut, the next session's against the last one's" + ("" if all(ms[i].when for i in moves) else "; where the time isn't known, the session "
                               "after against the session before") + ".", priority=2))
     if named:
         rows = []

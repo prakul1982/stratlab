@@ -69,6 +69,24 @@ def _who(every: int, with_it: int) -> str:
     return f"the {number_word(with_it)} of its {number_word(every)} peers with the figure"
 
 
+def _bars(ctx: Ctx, syms: list[str], k: str, median: bool = False):
+    """One figure of the company and its peers, a bar a company with it; None with fewer than two. `median`: only the peers its median counts."""
+    m, sym = ctx.model, ctx.sym
+    every, out = len([s for s in syms if s != sym]), R.out_of_median(m, k) if median else []
+    syms = [s for s in syms if s not in out]
+    items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}"), **({"own": True} if s == sym else {})} for s in syms
+             if usable(ctx, f"co:{s}:{k}")]
+    if len(items) < 2:
+        return None
+    what = BASIS_LABEL[k][0] if k in BASIS_LABEL else _label(k, ctx)
+    own = any(i.get("own") for i in items)        # ov252 (Wheeler REIT, its own market value held): the chart is of its peers then
+    who = _who(every, len(items) - own)
+    if out:
+        who = who.replace("with the figure", "in the median")
+    return S.visual("share_bars", "peer_bars", f"{what} of the company and {who}" if own else f"{what} of {who}",
+                    {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top" + ("; its own is marked." if own else "."), min_h=2.0)
+
+
 def peers(ctx: Ctx):
     m, sym = ctx.model, ctx.sym
     b = basis(ctx)
@@ -118,17 +136,8 @@ def peers(ctx: Ctx):
     else:
         order = list(dict.fromkeys([*([y] if alone and usable(ctx, f"co:{sym}:{y}") else []), b, *(k for k, _l in cols)]))          # the family's multiple, else the first measure two or more have
         for k in _barred(order, {k: [s for s in syms if usable(ctx, f"co:{s}:{k}")] for k in order}, sym):
-            items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}"),
-                      **({"own": True} if s == sym else {})} for s in syms
-                     if usable(ctx, f"co:{s}:{k}")]
-            if len(items) >= 2:
-                what = BASIS_LABEL[k][0] if k in BASIS_LABEL else _label(k, ctx)
-                own = any(i.get("own") for i in items)        # ov252 (Wheeler REIT, its own market value held): the chart is of its peers then
-                every, with_it = len([s for s in syms if s != sym]), len(items) - own
-                who = _who(every, with_it)
-                blocks.append(S.visual("share_bars", "peer_bars", f"{what} of the company and {who}" if own else f"{what} of {who}",
-                                       {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top" + ("; its own is marked." if own else "."),
-                                       min_h=2.0))
+            if (bars := _bars(ctx, syms, k)) is not None:
+                blocks.append(bars)
                 break
     blocks.append(table)
     med_rows = []
@@ -164,6 +173,11 @@ def peers(ctx: Ctx):
         [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:cap"), " at the close of ", H.Ref("header:prices_as_of"),
          "; its peers are compared below"])
     head = head or [{"text": H.short_name(m, sym), "name": sym}, {"text": " and its peers, figure by figure"}]       # ov252: never the page's bare name (D5)
+    # ov r1 (Affirm: "Its net margin was 45.3%, against a peer median of 17.0%" over bars of market value, neither figure on the page): the bars are of the
+    # figure the title sets beside the peers' median
+    said = next((g[1] for c in head if (g := re.fullmatch(r"co:peers:(\w+)", str(c.get("ref") or "")))), None)
+    if blocks[0].id == "peer_bars" and said and said in dict(cols) and (bars := _bars(ctx, syms, said, median=True)) is not None:
+        blocks[0] = bars
     if blocks[0].id == "peer_scatter":
         # deck241 (the approved deck pictures): the circles take a page, titled by where the company stands among them; the table behind them
         # is a page of its own under the title this page had. The web page keeps its scatter, its table and that title together

@@ -198,7 +198,7 @@ class _Builder:
     def med(self, key: str, part: str | None, what: str = "MEDIAN", floor: int = MIN_N, count: str = "") -> str:
         """A part's median (or lowest, highest) of a measure by the model's rules: "–" with no figure, "few" under three."""
         name, rows = NAME_OF[key], self.f(NAME_OF[key], part)
-        got = f"ROUND({what}(IF({rows},{name})),{4 if KIND_OF[key] in ('pct', 'chg') else 2})"
+        got = f"ROUND({what}(IF({rows},{name})),{6 if KIND_OF[key] in ('pct', 'chg') else 4})"          # (ov r1: once, where it is shown: rounded here to two decimals, 24.5475 read 24.6x beside the deck's 24.5x)
         inner = f'IF(SUM({rows})=0,"{fmt.DASH}",IF(SUM({rows})<{MIN_N},"{fmt.TOO_FEW}",{got}))'
         return f'IF({count}<{floor},"{fmt.TOO_FEW}",{inner})' if count and floor > MIN_N else inner
 
@@ -295,7 +295,7 @@ class _Builder:
         for j, k in enumerate(self.has):
             name = NAME_OF[k]
             rows = f"(Shown=1)*{self.f(name, None)}"
-            self.live(sh, HEAD_ROW - 1, lead + 1 + j, f'IF(SUM({rows})=0,"{fmt.DASH}",ROUND(MEDIAN(IF({rows},{name})),{4 if KIND_OF[k] in ("pct", "chg") else 2}))',
+            self.live(sh, HEAD_ROW - 1, lead + 1 + j, f'IF(SUM({rows})=0,"{fmt.DASH}",ROUND(MEDIAN(IF({rows},{name})),{6 if KIND_OF[k] in ("pct", "chg") else 4}))',
                       self.fmt_of(KIND_OF[k]), bold)
         sh.set(3, 1, "Blue on yellow is yours to change: set Counted to No and the company leaves every total and median. Words in a figure's cell "
                      "(n.m., n.a., a mark) are left out of the medians.", S_SUB)
@@ -556,7 +556,7 @@ class _Builder:
                     if y is not None:
                         labels.setdefault(y, {})[p.label] = labels.setdefault(y, {}).get(p.label, 0) + 1
         ys = sorted(labels)[-5:]
-        head = {y: max(sorted(labels[y]), key=lambda t: labels[y][t]) for y in ys}
+        head = A.year_heads({y: labels[y] for y in ys})
         cc = {y: 2 + i for i, y in enumerate(ys)}
         n = len(ys)
         sh = self.sheet("Five years", "BF8F00", f"{self.m.header.name}: {number_word(n)} years, part by part",
@@ -686,7 +686,7 @@ class _Builder:
         ys = sorted(labels)[-5:]
         if len(ys) < 2:
             return
-        head = {y: max(sorted(labels[y]), key=lambda t: labels[y][t]) for y in ys}
+        head = A.year_heads({y: labels[y] for y in ys})
         kinds = [(k, t) for k, t in (("sales", f"Revenue ({self.inh})"), ("ebitda", "EBITDA margin"), ("net", "Net margin"))
                  if any(y in ys for s in got.values() for y in s.get(k) or {})]
         sh = self.sheet("Company years", "BF8F00", f"{m.header.name}: each company's own years",

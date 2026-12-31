@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from ...contracts import DocSection
 from ...narrative import headlines as H
+from ...narrative import text as T
 from .. import refs
 from .. import spec as S
 from .base import Ctx, by_cap, counted_layers, counted_members, is_lender_layer, label, layer_name, raw, sized_layers, theme_margin_key, usable
@@ -249,7 +250,15 @@ def balance(ctx: Ctx) -> DocSection | None:
     blocks.append(S.table("balance_table", "Balance sheets, part by part", _cols(ks), rows,
                           "Medians of each part's companies; Debt above equity counts those whose debt is larger than their equity.",
                           span=_span(ctx), priority=_tprio(ctx)))
-    return S.section("balance", "balance", "Balance sheets", H.for_section("balance", m), blocks)
+    head = H.for_section("balance", m)
+    if not any(s.get("ref") for s in head):
+        # ov r1 (Consumer durables, US Telecom: "Balance sheets: debt, interest cover and cash from operations" over one part's debt and no interest
+        # cover): too few companies in all for a median of the theme, so the part the page does draw is the title
+        top = max(items, key=lambda i: i["median"])
+        head = [S.layer_cell(m, top["key"]), {"text": " has a median debt to equity of " if len(items) == 1 else f" owes the most against its equity of the {T.number_word(len(items))} parts with a median: "}, S.ref_cell(m, f"layer:{top['key']}:debt_equity:median")]
+        if len(items) == 1:
+            head.append({"text": ", the one part with enough figures for one"})
+    return S.section("balance", "balance", "Balance sheets", head, blocks)
 
 
 def price(ctx: Ctx) -> DocSection | None:

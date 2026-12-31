@@ -429,7 +429,9 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
     whole = len({p.symbol for p in model.peers.members if p.symbol != sym and any(f.usable() for f in p.figures.values())} | set(peers_))
     if min(n, priced) < model.peers.min_peers or min(n, priced) * 2 < whole:
         return None
-    among = f" among the {number_word(n + 1)} with the figure" if n < whole else ""
+    # (AGI Infra: "than six of the seven peers with the figure" over a table where ten have it, three of them kept out of its median and said so under it)
+    held = "in the median" if any(p != sym and R.usable(model, f"co:{p}:{x}") for p in R.out_of_median(model, x)) else "with the figure"
+    among = (f" among the {number_word(n + 1)} with the figure" if held == "with the figure" else f" beside the {number_word(n)} peers in the median") if n < whole else ""
     kind = {"pe": "a P/E", "pb": "a P/B", "ev_ebitda": "an EV/EBITDA", "p_ev": "a P/EV"}[y]
     peer1, peers1 = (f"peer with {kind}", f"peers with {kind}") if priced < whole else ("peer", "peers")
 
@@ -440,7 +442,7 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
     elif not less and more:
         a, high = " " + STANDS[x][1] + among, False
     elif less:
-        a, high = f" {STANDS[x][2]} than {number_word(less)} of " + (f"the {number_word(n)} peers with the figure" if among else f"its {number_word(n)} peers"), less * 2 >= n
+        a, high = f" {STANDS[x][2]} than {number_word(less)} of " + (f"the {number_word(n)} peers {held}" if among else f"its {number_word(n)} peers"), less * 2 >= n
     else:
         return None
     if not lower and higher:

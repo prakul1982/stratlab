@@ -52,6 +52,16 @@ and what its artifacts now hold differently. A test checks that every current ve
   ("Apollo is a cloud-agnostic ...", "TPV is the total dollar amount ...") is no first line (`blurbs.of_another_subject`); a tax credit is said where net
   profit is above the profit before tax; a missing P/E is "not stored", once. A heading inside a description ("Market Position:") goes; a promise says the span its own
   words name ("in three to four years"), "no period" only where there is none; a comparison's multiples are drawn in the measure its title is of.
+- 2026-12-30, round 11, under the same versions: "What it does" explains no letters, repeats no sentence and is found wherever the text says the work. The reasons in the appendix
+  speak no word of the store. The coins say when the year's profit holds income from outside the business; a page with no P/E says nothing of the earnings behind it; a net value
+  of trades says when some were filed without a value; a holder's small line is drawn to the tenth it prints; a quote the scan of a page garbled is not printed; a comparison has
+  no table or page of the companies' names alone.
+- 2026-12-30, round 12, under the same versions: the peers' bars are of the title's figure; a description is cut at whole clauses and ends as a sentence; results that came
+  out on a day the market was shut say so; a share the Segments page prints is not said to be missing; "made up" for a part named in the plural; the workbook's first DCF
+  sentence says what its growth opens on when only the price is missing, "A steady company" needs three years of profit.
+- 2026-12-30, round 13, under the same versions: a rank among peers says when some with the figure stand outside the median; three years' growth of the net profit has its
+  tile where there are no five; every promise is in the appendix where none is settled; a gap is told once and in plain words; a description's cut list ends at the item with
+  its "and"; the workbook tells a multiple's source as the close and the statements; a comparison of different year-ends never says "in the same year".
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

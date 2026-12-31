@@ -83,7 +83,7 @@ def method(ctx: Ctx):
             continue
         seen.add((g.section, g.what))
         why = GAP_WORDS.get(g.why, g.why)
-        line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() or why == GAP_WORDS["not_read_yet"] and (what.endswith((" is not stated", " is not stored")) or " period stored" in what) else f": {why}"), GAP_CHARS)
+        line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() or why == GAP_WORDS["not_read_yet"] and (what.endswith((" is not stated", " is not stored")) or " period stored" in what or ": not stored yet" in what) else f": {why}"), GAP_CHARS)
         details.setdefault(g.section, []).append(line)
         small[line] = f"{what[:1]}{line[1:]}"
         if g.why in ("not_read_yet", "source_unavailable"):
@@ -196,7 +196,12 @@ def _plain(t: str) -> str:
     import re
 
     from ...gates.advice import banned_in
-    t = re.sub(r" \([^()]*\bparsed\)", "", " ".join(str(t or "").split()))          # ov r1: "(stored filings read before pledges were parsed)" is the store's own reason
+    # ov r1: how the store keeps a thing is no reader's reason: "(stored filings read before pledges were parsed)", "(kept with the long piece when the
+    # standalone page is read)", "(not in this build's inputs)", ": kept with the long piece; the promoter share is ..."
+    t = re.sub(r" \([^()]*(?:\bparsed|\blong piece\b|\bbuild's inputs\b|\blens file\b|\(?K\d+)[^()]*\)", "", " ".join(str(t or "").split()))
+    t = re.sub(r": kept with the long piece(?:; )?", lambda m: ": " if m[0].endswith("; ") else "", t).replace(" held in the server's price cache", " stored")
+    if t.startswith("segment shares of revenue: named, not stated"):          # (Voltas: said a second time after "states no share of revenue for them")
+        return ""
     for w, x in PLAIN_WORDS.items():
         t = re.sub(rf"\b{w}\b", x, t)
     return "" if not t or _digits(t) or banned_in(t) else t
