@@ -13,7 +13,7 @@ import { useSection } from "./Section";
 import { Info } from "../ui";
 import { textOf } from "./Card";
 import { istToday, minusNode } from "../../lib/format";
-import { useKept } from "../../lib/kept";
+import { useOrder } from "../../lib/kept";
 import { snapToEnd } from "../../lib/phoneFit";
 import { columnOf, csvName, plainNumber, type CsvValue } from "../../lib/csv";
 import { downloadCsv } from "../../lib/csvDownload";
@@ -276,7 +276,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
   const rows = allRows;
   // SORT EVERYWHERE (site88): with no sort of the page's own, the table sorts the rows it has by a clicked column (`auto`)
   const page = sort || null;
-  const [auto, setAuto] = useKept<{ key: string; desc: boolean } | null>(`sort ${label}`, null);
+  const [auto, setAuto] = useOrder<{ key: string; desc: boolean } | null>(label, null);
   const autoOn = sort === undefined && !grid && !scrollEnd && rows.length > 1;
   const headText = (c: Column<R>) => (c.cardLabel ?? (typeof c.header === "string" ? c.header : textOf(c.header))).trim();
   const canSort = (c: Column<R>) => (page ? !!c.sortable : autoOn && !c.action && c.sortable !== false && headText(c) !== "");
