@@ -270,8 +270,8 @@ def test_a_nil_total_over_the_depreciation_the_same_report_gives_is_not_the_tota
     """Rime's report of Apr 2026 gives 2024 a total of 0, with 0.03 of depreciation and amortisation under two other names; operations sold do leave a nil."""
     new = dict(filed="2026-04-02")
     lines = {"DepreciationAndAmortization": [year(2024, 0, **new)], "Depreciation": [year(2024, 0.03, **new)], "AmortizationOfIntangibleAssets": [year(2024, 0.03, **new)]}
-    assert sec.da_lines(facts(**lines))[0]["2024-12-31"][0] == pytest.approx(0.03)
+    assert sec.da_lines(facts(**lines))[0]["2024-12-31"][0] == pytest.approx(30_000)
     lines["AmortizationOfIntangibleAssets"] = [year(2024, 0.05, **new)]
-    assert sec.da_lines(facts(**lines))[0]["2024-12-31"][0] == pytest.approx(0.08)
+    assert sec.da_lines(facts(**lines))[0]["2024-12-31"][0] == pytest.approx(80_000)
     del lines["Depreciation"], lines["AmortizationOfIntangibleAssets"]
     assert sec.da_lines(facts(**lines))[0]["2024-12-31"][0] == 0
