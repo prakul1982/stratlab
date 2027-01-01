@@ -756,6 +756,19 @@ _VENUES = ((re.compile(r"NASDAQ|^NMS$|^NGM$|^NCM$", re.I), "Nasdaq"), (re.compil
            (re.compile(r"NYSE|NEW YORK|^NYQ$", re.I), "NYSE"), (re.compile(r"OTC", re.I), "OTC"))
 
 
+def one_a_company(rows: list[dict]) -> list[dict]:
+    """The broker's stocks as the company search gives them: each under its own symbol, never the series it trades in (SALASAR-BE), and once, as its NSE listing where it has
+    one (the search gave SALASAR on BSE and SALASAR-BE on NSE as two companies)."""
+    from ..us_ticker import canon_in
+    out: dict[str, dict] = {}
+    for r in rows:
+        sym = canon_in(r["symbol"])
+        had = out.get(sym)
+        if had is None or had["exchange"] != "NSE" and r["exchange"] == "NSE":
+            out[sym] = {"symbol": sym, "name": re.sub(r"\s*-\s*$", "", str(r["name"] or "")) or sym, "exchange": r["exchange"], "region": "IN"}          # ("HMT -": the broker's name, cut)
+    return list(out.values())
+
+
 def venue_name(ex: str | None) -> str | None:
     """A US exchange in its everyday name: the profile's "NASDAQ NMS - GLOBAL MARKET" reads "Nasdaq" (R76-008)."""
     for pat, name in _VENUES:
@@ -1208,7 +1221,7 @@ class Research:
         if region == "IN":
             if self._kite():
                 rows = [r for r in self.kite.search(q, allow_fno=False, limit=15) if r["type"] == "EQ"]
-                return [{"symbol": r["symbol"], "name": r["name"], "exchange": r["exchange"], "region": "IN"} for r in rows[:10]]
+                return one_a_company(rows)[:10]
             local = self._local(q, "IN")
             if local:
                 return [_public(r) for r in local]

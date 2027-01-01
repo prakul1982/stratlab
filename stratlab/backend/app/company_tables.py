@@ -97,6 +97,9 @@ def _symbol(symbol: str, region: str) -> str:
     s = str(symbol or "").strip().upper()
     if region == "US":
         s = s.replace(".", "-")
+    else:
+        from .us_ticker import canon_in
+        s = canon_in(s)
     if not _SYM.match(s):
         err(400, "bad_symbol", "That doesn't look like a ticker.")
     return s

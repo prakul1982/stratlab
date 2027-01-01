@@ -1,0 +1,33 @@
+"""Release 266: one page a company, however the broker lists its share."""
+from types import SimpleNamespace
+
+import pytest
+
+from app import kite_service
+from app.us_ticker import canon_in
+
+
+def test_a_shares_series_is_no_part_of_its_symbol():
+    for series in kite_service.NSE_SERIES:
+        assert canon_in(f"HMT-{series}") == "HMT"
+    for own in ("BAJAJ-AUTO", "M&M", "500325", "CAMLIN-RE1", "-BE", "BEST", "IL&FSENGG"):
+        assert canon_in(own) == own
+
+
+def test_every_research_address_reads_a_symbol_without_its_series():
+    from app import company_tables
+    from app.intel import routes
+    assert routes.symbol_of("ETML-SM", "IN") == "ETML" == company_tables._symbol("etml-sm", "IN")
+    assert company_tables._symbol("BRK.B", "US") == "BRK-B" and routes.symbol_of("X-BE", "US") == "X-BE"
+
+
+@pytest.mark.parametrize("rows, want", [
+    ([("SALASAR", "SALASAR TECHNO ENGINEERING LIM", "BSE"), ("SALASAR-BE", "Salasar Techno Engineering Limited", "NSE")], [("SALASAR", "Salasar Techno Engineering Limited", "NSE")]),
+    ([("HMT-BZ", "HMT -", "NSE")], [("HMT", "HMT", "NSE")]),
+    ([("ABC", "ABC LTD", "NSE"), ("ABC", "ABC LTD", "BSE"), ("500001", "B ONLY", "BSE")], [("ABC", "ABC LTD", "NSE"), ("500001", "B ONLY", "BSE")])])
+def test_the_search_names_each_company_once_under_its_own_symbol(rows, want):
+    from app.intel.company import Research
+    r = object.__new__(Research)
+    r._kite = lambda: True
+    r.kite = SimpleNamespace(search=lambda q, allow_fno, limit: [{"symbol": s, "name": n, "exchange": e, "type": "EQ"} for s, n, e in rows])
+    assert [(x["symbol"], x["name"], x["exchange"]) for x in r.search("what", "IN")] == want
