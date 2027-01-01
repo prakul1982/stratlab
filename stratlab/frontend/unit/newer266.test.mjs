@@ -13,3 +13,7 @@ test("the page shown while a newer one is made says when it was made", () => {
   assert.equal(webAskIn(w, 0, 0), null);      // it never changes under a reader
   assert.equal(newerLine(page), null);
 });
+test("every tick box wears the site's own colour", async () => {
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../src/styles.css", import.meta.url), "utf8"), /^input\[type=checkbox\], input\[type=radio\] \{ accent-color: var\(--blue\); \}/m);
+});
