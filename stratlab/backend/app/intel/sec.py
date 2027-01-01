@@ -1663,8 +1663,11 @@ def da_lines(facts: dict, unit: str = "USD") -> tuple[dict[str, tuple[float, tup
         t = max((c for c in DA_TOTALS if c in x), key=lambda c: x[c], default=None)
         if t is None and d is None:
             t = max((c for c in DA_COST if c in x), key=lambda c: x[c], default=None)
-        if t and d and x[t] < 0.98 * d and (t == DA_TOTALS[3] or _own_cash_line(facts, dn, e, unit) and not _own_cash_line(facts, t, e, unit)):
-            t = None                     # "other" depreciation, or a note's total, under the company's own on its cash flow statement: a part of it (Solstice's 24 of 191)
+        if t and d and x[t] < 0.98 * d and (t == DA_TOTALS[3] or not _own_cash_line(facts, t, e, unit)):
+            if aside and abs(d - x[t] - aside) <= 0.02 * d:              # the line called depreciation is the two together (Rime: 0.25, of 0.01 and 0.24)
+                made[e] = (d, (dn,))
+                continue
+            t = None                     # "other" depreciation, or a note's total, under the company's own: a part of it (Solstice's 24 of 191)
         if t and aside and d is not None:
             if x[t] >= 0.9 * (d + aside):
                 made[e] = (x[t], (t,))
@@ -1807,21 +1810,29 @@ def interest_cost(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]
     """{period end: the interest a company paid on what it owes}. Release 262: a year from the newest annual report that gives it, under the name that report has
     for it (Western Digital's 2023: 312, then 310 once its flash business had left); a quarter and the last twelve months by the name the newest year has."""
     reports = _yearly_filings(facts, INTEREST, unit)
+    nets = _yearly_filings(facts, INTEREST_NET, unit, signed=True)
 
-    def name(x: dict[str, float]) -> str:
-        a, b = INTEREST[:2]
-        return b if x.get(b, 0.0) > x.get(a, 0.0) and a in x else next(c for c in INTEREST if c in x)      # (Jones Soda: a loan's 0.02 in a note, 0.41 in all)
+    def net(e: str) -> dict[str, float]:
+        """{name: what was paid beyond the interest received} in the newest report of a year."""
+        return {c: -v for c, v in (nets.get(e) or [{}])[0].items() if v < 0}
+
+    def name(e: str) -> str:
+        x, (a, b) = reports[e][0], INTEREST[:2]
+        first = b if x.get(b, 0.0) > x.get(a, 0.0) and a in x else next(c for c in INTEREST if c in x)      # (Jones Soda: a loan's 0.02 in a note, 0.41 in all)
+        # a cost under what is left of it after the interest received is a note's part of it (Quest Patent: 0.08 on one loan, a line "interest expense" of 0.41)
+        return max((c for c, v in net(e).items() if v > 1.05 * x[first]), key=net(e).get, default=first)
     if kind == "annual":
         out = {e: abs(v) for e, v in flows(facts, INTEREST, kind, unit).items()}
-        return {**out, **{e: rs[0][name(rs[0])] for e, rs in reports.items()}}
+        return {**out, **{e: {**rs[0], **net(e)}[name(e)] for e, rs in reports.items()}}
+    read = reader(facts, kind, unit)
     if not reports:
-        return reader(facts, kind, unit)(INTEREST)
+        return read(INTEREST)
     last = max(reports)
-    first = name(reports[last][0])
-    net = _yearly_filings(facts, INTEREST_NET, unit).get(last) or [{}]
-    same = tuple(c for c, v in net[0].items() if v == reports[last][0][first])
-    return {e: abs(v) for e, v in reader(facts, kind, unit)((first,) + same + tuple(c for c in INTEREST if c != first)).items()}
-
+    first = name(last)
+    if first in INTEREST_NET:
+        return {e: -v for e, v in read((first,)).items() if v < 0}
+    same = tuple(c for c, v in ((nets.get(last) or [{}])[0]).items() if abs(v) == reports[last][0][first])
+    return {e: abs(v) for e, v in read((first,) + same + tuple(c for c in INTEREST if c != first)).items()}
 
 def _parts_missing(facts: dict, unit: str) -> dict[str, str]:
     """{year end: why} of an IFRS filer that tags its plant's depreciation and not the amortisation of the intangibles it has (Novartis: 1,227 of depreciation

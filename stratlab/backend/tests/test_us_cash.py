@@ -164,3 +164,13 @@ def test_two_counts_that_cannot_be_of_the_same_shares_leave_the_market_value_out
     """Ostin: 149.8 million on its cover page, an average of 2.3 million in its accounts, split back 25 to 1."""
     got = sec.of_every_class({**OURS, "shares": 2.3}, cover([("CommonClassAMember", 149), ("CommonClassBMember", 0.7)]))
     assert got["shares"] == 2.3 and got["shares_apart"]
+
+
+def test_a_cost_under_what_is_left_of_it_after_the_interest_received_is_a_part_of_it():
+    """Quest Patent's 2022: 0.08 of interest on one loan in a note, its own line "interest expense" 0.413."""
+    f = facts(InterestExpense=[year(2022, 0.08)], InterestIncomeExpenseNet=[year(2022, -0.413)])
+    assert sec.interest_cost(f, "annual") == {"2022-12-31": pytest.approx(0.413e6)}
+    f = facts(InterestExpense=[year(2022, 227)], InterestIncomeExpenseNet=[year(2022, -77)])          # Linde: what it paid, and what was left of it
+    assert sec.interest_cost(f, "annual") == {"2022-12-31": 227e6}
+    f = facts(InterestExpense=[year(2022, 0.3)], InterestIncomeExpenseNet=[year(2022, 75)])           # Shopify: more received than paid
+    assert sec.interest_cost(f, "annual") == {"2022-12-31": pytest.approx(0.3e6)}
