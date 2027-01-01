@@ -21,13 +21,15 @@ and what its artifacts now hold differently. A test checks that every current ve
   revenue that one year's sums prove stands in its other years (27.7 for 29.1 in 2024); net interest income filed as a cost below nil is no interest cost. LoanDepot's was right.
 - Done (Vedanta, and every Indian company whose year was given again): a year whose four quarters are over 10% from it, or whose first quarters are, is stated on another basis than they are. What stands
   on the old one is left out, years and quarters, and the page and the deck say so (data_rules.one_basis, as sec.new_basis does for a US company): Vedanta said "-52.0% on a year before" and -18.9% a
-  year over three years, both across its demerger. Of the 183 kept companies' pages 19 change, Tata Motors, Coal India, Siemens, SKF, Quess, Raymond, ABFRL and STL among them. A few per cent apart
+  year over three years, both across its demerger. Of the 183 companies whose pages are kept here 20 change, Tata Motors, Coal India, Siemens, SKF, Quess, Raymond, ABFRL and STL among them. A few per cent apart
   (Ambuja, Shriram Finance, Bajaj Finance): the years stay, with the sentence of 264. ONGC, Oil India and NCL, as far apart in every year, are untouched.
 - Done (combined companies: REalloys, Hornbeck, Katapult, OPNW, RTB): the words of the business it was before are never said of it, on no page and in no deck (theme_routes.of_former_business).
 - Done (margins): a deck's "Margins and returns" page names the year its figures are of, and is left out where none of them is of the last two years (8 of 229 US decks).
 - Left as it is: "tn" in decks and workbooks, "T" on the app's pages: each place has one family (m, bn, tn; M, B, T). One of them for both is a choice of looks over every page. Amounts under $10 m already
   have one decimal since 30 Dec; the slide that did not was made before.
-- Next: the freeze; then two India and two US decks read as a customer.
+- Done (found by the whole US set, 80 companies changed, each read): a profit a later report misdates into a year its income statement doesn't cover takes no sales away (Nutanix, Onto, Universal
+  Display); the other changes are the full years transition reports give (Greif, Jefferies, Starz, Sphere) and the shells' years that go.
+- Next: the faults found reading Public sector banks, Oil and gas, Quantum and Space (reported, not fixed): a part's name cut so that it names work its companies don't do (layers._VAGUE).
 
 ## Release 264
 India against what the companies filed with the exchange (the results filings in XBRL, the same reader the company decks use), year and quarters.
