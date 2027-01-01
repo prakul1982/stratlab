@@ -24,7 +24,7 @@ _WORK = re.compile(r"\b(?:manufactur(?:es|ing|er|ers)|makes|making|maker|produce
                    r"transmission|(?:purchases|buys|acquires) (?:the )?(?:rights|royalt|interests in royalt)|is into|involved in|deals in|trades in|principal activit|owns and operates|leader in|platforms? for|active in)", re.I)
 # what kind of company it is: "is an Indian multinational paint company", "is the second-largest private sector bank"
 _KIND = re.compile(r"\b(?:is|are|was)\s+(?:primarily |mainly |also )?(?:an?|the|one of|among|amongst|india.s|in the)\b[^.;]{0,130}?\b(?:compan(?:y|ies)|bank|corporation|retailer|manufacturer|producer|provider|"
-                   r"operator|conglomerate|platform|chain|utility|insurer|lender|developer|supplier|organi[sz]ation|business|maker|brewer|refiner|carrier|airline|broker|exchange|reit|statutory body|firm|undertaking)s?\b", re.I)
+                   r"operator|conglomerate|platform|chain|utility|insurer|lender|developer|supplier|organi[sz]ation|business|maker|brewer|refiner|carrier|airline|broker|exchange|reit|firm|undertaking)s?\b", re.I)
 # a kind that names a trade, not only "a multinational conglomerate"
 _BARE_KIND = re.compile(r"\bis\s+(?:an?|the|one of|among|amongst)\s+(?:[\w’'.-]+\s+){0,3}?(?:multinational|global|leading|largest|respected|lifestyle|indian|american)?\s*"
                         r"(?:conglomerate|corporation|company|companies|holding company|conglomerate holding company)\b(?!\s+(?:that|which|speciali|engaged|provid|manufactur|mak|sell|predominantly|known|offer|in\s+\w+\s+(?:business|sector)))", re.I)

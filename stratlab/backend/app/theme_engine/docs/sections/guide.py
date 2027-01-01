@@ -226,7 +226,7 @@ def lanes(ctx: Ctx) -> DocSection | None:
         ctx.omit("lanes", "the model has no layer with a member")
         return None
     words_ = " by revenue" if not ranked["cap"] else "" if ranked["revenue"] else " by market value"
-    blocks = [S.visual("lanes", "lanes", ("Each part's revenue, and its largest companies" if any("revenue" in x for x in lanes_) else
+    blocks = [S.visual("lanes", "lanes", ("The revenue of each part's companies, and the largest of them" if any("revenue" in x for x in lanes_) else
                                                "The parts and their largest companies") + words_, {"lanes": lanes_},
                        "Each lane is one part of the industry: what it does, and its largest companies" +
                        (words_ or " by revenue, or by market value where no revenue is stored") + ".", min_h=3.0)]
@@ -502,7 +502,7 @@ def industry_figures(ctx: Ctx) -> DocSection | None:
                  if usable(ctx, f"layer:{x.def_.id}:revenue:sum")]
         if items:
             blocks.append(S.visual("share_bars", "industry_revenue", "Revenue, part by part", {"items": items, "top_n": len(items)},
-                                   "Each bar is a part's revenue in its latest year, its companies counted only.", priority=1))
+                                   "Each bar is the revenue of a part's companies in their latest year, counted whole.", priority=1))
     from .chain import chain_table
     if (t := chain_table(ctx, compact=True)) is not None:
         # design round 2: the parts' table beside their margins, compact, at any number of parts (under them it ran to a page half empty)

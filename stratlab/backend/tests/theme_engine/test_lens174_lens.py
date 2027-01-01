@@ -80,12 +80,11 @@ def test_the_lens_page_names_its_core_measures_and_the_appendix_holds_every_wide
     assert not any(b["id"].endswith("lens_kpis_more") for b in sec["blocks"])
     notes = next(b for s in docs["analysis"]["sections"] for b in s["blocks"] if b["id"] == "notes")
     means = {r["key"]: r["cells"].get("means") for r in notes["rows"]}
-    for k in LIB["hospitals"].kpis:                         # the wider ones with what is stored (none, for the golden hospitals)
-        if not k.core:
-            assert means[f"kpi:{k.id}"][-1]["text"] == " Not stored for any company counted."
-    # every measure of the lens with its definition, in the appendix
-    notes = next(b for s in docs["analysis"]["sections"] for b in s["blocks"] if b["id"] == "notes")
-    assert {r["key"] for r in notes["rows"] if r["key"].startswith("kpi:")} == {f"kpi:{k.id}" for k in LIB["hospitals"].kpis}
+    # ov266: every measure of the lens is at the back, one with a figure explained, those no company has named together (none of the wider ones is stored here)
+    status = {k["id"]: k["status"] for k in model.lens.kpi_status["hospitals"]}
+    assert {k[4:] for k in means if k.startswith("kpi:") and k != "kpi:none"} == {i for i, st in status.items() if st == "populated"}
+    assert all(k.name in means["kpi:none"]["text"] for k in LIB["hospitals"].kpis if status[k.id] != "populated")
+    assert means["kpi:none"]["text"].startswith("For any company counted: ") and any(not k.core for k in LIB["hospitals"].kpis)
 
 
 def test_the_guide_cards_carry_the_wider_measures_disclosed_and_name_the_rest():

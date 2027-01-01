@@ -251,7 +251,7 @@ def test_the_cover_title_leads_with_the_companies_counted_and_their_size(hospita
     assert _sec(docs["analysis"], "cover")["headline"].startswith("The three largest companies hold ")
     head = _sec(docs["web"], "cover")["headline"]
     n = refs.display(model, "theme:members:count")
-    assert head.startswith(f"{model.header.name}: {n} companies counted, with revenue of")
+    assert head.startswith(f"{model.header.name}: {n} companies counted whole, with revenue of")
     assert head.index("counted") < head.index("parts make it up")
     if refs.value(model, "model:layers") != refs.value(model, "model:layers:counted"):
         assert "Parts with no company counted are on the value chain's page." in \

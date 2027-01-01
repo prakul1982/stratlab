@@ -54,8 +54,13 @@ def _bars(ctx: Ctx, metric_of) -> tuple[list[dict], list[str], list[dict]]:
         items.append({"key": lid, "name": x.def_.name, "metric": k, "median": agg.value, "lo": lo, "hi": hi, "n": agg.n, "cells": cells})
         members.append(lid)
     # ov r1: a part of one or two companies has no median either, and is named with the others that have none
-    dropped += [{"member": lid, "why": f"too few companies for a median {label(metric_of(lid))}"} for lid in small_parts(ctx)]
+    dropped += [{"member": lid, "why": why_small(ctx, lid, label(metric_of(lid)))} for lid in small_parts(ctx)]
     return items, members, dropped
+
+
+def why_small(ctx: Ctx, lid: str, what: str) -> str:
+    """Why a part has no median at all: too few companies, or companies of several businesses ("Other companies")."""
+    return "companies of several businesses, so no median is given" if next(x for x in ctx.model.layers if x.def_.id == lid).def_.no_business() else f"too few companies for a median {what}"
 
 
 def small_parts(ctx: Ctx) -> list[str]:
@@ -152,7 +157,7 @@ def economics(ctx: Ctx) -> DocSection | None:
                 ("roce", f"layer:{lid}:roce:median"), ("roe", f"layer:{lid}:roe:median")]
     rows, ks = _layer_table(ctx, keys, whole=True)
     blocks.insert(1, S.table("economics_table", "Margins and returns, part by part", _cols(ks), rows,
-                             "Medians of each part's companies; Together is the part's EBITDA over its revenue.", span=_span(ctx),
+                             "Medians of each part's companies; Together is its companies' EBITDA over their revenue.", span=_span(ctx),
                              priority=_tprio(ctx)))
     from . import pictures as P
     if (got := P.profit_pool(ctx)) is not None:      # deck241: who makes the profit; the margins, part by part, in a table right behind it
@@ -181,7 +186,7 @@ def size_valuation(ctx: Ctx) -> DocSection | None:
     # ov r1 (Payment platforms and crypto exchanges, $74.4 bn of two companies, on neither the chart nor its table): a sum needs no three companies
     shown = {x.def_.id for x in counted_layers(ctx)}
     worth = [x for x in m.layers if x.def_.id in shown or usable(ctx, f"layer:{x.def_.id}:cap:sum")]
-    dropped += [{"member": lid, "why": "too few companies for a median P/E"} for lid in small_parts(ctx)]
+    dropped += [{"member": lid, "why": why_small(ctx, lid, "P/E")} for lid in small_parts(ctx)]
     caps = [{"key": x.def_.id, "name": x.def_.name, "value": raw(ctx, f"layer:{x.def_.id}:cap:sum"),
              "cell": S.ref_cell(m, f"layer:{x.def_.id}:cap:sum")} for x in worth if usable(ctx, f"layer:{x.def_.id}:cap:sum")]
     if not items and not caps:

@@ -10,6 +10,7 @@ from .. import spec as S
 from ..refs import abroad_counted
 from ..refs import usable as ref_usable
 from ...figures import consolidation
+from ...universe import part_fit as PF
 from ...universe.roles import FLOOR_SAYS
 
 FLOOR_WHY = "adjacent, under the size and quality floor"
@@ -33,7 +34,7 @@ def _band(key: str, text: str, col: str = "name") -> dict:
 def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: list[tuple[str, list[str]]] | None = None):
     """The marks a figure may carry, who is counted, and what each measure of the lens means (the how-to-read page's legend, design round
     1: kept, as one table here, two to a page)."""
-    from .lens import extended_figure, kpi_rows
+    from .lens import any_company, extended_figure, has_figure, kpi_rows
     from .overview import LEGEND
     from ...narrative.blurbs import plain
     rows = [_band("band:marks", "Marks used in this document", "mark")]
@@ -44,7 +45,10 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
         # lens174: an extended measure (not on the lens page) with its median, or that none is stored, after its definition
         rows += [S.row(f"kpi:{k['id']}", {"mark": S.text_cell(k["name"]),
                                           "means": S.text_cell(k["definition"]) if k.get("core", True) else
-                                          [{"text": k["definition"].rstrip(".") + "."}] + extended_figure(ctx, k)}) for k in kpis]
+                                          [{"text": k["definition"].rstrip(".") + "."}] + extended_figure(ctx, k)}) for k in kpis if has_figure(ctx.model, k)]
+        # ov266: a measure no company has is named, not explained one by one (a page and a half of "Not stored for any company counted")
+        if none := [k for k in kpis if not has_figure(ctx.model, k)]:
+            rows.append(S.row("kpi:none", {"mark": S.text_cell("Not stored"), "means": S.text_cell(f"For {any_company(ctx.model, none)}: {', '.join(k['name'] for k in none)}.")}))
     if marked:                 # each marked figure of the companies' table, with what its mark says (f4 round 2's notes)
         rows.append(_band("band:marked", "Figures to read with care, and why", "mark"))
         rows += [S.row(f"marked:{sym}:{k}", {"mark": {"text": f"{S.name_cell(ctx.model, sym)['text']}, {plain(S.fmt.label(k))}", "name": sym},
@@ -52,6 +56,9 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
     if (once := counted_once(ctx.model)):          # ov r1: whoever adds up the table finds the totals, and why two rows are in them once
         rows.append(_band("band:once", "Companies whose figures are in another's here, and in the totals once", "mark"))
         rows += once
+    if (seg := counted_by_segment(ctx.model)):
+        rows.append(_band("band:counted", "Groups counted by one of their businesses, not whole", "mark"))
+        rows += seg
     if (far := by_cap(ctx, abroad_counted(ctx.model))):        # counted, their Form 20-F or 40-F figures turned into dollars
         rows.append(_band("band:abroad", "Foreign filers: companies counted that file with the SEC as foreign companies", "mark"))
         rows += names_rows(ctx.model, "abroad", "Figures in dollars, from the annual report they file with the SEC", far, cols=("mark", "means"))
@@ -82,6 +89,23 @@ def counted_once(m) -> list[dict]:
     return out
 
 
+def counted_by_segment(m) -> list[dict]:
+    """A row for each group the totals take by its business of the theme's: the table prints the whole company, so its rows came to more than the total under
+    them and nothing said why (a theme of 97 companies: ₹19.13 lakh cr printed, its rows came to ₹21.17 lakh cr). app/adds_up reads these rows too."""
+    from ...model.build import by_segment
+    out = []
+    for s, (name, rev, cap) in by_segment(m).items():
+        means = [{"text": f"Counted by its {name} business: "}]
+        if rev is not None:
+            means += [S.ref_cell(m, f"co:{s}:counted:revenue"), {"text": " of its revenue"}]
+        if cap is not None:
+            means += [{"text": " and "}] * (rev is not None) + [S.ref_cell(m, f"co:{s}:counted:cap"), {"text": " of its market value, the same share of it,"}]
+        means.append({"text": " is in the totals. Its margins and returns are the whole group's, so they are in no median." if cap is None or rev is None else
+                      " are in the totals. Its margins and returns are the whole group's, so they are in no median."})
+        out.append(S.row(f"counted:{s}", {"mark": S.name_cell(m, s), "means": means}))
+    return out
+
+
 def listed_why(m, x, s: str) -> str:
     """Why a company listed with the part `x` is not counted (the appendix's bands; wb211: the workbook's list too)."""
     d = m.companies[s].decision
@@ -91,6 +115,8 @@ def listed_why(m, x, s: str) -> str:
         return FLOOR_WHY          # vet round 2: one compact line, after the others
     if d.role == "adjacent" and any(str(r).startswith(consolidation.SAME_SAYS) for r in d.reasons):
         return "the same accounts as another company here, counted once"
+    if d.role == "adjacent" and (said := next((words[0] for start, words in PF.LISTED.items() if any(str(r).startswith(start) for r in d.reasons)), "")):
+        return said
     if d.role == "adjacent":      # rel225: the reason in a reader's words
         from .overview import ABROAD, PART, left_out_kind
         said = {ABROAD: "based abroad, with no annual report at the SEC", PART: "only one of their segments is the theme's business"}.get(left_out_kind(d))

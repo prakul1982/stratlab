@@ -92,6 +92,9 @@ class Evidence(Contract):
     hash: str = ""
 
 
+LIST_ONLY = 10 ** 6            # a floor no part reaches: its companies are of several businesses, so they are a list with totals, no median, share or rank
+
+
 class LayerDef(Contract):
     """A layer's contract (M2): its name (6 words or fewer, one business, theme acronyms kept), whether it is the theme's core business or
     adjacent to it, its lens family, its definition and what it includes and excludes, its order on the page, and its member floor (M5)."""
@@ -106,6 +109,10 @@ class LayerDef(Contract):
     min_members: int = 3
     family_by: str = ""                 # R217: what settled `family` (lens/placing: companies | name | theme | none); "" not settled
     family_why: str = ""                # and the evidence, in words
+
+    def no_business(self) -> bool:
+        """Whether the part is no business of its own ("Other companies")."""
+        return self.min_members >= LIST_ONLY
 
 
 class MembershipDecision(Contract):

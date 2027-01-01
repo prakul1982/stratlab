@@ -419,7 +419,7 @@
   ],
   "ENNATURE": [
    "core",
-   "Active ingredient and intermediate makers",
+   "Other companies",
    "high"
   ],
   "EPL": [
@@ -1161,7 +1161,7 @@
  "layers": [
   {
    "id": "active-ingredient-and-intermediate-makers",
-   "members": 41,
+   "members": 40,
    "name": "Active ingredient and intermediate makers",
    "role": "core"
   },
@@ -1200,6 +1200,12 @@
    "members": 0,
    "name": "Distribution and trading",
    "role": "adjacent"
+  },
+  {
+   "id": "other",
+   "members": 1,
+   "name": "Other companies",
+   "role": "core"
   }
  ],
  "membership_by": [

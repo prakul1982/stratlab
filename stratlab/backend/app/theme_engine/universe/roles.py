@@ -15,6 +15,7 @@ from ...intel.theme_data import ABROAD_COUNTED
 from .. import hashing, versions
 from ..contracts import DataGap, Evidence, LayerDef, MembershipDecision, RecallItem, SourceRef
 from .candidates import Cand
+from . import text as T
 from .classify import Ctx, Verdict, best_layer, evidence_hash
 
 LAYERED = ("core", "adjacent", "conglomerate_segment")
@@ -44,6 +45,10 @@ def decision_of(v: Verdict, c: Cand, ctx: Ctx) -> MembershipDecision:
                            hash=hashing.content_hash(v.quote)))
     for kind, text in v.evidence:
         ev.append(Evidence(kind=EVIDENCE_KIND.get(kind, "filing"), text=str(text), hash=hashing.content_hash(str(text))))
+    if v.quote and not v.of_part:          # ov266 (an electrical engineer under fuel retail, "checked in its own words"): its place rests on what else placed it
+        ind = (c.industry or [""])[-1]
+        ev = (ev[1:] or [Evidence(kind="industry_code", text=ind) if ind and any(T.norm(ind) == T.norm(i) for i in ctx.theme_industries)
+                         else Evidence(kind="index_list", text="the theme's map places it in this part")]) + ev[:1]
     layer = v.layer if v.role in LAYERED else None
     if v.role in LAYERED and ctx.layer(layer) is None:
         layer = best_layer(c, ctx, v.quote)

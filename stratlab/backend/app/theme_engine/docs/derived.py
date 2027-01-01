@@ -48,6 +48,8 @@ def pool(model, lid: str) -> tuple[float, float, int] | None:
     n = 0
     for s in (x.members if x else []):
         r, m = fig(model, s, "revenue"), fig(model, s, "ebitda")
+        if model.companies[s].decision.role == "conglomerate_segment":
+            continue          # a group counted by one business files no margin of it: its whole sales were drawn in a part they aren't in
         if r is None or m is None or r <= 0:
             continue
         sales, profit, n = sales + r, profit + r * m / 100.0, n + 1
@@ -148,7 +150,7 @@ def resolve(model, ref: str):
         inside = {n["symbol"] for n in (total.extra.get("netted") if total is not None else None) or []}
         return R(max(0, sum(1 for s in x.members if s not in inside and (fig(model, s, "revenue") or 0) > 0) - 1), "count")
     if what == "capn":
-        return R(sum(1 for x in model.layers for s in x.members if (fig(model, s, "cap") or 0) > 0), "count")
+        return R(sum(1 for x in model.layers for s in x.members if (fig(model, s, refs.in_part(model, s, "cap").split(":", 2)[2]) or 0) > 0), "count")
     sign = "$" if model.header.region == "US" else "₹"
     if what == "hundred":
         return R(f"{sign}100", "text")

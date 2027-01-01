@@ -10,6 +10,7 @@ from __future__ import annotations
 from ..contracts import ThemeModel
 from ..docs import refs
 from . import text as T
+from .layer_text import counted_whole
 
 N = "{agg:theme:members:count|company|companies}"
 P = "{agg:model:layers|part|parts}"
@@ -23,18 +24,18 @@ TEMPLATES: dict[str, list[str]] = {
     # polish171 (live hospitals: "7 parts make it up, 4 with companies counted; 50 companies counted..."): the cover leads with its finding,
     # the companies counted and their size; the parts follow it (every page counts them one way, vet round 2), and the parts with no
     # company counted are said under the findings and on the value chain's page
-    "cover": [f"{{theme}}: {N} counted, with revenue of {{agg:theme:revenue:sum}} and a market value of {{agg:theme:cap:sum}}; {PMI}{WITH}",
-              f"{{theme}}: {N} counted, with revenue of {{agg:theme:revenue:sum}}; {PMI}{WITH}",
+    "cover": [f"{{theme}}: {N} <WHOLE>, with revenue of {{agg:theme:revenue:sum}} and a market value of {{agg:theme:cap:sum}}; {PMI}{WITH}",
+              f"{{theme}}: {N} <WHOLE>, with revenue of {{agg:theme:revenue:sum}}; {PMI}{WITH}",
               f"{{theme}}: {N} counted; {PMI}{WITH}",
               "{theme}: the companies, the parts they make up and their figures"],
     "how_to_read": ["How to read this document: what is counted, what each mark means and the source of each figure"],
     "findings": ["What the figures show: the largest part, the margins, the valuation and the questions they raise"],
-    "value_chain": [f"{PM} {{theme}}{WITH}; the largest by revenue is {{layer:<L>}}, with {{agg:layer:<L>:revenue:sum}}",
+    "value_chain": [f"{PM} {{theme}}{WITH}; the largest by revenue is {{layer:<L>}}, its companies' {{agg:layer:<L>:revenue:sum}} <WHOLE>",
                     f"{PM} {{theme}}{WITH}; {N} counted",
                     "The parts that make up the theme"],
-    "layer": ["In {layer:<L>}, {name:<S>} leads with {agg:co:<S>:share:<L>} of the part's {agg:layer:<L>:revenue:sum} revenue; its median "
+    "layer": ["In {layer:<L>}, {name:<S>} leads with {agg:co:<S>:share:<L>} of its companies' {agg:layer:<L>:revenue:sum} revenue, <WHOLE>; their median "
               "EBITDA margin is {agg:layer:<L>:ebitda:median}",
-              "In {layer:<L>}, {name:<S>} leads with {agg:co:<S>:share:<L>} of the part's {agg:layer:<L>:revenue:sum} revenue; its median "
+              "In {layer:<L>}, {name:<S>} leads with {agg:co:<S>:share:<L>} of its companies' {agg:layer:<L>:revenue:sum} revenue, <WHOLE>; their median "
               "return on assets is {agg:layer:<L>:roa:median}",
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}, revenue {agg:layer:<L>:revenue:sum}, median EBITDA margin "
               "{agg:layer:<L>:ebitda:median}",
@@ -151,6 +152,7 @@ def headline(kind: str, model: ThemeModel, **params) -> list[dict]:
     from ..docs import refs
     if kind in ("lens_means", "lens_means_main") and refs.value(model, "lens:kpis_populated:count") == 0:
         kind += "_none"          # ov r1 ("the companies counted disclose 0 of the 9 measures"): what was not found is not what they do not disclose
+    params = {"WHOLE": counted_whole(model, params.get("L") if params.get("L") in {x.def_.id for x in model.layers} else None), **params}
     templates = TEMPLATES.get(kind, [kind.replace("_", " ").capitalize()])
     if refs.value(model, "model:layers") == refs.value(model, "model:layers:counted"):
         templates = [t.replace(WITH, "") for t in templates]
@@ -206,13 +208,12 @@ def busiest_quarter(model: ThemeModel) -> str | None:
 
 
 def largest_layer(model: ThemeModel) -> str | None:
-    """The largest part by revenue, of every part with a company counted (rel236: a part of two companies has its total too)."""
-    best = None
-    for x in model.layers:
-        v = refs.value(model, f"layer:{x.def_.id}:revenue:sum")
-        if isinstance(v, (int, float)) and (best is None or v > best[0]):
-            best = (v, x.def_.id)
-    return best[1] if best else None
+    """The largest part by revenue, of every part with a company counted (rel236: a part of two companies has its total too). None where companies of several businesses,
+    listed together, have more than any part: "the largest" beside their bar is not true, and they are no part to name."""
+    at = {x.def_.id: refs.value(model, f"layer:{x.def_.id}:revenue:sum") for x in model.layers}
+    at = {k: v for k, v in at.items() if isinstance(v, (int, float))}
+    best = max(at, key=at.get, default=None)
+    return best if best and not next(x for x in model.layers if x.def_.id == best).def_.no_business() else None
 
 
 def _counted(model: ThemeModel) -> list[str]:

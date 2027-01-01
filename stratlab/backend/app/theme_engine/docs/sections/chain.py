@@ -126,7 +126,7 @@ def value_chain(ctx: Ctx) -> DocSection | None:
     blocks = [drawn] if drawn is not None else [S.visual("value_chain", "chain", "The parts and their largest companies", {"stages": st, "members": [x["key"] for x in st]},
                        "Each arrow is one part of the theme; under it, its companies counted, their "
                        "revenue and the largest of them.", min_h=1.6)]
-    if len(shown) <= TABLE_PARTS and (t := chain_table(ctx)) is not None:
+    if sum(not x.def_.no_business() for x in shown) <= TABLE_PARTS and (t := chain_table(ctx)) is not None:          # ov266: "Other companies" is a list, no seventh part
         blocks.append(t if drawn is None else t.model_copy(update={"priority": 3}))          # a few parts: their sizes in a table under the arrows (many parts: the arrows fill the page)
     empty = [x for x in shown_layers(ctx) if not x.members]
     if empty:                   # a part with no company counted: named in one line, its listed companies in the appendix
@@ -169,7 +169,7 @@ def chain_table(ctx: Ctx, compact: bool = False) -> "S.Block | None":
     if compact:
         cols = [c for c in cols if c["id"] != "cap"]
     return S.table("chain_table", "Each part's size", cols, rows,
-                   "A part of fewer than three companies has its totals and no median.")
+                   LT.no_median(m))
 
 
 def S_count(ctx: Ctx, ref: str, one: str, many: str) -> list[dict]:
@@ -242,8 +242,8 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
         items = []
         for s in with_rev:
             share = f"co:{s}:share:{lid}"
-            items.append({"key": s, "name": S.name_cell(m, s)["text"], "value": raw(ctx, f"co:{s}:revenue"),
-                          "cell": S.ref_cell(m, f"co:{s}:revenue"), **({"share": S.ref_cell(m, share)} if refs.usable(m, share) else {})})
+            items.append({"key": s, "name": S.name_cell(m, s)["text"], "value": raw(ctx, refs.in_part(m, s, "revenue")),
+                          "cell": S.ref_cell(m, refs.in_part(m, s, "revenue")), **({"share": S.ref_cell(m, share)} if refs.usable(m, share) else {})})
         if items:
             blocks.append(S.visual("share_bars", f"leaders:{lid}", "The largest by revenue", {"items": items, "top_n": TOP_N,
                                                                                              "members": with_rev, "dropped": dropped,
@@ -267,6 +267,8 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
             blocks.append(S.words(f"credit:{lid}", by, priority=2))
     what = [t for t in (LT.what(m, lid), LT.scope(m, lid), LT.role_line(m, lid)) if t]
     spans = [{"text": " ".join(what)}] if what else []
+    if by := P.by_business(ctx, top, " is counted in it by ", " are counted in it by "):          # (the table above prints the whole group)
+        spans += by if spans else [{"text": by[0]["text"].lstrip()}, *by[1:]]
     if x.adjacent:
         # sweep198 (US consumer retail: "Listed with it but not counted: ..., 707 Cayman Holdings" failed C1, P0): each company is said by
         # its name span, its digits part of the name, never a figure
