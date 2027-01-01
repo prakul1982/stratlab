@@ -9,6 +9,26 @@ EARLY_DAYS = 5           # R211: a period ending in these first days of a month 
 NEAR_DAYS = 10           # ...and a quarter ending this near one of its fiscal year's quarter months is that month's
 
 
+def sales_change(now: float | None, before: float | None) -> float | None:
+    """Release 264: the change of sales on a period before, in %, or None where it isn't one: on nil or less (a trader whose quarter's dealings lost money), or to less than
+    nil (Lasa Supergenerics' quarter to Mar 2026, -0.13 as filed: goods taken back over goods sold; its page said -100.3% on a year before)."""
+    return None if now is None or before is None or before <= 0 or now < 0 else (now / before - 1) * 100
+
+
+SHOWN = {"pl": 5, "quarters": 8}          # the years and quarters a page prints
+
+
+def below_nil_note(p: dict) -> str:
+    """Release 264: what a page says beside sales it prints below nil, as filed: a reader takes them for a mistake else. `p`: a company's tables, India's or a US one's."""
+    named = []
+    for t, n in SHOWN.items():
+        cols, rows = (p.get(t) or {}).get("cols") or [], (p.get(t) or {}).get("rows") or {}
+        sales = next((v for k, v in rows.items() if str(k).startswith(("Sales", "Revenue")) and "growth" not in str(k)), None) or []
+        at = [(str(c), v) for c, v in zip(cols, sales) if str(c).strip().upper() != "TTM"][-n:]
+        named += [c if t == "pl" else f"the {c} quarter" for c, v in at if v is not None and round(v, 2) < 0]
+    return f"Revenue below nil for {', '.join(named)} is as the company filed it: more was taken back or lost than was earned." if named else ""
+
+
 def _last_day(y: int, m: int) -> date:
     y, m = y + (m - 1) // 12, (m - 1) % 12 + 1
     return date(y, m, monthrange(y, m)[1])

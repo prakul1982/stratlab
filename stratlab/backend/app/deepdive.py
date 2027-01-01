@@ -8,7 +8,7 @@ import re
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, half_years, year_ends
+from . import data_rules, db, half_years, year_ends
 from .data_rules import EARLY_DAYS, capex_misread
 from .ai_providers import AIError, complete, extract_json, salvage_items
 from .docs import pdf_links, quote_found, ranked_windows, windows
@@ -237,7 +237,7 @@ def numbers(p: dict) -> dict:
     for i, c in enumerate(qcols):
         m = _month(c)
         j = (at.get((m[0] - 1, m[1])) if dated else i - 4 if i >= 4 else None)
-        yoy = (qs[i] / qs[j] - 1) * 100 if j is not None and i < len(qs) and j < len(qs) and qs[i] and qs[j] else None
+        yoy = data_rules.sales_change(qs[i], qs[j]) if j is not None and i < len(qs) and j < len(qs) else None
         quarters.append({"quarter": c, "sales": qs[i] if i < len(qs) else None, "profit": qp[i] if i < len(qp) else None,
                          "opm": qo[i] if i < len(qo) else None, "sales_yoy": round(yoy, 1) if yoy is not None else None,
                          "op": q_op[i] if i < len(q_op) else None, "op_income": _op_income(q_filed, q_op, q_dep, i, bank)})

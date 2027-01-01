@@ -3,6 +3,12 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## Release 264
+India against what the companies filed with the exchange (the results filings in XBRL, the same reader the company decks use), year and quarters.
+- Done (sales below nil): Lasa's quarter to Mar 2026 (-0.13) is as filed, its year less its nine months; it stays, with a sentence that says so, India and US. A change of sales to or from
+  a figure below nil is no growth (it was "-100.3%"), and no net margin is taken on one (data_rules.sales_change, below_nil_note).
+- Next: about 150 companies set against their filings (the lab: infetch.py, incmp.py), a rule for each kind of difference, then the freeze.
+
 ## Release 263 (round 45, from 1 Jan 2027), under the same versions
 
 - Done (a): two lines of capital spending are added where the investing section needs both (Alliant Energy: 2,483, not 2,277); wells bought from others are never added to the

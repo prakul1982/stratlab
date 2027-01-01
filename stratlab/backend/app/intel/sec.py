@@ -16,6 +16,7 @@ from typing import NamedTuple
 
 import httpx
 
+from .. import data_rules
 from ..data_rules import fiscal_month_end, period_label
 from .. import figure_scale, old_quarters
 from . import statings, us_cash
@@ -3243,6 +3244,8 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
         out["website"] = subs["website"]
     if scale_out:
         out["scale_left_out"], out["scale_note"] = scale_out, figure_scale.note(scale_out)
+    if said := data_rules.below_nil_note(out):
+        out["sales_note"] = " ".join(x for x in (out.get("sales_note"), said) if x)
     return old_quarters.tables(figure_scale.tables_checked(out))
 
 
