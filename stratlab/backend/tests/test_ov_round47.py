@@ -1,7 +1,9 @@
 """Release 265 (round 47): year ends that moved, in the last three places that took a growth rate by the column's number or order."""
 from datetime import date
 
-from app import year_ends
+import pytest
+
+from app import data_rules, year_ends
 from app.company_engine.contracts import NotComparable, Statements, YearCol
 from app.company_engine.figures import sector
 from app.company_engine.model import ratios as R
@@ -132,3 +134,69 @@ def test_a_shareholders_loss_is_asked_of_their_other_lines():
     said = sec.lost_by(f, "USD", lambda cs: {}, (340, 380))
     assert said(end, -3.95e6) and not said(end, -2e6)
     assert sec.either_note(["Dec 2025"]).startswith("Net profit isn't shown for Dec 2025") and sec.either_note([]) == ""
+
+
+def test_a_combined_companys_old_words_are_never_said_of_it(monkeypatch):
+    """REalloys, rare-earth metals, "provides its subscribing members with a fully interactive audio and text based social media platform": its last annual report is the
+    business's it was. None of its stored words is read for any page while the page says that the years filed are another company's."""
+    from app import what_it_does as W
+    from app.intel import routes, theme_routes as T
+    words = {"about": "REalloys provides its subscribing members with a fully interactive audio and text based social media platform.", "was_about": "x y z", "at": "2026-12-01T00:00:00+00:00"}
+    pages = {"ALOY": {"no_numbers": f"Since its report of 13 Nov 2026 {sec.ANOTHERS_YEARS}"}, "KO": {}}
+    monkeypatch.setattr(routes, "public_facts", lambda r, s: pages.get(s))
+    monkeypatch.setattr(routes, "index_rows", lambda r: [{"symbol": "KO", "name": "Coca-Cola", "sales": 1.0}])
+    monkeypatch.setattr(T, "FORMER_CACHE", T.TTLCache(max_items=10, max_bytes=10_000))
+    monkeypatch.setattr(T, "_with_years", {"at": 0.0, "syms": set()})
+    monkeypatch.setattr(T, "own_filings", lambda r, s: "")
+    got, cut = T.own_got("US", "ALOY", words, "REalloys Inc.")
+    assert cut and not got["about"] and "was_about" not in got and got["other"].startswith("REalloys provides")
+    assert T.evidence_reader("US", {"ALOY": "REalloys Inc."})(["ALOY"])[0].get("ALOY") is None          # and nothing is read for it again
+    W._cache.clear()
+    assert W.said("US", "ALOY", words["about"], name="REalloys Inc.") is None
+    kept = {"about": "The Coca-Cola Company makes soft drinks.", "at": words["at"]}
+    assert T.own_got("US", "KO", kept, "Coca-Cola")[0]["about"] and not T.of_former_business("US", "KO") and not T.of_former_business("IN", "ALOY")
+
+
+def test_a_margins_page_names_the_year_its_figures_are_of():
+    """GCT Semiconductor: "Margins and returns" over lines that end at Dec 2024, in a deck of Dec 2025."""
+    from tests.company_engine import fake_company as F
+    from app.company_engine.narrative import headlines as H
+    m = F.cement()
+    was, last = [y.label for y in m.statements.years][-2:]
+    def title(*none):
+        series = {k: [*v[:-1], None] if k in none else v for k, v in m.ratios.series.items()}
+        return H.joined(H.margins(m.model_copy(update={"ratios": m.ratios.model_copy(update={"series": series})}), m.header.symbol, last, False))
+    assert title().startswith("The EBITDA margin was ") and f"in {last}" in title()
+    t = title(*m.ratios.series)
+    assert f" in {was}; the figures of {last} give none that can be read" in t and t.startswith("The EBITDA margin was ")
+
+
+def india(years: dict, quarters: list, last="Sep 2026"):
+    """An Indian company's tables: yearly sales by column, quarterly ones up to `last`."""
+    m = year_ends.month(last)
+    name = lambda x: f"{'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[(x - 1) % 12]} {(x - 1) // 12}"          # noqa: E731
+    cols = [name(m - 3 * i) for i in range(len(quarters))][::-1]
+    return {"pl": {"cols": [*years, "TTM"], "rows": {"Sales": [*years.values(), 1.0], "Net Profit": [1.0] * (len(years) + 1)}}, "growth": {"sales": {"3 Years": -19.0}, "profit": {}, "roe": {"3 Years": 9.0}},
+            "cashflow": {"cols": list(years), "rows": {"Cash from Operating Activity": [2.0] * len(years)}}, "quarters": {"cols": cols, "rows": {"Sales": quarters}}}
+
+
+@pytest.mark.parametrize("name,years,quarters,first_year,first_quarter", [
+    ("VEDL", {"Mar 2023": 147308, "Mar 2024": 143727, "Mar 2025": 62717, "Mar 2026": 78437},
+     [38945, 35541, 35509, 35764, 37634, 17063, 16686, 15754, 16736, 21337, 24609, 24205, 26356], "Mar 2025", "Dec 2024"),
+    ("TMPV", {"Mar 2023": 345967, "Mar 2024": 434016, "Mar 2025": 366094, "Mar 2026": 335582},
+     [105129, 110577, 119033, 107102, 83656, 94472, 98377, 87677, 72349, 70108, 105447, 95799, 96920], "Mar 2025", "Sep 2024"),
+    ("QUESS", {"Mar 2023": 17158, "Mar 2024": 13695, "Mar 2025": 14967, "Mar 2026": 15305}, [4748, 4842, 3537, 3587, 3705, 4019, 3656, 3651, 3832, 3930, 3892, 4182, 4396], "Mar 2024", "Mar 2024"),
+    ("STARHEALTH", {"Mar 2023": 12000, "Mar 2024": 14021, "Mar 2025": 16101, "Mar 2026": 17825}, [3461, 3578, 3688, 3816, 4058, 4146, 4081, 4880, 4561, 4566, 4648, 5500, 5341], "Mar 2023", "Jun 2025"),
+    ("ONGC", {"Mar 2023": 632291, "Mar 2024": 601581, "Mar 2025": 612064, "Mar 2026": 608663},          # before and after excise duty in every year: no break
+     [147614, 167357, 172137, 168968, 159331, 167213, 167749, 163106, 157914, 167423, 173801, 204987, 198263], "Mar 2023", "Sep 2023"),
+    ("HDFCBANK", {"Mar 2023": 170754, "Mar 2024": 283649, "Mar 2025": 336367, "Mar 2026": 348615}, [75039, 78008, 79434, 81546, 83002, 85040, 86779, 87372, 86994, 87067, 87182, 90575, 95132], "Mar 2023", "Sep 2023"),
+    ("BEL", {"Mar 2023": 17734, "Mar 2024": 20268, "Mar 2025": 23769, "Mar 2026": 27000},          # most of its year comes in one quarter
+     [4009, 4162, 8564, 4244, 4605, 5771, 9149, 4440, 5792, 7154, 9614, 5500, 6400], "Mar 2023", "Sep 2023")])
+def test_nothing_is_compared_across_two_bases_of_an_indian_companys_sales(name, years, quarters, first_year, first_quarter):
+    p = india(years, quarters)
+    got = data_rules.one_basis(p)
+    assert (got["pl"]["cols"][0], got["quarters"]["cols"][0]) == (first_year, first_quarter), name
+    assert all(len(v) == len(got[t]["cols"]) for t in ("pl", "cashflow", "quarters") for v in got[t]["rows"].values()) and got["pl"]["cols"][-1] == "TTM"
+    gone = got.get("basis_gone", "")
+    assert (got is p) == (not gone) and (first_year == "Mar 2023" or f"the years before {first_year}" in gone and not got["growth"]["sales"] and got["growth"]["roe"] and got["cashflow"]["cols"][0] == first_year)
+    assert first_quarter == "Sep 2023" or f"the quarters before {first_quarter}" in gone

@@ -90,8 +90,8 @@ def margins(ctx: Ctx):
     if not (ctx.lender or ctx.insurer) and any(usable(ctx, f"rs:operating_margin@{y}") for y in lab):
         want.insert(1, ("Operating margin", "rs:operating_margin"))          # rel225: a US company's own, after depreciation, beside its EBITDA margin
     groups = [g for g in (group(ctx, n, p, lab) for n, p in want) if g]
-    if not groups:
-        ctx.omit("margins", "no margin or return is stored for two years or more")
+    if not any(p["label"] in lab[-2:] for g in groups for p in g["points"]):          # (a page that ends three years back says nothing of the company now)
+        ctx.omit("margins", "no margin or return is stored for two years or more, one of them of the last two")
         return None
     blocks = [S.visual("small_multiples", "margins", "Margins and returns by year", {"groups": groups, "shared": False, "cols": min(2, len(groups))},
                        "A small chart a measure, each on its own scale, a point a year.", min_h=3.4)]

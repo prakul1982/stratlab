@@ -35,6 +35,82 @@ def excise_note(p: dict) -> str:
 QUARTERS_APART = .03                      # four quarters and their year this far apart are stated on two bases, not rounded
 
 
+ANOTHER_BASIS, QUARTER_BASIS = 1.1, .05          # the years before, and the quarters before, are left out from here (1.1: as for a US company)
+MOVED_WITH = .015                               # a year and its quarters grew alike, to this
+NEAR_ITS_YEAR = .25                              # a quarter this near a fourth of its restated year is on the year's basis
+
+
+def _quarters_over(year: float | None, four: list) -> float | None:
+    """A year's four quarters over its own sales. With the first of them off the table: only where the three there are of one size and leave it far less, or far more, than any of them
+    (Quess' Mar 2024: 568 for a quarter between 4,842 and 3,537), by a quarter like the middle one; None where nothing can be told."""
+    got = [x for x in four if x is not None]
+    if not year or year <= 0 or len(got) < 3 or len(got) == 3 and four[0] is not None or min(got) < 0:
+        return None
+    if len(got) == 4:
+        return sum(got) / year
+    left = year - sum(got)
+    if left < -QUARTERS_APART * year or min(got) > 0 and max(got) / min(got) < 2 and not .6 * min(got) <= left <= 2 * max(got):
+        return (sum(got) + sorted(got)[1]) / year
+    return None
+
+
+def one_basis(p: dict) -> dict:
+    """Release 265 (Vedanta, its aluminium, power and oil businesses split off: 1,43,727 for Mar 2024 as first filed beside 62,717 for Mar 2025 without them, "-52.0% on a year before"
+    under four quarters and -18.9% a year over three years, none of them a fall of its sales; Tata Motors, Quess, Raymond, ABFRL, Siemens). A year whose four quarters don't add up to
+    it is stated on another basis than they are. A year before the newest was given again by the next annual report, and no report gives the years before it on that basis; the newest
+    year's quarters were given again by the next year's reports, and the year before's were not. What stands on the old basis is left out, as for a US company (sec.new_basis), so that
+    no growth, chart or return is taken across the two, and the page says so. A year as far from its quarters as the next one is (ONGC, NCL: one before excise duty, one after) is no break."""
+    pl, q = p.get("pl") or {}, p.get("quarters") or {}
+    clean = lambda t: [" ".join(str(c).split()) for c in t.get("cols") or []]          # noqa: E731
+    cols, qcols = clean(pl), clean(q)
+    sales = {m: v for c, v in zip(qcols, year_ends.sales_row(q)) if (m := year_ends.month(c))}
+    years = [(c, year_ends.month(c), v) for c, v in zip(cols, year_ends.sales_row(pl)) if c.upper() != "TTM" and year_ends.month(c) and not year_ends.part(c)]
+    over = {m: _quarters_over(v, [sales.get(m - back) for back in (9, 6, 3, 0)]) for _, m, v in years}
+    far = lambda m, v: (x := over.get(m)) is not None and x > .1 and abs(x - 1) > QUARTERS_APART and abs(x * v - v) > 2.1          # noqa: E731
+    from_year = from_quarter = None
+    for n, ((c, m, v), after) in enumerate(zip(years, years[1:])):
+        if not far(m, v) or over.get(after[1]) is None or max(over[m] / over[after[1]], over[after[1]] / over[m]) <= 1 + QUARTERS_APART:
+            continue
+        four, before = [sales.get(m - back) for back in (9, 6, 3, 0)], years[n - 1] if n else None
+        near = [x is not None and abs(x / (v / 4) - 1) <= NEAR_ITS_YEAR for x in four]
+        both = [(x, sales[m - back - 12]) for x, back in zip(four, (9, 6, 3, 0)) if x is not None and sales.get(m - back - 12) is not None]
+        moved = before and before[2] and len(both) >= 3 and sum(y for _, y in both) > 0 and abs(v / before[2] / (sum(x for x, _ in both) / sum(y for _, y in both)) - 1) <= MOVED_WITH
+        old = min(back for back, ok in zip((9, 6, 3, 0), near) if back == 9 or not ok)          # the quarters given again are the last ones, or the four would add up to it
+        first = [x for x, back in zip(four, (9, 6, 3, 0)) if back >= old and x is not None]
+        # a business gone from the year: the quarters as first filed are more than the year leaves them by far, though the four are near it (Tata Motors' Mar 2025)
+        gone_from = over[m] > 1 and None not in four and sum(first) > ANOTHER_BASIS * (v - sum(four) + sum(first)) and not moved
+        if abs(over[m] - 1) <= ANOTHER_BASIS - 1 and not gone_from:
+            continue          # a few per cent: the page says it (quarters_apart_note) and keeps its years
+        on, then = four[3], sales.get(m + 3)
+        if moved:
+            from_year, from_quarter = after[:2], m + 1          # it moved with its quarters since the year before (Shriram Finance): as first filed, and the next year is the new basis
+        elif not any(near) and on and then and on > 0 and abs(then / on - 1) <= NEAR_ITS_YEAR:
+            from_year, from_quarter = after[:2], from_quarter or years[0][1] - 11          # its quarters run on into the next year's and it is like none of them (Poonawalla): the year alone is off
+        else:
+            # (more in the year than in its quarters, as levies or a business taken in: which quarters have it can't be told)
+            from_year, from_quarter = (c, m), m + 1 if over[m] < 1 else m - old + 1
+    if len(years) > 1 and far(*years[-1][1:]) and (x := over.get(years[-2][1])) is not None and max(x / over[years[-1][1]], over[years[-1][1]] / x) > 1 + QUARTER_BASIS and abs(over[years[-1][1]] - 1) > QUARTER_BASIS:
+        from_quarter = years[-1][1] - 11
+    if not from_quarter:
+        return p
+
+    def since(t: dict, first: int) -> dict:
+        """A table's columns from a month on, the last twelve months' among them."""
+        keep = [i for i, c in enumerate(t.get("cols") or []) if (m := year_ends.month(c)) is None or m >= first]
+        return {**t, "cols": [t["cols"][i] for i in keep], "rows": {k: [v[i] if i < len(v) else None for i in keep] for k, v in (t.get("rows") or {}).items()}}
+    out = {**p, "quarters": since(q, from_quarter)}
+    gone = []
+    if from_year and from_year[1] > years[0][1]:
+        out |= {k: since(p[k], from_year[1]) for k in ("pl", "cashflow") if p.get(k)}
+        if p.get("growth"):
+            out["growth"] = {**p["growth"], "sales": {}, "profit": {}}          # (the source's own rates run over the years left out)
+        gone.append(f"the years before {from_year[0]}")
+    if len(out["quarters"]["cols"]) < len(qcols):
+        gone.append(f"the quarters before {out['quarters']['cols'][0]}")
+    return {**out, "basis_gone": f"Not shown: {' and '.join(gone)}. They were filed on another basis (before a business was split off or sold, a merger or a new accounting rule), and no "
+                                 "later filing gives them on the new one, so nothing here is compared with them."} if gone else p
+
+
 def quarters_apart_note(p: dict) -> str:
     """Release 264: what a page says where the four quarters of a year don't add up to the year, "" where they do. The source restates a quarter when a later
     filing gives it again and leaves the year as it was first filed (insurers moving to the new insurance accounts in 2026: Star Health's quarters to Mar

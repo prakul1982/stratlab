@@ -844,8 +844,8 @@ class Screener(Source):
             self.cache.set(("parsed", path), Packed.value((page, p)), 6 * 3600)
         if not p["ratios"]:
             return None
-        p = year_ends.with_short_years(p)
-        said, apart = " ".join(x for x in (data_rules.below_nil_note(p), data_rules.excise_note(p)) if x), data_rules.quarters_apart_note(p)
+        p = data_rules.one_basis(year_ends.with_short_years(p))
+        said, apart = " ".join(x for x in (data_rules.below_nil_note(p), data_rules.excise_note(p)) if x), p.pop("basis_gone", "") or data_rules.quarters_apart_note(p)
         return {**drop_impossible_margins(real_margins(fix_lender_margins(p))), **({"sales_note": said} if said else {}),
                 **({"restated_note": apart} if apart else {}), "url": f"https://www.screener.in{path}"}
 
