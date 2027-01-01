@@ -2285,10 +2285,13 @@ def _filed_for(facts: dict, unit: str, shortest: int, longest: int) -> dict[str,
 
 def _one_calendar(ends: list[str], filed: dict[str, str], apart: int) -> dict[str, str]:
     """{period end left out: the one that stands}: two periods of one length less than `apart` days from each other share months, and only one of them can be in a table
-    whose columns follow each other. The newer report's stands (a company that moved its year end states the year before it again on the new calendar)."""
+    whose columns follow each other. The one on the newest's calendar stands, then the newer report's (a company that moved its year end states the year before it again on the new one)."""
     kept: list[str] = []
     out: dict[str, str] = {}
-    for e in sorted(ends, key=lambda e: (filed.get(e, ""), e), reverse=True):
+    month = lambda e: date.fromisoformat(fiscal_month_end(e)).month          # noqa: E731
+    now = month(max(ends)) if ends else 0
+    every = 12 if apart > 200 else 3
+    for e in sorted(ends, key=lambda e: ((month(e) - now) % every == 0, filed.get(e, ""), e), reverse=True):
         near = min((k for k in kept if abs(_days(e, k)) < apart), key=lambda k: abs(_days(e, k)), default=None)
         if near is None:
             kept.append(e)
@@ -2489,11 +2492,14 @@ def drop_next_years(facts: dict) -> dict:
     (Burlington's of Mar 2025 tags the net profit of its year to Jan 2022 as $230.123 m, the next year's; the year's own is $408.839 m). Nor one month's under a quarter's
     dates too (Aimco's January 2026, its last before liquidation)."""
     out = dict(facts)
-    for ns in ("us-gaap", "ifrs-full"):
+    slipped: set[tuple[str, str]] = set()              # (report, year's end): of the amounts, for the figures a share (on their own a split restates them)
+    for ns, a_share in (("us-gaap", False), ("ifrs-full", False), ("us-gaap", True), ("ifrs-full", True)):
         changed = {}
-        for name, body in (facts.get(ns) or {}).items():
+        for name, body in (out.get(ns) or {}).items():
             units = {}
             for unit, rows in (body.get("units") or {}).items():
+                if unit in ("shares", "pure") or ("/" in unit) != a_share or a_share and not slipped:
+                    continue
                 by: dict[str, dict[str, tuple[int, float]]] = {}
                 for i, f in enumerate(rows):
                     if f.get("start") and f.get("val") and f.get("accn") and f.get("form") in ANNUAL and 340 <= _days(f["start"], f["end"]) <= 380:
@@ -2504,17 +2510,22 @@ def drop_next_years(facts: dict) -> dict:
                     ends = sorted(years)
                     for a, b in zip(ends, ends[1:]):
                         i, v = years[a]
-                        if v != years[b][1] or not 340 <= _days(a, b) <= 390 or len(f"{abs(v):.10g}".replace(".", "").strip("0")) < (2 if "/" in unit else 4):
+                        digits = len(f"{abs(v):.10g}".replace(".", "").strip("0"))
+                        if v != years[b][1] or not 340 <= _days(a, b) <= 390 or digits < (2 if a_share else 3):
                             continue
-                        before = [x[a][1] for k, x in by.items() if k != accn and a in x and (rows[x[a][0]].get("filed") or "") < (rows[i].get("filed") or "")]
-                        if before and not any(_alike(w, v) for w in before):
+                        if sum(x == v for _, x in years.values()) > 2:          # the same every year (GRAIL's amortisation)
+                            continue
+                        others = [(rows[x[a][0]].get("filed") or "", x[a][1]) for k, x in by.items() if k != accn and a in x]
+                        if (any(day < (rows[i].get("filed") or "") for day, _ in others) and all(abs(w - v) > (0.05 if digits > 3 else 0.5) * abs(v) for _, w in others)
+                                and (not a_share or (accn, a) in slipped)):
                             bad.add(i)
+                            slipped.add((accn, a))
                 if bad:
                     units[unit] = [f for i, f in enumerate(rows) if i not in bad]
             if units:
                 changed[name] = {**body, "units": {**body["units"], **units}}
         if changed:
-            out[ns] = {**facts[ns], **changed}
+            out[ns] = {**out[ns], **changed}
     return out
 
 
