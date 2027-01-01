@@ -353,7 +353,8 @@ def _gain(item: dict, why: str | None) -> dict:
     """acc131 (LIVE23A-004): a margin or growth rate on profit that is mostly a one-off gain shows "n/m (gain-driven)" with the reason, as the P/E does."""
     if not why:
         return item
-    return {**item, "value": None, "text": "n/m (gain-driven)", "note": f"Not meaningful: {why}"}
+    # (Release 266: Lasa's four losing quarters read "gain-driven")
+    return {**item, "value": None, "text": "n/m (a loss)" if why.endswith("are a loss") else "n/m (gain-driven)", "note": f"Not meaningful: {why}"}
 
 
 def _nm(item: dict, nm: dict | None, unit_word: str = "₹") -> dict:
@@ -2121,7 +2122,8 @@ class Research:
             # with the time of its last trade: a price from an earlier session is said as that session's, never "now"
             quote = {**{k: y.get(k) for k in ("price", "change", "change_pct", "high", "low", "prev_close", "volume", "at")}, "delayed": True}
             lo52, hi52 = y.get("low52") or lo52, y.get("high52") or hi52
-        traded = r.get("k1y")
+        # (a share the broker doesn't list has its year from the candles its chart draws: Lasa's read -64.4% on the card and -68%, the source's own, in the numbers)
+        traded = r.get("k1y") or (self._quiet_candles(_yahoo_in(code or sym)) if not inst and r.get("y") and not lean else None)
         if r.get("k1y"):
             # the year's range as the public page works it out: the candles of exactly the last 365 days (R12-003: the
             # last 252 candles reached 368 days back, to TITAN's ₹3,401.00), as the exchange printed them, the broker's

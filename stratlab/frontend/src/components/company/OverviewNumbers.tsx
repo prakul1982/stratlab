@@ -8,7 +8,7 @@ import { perWord, perWords } from "../../lib/halfYears";
 import { fmtDate } from "../../lib/format";
 import { HELP } from "../../lib/help";
 import { holderRowName, metricText, type Company, type Region } from "../../lib/research";
-import { holdersAge } from "../../lib/researchFormat";
+import { holdersAge, noFigures } from "../../lib/researchFormat";
 import { TYPED, useViewState } from "../../lib/viewState";
 import { bandIndustry, bandPosition } from "../../lib/bands";
 import { Info } from "../ui";
@@ -73,7 +73,7 @@ function KeyPart({ c, region, base, deepTo, read }: PartOf & { deepTo: string; r
                     <CsvButton name={`${c.symbol}-key-numbers`} label="Key numbers" columns={shownColumns(cols, view.cols)} rows={csvRows} />
                     {changed && <button type="button" className="viz-reset" onClick={() => reset(["vs", "group", "cols"])}>Reset</button>}
                   </ViewControls>} />)} />
-            {none.length > 0 && <p className="k-note" data-testid="no-figure">{none.map((r) => `${r.name}: ${r.m.text && r.m.text !== "n/m" ? `${r.m.text.replace(/^n\/m \((.*)\)$/, "no figure, $1")}. ` : "no figure. "}${r.m.note ?? ""}`.trim()).join(" ")}</p>}
+            {none.length > 0 && <p className="k-note" data-testid="no-figure">{noFigures(none.map((r) => ({ name: r.name, text: r.m.text, note: r.m.note })))}</p>}
           </ReportScope>) : <p className="k-small k-muted">No key numbers are stored for this company yet.</p>}</BehindPart> },
         { id: "co-every", name: "Every key number", count: rows.length, what: "In groups, with its notes and what each means", testId: "every-number", body: () => (
           <BehindPart label="Every key number" tools={<Link className="link k-small" to={deepTo}>10 years in the full analysis</Link>}>

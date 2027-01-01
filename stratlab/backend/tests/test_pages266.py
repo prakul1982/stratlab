@@ -40,3 +40,10 @@ def test_an_old_symbol_is_its_company_as_listed_now_on_every_part_of_its_page(mo
     monkeypatch.setattr(stock_pages, "renamed_to", lambda region, s: "ETERNAL" if (region, s) == ("IN", "ZOMATO") else None)
     for read in (routes.symbol_of, company_tables._symbol):
         assert read("zomato", "IN") == "ETERNAL" and read("ETERNAL", "IN") == "ETERNAL" and read("NEWCO", "IN") == "NEWCO" and read("ZOMATO", "US") == "ZOMATO"
+
+
+def test_four_losing_quarters_are_called_a_loss_not_a_gain():
+    from app.intel.company import _gain
+    item = {"label": "Net margin", "value": -310.0}
+    assert _gain(item, "the last four reported quarters together are a loss")["text"] == "n/m (a loss)"
+    assert _gain(item, "other income is over half the year's profit before tax")["text"] == "n/m (gain-driven)" and _gain(item, None) is item
