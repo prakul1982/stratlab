@@ -242,3 +242,9 @@ def test_a_smaller_count_of_one_class_needs_the_reports_own_average():
     cs = {"value": 177.3e6, "end": "2026-09-30", "classes": 1}
     assert sec.of_every_class({**OURS, "shares": 242.4e6}, {**cs, "avg": 178.1e6})["shares"] == 177.3e6
     assert sec.of_every_class({**OURS, "shares": 242.4e6}, cs)["shares"] == 242.4e6
+
+
+def test_a_lenders_whole_interest_is_read_before_its_notes_own():
+    """Hercules Capital's 2023: 77.5 as interest expense in that year's report, as operating interest since, beside 67.6 on its notes alone."""
+    f = facts(InterestExpenseDebt=[year(2023, 67.6), year(2025, 92)], InterestExpenseOperating=[year(2023, 77.5), year(2025, 103)])
+    assert sec.interest_cost(f, "annual") == {"2023-12-31": 77.5e6, "2025-12-31": 103e6}

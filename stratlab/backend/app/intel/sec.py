@@ -85,6 +85,7 @@ TAX = ("IncomeTaxExpenseBenefit", "IncomeTaxExpenseBenefitContinuingOperations",
 # Release 262: "interest and debt expense" is the income statement's line, and "interest on debt" a note's before what is capitalised (ConocoPhillips: 855, 1,176)
 INTEREST = ("InterestExpense", "InterestExpenseNonoperating", "InterestAndDebtExpense", "InterestExpenseDebt", "FinanceCosts",
             "InterestExpenseOperating")
+INTEREST_DEBT = ("InterestAndDebtExpense", "InterestExpenseDebt")          # often a note's: what the borrowings alone cost
 INTEREST_NET = ("InterestIncomeExpenseNonoperatingNet", "InterestIncomeExpenseNet")          # read only where the year gives the same figure under both names
 # a bank's revenue when it files no total: interest and dividend income plus everything else it earns (fees)
 BANK_INTEREST = ("InterestAndDividendIncomeOperating", "InterestIncomeOperating", "InterestAndFeeIncomeLoansAndLeases",
@@ -1822,6 +1823,8 @@ def interest_cost(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]
     def name(e: str) -> str:
         x, (a, b) = reports[e][0], INTEREST[:2]
         first = b if x.get(b, 0.0) > x.get(a, 0.0) and a in x else next(c for c in INTEREST if c in x)      # (Jones Soda: a loan's 0.02 in a note, 0.41 in all)
+        if first in INTEREST_DEBT and x.get(INTEREST[-1], 0.0) > x[first]:
+            first = INTEREST[-1]          # a lender's whole interest, which the name "interest expense" gave before (Hercules Capital's 77.5; 67.6 is its notes' own)
         # a cost under what is left of it after the interest received is a note's part of it (Quest Patent: 0.08 on one loan, a line "interest expense" of 0.41)
         left = max((c for c, v in net(e).items() if v > 1.05 * x[first]), key=net(e).get, default=first)
         return first if left == first else next((c for c in INTEREST if x.get(c, 0.0) >= net(e)[left]), left)          # (Ashland: 4 in one line, 61 in another, 40 net)
