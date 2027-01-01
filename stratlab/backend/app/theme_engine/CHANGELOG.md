@@ -15,7 +15,11 @@ India against what the companies filed with the exchange (the results filings in
 - Done (two small finds on the live site): a check's standing never ends on "looks at", which the gate reads as cut short (LHX's page "What most investors miss" was left out); a company
   whose figures are left out for a reason answers 404 "no_figures", not 502, by one rule for every route (net.answered), and its signed-in page shows no ratio, margin or trend of
   the other business's years (routes.without_other_accounts: HOS, KPLT, ALOY, RTB, OPNW).
-- Next: the freeze's checks.
+- Done: a year of another length has its balance sheet and cash flow in the statements (company_tables.aligned: blank before for ACC, Nestle, Linde).
+- Next: the freeze's checks; then the year-end gaps in grounding.py, adds_up._growth and figures/sector.py; CTOR, ZLME, ESGH; CCM 2024, BRLS 2025; LDI and FOA interest.
+- For the one doubtful minority test (test_a_real_shareholders_loss_beside_a_minoritys_profit_stands, its second case): 6,966 US filers' annual facts hold 8 years with a shareholders'
+  loss within 2 to 10% of a total profit and no minority figure; the other lines say the loss is right in 6 (Bioaffinity 2022 and 2023, Atlantic Global, NightFood, ...), the total in 1
+  (Compass Diversified 2012), and NODK's per-share figure says the loss. None was without other evidence.
 
 ## Release 263 (round 45, from 1 Jan 2027), under the same versions
 

@@ -143,7 +143,7 @@ def test_statements_in_full_never_fill_a_missing_figure():
     assert ratios["Debt to equity"]["values"][-1] == 0.2 and ratios["Debt to equity"]["kind"] == "ratio"
     assert all(r.get("worked") for r in ratios.values())
     assert len(v["quarters"]["cols"]) == T.QUARTERS_MAX and v["quarters"]["cols"][-1] == "Jun 2026"
-    assert v["notes"] == [T.EPS_NOTE, T.MISSING_NOTE] and v["locked"] is None and v["export_locked"]["plan"] == "pro"
+    assert v["notes"] == [T.MISSING_NOTE] and v["locked"] is None and v["export_locked"]["plan"] == "pro"
 
 
 def test_statements_for_free_are_the_latest_three_years_of_profit_and_loss():
@@ -152,7 +152,7 @@ def test_statements_for_free_are_the_latest_three_years_of_profit_and_loss():
     assert v["sections"][0]["rows"][0]["values"] == [130, 150, 180] and v["quarters"] is None
     assert v["locked"]["plan"] == "basic" and "All 6 years" in v["locked"]["message"] and "standalone and consolidated" in v["locked"]["message"]
     assert v["hidden"] == {"years": 3, "sections": ["Balance sheet", "Cash flow", "Ratios"], "quarters": 12}
-    assert v["notes"] == [T.EPS_NOTE]                               # nothing missing in what it sees
+    assert v["notes"] == []                                         # nothing missing in what it sees
 
 
 def test_a_lender_has_no_ebitda_margin_or_debt_to_equity():
@@ -171,7 +171,7 @@ def test_statements_endpoint_by_plan_india(w):
     basic = c.get("/research/company/IN/RELIANCE/statements", headers=BASIC).json()
     assert basic["cols"][-1] == "Mar 2025" and len(basic["cols"]) == basic["years_stored"] == 6
     assert {"pl", "balance", "cashflow", "ratios_table"} <= {s["key"] for s in basic["sections"]}
-    assert basic["quarters"]["cols"][-1] == "Jun 2025" and basic["notes"] == [T.EPS_NOTE, T.MISSING_NOTE]      # the cash flow has two years
+    assert basic["quarters"]["cols"][-1] == "Jun 2025" and basic["notes"] == [T.MISSING_NOTE]      # the cash flow has two years
     assert basic["can_export"] is False and basic["export_locked"]["plan"] == "pro"
     assert c.get("/research/company/IN/RELIANCE/statements", headers=PRO).json()["can_export"] is True
 

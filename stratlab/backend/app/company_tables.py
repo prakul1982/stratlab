@@ -407,10 +407,13 @@ def kind_of(label: str) -> str:
 
 
 def aligned(t: dict | None, cols: list[str]) -> list[dict]:
-    """A table's rows on the given columns ({label, kind, values}); a column the table doesn't have is None in every row."""
+    """A table's rows on the given columns ({label, kind, values}); a column the table doesn't have is None in every row. Release 264: a year of another length
+    ("Mar 2023 15m") is that in the results alone: the balance sheet and the cash flow name it "Mar 2023" (ACC's and Nestle's were blank for it)."""
     if not t or not t.get("cols"):
         return []
     at = {str(c).strip(): i for i, c in enumerate(t["cols"])}
+    plain = {year_ends.plain(c): i for c, i in at.items()}
+    at = {c: at[c] if c in at else plain[year_ends.plain(c)] for c in cols if c in at or year_ends.plain(c) in plain}
     out = []
     for k, vals in (t.get("rows") or {}).items():
         vals = list(vals or [])
@@ -570,7 +573,8 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
            "lender": lender, "years_stored": stored, "cols": cols, "sections": sections,
            "quarters": {"cols": q_cols, "rows": q_rows, **({"months": 6} if per == 6 else {})} if q_cols and q_rows else None,
            "full": see["full"], "can_export": see["export"], "locked": None, "export_locked": None,
-           "notes": [*statement_notes(p, region, [r for s in sections for r in s["rows"]]), *([financing_note(p, cols)] if financing_note(p, cols) else []), *([MISSING_NOTE] if missing else [])], "numbers_at": p.get("fetched_at")}
+           "said": statement_notes(p, region, [r for s in sections for r in s["rows"]]),
+           "notes": [*([financing_note(p, cols)] if financing_note(p, cols) else []), *([MISSING_NOTE] if missing else [])], "numbers_at": p.get("fetched_at")}
     if not see["full"]:
         keep = cols[-YEARS_FREE:]
         pl = next((s for s in sections if s["key"] == "pl"), None)
@@ -581,8 +585,8 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
         out["locked"] = lock(f"All {len(cols)} years of profit and loss, the balance sheet, cash flow, ratios and the last {len(q_cols) or QUARTERS_MAX} {half_years.word(per)}s"
                              f"{', standalone and consolidated' if len(bases) > 1 else ''} are on the {plan_name(FULL)} plan.")
         out["hidden"] = {"years": max(0, len(cols) - len(keep)), "sections": more, "quarters": len(q_cols)}
-        out["notes"] = [*statement_notes(p, region, [r for s in out["sections"] for r in s["rows"]]),
-                        *([MISSING_NOTE] if any(v is None for s in out["sections"] for r in s["rows"] for v in r["values"]) else [])]
+        out["said"] = statement_notes(p, region, [r for s in out["sections"] for r in s["rows"]])
+        out["notes"] = [MISSING_NOTE] if any(v is None for s in out["sections"] for r in s["rows"] for v in r["values"]) else []
     elif not see["export"]:
         out["export_locked"] = lock(f"Downloading the statements as Excel or CSV is on the {plan_name(EXPORT)} plan.", EXPORT)
     return out

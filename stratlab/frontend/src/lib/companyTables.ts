@@ -25,7 +25,7 @@ export interface Statements {
   symbol: string; region: Region; name: string; unit: string; currency: string; basis: string; bases: string[]; basis_note: string | null; profit_note?: string | null;
   lender: boolean; years_stored: number; cols: string[]; sections: Section[];
   quarters: { cols: string[]; rows: StatementRow[]; /** six when each column is a half-year (lib/halfYears) */ months?: number } | null;
-  full: boolean; can_export: boolean; locked: Lock | null; export_locked: Lock | null; notes: string[]; numbers_at: string | null;
+  full: boolean; can_export: boolean; locked: Lock | null; export_locked: Lock | null; notes: string[]; said?: string[]; numbers_at: string | null;
   hidden?: { years: number; sections: string[]; quarters: number };
 }
 

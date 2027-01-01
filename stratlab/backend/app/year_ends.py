@@ -30,6 +30,11 @@ def apart(older, newer, years: int = 1) -> bool:
     return month(older) is None or month(newer) is None or (whole_years(older, newer) == years and not (part(older) or part(newer)))
 
 
+def plain(label) -> str:
+    """A column's name without its length ("Mar 2023 15m" -> "Mar 2023")."""
+    return str(label or "").strip().rsplit(" ", 1)[0].strip() if part(label) else str(label or "").strip()
+
+
 def part(label) -> bool:
     """Whether a column names itself a shorter or longer year ("Mar 2023 15m"): twelve months after it is no year's growth (Release 264: ACC's Mar 2024
     read as 10% below the fifteen months before it)."""

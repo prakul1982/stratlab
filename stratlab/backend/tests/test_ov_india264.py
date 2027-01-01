@@ -73,8 +73,7 @@ def test_the_statements_say_how_their_earnings_per_share_are_counted():
     p = _page(["Mar 2025", "Mar 2026"], [100.0, 120.0])
     p["pl"]["rows"]["EPS in Rs"] = [46.26, 49.5]
     see = {"full": True, "export": True}
-    at = lambda region, **more: [n for n in company_tables.statements_view({**p, "quarters": None, **more}, region, "X", see, ["consolidated"])["notes"]
-                                 if n != company_tables.MISSING_NOTE]      # noqa: E731
+    at = lambda region, **more: company_tables.statements_view({**p, "quarters": None, **more}, region, "X", see, ["consolidated"])["said"]      # noqa: E731
     assert at("IN", restated_note="The four quarters to Mar 2026 add up to 5% more.") == [company_tables.EPS_NOTE, "The four quarters to Mar 2026 add up to 5% more."]
     assert company_tables.EPS_NOTE not in at("US") and at("US", sales_note="Said.") == ["Said."]
 
@@ -147,3 +146,12 @@ def test_no_deck_of_the_business_it_was_before_is_served(monkeypatch):
         got = serve._pick("US", "HOS", "Hornbeck", object(), None, 0, None, last_good)
         assert (got.status, got.code) == (404, "no_figures") and "another company's" in got.message
     assert serve.others_years("US", "AAPL") == "" == serve.others_years("IN", "HOS")
+
+
+def test_a_year_of_another_length_has_its_balance_sheet():
+    from app import company_tables
+    t = {"cols": ["Dec 2021", "Mar 2023", "Mar 2024"], "rows": {"Borrowings": [1.0, 2.0, 3.0]}}
+    assert company_tables.aligned(t, ["Dec 2021", "Mar 2023 15m", "Mar 2024", "Mar 2025"])[0]["values"] == [1.0, 2.0, 3.0, None]
+    # two reports that end in the same month keep their own columns
+    both = {"cols": ["Mar 2024 3m", "Mar 2024"], "rows": {"Sales": [5.0, 20.0]}}
+    assert company_tables.aligned(both, ["Mar 2024 3m", "Mar 2024"])[0]["values"] == [5.0, 20.0]
