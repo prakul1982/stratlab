@@ -19,7 +19,15 @@ and what its artifacts now hold differently. A test checks that every current ve
   public by, and goes with the shell's years before it; full years in a transition report (10-KT) are read. ZLME's columns were right.
 - Done (CONCORD, Borealis Foods, Finance of America). Sales only an older report gives, of a year whose net profit a newer one states again far apart, are left out with the reason; a maker's net
   revenue that one year's sums prove stands in its other years (27.7 for 29.1 in 2024); net interest income filed as a cost below nil is no interest cost. LoanDepot's was right.
-- Next: round 44's small ones; the freeze; then two India and two US decks read as a customer.
+- Done (Vedanta, and every Indian company whose year was given again): a year whose four quarters are over 10% from it, or whose first quarters are, is stated on another basis than they are. What stands
+  on the old one is left out, years and quarters, and the page and the deck say so (data_rules.one_basis, as sec.new_basis does for a US company): Vedanta said "-52.0% on a year before" and -18.9% a
+  year over three years, both across its demerger. Of the 183 kept companies' pages 19 change, Tata Motors, Coal India, Siemens, SKF, Quess, Raymond, ABFRL and STL among them. A few per cent apart
+  (Ambuja, Shriram Finance, Bajaj Finance): the years stay, with the sentence of 264. ONGC, Oil India and NCL, as far apart in every year, are untouched.
+- Done (combined companies: REalloys, Hornbeck, Katapult, OPNW, RTB): the words of the business it was before are never said of it, on no page and in no deck (theme_routes.of_former_business).
+- Done (margins): a deck's "Margins and returns" page names the year its figures are of, and is left out where none of them is of the last two years (8 of 229 US decks).
+- Left as it is: "tn" in decks and workbooks, "T" on the app's pages: each place has one family (m, bn, tn; M, B, T). One of them for both is a choice of looks over every page. Amounts under $10 m already
+  have one decimal since 30 Dec; the slide that did not was made before.
+- Next: the freeze; then two India and two US decks read as a customer.
 
 ## Release 264
 India against what the companies filed with the exchange (the results filings in XBRL, the same reader the company decks use), year and quarters.

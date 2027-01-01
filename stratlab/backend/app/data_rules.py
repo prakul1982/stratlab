@@ -56,7 +56,7 @@ QUARTERS_APART = .03                      # four quarters and their year this fa
 
 
 ANOTHER_BASIS, QUARTER_BASIS = 1.1, .05          # the years before, and the quarters before, are left out from here (1.1: as for a US company)
-ONE_BASIS_PLAIN = "Periods filed on another basis (before a business was split off or sold, a merger or a new accounting rule) are left out: no later filing gives them on today's."
+ONE_BASIS_PLAIN = "Periods filed on another basis (before a business was split off or sold, a merger or a new accounting rule) are left out: they can't be compared with the ones here."
 MOVED_WITH = .015                               # a year and its quarters grew alike, to this
 NEAR_ITS_YEAR = .25                              # a quarter this near a fourth of its restated year is on the year's basis
 
@@ -128,8 +128,8 @@ def one_basis(p: dict) -> dict:
         gone.append(f"the years before {from_year[0]}")
     if len(out["quarters"]["cols"]) < len(qcols):
         gone.append(f"the quarters before {out['quarters']['cols'][0]}")
-    return {**out, "years_apart": True, "basis_gone": f"Not shown: {' and '.join(gone)}. They were filed on another basis (before a business was split off or sold, a merger or a new accounting rule), and no "
-                                 "later filing gives them on the new one, so nothing here is compared with them."} if gone else p
+    return {**out, "years_apart": True, "basis_gone": f"Not shown: {' and '.join(gone)}. They were filed on another basis (before a business was split off or sold, a merger or a new accounting rule), "
+                                 "so they can't be compared with the ones here."} if gone else p
 
 
 def quarters_apart_note(p: dict) -> str:
