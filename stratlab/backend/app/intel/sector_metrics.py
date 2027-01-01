@@ -403,8 +403,6 @@ def read_india(symbol: str, family: str, nse, fetch=None, pause: float = PAUSE, 
 
 # ---------- the SEC's company facts ----------
 SBC = ("ShareBasedCompensation", "AllocatedShareBasedCompensationExpense", "ShareBasedPaymentArrangementNoncashExpense")
-CFO = ("NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations")
-CAPEX = ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets")
 RPO = ("RevenueRemainingPerformanceObligation",)
 DEFERRED = ("ContractWithCustomerLiability", "DeferredRevenue")
 DEFERRED_PARTS = (("ContractWithCustomerLiabilityCurrent", "ContractWithCustomerLiabilityNoncurrent"), ("DeferredRevenueCurrent", "DeferredRevenueNoncurrent"))
@@ -498,7 +496,7 @@ MILLION = 1e6
 def us_figures(facts: dict) -> dict:
     """A US company's figures from its company facts: shares of the latest fiscal year's revenue and growth on a year before, so the filing's
     currency doesn't matter. Each {"v", "period", "source"}."""
-    from . import sec
+    from . import sec, us_cash
     facts = sec.drop_scale_slips(facts.get("facts") or {}) if "facts" in facts else facts
     unit = sec.currency(facts) or "USD"
     rev = sec.revenue(facts, "annual", unit)
@@ -522,7 +520,7 @@ def us_figures(facts: dict) -> dict:
     share = lambda v: round(v / r * 100, 1) if v is not None and r and r > 0 else None      # noqa: E731
     sbc = sec.flows(facts, SBC, "annual", unit).get(end)
     out["sbc_share"] = _fig(_within(share(sbc), 0, 200), fy, src)
-    cfo, capex = sec.flows(facts, CFO, "annual", unit).get(end), sec.flows(facts, CAPEX, "annual", unit).get(end)
+    cfo, capex = us_cash.totals(facts, unit)[0].get(end), us_cash.capital_spending(facts, unit).get(end)          # as the company's page reads them
     out["fcf_margin"] = _fig(_within(share(cfo - abs(capex)) if cfo is not None and capex is not None else None, -500, 200), fy, src)
     # R27: a maker's own figures (semiconductors and hardware): capital spending, inventory days, R&D; each only where filed
     if capex is not None:
