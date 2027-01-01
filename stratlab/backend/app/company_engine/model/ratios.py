@@ -390,7 +390,7 @@ def quarter_changes(quarters: list[CompanyQuarter]) -> list[CompanyQuarter]:
         prev = by_end.get(_months_back(q.period_end, 12)) if q.period_end else None
         upd = {"profit_yoy": yoy(q.profit, prev.profit) if prev else None}
         if prev is not None:
-            upd["sales_yoy"] = yoy(q.sales, prev.sales)
+            upd["sales_yoy"] = None if q.sales is not None and q.sales < 0 else yoy(q.sales, prev.sales)          # (data_rules.sales_change)
         out.append(q.model_copy(update=upd))
     return out
 

@@ -97,6 +97,8 @@ export function StatementsCard({ region, symbol, v }: { region: Region; symbol: 
       <div {...partProps("co-stmt", shown)}><PeriodTable label={`${v.name}: ${options.find((o) => o.value === shown)?.label ?? ""}`} rows={rows} columns={shownColumns(columns, picked.scols)} view={shown} at={`${view}|${v.basis}|${symbol}`} /></div>
       {rows.some((r) => r.worked) && <p className="k-note" data-testid="ct-worked-note">Worked out: from two figures of the same period, not a figure the company reports.</p>}
       {(quarters || shown === "pl") && v.profit_note && <p className="k-note" data-testid="ct-profit-note">{v.profit_note}</p>}
+      {/* how the earnings per share and the revenue are counted, and where the quarters are not their year (Release 264) */}
+      {(quarters || shown === "pl") && v.said?.map((n) => <p key={n} className="k-note" data-testid="ct-said">{n}</p>)}
       {/* the "–" note only under a table that has one */}
       {rows.some((r) => r.values.some((x) => x == null)) && v.notes.map((n) => <p key={n} className="k-note">{n}</p>)}
       {/* how the rows are counted, said here since the row that holds the table has no (i) */}

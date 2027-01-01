@@ -27,4 +27,50 @@ def whole_years(older, newer) -> int | None:
 
 def apart(older, newer, years: int = 1) -> bool:
     """Whether two columns are this many years apart, as far as their names say."""
-    return month(older) is None or month(newer) is None or whole_years(older, newer) == years
+    return month(older) is None or month(newer) is None or (whole_years(older, newer) == years and not (part(older) or part(newer)))
+
+
+def plain(label) -> str:
+    """A column's name without its length ("Mar 2023 15m" -> "Mar 2023")."""
+    return str(label or "").strip().rsplit(" ", 1)[0].strip() if part(label) else str(label or "").strip()
+
+
+def part(label) -> bool:
+    """Whether a column names itself a shorter or longer year ("Mar 2023 15m"): twelve months after it is no year's growth (Release 264: ACC's Mar 2024
+    read as 10% below the fifteen months before it)."""
+    words = str(label or "").split()
+    return bool(words) and words[-1][-1:] == "m" and words[-1][:-1].isdigit() and words[-1] != "12m"
+
+
+def four_quarters(quarters: dict | None, name: str, label: str) -> float | None:
+    """What the four quarters that end with a year's column add up to, None where one of them isn't there."""
+    cols = [" ".join(str(c).split()) for c in (quarters or {}).get("cols") or []]
+    row = next((v for k, v in ((quarters or {}).get("rows") or {}).items() if k.lower().startswith(name.lower())), None)
+    if row is None or label not in cols or (i := cols.index(label)) < 3 or i >= len(row) or month(cols[i]) != (month(cols[i - 3]) or 0) + 9:
+        return None
+    four = row[i - 3:i + 1]
+    return None if None in four else sum(four)
+
+
+def sales_row(table: dict | None) -> list:
+    """A table's line of sales (a lender's revenue)."""
+    return next((v for k, v in ((table or {}).get("rows") or {}).items() if k.lower().startswith(("sales", "revenue"))), None) or []
+
+
+def with_short_years(p: dict) -> dict:
+    """Release 264: a company's yearly columns with the short one named. A company that moves its year end from June to March reports nine months to March
+    once (Gillette India and P&G Hygiene, Mar 2025), and the source names some of these ("Mar 2016 9m") and leaves others plain: the year after then read as
+    growing 39% over nine months. Short: three to ten months after the column before it, unless the four quarters that end there add up to it."""
+    pl = p.get("pl") or {}
+    cols, sales = pl.get("cols") or [], sales_row(pl)
+    out = list(cols)
+    for i in range(1, len(cols)):
+        a, b = month(cols[i - 1]), month(cols[i])
+        label = " ".join(str(cols[i]).split())
+        if a is None or b is None or not 3 <= b - a <= 10 or label[-1:] == "m" or str(cols[i - 1]).strip()[-1:] == "m":
+            continue
+        whole = next((y for n in ("Sales", "Revenue") if (y := four_quarters(p.get("quarters"), n, label)) is not None), None)
+        if whole and i < len(sales) and sales[i] is not None and abs(sales[i] / whole - 1) <= .03:
+            continue
+        out[i] = f"{label} {b - a}m"
+    return p if out == cols else {**p, "pl": {**pl, "cols": out}}

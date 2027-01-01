@@ -9,7 +9,7 @@ import re
 
 import httpx
 
-from .. import figure_scale, half_years, html_tree, old_quarters
+from .. import data_rules, figure_scale, half_years, html_tree, old_quarters, year_ends
 from .net import BROWSER_UA, Packed, Source, SourceError, TTLCache, num, in_job, rate_wait, with_rate_wait
 
 
@@ -656,12 +656,14 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
     year_at = [i for i in range(n_cols) if (years[i] if i < len(years) else True)]      # the full years' columns, in order
     cell = lambda vals, i: vals[i] if i is not None and 0 <= i < len(vals) else None     # noqa: E731
     latest, before = (year_at[-1] if year_at else None), (year_at[-2] if len(year_at) > 1 else None)
+    if before is not None and not year_ends.apart(cell((pl or {}).get("cols") or [], before), cell((pl or {}).get("cols") or [], latest)):
+        before = None                       # Release 264: the full year before is two years back, or one of another length lies between (a moved year end)
     s_now, s_prev, p_now, p_prev = cell(sales_all, latest), cell(sales_all, before), cell(profit_all, latest), cell(profit_all, before)
     # the last reported year's, as its definition says and as the year table beside it shows (TCS FY26: 49,454 of
     # 2,67,021 = 18.5%; the trailing twelve months' 18.1% sat next to the FY26 figures). Both from that year's own column:
     # a blank profit there is a blank margin, never the profit of an earlier year over this year's revenue (R10V-001:
     # Deutsche Bank's 20.1% was 2023's profit over 2025's revenue)
-    net_margin = (p_now / s_now * 100) if p_now is not None and s_now else None
+    net_margin = (p_now / s_now * 100) if p_now is not None and s_now and s_now > 0 else None
     gain_why = gain_driven_profit(p, latest)
     if gain_why:
         net_margin = None
@@ -683,7 +685,7 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
     m_now = re.fullmatch(r"([A-Za-z]{3})\s+(\d{4})", qcols[-1]) if qcols else None
     ago = f"{m_now.group(1)} {int(m_now.group(2)) - 1}" if m_now else None
     j, i = (qcols.index(ago) if ago in qcols else None), len(qcols) - 1
-    q_sales = grow(cell(qs, i), cell(qs, j)) if j is not None else None
+    q_sales = data_rules.sales_change(cell(qs, i), cell(qs, j)) if j is not None else None
     q_profit = grow(cell(qp, i), cell(qp, j)) if j is not None else None
     cols = (pl or {}).get("cols") or []
     year_name = lambda k: str(cols[k]).strip() if k is not None and k < len(cols) else None       # noqa: E731
@@ -693,7 +695,7 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
                       "sales_now": cell(qs, i), "sales_base": cell(qs, j) if j is not None else None}
     else:
         y_now, y_prev = year_name(latest), year_name(before)
-        latest_yoy = {"sales": grow(s_now, s_prev), "profit": grow(p_now, p_prev), "basis": "year",
+        latest_yoy = {"sales": data_rules.sales_change(s_now, s_prev), "profit": grow(p_now, p_prev), "basis": "year",
                       "of": f"Year to {y_now} vs year to {y_prev}" if y_now and y_prev else None}
     cap = market_cap(num(r.get("Market Cap")), price, equity[-1] if equity else None, face, balance_ends_before(p, listed_on),
                      eps_shares(p), tuple(p["std_eps_count"]) if p.get("std_eps_count") else None, quarter_shares(p))
@@ -719,7 +721,7 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
         "div_yield": num(r.get("Dividend Yield")), "roce": num(r.get("ROCE")), "roe": round(roe, 1) if roe is not None else None if net_worth is not None and net_worth <= 0 else num(r.get("ROE")),
         "face_value": num(r.get("Face Value")),
         "net_margin": net_margin, "gain_why": gain_why, "opm": cell(opm_all, latest),
-        "sales_yoy": ((s_now / s_prev - 1) * 100) if s_now is not None and s_prev is not None and s_prev > 0 else None,
+        "sales_yoy": data_rules.sales_change(s_now, s_prev),
         # a change from a loss isn't a growth rate: none then
         "profit_yoy": ((p_now / p_prev - 1) * 100) if p_now is not None and p_prev is not None and p_prev > 0 and not gain_why else None,
         "debt_cr": borrow_now,
@@ -842,7 +844,10 @@ class Screener(Source):
             self.cache.set(("parsed", path), Packed.value((page, p)), 6 * 3600)
         if not p["ratios"]:
             return None
-        return {**drop_impossible_margins(real_margins(fix_lender_margins(p))), "url": f"https://www.screener.in{path}"}
+        p = year_ends.with_short_years(p)
+        said, apart = " ".join(x for x in (data_rules.below_nil_note(p), data_rules.excise_note(p)) if x), data_rules.quarters_apart_note(p)
+        return {**drop_impossible_margins(real_margins(fix_lender_margins(p))), **({"sales_note": said} if said else {}),
+                **({"restated_note": apart} if apart else {}), "url": f"https://www.screener.in{path}"}
 
     def _schedule(self, p: dict, parent: str, section: str, line: str) -> dict | None:
         """One line of the site's breakdown of a statement line ({column: value}), as its page shows when the line is

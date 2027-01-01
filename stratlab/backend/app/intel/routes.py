@@ -23,7 +23,7 @@ from . import grounding, key_facts
 from . import mood as mood_mod
 from .company import INDICES, Research, with_dividend_yield
 from ..kite_service import ist_date
-from .net import NotFound, SourceError, with_rate_wait
+from .net import SourceError, answered, with_rate_wait
 
 router = APIRouter(prefix="/research", tags=["research"])
 hub: Research | None = None
@@ -81,10 +81,8 @@ def symbol_of(symbol: str, region: str | None = None) -> str:
 def source_call(fn):
     try:
         return fn()
-    except NotFound as e:
-        err(404, "not_found", str(e))
     except SourceError as e:
-        err(503 if e.busy else 502, "source_error", str(e))
+        err(*answered(e), str(e))
 
 
 def ai_cap(profile) -> int | None:
@@ -350,7 +348,31 @@ def page_figures(region: str, c: dict) -> dict:
     out = with_dividend_yield(with_filed_results(region, with_public_pe_in(region, with_filed_ratios(region, with_public_eps(region, with_page_close(region, c))))), stored_dividends(region, c["symbol"]), datetime.now(IST).date().isoformat(),
                               listed=_list_read(region, c["symbol"]))
     from .company import with_sector_panel, without_thin_ratios
-    return without_thin_ratios(with_sector_panel(with_today_range(yoy_confirmed(region, per_share_checked(out)))))
+    return without_other_accounts(region, without_thin_ratios(with_sector_panel(with_today_range(yoy_confirmed(region, per_share_checked(out))))))
+
+
+def anothers_years(region: str, symbol: str) -> str:
+    """Why a US company's filed years are not shown when they are another business's (sec.ANOTHERS_YEARS), by its stored public page; "" for any other."""
+    if region != "US" or not callable(public_facts):
+        return ""
+    from .sec import ANOTHERS_YEARS
+    try:
+        why = str((public_facts("US", symbol) or {}).get("no_numbers") or "")
+    except Exception:
+        return ""
+    return why if why.endswith(ANOTHERS_YEARS) else ""
+
+
+PRICE_ITEMS = ("Beta", "1Y return", "Div yield")          # the key figures that come from the price and the payments, not from the accounts
+
+
+def without_other_accounts(region: str, c: dict) -> dict:
+    """Release 264 (HOS, KPLT, ALOY, RTB, OPNW): a US company whose filed years are another business's, by its public page (sec.ANOTHERS_YEARS), shows no
+    margin, ratio, growth, result or trend of them here either: the quote source works those out from the same old years."""
+    if not anothers_years(region, c["symbol"]):
+        return c
+    groups = [{**g, "items": [i for i in g["items"] if i["label"] in PRICE_ITEMS]} for g in c.get("metrics") or []]
+    return {**c, "market_cap": None, "margins": dict.fromkeys(c.get("margins") or {}), "metrics": [g for g in groups if g["items"]], "trend": None, "earnings": []}
 
 
 CLOSE_DAYS = 6               # a public page's close stands in for a quote that couldn't be read for at most this many days

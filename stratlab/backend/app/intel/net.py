@@ -37,6 +37,23 @@ class NotFound(SourceError):
     """The sources answered, and there is no such company or ticker: a wrong name, not a fault (answered as a 404)."""
 
 
+class NoNumbers(SourceError):
+    """The company is there, but its annual results can't be shown (no structured data, a home-country filer, a fund, accounts that are another
+    business's...): the message says why in plain words. Its share price can still be (R10V-004: ICICI Bank's 20-F is filed without XBRL, and its
+    public page showed no price at all). An answer, not a fault (answered as a 404 with its own code)."""
+
+
+def answered(e: SourceError) -> tuple[int, str]:
+    """(status, code) a source's error is answered with, one rule for every route: a wrong name is a 404 "not_found"; a company whose figures are left out
+    for a reason a 404 "no_figures", so nothing retries it or counts it as a fault (Release 264: HOS's statements answered 502); a busy source a 503; and
+    any other failure a 502."""
+    if isinstance(e, NotFound):
+        return 404, "not_found"
+    if isinstance(e, NoNumbers):
+        return 404, "no_figures"
+    return (503 if getattr(e, "busy", False) else 502), "source_error"
+
+
 def approx_size(value, _budget: list | None = None) -> int:
     """A rough byte count of a cached value (strings, bytes, dicts, lists, numbers), cheap enough to run on every
     set: it walks at most 20,000 nodes. Counted generously, since parsed JSON takes several times its text size in memory.

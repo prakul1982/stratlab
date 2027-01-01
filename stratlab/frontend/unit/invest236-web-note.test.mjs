@@ -15,6 +15,7 @@ test("each reason has its own true words", () => {
   assert.match(C.webNote("Acme", v2({ preparing: true }), true), /still being prepared/);
   assert.match(C.webNote("Acme", v2({ engine_web_fallback: "gates" })), /did not pass our checks.*nothing you need to do/);
   assert.match(C.webNote("Acme", v2({ engine_web_fallback: "deck_not_ready" })), /did not pass our checks/);
+  assert.equal(C.webNote("Acme", v2({ engine_web_fallback: "no_figures", message: "Its years are another business's." })), "Its years are another business's.");      // Release 264
   assert.match(C.webNote("Acme", v2({ engine_web_fallback: "figures_not_stored" })), /figures aren't stored yet/);
   assert.match(C.webNote("Acme", v2({ engine_web_fallback: "error" }), true), /couldn't be shown just now/);
 });

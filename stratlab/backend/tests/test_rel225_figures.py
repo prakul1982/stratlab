@@ -292,7 +292,7 @@ def test_a_check_beyond_the_tenth_that_does_not_stand_out_says_why():
     f = next(f for f in _deck("itc").model.flags if f.measure is not None and f.state == "shown" and (RL.by_id().get(f.id) or {}).get("bad") == "high"
              and (RL.by_id().get(f.id) or {}).get("kind") not in ("event", "own", "positive"))
     low = f.model_copy(update={"standing": "below_p10"})
-    assert not RL.stands_out(low) and FL._standing_text(low) == "Below the family's bottom tenth, not the side this check looks at"
+    assert not RL.stands_out(low) and FL._standing_text(low) == "Below the family's bottom tenth, which isn't the side this check tests"
     assert FL._standing_text(f.model_copy(update={"standing": "within_range"})) == "Within the family's range"
 
 

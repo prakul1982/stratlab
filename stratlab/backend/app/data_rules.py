@@ -5,8 +5,64 @@ from __future__ import annotations
 from calendar import monthrange
 from datetime import date
 
+from . import year_ends
+
 EARLY_DAYS = 5           # R211: a period ending in these first days of a month is of the month before
 NEAR_DAYS = 10           # ...and a quarter ending this near one of its fiscal year's quarter months is that month's
+
+
+def sales_change(now: float | None, before: float | None) -> float | None:
+    """Release 264: the change of sales on a period before, in %, or None where it isn't one: on nil or less (a trader whose quarter's dealings lost money), or to less than
+    nil (Lasa Supergenerics' quarter to Mar 2026, -0.13 as filed: goods taken back over goods sold; its page said -100.3% on a year before)."""
+    return None if now is None or before is None or before <= 0 or now < 0 else (now / before - 1) * 100
+
+
+SHOWN = {"pl": 5, "quarters": 8}          # the years and quarters a page prints
+
+
+# the industries whose sales the Indian source gives net of excise duty where the company's own results state them before it (183 companies against their
+# filings: ITC's year to Mar 2026 78,868 and 89,913, Reliance 10,55,780 and 10,75,675, Oil India 33,081 and 37,050). Liquor is the theme decks' own rule
+NET_OF_EXCISE = ("breweries & distilleries", "cigarettes & tobacco products", "refineries & marketing", "oil exploration & production", "diversified fmcg",
+                 "other beverages")            # (ITC is filed under diversified consumer goods; Varun Beverages pays it abroad)
+EXCISE_SAID = ("Sales here are net of excise duty and similar levies, where the source splits them out: the company's own results can state its revenue before them, which is higher.")
+
+
+def excise_note(p: dict) -> str:
+    """Release 264: said on an Indian page of an industry whose products carry excise duty, "" on any other."""
+    return EXCISE_SAID if {str(x).strip().lower() for x in p.get("industry_path") or []} & set(NET_OF_EXCISE) else ""
+
+
+QUARTERS_APART = .03                      # four quarters and their year this far apart are stated on two bases, not rounded
+
+
+def quarters_apart_note(p: dict) -> str:
+    """Release 264: what a page says where the four quarters of a year don't add up to the year, "" where they do. The source restates a quarter when a later
+    filing gives it again and leaves the year as it was first filed (insurers moving to the new insurance accounts in 2026: Star Health's quarters to Mar
+    2026 are 5% over its year; businesses since sold: SecureKloud, Vedanta), or nets one and not the other (ONGC's excise duty). Both are as filed."""
+    pl = p.get("pl") or {}
+    cols, sales = pl.get("cols") or [], year_ends.sales_row(pl)
+    for i in range(len(cols) - 1, max(len(cols) - 1 - SHOWN["pl"], -1), -1):
+        label = " ".join(str(cols[i]).split())
+        four = next((y for n in ("Sales", "Revenue") if (y := year_ends.four_quarters(p.get("quarters"), n, label)) is not None), None)
+        year = sales[i] if i < len(sales) else None
+        if four is None or not year or year <= 0 or year_ends.part(label) or abs(four - year) <= max(2.1, QUARTERS_APART * year):
+            continue
+        gap = abs(four / year - 1) * 100
+        far = f"{gap:.0f}% {'more' if four > year else 'less'} than" if gap < 100 else "more than twice"
+        return (f"The four quarters to {label} add up to {far} the year's own revenue: the quarters and the year here are stated on two bases, as when a later "
+                "filing restates a quarter. So a quarter is compared with a quarter, and a year with a year.")
+    return ""
+
+
+def below_nil_note(p: dict) -> str:
+    """Release 264: what a page says beside sales it prints below nil, as filed: a reader takes them for a mistake else. `p`: a company's tables, India's or a US one's."""
+    named = []
+    for t, n in SHOWN.items():
+        cols, rows = (p.get(t) or {}).get("cols") or [], (p.get(t) or {}).get("rows") or {}
+        sales = next((v for k, v in rows.items() if str(k).startswith(("Sales", "Revenue")) and "growth" not in str(k)), None) or []
+        at = [(str(c), v) for c, v in zip(cols, sales) if str(c).strip().upper() != "TTM"][-n:]
+        named += [c if t == "pl" else f"the {c} quarter" for c, v in at if v is not None and round(v, 2) < 0]
+    return f"Revenue below nil for {', '.join(named)} is as the company filed it: more was taken back or lost than was earned." if named else ""
 
 
 def _last_day(y: int, m: int) -> date:

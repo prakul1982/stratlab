@@ -41,6 +41,7 @@ export function webNote(name: string, w: CompanyWeb | null | undefined, again = 
   const why = w.engine_web_fallback;
   if (why === "figures_not_stored") return `${name}'s figures aren't stored yet, so there is no full analysis of it yet. Company slides, near the top of this page, starts reading them; the analysis opens here once they are in.`;
   if (why === "gates" || why === "deck_not_ready") return `${name}'s full analysis is held back: its newest build did not pass our checks. It opens here once a build passes; there is nothing you need to do.`;
+  if (why === "no_figures") return w.message || `There is no full analysis of ${name} yet: its figures can't be shown.`;      // the server's own reason (Release 264)
   if (why) return `${name}'s full analysis couldn't be shown just now. ${next}`;
   return `There is no full analysis of ${name} here yet.`;
 }
