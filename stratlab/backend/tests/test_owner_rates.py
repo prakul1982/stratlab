@@ -113,7 +113,7 @@ def test_a_quarter_with_every_rate_unchanged_moves_its_dates_alone_and_mails_nob
     assert s["in_use"]["auto"] and not s["pending"]
     # 1 January's small-savings day no longer asks for a review
     due = {a["area"]: a for a in rules.review_status(TODAY, {a: "2026-12-20" for a in rules.AREAS})}
-    assert not due["interest_rates"]["due"] and not due["trading_costs"]["due"] and due["market_rules"]["due"]
+    assert not due["interest_rates"]["due"] and not due["trading_costs"]["due"] and not due["market_rules"]["due"]          # (Release 266: the lots are the contract list's, read each day)
 
 
 def test_changed_rates_wait_for_the_owner_and_go_back(w):

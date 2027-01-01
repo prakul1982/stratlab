@@ -403,14 +403,16 @@ def rows() -> list[dict]:
         from . import mf_portfolio, mf_schemes
         s, p = mf_schemes.status(), mf_portfolio.status()
         houses = p.get("sources") or {}
-        bad = [f"{h['name']}: {h['error']}" for h in houses.values() if h.get("error")]
+        # a house whose site turns programs away is no fault of the job's: said in its lines, and its months already read stay (Release 266)
+        bad = [f"{h['name']}: {h['error']}" for h in houses.values() if h.get("error") and not h.get("refused")]
+        shut = [f"{h['name']}: its site doesn't let programs read its files now; the months already read stay, and it is asked again once a week" for h in houses.values() if h.get("refused")]
         log = [f"{s.get('funds_in_table', 0)} funds in AMFI's performance table of {s.get('report')}" if s.get("perf_at") else "",
                f"{s.get('schemes_in_list', 0)} schemes in AMFI's scheme list" if s.get("master_at") else ""]
         log += [f"{h['name']}: " + (", ".join(f"{m} ({h['schemes'].get(m, 0)} funds, {len(h['skipped'].get(m) or [])} sheets not used)"
                                              for m in h.get("months") or []) or "no month stored") for h in houses.values()]
         err = s.get("perf_error") or (bad[0] if bad else None)
         return _row("funds", "Mutual fund schemes and portfolios", "Every day; AMFI again after 20 hours and the fund houses after 12 when someone opens a fund page",
-                    _iso(s.get("perf_at")), err, log + bad, [{"label": "Read now", "path": "/admin/funds/read"}],
+                    _iso(s.get("perf_at")), err, log + bad + shut, [{"label": "Read now", "path": "/admin/funds/read"}],
                     running=bool(s.get("running") or p.get("running")))
     add("Mutual fund schemes and portfolios", funds)
 

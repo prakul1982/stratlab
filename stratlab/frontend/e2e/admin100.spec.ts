@@ -31,7 +31,7 @@ test("admin100 Home: only the owner's fixes need attention; the rest is apart; e
   expect(todo).not.toMatch(/data feeds? on Check|server errors? since the last restart|Live price feed:/);
   const apart = page.getByTestId("self-fixing");
   await openRow(page, "handled");
-  await expect(apart).toHaveAccessibleName("Being handled by itself");
+  await expect(apart).toHaveAccessibleName("Being handled without you");
   await expect(apart).toContainText("Nothing for you to do");
   await expect(rowCount(page, "handled")).toHaveText(/^\d+$/);
   await expect(apart.getByRole("list", { name: "Handled by StratLab" })).toContainText(/data feeds? on Check/);

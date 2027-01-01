@@ -54,9 +54,10 @@ def test_sources_unread_for_days_are_named_for_overview(monkeypatch):
     monkeypatch.setattr(rules_watch, "state", lambda: {"sources": [
         {"name": "PPF rate", "fails": 16, "error": "SSL", "pending": None},
         {"name": "SEC fee rate", "fails": 1, "error": "x", "pending": None},
-        {"name": "NSE circulars", "fails": 0, "error": None, "pending": {"why": "new circular"}}]})
+        {"name": "NSE circulars", "fails": 0, "error": None, "pending": {"why": "new circular"}},
+        {"name": "Small savings rates", "fails": 0, "error": None, "pending": {"why": "differs", "use": {"ppf": 7.0}}}]})
     got = main.rules_watch_summary()
-    assert [x["name"] for x in got["failing"]] == ["PPF rate"] and got["pending"] == ["NSE circulars"]
+    assert [x["name"] for x in got["failing"]] == ["PPF rate"] and got["pending"] == ["Small savings rates"] and got["noted"] == ["NSE circulars"]
 
 
 def test_overview_counts_the_audits_mismatches(monkeypatch):

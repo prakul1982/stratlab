@@ -39,7 +39,7 @@ test("Home opens on what needs you today, then the key numbers, and keeps every 
   for (const label of ["People", "Paying", "Money in 30 days", "AI spend this month", "Money today", "Joined today", "Joined this week", "Active in 7 days", "On Free, Basic and Pro", "Waiting for plans",
     "Tests this month", "AI builds this month", "AI reads this month", "Emails sent today", "Paper trading sessions now", "Server errors since the restart", "Jobs and sources that are fine", "Jobs failing", "AI spend"])
     assert.ok(home.includes(`label: "${label}"`), label);
-  for (const row of ["Being handled by itself", "Services", "Every job's light", "Fixed by itself", "Bills StratLab can't read"]) assert.ok(home.includes(`name: "${row}"`), row);
+  for (const row of ["Being handled without you", "Services", "Every job's light", "Fixed by itself", "Bills StratLab can't read"]) assert.ok(home.includes(`name: "${row}"`), row);
 });
 
 test("sign-ups by week: this week's count, last week's and the weeks' total", () => {

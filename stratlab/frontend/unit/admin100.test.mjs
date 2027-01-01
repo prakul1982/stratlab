@@ -69,7 +69,7 @@ test("Razorpay turning the server down is the owner's; Payments says when the la
 test("Home draws the two lists and the sources with their lights; the menu counts the owner's only", () => {
   const page = read("src/pages/admin/HomePage.tsx");
   assert.match(page, /const \{ owner: todo, auto \} = triage\(ov, reported, jobs\);/);
-  assert.match(page, /name: "Being handled by itself", count: auto\.length, what: "nothing for you to do"/);
+  assert.match(page, /name: "Being handled without you", count: auto\.length, what: "tried again by itself, or put right in the next update"/);
   assert.match(page, /<Link to="\/admin\/data\/sources">Where the data comes from<\/Link>/);
   assert.match(read("src/pages/admin/AdminMenu.tsx"), /attention\(ov, reported, jobs\)/);
 });

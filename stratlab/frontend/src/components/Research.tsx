@@ -12,7 +12,7 @@ import {
   metricFoots,
 } from "../lib/research";
 import { companyLoader, PriceChart as PriceChartView } from "../charts/price/lazy";
-import { beatsSaid, isBeat, isCompared, surpriseShown } from "../lib/surprise";
+import { CLOSE, beatsSaid, isBeat, isCompared, surpriseShown } from "../lib/surprise";
 import { holdersAge, tinyBase } from "../lib/researchFormat";
 import { Star } from "./Icons";
 import { Info } from "./ui";
@@ -312,8 +312,8 @@ export function EarningsBars({ rows: raw, basis, filed }: { rows: Company["earni
       const up = isBeat(r), w = r.surprise_pct == null ? 0 : Math.max(3, (Math.abs(r.surprise_pct) / max) * 50);
       return (
         <span className="eps-surp">
-          <span className="eps-track" aria-hidden="true"><span className="eps-zero" />{r.surprise_pct != null && <span className={`eps-bar ${up ? "beat" : "neg"}`} data-v={r.surprise_pct} style={up ? { left: "50%", width: `${w}%` } : { right: "50%", width: `${w}%` }} />}</span>
-          {r.surprise_pct == null ? <span className="k-muted">–</span> : <Signed value={r.surprise_pct}>{pct(r.surprise_pct)}</Signed>}
+          <span className="eps-track" aria-hidden="true"><span className="eps-zero" />{r.surprise_pct != null && <span className={`eps-bar ${Math.abs(r.surprise_pct) <= CLOSE ? "near" : up ? "beat" : "neg"}`} data-v={r.surprise_pct} style={up ? { left: "50%", width: `${w}%` } : { right: "50%", width: `${w}%` }} />}</span>
+          {r.surprise_pct == null ? <span className="k-muted">–</span> : Math.abs(r.surprise_pct) <= CLOSE ? <span data-testid="eps-close">{pct(r.surprise_pct)}</span> : <Signed value={r.surprise_pct}>{pct(r.surprise_pct)}</Signed>}
         </span>);
     } },
     ...(gaap ? [{ key: "g", header: "GAAP EPS", numeric: true, cell: (r: Row) => (r.gaap != null ? num(r.gaap, 2) : "–") }] : []),

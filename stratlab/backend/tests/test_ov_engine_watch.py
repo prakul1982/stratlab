@@ -54,11 +54,12 @@ def test_a_crash_says_its_type_and_place(capsys):
     assert W.rows()[0]["place"]
 
 
-def test_a_passing_build_closes_it_and_admin_is_told_once_a_day():
+def test_a_passing_build_closes_it_and_admin_lists_the_deck_once_as_not_the_owners():
     assert W.checks()[0].problem is None
     W.graded("theme", "US", "gold-miner", "Gold miners", BAD)
     c = W.checks()[0]          # (the second is the quiet list of decks with no line, never mailed)
-    assert "Gold miners (US) refused: C5, F4" in c.problem and c.owner_only and c.remind == 1 and c.mail
+    # (changed on purpose, Release 266: the owner can do nothing about it, so it is listed apart and never mailed; the codes stay in known-issues and the log)
+    assert c.problem == "1 deck: Gold miners (US)" and c.ours and not c.mail and W.rows()[0]["codes"] == ["C5", "F4"]
     W.graded("theme", "US", "gold-miner", "Gold miners", {"counts": {"P0": 0}, "passed": True})
     assert W.checks()[0].problem is None and W.rows() == []
 

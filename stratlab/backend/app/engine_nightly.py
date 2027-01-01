@@ -75,8 +75,13 @@ def _id(x: dict) -> str:
     return f"{x['kind']}:{x['region']}:{x['id']}"
 
 
-def sample(rows: list[dict], seen: dict, kind: str, most: int) -> list[dict]:
-    """Up to `most` of a kind, both markets in turn, the ones looked at longest ago first (never looked at before all)."""
+def sample(rows: list[dict], seen: dict, kind: str, most: int, listed: frozenset = frozenset()) -> list[dict]:
+    """Up to `most` of a kind, both markets in turn, the ones looked at longest ago first (never looked at before all). `listed`: the subjects Admin lists as
+    being put right; they take up to half the places, so each is looked at again within days and leaves the list when it passes."""
+    if listed:
+        first = sample([x for x in rows if _id(x) in listed], seen, kind, max(1, most // 2))
+        had = {_id(x) for x in first}
+        return first + sample([x for x in rows if _id(x) not in had], seen, kind, most - len(first))
     by: dict[str, list] = {}
     for x in rows:
         if x["kind"] == kind:
@@ -180,6 +185,7 @@ def look(x: dict, store) -> dict:
         D.tell(x["kind"], x["region"], x["id"], x["name"], found, PART)
     else:
         engine_watch.passed(x["kind"], x["region"], x["id"], part=PART)
+        engine_watch.settled(x["kind"], x["region"], x["id"], but=("served", "web", "figures", "price") if x["kind"] == "theme" else ("served",))
     return {"n": len(found), "codes": sorted({f.code for f in found}), "more": more}
 
 
@@ -203,7 +209,9 @@ def tick(now: datetime | None = None, turn=None, store=None, rows: list[dict] | 
             rows = served() if rows is None else rows
             old_ones(rows, now, store)
             seen = st.get("seen") or {}
-            st = {"day": day, "at": now.isoformat(timespec="seconds"), "todo": sample(rows, seen, "theme", THEMES) + sample(rows, seen, "company", COMPANIES),
+            from . import engine_watch
+            listed = frozenset(_id(x) for x in engine_watch.rows() if x.get("id"))
+            st = {"day": day, "at": now.isoformat(timespec="seconds"), "todo": sample(rows, seen, "theme", THEMES, listed) + sample(rows, seen, "company", COMPANIES, listed),
                   "looked": 0, "cpu": 0.0, "found": [], "seen": seen, "done": False}
             _save(st)
         while st["todo"] and st["cpu"] < CPU:
@@ -258,5 +266,6 @@ def admin_row() -> dict:
     st = status()
     found = st.get("found") or []
     return _row("engine-nightly", "Nightly check of the decks", "Once a night from 3:30 AM IST", st.get("at") if st.get("done") else None, None,
-                [words(st), company_entries.words(), *found], running=_running.locked(), check=f"{len(found)} with a fault: {'; '.join(found[:3])}" if found else None,
-                note="Makes a changing sample of theme and company decks and workbooks again and checks them, with no AI and nothing kept. A fault is listed under Needs your attention.")
+                [words(st), company_entries.words(), *found], running=_running.locked(),
+                note="Makes a changing sample of theme and company decks and workbooks again and checks them, with no AI and nothing kept, the ones on Admin's list of "
+                     "decks being put right first. What it finds joins that list; the job itself is fine.")

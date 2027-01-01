@@ -8830,9 +8830,10 @@ def rules_watch_summary() -> dict:
     try:
         st = rules_watch.state()
     except Exception:
-        return {"failing": [], "pending": []}
+        return {"failing": [], "pending": [], "noted": []}
     return {"failing": [{"name": x["name"], "fails": x["fails"], "error": x["error"]} for x in st["sources"] if x["fails"] >= 3],
-            "pending": [x["name"] for x in st["sources"] if x["pending"]]}
+            "pending": [x["name"] for x in st["sources"] if x["pending"] and x["pending"].get("use")],              # a changed rate the owner can take up with a press
+            "noted": [x["name"] for x in st["sources"] if x["pending"] and not x["pending"].get("use")]}           # to be read into the code
 
 
 def audit_summary() -> tuple[dict, dict]:

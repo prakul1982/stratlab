@@ -17,7 +17,7 @@ def _cells(x):
             yield from _cells(v)
 
 
-def test_an_earlier_releases_rounding_is_no_fault_of_a_kept_page(theme, monkeypatch):          # noqa: F811
+def test_an_earlier_releases_rounding_is_no_fault_of_a_kept_page(theme, monkeypatch, capsys):          # noqa: F811
     """26 lines told to Admin of one US theme: "prints '$5 m', the model gives '$4.5 m'". It is made again; nothing in it was wrong."""
     from app.theme_engine import served
     store, entry = _entry(theme)
@@ -29,7 +29,9 @@ def test_an_earlier_releases_rounding_is_no_fault_of_a_kept_page(theme, monkeypa
     entry["dive"] = json.loads(json.dumps(entry["dive"], ensure_ascii=False).replace(was, f"₹{theme.aggregates['theme:revenue:sum'].value:.0f} cr"))
     assert not served.fit("IN", "t", entry, store=store) and not told
     entry["dive"]["docspec_web"]["sections"][1]["title"], entry["built"] = "A strong buy", 2.0
-    assert not served.fit("IN", "t", entry, store=store) and told and all(f.code != "C1" for f in told[0][4])
+    # (changed on purpose, Release 266: a kept page is only built again, whatever the newest rules find in it; the log says what, and the new build's checks tell Admin)
+    capsys.readouterr()
+    assert not served.fit("IN", "t", entry, store=store) and not told and "kept page built again: IN t" in capsys.readouterr().out
 
 
 def test_a_filings_words_beside_a_check_never_stop_on_a_joining_word():

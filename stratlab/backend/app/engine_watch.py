@@ -3,8 +3,8 @@
 Gold miners (US) was served an old copy for days: its new build was refused by the checks, or crashed, and the reason was kept only in the
 choice of version (best.decision), where nobody read it. Now every new build that is refused (a P0 finding) or that crashes says so once in
 the server's log, in one line that names the kind (theme, company, comparison), the market, the subject, the codes with what they are about,
-or the exception's type and place; and it is listed for Admin: one line under Needs your attention for all of them (autofix, mailed at most
-once a day), and each with its findings in GET /admin/theme-engine/known-issues ("refused").
+or the exception's type and place; and it is listed for Admin: one line for all of them, each deck once (autofix; not the owner's to do, never
+mailed), and each with its findings in GET /admin/theme-engine/known-issues ("refused").
 
 An entry closes when a build of the same subject passes, or KEEP_DAYS after it was last seen. The same failure again is counted, not said
 again, for SAY_AGAIN seconds: a theme's page looks at its build every quarter of an hour. Nothing here raises into a build."""
@@ -156,6 +156,14 @@ def passed(kind: str, region: str, sid: str, part: str = "build") -> None:
         print("engine watch: pass not noted:", type(e).__name__, str(e)[:120])
 
 
+def settled(kind: str, region: str, sid: str, but: tuple = ()) -> None:
+    """The night's look made the subject's files again and found nothing: what else is open on it is closed, except the parts it did not make (`but`:
+    how they begin). Before, a line left out of a file once stood for KEEP_DAYS unless someone downloaded that very file again. Never raises."""
+    head = f"{kind}:{region}:{sid}:"
+    for k in [k for k in stored(fresh=True) if k.startswith(head) and not k[len(head):].startswith(but or ("\0",))]:
+        passed(kind, region, sid, k[len(head):])
+
+
 def no_lines() -> dict:
     """{"<market>:<symbol>": {"name", "at"}}: the companies whose newest deck prints no line on what they do; {} when it can't be read."""
     from . import db
@@ -226,7 +234,7 @@ def _moved_check() -> autofix.Check:
     rs = [(v, x) for v in moves() for x in v.get("rows") or [] if x.get("plain")]
     said = "; ".join(f"{v.get('name')} ({v.get('region')}), {x.get('part')}, {x.get('measure')}: {x.get('was')} to {x.get('now')}" for v, x in rs[:6])
     n = len({(v.get("region"), v.get("id")) for v, _x in rs})
-    return autofix.Check(id="engine-medians", name="Decks: a median moved with the same companies in it", owner_only=True, mail=False, to="/admin/decks",
+    return autofix.Check(id="engine-medians", name="Decks: a median moved with the same companies in it", owner_only=True, ours=True, mail=False, to="/admin/decks",
                          problem=f"{n} {'theme' if n == 1 else 'themes'}: {said}{f'; and {len(rs) - 6} more' if len(rs) > 6 else ''}" if rs else None,
                          action="New results move a median like this. Without any, a source sent a company's figure otherwise: open the theme's workbook and look at "
                                 "that measure's column.")
@@ -250,27 +258,38 @@ def of_findings(fs) -> dict:
 
 def rows() -> list[dict]:
     """What Admin lists, the newest first."""
-    return sorted((v for v in stored(fresh=True).values() if isinstance(v, dict)), key=lambda x: str(x.get("at") or ""), reverse=True)
+    # (a kept page that no longer meets the newest rules is only built again: the new build speaks for itself, Release 266)
+    return sorted((v for v in stored(fresh=True).values() if isinstance(v, dict) and v.get("part") != "kept page"), key=lambda x: str(x.get("at") or ""), reverse=True)
 
 
 def _no_line_check() -> autofix.Check:
     """Listed, never mailed: the decks are right, only silent."""
     d = no_lines()
     names = ", ".join(sorted(f"{v.get('name')} ({k.split(':', 1)[-1]}, {k[:2]})" for k, v in d.items() if isinstance(v, dict))[:12])
-    return autofix.Check(id="engine-no-line", name="Decks: no line on what the company does", owner_only=True, mail=False, to="/admin/decks",
+    return autofix.Check(id="engine-no-line", name="Decks: no line on what the company does", owner_only=True, ours=True, mail=False, to="/admin/decks",
                          problem=f"{len(d)} {'company' if len(d) == 1 else 'companies'}: {names}{f'; and {len(d) - 12} more' if len(d) > 12 else ''}" if d else None,
                          action="No industry, no segments and no whole sentence of its own is stored for them, so their decks say nothing there. An industry in the "
                                 "company's record gives the line at its next build.")
 
 
+def decks() -> list[dict]:
+    """The decks with something open, each once (Release 266: one deck's page, PDF and Excel were counted one by one, "49 subjects" for 27 decks): {"name",
+    "region", "none"}, the ones no version of which can be opened first, then the newest."""
+    out: dict[tuple, dict] = {}
+    for x in rows():
+        d = out.setdefault((x.get("kind"), x.get("region"), x.get("id")), {"name": x.get("name"), "region": x.get("region"), "none": False})
+        d["none"] = d["none"] or x.get("part") == "served" and str(x.get("words") or "").startswith("no version passes")
+    return sorted(out.values(), key=lambda d: not d["none"])
+
+
 @autofix.source
 def checks() -> list[autofix.Check]:
-    """One check for all of them: listed at once, mailed at most once a day while any is open."""
-    rs = rows()
-    said = "; ".join(f"{x.get('name')} ({x.get('region')}) {x.get('how')}: {', '.join(x.get('codes') or []) or '?'}" for x in rs[:6])
-    n = len(rs)
-    return [autofix.Check(id="engine-refused", name="Decks: new builds refused or crashed", owner_only=True, remind=1, to="/admin/decks",
-                          problem=f"{n} {'subject' if n == 1 else 'subjects'}: {said}{f'; and {n - 6} more' if n > 6 else ''}" if rs else None,
-                          action="The last version that passed is served meanwhile, or the page says the deck isn't ready. The server's log has a line "
-                                 "\"engine: ... refused\" or \"engine: ... crashed\" for each; the engine's rule needs a developer's look."),
+    """One check for all of them: listed at once, never mailed: a deck is put right by its next build or in the engine, not by the owner."""
+    ds = decks()
+    said = ", ".join(f"{d['name']} ({d['region']})" + (", which can't be opened yet" if d["none"] else "") for d in ds[:6])
+    n = len(ds)
+    return [autofix.Check(id="engine-refused", name="Decks being put right", owner_only=True, ours=True, mail=False, to="/admin/decks",
+                          problem=f"{n} {'deck' if n == 1 else 'decks'}: {said}{f'; and {n - 6} more' if n > 6 else ''}" if n else None,
+                          action="A check stopped part of a new version. Readers get it without that part, or the last version that passed. Each is looked at again at night "
+                                 "and leaves this list when it passes."),
             _no_line_check(), _moved_check()]

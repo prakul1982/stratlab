@@ -610,6 +610,8 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
             engine_watch.passed(SUBJECT, r, sym, part="web page")
             if left:
                 _left_out(r, sym, name, "web page", left)
+            else:
+                engine_watch.passed(SUBJECT, r, sym, part="web page, a page left out")
             page.update({"engine_mode": "v2", "web_grade": rep.grade, "parity": "ok" if not par else f"{len(par)} P1"})
             body = json.dumps(page, ensure_ascii=False, default=str).encode("utf-8")
             _file_put(fk, body)

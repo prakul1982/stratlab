@@ -39,7 +39,7 @@ def test_bse_options_have_their_own_charge():
     assert C.kind_of({"market": "IN", "type": "PE", "exchange": "NFO"}) == "in_opt"
     assert C.kind_of({"market": "IN", "type": "FUT", "exchange": "BFO"}) == "in_fut"
     b = C.order_costs("in_bse_opt", "sell", 1, 1e7, 0)
-    assert b["exchange"] == pytest.approx(3250 + 10) and b["stt"] == pytest.approx(1e7 * 0.0015)
+    assert b["exchange"] == pytest.approx(3550 + 10) and b["stt"] == pytest.approx(1e7 * 0.0015)
     assert C.tax_estimate("in_bse_opt", [])["amount"] is None
 
 
@@ -53,6 +53,8 @@ def test_options_engine_charges_bse_options_at_the_bse_rate():
 def test_freeze_limits_switch_on_the_day_nse_set():
     assert O.freeze("NIFTY", "2026-10-04") == 1800 and O.freeze("NIFTY", "2026-10-05") == 3510
     assert O.freeze("BANKNIFTY", "2026-10-05") == 1440 and O.freeze("MIDCPNIFTY", "2026-12-01") == 5760
+    assert O.freeze("NIFTY", "2026-12-31") == 3510 and O.freeze("NIFTY", "2027-01-01") == 1800 and O.freeze("FINNIFTY", "2027-01-04") == 1200
+    assert O.freezes("2027-01-01")[2].startswith("NSE/FAOP/78316") and O.freeze("BANKNIFTY", "2027-01-01") == 600 and O.freeze("SENSEX", "2027-01-01") == 1000
     assert O.freeze("SENSEX", "2026-10-05") == 1000 and O.freeze("UNKNOWN", "2026-10-05") == 0
 
 

@@ -237,6 +237,7 @@ export const passingFault = (text: string | null | undefined): boolean =>
 
 /** A provider that can't answer for a reason only the owner can clear: not out of quota or paused (they reset), not a passing fault of
  * its own (LIVE1C-003). */
+const PAID_ONLY = /isn't free for this key|insufficient balance/i;
 export function needsOwner(a: AIRow): boolean {
   if (!a.configured || aiUp(a)) return false;
   // out of free credit or paused resets by itself; not tried yet is measured by the self-healing, which escalates a key it lists nothing for
@@ -296,14 +297,18 @@ export function triage(ov: Overview | null, reported: Reported | null, jobs: Job
   // line already says it (with the retries), so only the others are added, each said once
   const given = new Map((sv.autofix?.escalated ?? []).map((e) => [e.id, e]));
   const act = aiDown.filter((a) => needsOwner(a) && !given.has(`ai:${a.name}`));
+  const others = aiKeys.length - aiDown.length;
   for (const a of act) {
     const why = oneLine(a.state_text || a.last_error || "not answering");
-    out.push({ text: `AI, ${a.label}: ${why.text}`, ...(why.full ? { full: `AI, ${a.label}: ${why.full}` } : {}), ...on("system/ai"), bad: false });
+    // Release 266: a provider that wants money for its model, while the others answer, leaves nothing to do
+    (others > 0 && PAID_ONLY.test(a.state_text || a.last_error || "") ? auto : out).push({ text: `AI, ${a.label}: ${why.text}`, ...(why.full ? { full: `AI, ${a.label}: ${why.full}` } : {}), ...on("system/ai"), bad: false });
   }
   for (const e of given.values()) {
     if (e.id.startsWith("job:")) continue;
     // owner, 26 Nov: a theme's coverage or data-gap note is the engine's work, not a manual fix; it is listed on Quality → Theme engine notes
     if (isEngineNote(e.id)) continue;
+    // Release 266 (owner, 1 Jan: "I don't know why I'm seeing 6 issues"): what the engine's next build or the next work on the code settles is listed apart
+    if (e.ours) { auto.push({ text: `${e.name}: ${e.problem ?? "not working"}. ${e.action ?? ""}`.trim(), ...linkTo(e.to), bad: false }); continue; }
     out.push({ text: `${e.name}: ${e.problem ?? "not working"}. ${e.tries ? `Fixed automatically ${e.tries} time${e.tries === 1 ? "" : "s"} without luck` : "Only you can fix this"}`
       + `${e.mailed ? "; you were emailed" : ""}. ${e.action ?? ""}`.trim(), ...linkTo(e.to), bad: true });
   }
@@ -362,6 +367,7 @@ export function triage(ov: Overview | null, reported: Reported | null, jobs: Job
   if (rw?.failing.length) auto.push({ text: `Rate and rule sources unread: ${rw.failing.map((f) => `${f.name} (${f.fails} runs in a row)`).join(", ")}.`,
     ...on("checks/rules"), bad: false });
   if (rw?.pending.length) out.push({ text: `Rate and rule sources changed, waiting for a look: ${rw.pending.join(", ")}.`, ...on("checks/rules"), bad: false });
+  if (rw?.noted?.length) auto.push({ text: `Rate and rule sources with something new to read into the code: ${rw.noted.join(", ")}.`, ...on("checks/rules"), bad: false });
   // the whole-market audit's companies with a number that disagrees with its source (R50-008): the engine's and a developer's
   const mm = sv.audit_mismatches ?? {};
   // with when those rows were checked: a mismatch from weeks ago isn't today's (DJ-026)

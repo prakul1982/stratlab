@@ -56,18 +56,29 @@ POPULAR = [("NFO", "NIFTY"), ("NFO", "BANKNIFTY"), ("BFO", "SENSEX"), ("NFO", "F
 # most units allowed in one order (the exchange's quantity freeze limit); check your broker, these change. NSE
 # revises its index limits every few months (rules.py lists the circular and the day it was checked).
 # Before 5 Oct 2026: NSE/FAOP/68834 (30 Jun 2025, from 1 Jul 2025), BANKNIFTY 600; NIFTYFPI (Nifty India FPI 150,
-# F&O from 12 Aug 2026) 8,500 from 1 Sep 2026. From 5 Oct 2026: NSE/FAOP/76693 (1 Oct 2026). Checked 5 Oct 2026.
+# F&O from 12 Aug 2026) 8,500 from 1 Sep 2026. From 5 Oct 2026: NSE/FAOP/76693 (1 Oct 2026). From 1 Jan 2027:
+# NSE/FAOP/78316 (31 Dec 2026). Checked 1 Jan 2027. BSE's own stay as they were: its notices can't be read by a program.
 FREEZE_BEFORE = {"NIFTY": 1800, "BANKNIFTY": 600, "FINNIFTY": 1800, "MIDCPNIFTY": 2800, "NIFTYNXT50": 600,
                  "NIFTYFPI": 8500, "SENSEX": 1000, "BANKEX": 900}
-FREEZE_FROM = "2026-10-05"           # NSE's revised index limits apply from this day
-FREEZE = {**FREEZE_BEFORE, "NIFTY": 3510, "BANKNIFTY": 1440, "FINNIFTY": 3240, "MIDCPNIFTY": 5760, "NIFTYNXT50": 1125,
-          "NIFTYFPI": 53900}
+FREEZES = [                          # (from this day, the limits, NSE's circular), the oldest first
+    ("", FREEZE_BEFORE, "NSE/FAOP/68834, 30 Jun 2025"),
+    ("2026-10-05", {**FREEZE_BEFORE, "NIFTY": 3510, "BANKNIFTY": 1440, "FINNIFTY": 3240, "MIDCPNIFTY": 5760, "NIFTYNXT50": 1125, "NIFTYFPI": 53900},
+     "NSE/FAOP/76693, 1 Oct 2026"),
+    ("2027-01-01", {**FREEZE_BEFORE, "NIFTY": 1800, "BANKNIFTY": 600, "FINNIFTY": 1200, "MIDCPNIFTY": 2800, "NIFTYNXT50": 600, "NIFTYFPI": 8500},
+     "NSE/FAOP/78316, 31 Dec 2026"),
+]
+
+
+def freezes(day: str | None = None) -> tuple[str, dict, str]:
+    """(from, the limits, the circular) in force on a day (today in India by default)."""
+    day = day or ist_date().isoformat()
+    return next(x for x in reversed(FREEZES) if x[0] <= day)
 
 
 def freeze(name: str, day: str | None = None) -> int:
     """The freeze limit for an underlying on a day (today in India by default); 0 when none is known."""
-    table = FREEZE if (day or ist_date().isoformat()) >= FREEZE_FROM else FREEZE_BEFORE
-    return table.get(name, 0)
+    return freezes(day)[1].get(name, 0)
+
 EXCHANGE_NAME = {"NFO": "NSE", "BFO": "BSE", "MCX": "MCX", "CDS": "NSE currency"}
 CDS_UNITS = 1000     # currency contracts are 1,000 units (JPYINR: 100,000 yen, quoted per 100); Kite lists the lot as 1
 FRESH_SECONDS = 120

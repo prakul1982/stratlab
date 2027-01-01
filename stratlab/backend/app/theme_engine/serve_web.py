@@ -174,6 +174,8 @@ def with_page(dive: dict, model: ThemeModel, r: str, tid: str, store, builders: 
             if left:
                 D.tell("theme", r, tid, model.header.name, [f for f in report.findings if f.code == "Z0"], "web page", left=True)
                 got["known_issues"] = D.said(dive.get("known_issues"), left, "web")
+            else:
+                engine_watch.passed("theme", r, tid, part="web page, a page left out")
             return {**dive, **got, "engine_mode": "v2", "web_grade": report.grade, "web_counts": report.counts}
         why = "gates"
     except NotReady as e:
