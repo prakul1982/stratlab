@@ -176,3 +176,11 @@ everything will take, and how much of the plan is done (where we are, part by pa
 
 Order of work while usage is short (80% of the week used on 1 Jan; it resets Wed 6 Jan, 10:30 am IST): Release 266 first, live and
 checked; then the deck readings one at a time; the whole-site review and the clean-up after the reset. One agent at a time.
+
+Railway's limit (owner, 1 Jan): never bring it up again. Railway mails the owner when it is reached and the owner raises it. The reminder is deleted.
+
+## Scores (owner, 1 Jan: "when reviews are done, give me scores")
+
+The next whole-site review has the same six customers as 25 Dec, each with a score out of 10 beside the old one, and a reader's score for each deck
+read. 25 Dec: engineer 7.5, trader 7, beginner 6.5, taxpayer 6, analyst 6, investor 6; average 6.5. The overhaul's rounds 1 to 3 listed
+faults and gave no scores.
