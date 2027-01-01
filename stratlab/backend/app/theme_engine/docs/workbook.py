@@ -168,7 +168,8 @@ class _Builder:
         return text(short_name(name) if words and all(w.isupper() for w in words) else clean_name(as_written(name) or name))
 
     def evidence(self, s: str) -> str:
-        kinds = {e.kind for e in self.m.companies[s].decision.evidence}
+        ev = self.m.companies[s].decision.evidence          # (a quote that is not the first names the theme, not the part it stands in)
+        kinds = {e.kind for i, e in enumerate(ev) if not i or e.kind != "description_quote"}
         return next((w for k, w in EVIDENCE if k in kinds), "")
 
     def note(self, sh: X.Sheet, row: int, words: str, to: int, style: X.Style = S_NOTE) -> int:
@@ -945,7 +946,7 @@ class _Builder:
             ("Who is counted", "Companies whose own filings and description place them in the theme with high or medium confidence. A conglomerate is counted by its "
                                "segment of the theme only: in the totals, never in a median (Counted says Segment only)."),
             ("What that rests on", "; ".join(f"{w}: {fmt.count(n)}" for w, n in sorted(mix.items(), key=lambda t: -t[1])) + ". Checked in its own words: "
-             "the company's own description shows the theme's work." if mix else ""),
+             "the company's own description names the business of the part it is in." if mix else ""),
             ("A median", "The middle company of those counted in the part that have the figure, rounded to two places. Left out: a figure in words (n.m., n.a.) and one "
                          "our checks flagged (sheet Figures with care). Fewer than three companies with the figure, or a few that are a small part of their group: few, no median."),
             ("Revenue and market value", "Added up over the companies counted. Where a parent and its listed subsidiary are both counted, the subsidiary's revenue and "

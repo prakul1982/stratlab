@@ -137,6 +137,37 @@ def said_work(text: str, ctx, x: LayerDef) -> bool:
     return len(said) >= 2 or bool(said & alone) or bool(T.find_phrase(text, _phrases(ctx, x), 10_000))
 
 
+def part_told(x: LayerDef, ctx) -> set:
+    """The words of work only this part's description says ("household", "hygiene")."""
+    return CL.work_stems(x.definition) - _NO_WORK - ctx.theme_words - set().union(
+        *(CL.work_stems(f"{y.name} {y.definition}") for y in ctx.layers if y.id != x.id and _base(ctx, y.id) != _base(ctx, x.id)))
+
+
+def _at_home(c, ctx, x: LayerDef, kin: dict) -> bool:
+    """Whether its official industry is the theme's, or other companies of it are at home in the part: what it says in fewer words is then of the part too."""
+    ind = T.norm((c.industry or [""])[-1])
+    return bool(ind) and (any(ind == T.norm(i) for i in ctx.theme_industries) or _home_of_kin(c, ctx, kin, x))
+
+
+def _a_few(hits: set) -> bool:
+    return len(hits) >= 2 or any(len(w) >= 6 for w in hits)
+
+
+def names_part(c, ctx, x: LayerDef, kin: dict) -> bool:
+    """Whether its own words name the business of the part it stands in ("Checked in its own words"). Its part's work, as said_work reads it; or, for a company
+    whose official industry is at home there, one word of that work or of the theme's name, what only the part's description says, or its official industry's own words. A company of
+    another industry that says one word of a part (an electrical engineer's "fossil fuel" under fuel retail) names the word, not the business."""
+    own, work = CL._blank_name(_own(c), c.name), part_work(x, ctx)
+    if not own:
+        return False
+    if said_work(own, ctx, x):
+        return True
+    said = CL.work_stems(own)
+    if not work:                   # a part named only for the theme and a kind of company: the theme's product is its business
+        return names_theme(c, ctx)
+    return _at_home(c, ctx, x, kin) and bool(said & (work | ctx.theme_words) or _a_few(said & part_told(x, ctx)) or said & (CL.work_stems(" ".join(c.industry[-1:])) - _NO_WORK))
+
+
 def unlike(c, v, ctx, x: LayerDef, kin: dict) -> bool:
     """Whether its official industry and its own words both say nothing of part `x`'s work. Only for a company the map did not place there: the map's own
     reading stands."""
@@ -150,10 +181,8 @@ def unlike(c, v, ctx, x: LayerDef, kin: dict) -> bool:
     if CL.work_stems(CL.industry_says(ind)) & part_work(x, ctx) or said_work(own, ctx, x):
         return False
     # of the theme's own official industry, the words only this part's description says are read too ("household", "hygiene": a detergent maker), a long one or two
-    about = CL.work_stems(x.definition) - _NO_WORK - ctx.theme_words - set().union(
-        *(CL.work_stems(f"{y.name} {y.definition}") for y in ctx.layers if y.id != x.id and _base(ctx, y.id) != _base(ctx, x.id)))
-    hits = (CL.work_stems(own) | CL.work_stems(ind)) & about
-    return not (any(T.norm(ind) == T.norm(i) for i in ctx.theme_industries) and (len(hits) >= 2 or any(len(w) >= 6 for w in hits)))
+    hits = (CL.work_stems(own) | CL.work_stems(ind)) & part_told(x, ctx)
+    return not (any(T.norm(ind) == T.norm(i) for i in ctx.theme_industries) and _a_few(hits))
 
 
 def industry_kin(cands: dict, ctx) -> dict:
@@ -211,6 +240,10 @@ def settle(verdicts: dict, cands: dict, ctx, ruled: set = frozenset()) -> dict:
                                            "in no part's median or ranking"]
     _with_room(verdicts, cands, ctx, sent)
     moved |= {s: (OTHER, was) for s, was in sent.items()}
+    for s, v in verdicts.items():
+        if v.quote and v.role in ("core", "adjacent", "conglomerate_segment"):
+            x = ctx.layer(v.layer)
+            v.of_part = x is not None and names_part(cands[s], ctx, x, kin)
     used = {v.layer for v in verdicts.values() if v.role in ("core", "adjacent", "conglomerate_segment")}
     order = len(ctx.layers)
     def shown(x):                  # a part that still says so in its name is a list: no median, share or rank of it

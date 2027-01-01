@@ -184,3 +184,30 @@ def test_a_part_of_several_businesses_has_no_share_rank_or_median():
         spec = _spec(got, kind)
         assert A.faults(kind, spec) == []
         assert "Other companies has the highest" not in str(spec)
+
+
+# ---------- "checked in its own words" ----------
+@pytest.mark.parametrize("where", ["IN", "US"])
+def test_checked_in_its_own_words_only_where_they_name_its_part_s_business(where):
+    """An electrical engineer under fuel retail was "checked in its own words" for the word fuel."""
+    from types import SimpleNamespace as NS
+
+    from app.theme_engine.contracts import LayerDef
+    from app.theme_engine.universe import classify as CL
+    from app.theme_engine.universe import part_fit as PF
+    from app.theme_engine.universe import roles as RO
+    from app.theme_engine.universe.candidates import Cand
+    parts = [LayerDef(id="r", name="Lamp oil refining and fuel retail", definition="They refine lamp oil and sell it at their own counters."), LayerDef(id="p", name="Wick makers", definition="They weave wicks.")]
+    ctx = CL.Ctx(region=where, theme="Lamp oil", theme_id="t", layers=parts, phrases=[], theme_industries=["Oil refiners"])
+    co = lambda s, ind, about: Cand(symbol=s, name=f"{s} Ltd", industry=["X", ind], about=about, sources={"map"})          # noqa: E731
+    told = co("TOLD", "Retail", "The company runs fuel retail counters in forty towns.")
+    word = co("WORD", "Electrical equipment", "The company makes switchgear for plants that burn fuel.")
+    home = co("HOME", "Oil refiners", "The company refines lamp oil at two sites.")
+    dumb = co("DUMB", "Oil refiners", "The company was set up in 1985 and is listed.")
+    assert [PF.names_part(c, ctx, parts[0], {}) for c in (told, word, home, dumb)] == [True, False, True, False]
+    # and what its place rests on is said as it is: the official industry where that is the theme's, else the theme's own list
+    for c, kind in ((word, "index_list"), (dumb, "industry_code")):
+        v = CL.Verdict(symbol=c.symbol, role="core", layer="r", confidence="medium", quote=c.about, of_part=False)
+        assert [e.kind for e in RO.decision_of(v, c, ctx).evidence] == [kind, "description_quote"]
+        v.of_part = True
+        assert RO.decision_of(v, c, ctx).evidence[0].kind == "description_quote"

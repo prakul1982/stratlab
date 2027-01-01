@@ -96,6 +96,7 @@ class Verdict:
     vetoes: list = field(default_factory=list)
     evidence: list = field(default_factory=list)      # [(kind, text)] beyond the quote
     gaps: list = field(default_factory=list)          # data gaps found (no_description | page_404 | no_segments | no_figures)
+    of_part: bool = True                              # ov266: its own words name the business of the part it stands in, not the theme's alone (part_fit)
 
     def to_json(self) -> dict:
         return {"symbol": self.symbol, "role": self.role, "layer": self.layer, "confidence": self.confidence, "quote": self.quote, "by": self.by,
