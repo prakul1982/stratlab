@@ -211,3 +211,21 @@ def test_checked_in_its_own_words_only_where_they_name_its_part_s_business(where
         assert [e.kind for e in RO.decision_of(v, c, ctx).evidence] == [kind, "description_quote"]
         v.of_part = True
         assert RO.decision_of(v, c, ctx).evidence[0].kind == "description_quote"
+
+
+# ---------- what a part is said to hold ----------
+def test_the_sales_of_a_theme_s_companies_are_said_to_be_theirs_counted_whole():
+    """"₹27 lakh cr of the theme's ₹27 lakh cr": a coal miner's or an oil group's whole sales are its own, never "the theme's sales"."""
+    import re
+
+    from app.theme_engine.narrative.layer_text import WHOLE, counted_whole
+    plain, syms = _small()
+    mixed, _ = _small(segs={0: 25.0})
+    assert counted_whole(plain) == WHOLE == counted_whole(mixed, "b") and counted_whole(mixed) == WHOLE + " but for {name:" + syms[0] + "}" == counted_whole(mixed, "a")
+    said = lambda spec: " ".join(a or b for a, b in re.findall(r"'text': (?:'([^']*)'|\"([^\"]*)\")", str(spec)))          # noqa: E731
+    for model in (plain, mixed):
+        for kind in ("analysis", "web", "guide"):
+            spec = _spec(model, kind)
+            words = said(spec) + " " + " ".join(str(b.get("how_to_read") or "") + " " + str(b.get("title") or "") for s in spec["sections"] for b in s["blocks"])
+            assert WHOLE in words and not re.search(r"\b(?:theme|part|chain)['’]s (?:own |total |whole |[₹$][\d,. a-z]+ )?(?:sales|revenue)\b|of the theme['’]s [₹$]", words), kind
+            assert A.faults(kind, spec) == []

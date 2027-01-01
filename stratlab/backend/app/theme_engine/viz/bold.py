@@ -62,9 +62,9 @@ def a_share(x: Any) -> str:
 HOW = {"value_map": "A box is a company, as large as its market value, inside its part's box.",
        "profit_pool": "A block is a part: as wide as its sales, as tall as what it keeps of them, so its area is its operating profit.",
        "year_bubbles": "A circle is a company, as large as its market value, placed by its return over the past year.",
-       "part_share": "The circle is the largest company's share of the part's sales; a row is a company.",
+       "part_share": "The circle is the largest company's share of the sales of the companies in the part, counted whole; a row is a company.",
        "price_profit": "The line is the share price; under it, a column is a year's net profit.",
-       "parts_flow": "A band is a part, as thick as its sales.",
+       "parts_flow": "A band is a part, as thick as the sales of the companies in it, counted whole.",
        "hundred_note": "The note is what customers pay; a cut is as wide as the cost it goes on.",
        "year_dial": "A quarter's slice is as large as its share of a year's sales.",
        # rel247: the company deck's (viz/bold_account)
@@ -588,7 +588,7 @@ def part_share(rows: list[dict], *, w: float, h: float, title: str = "", how: st
     sc.line(x0, y, x1, y, tk.C["ink2"], 0.75, role="rule")
     y += 0.07
 
-    base = f"the {said(whole)}" if short and said(whole) else "the part's"          # ov r1: a total that lacks some of the part's companies is no whole of the part
+    base = f"the {said(whole)}" if short and said(whole) else "the companies' together"          # ov r1: a total that lacks some of the part's companies is no whole of the part
 
     def words(r_):
         s = f"{said(r_.get('sales'))} of {noun}" if val(r_.get("sales")) is not None else f"No {noun} figure"

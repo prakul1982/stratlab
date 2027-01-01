@@ -236,7 +236,7 @@ def profit_pool(ctx: Ctx) -> tuple[list[dict], object] | None:
     none = [S.layer_cell(m, x.def_.id) for x in m.layers if x.members and x.def_.id not in got]
     foot = [t("Not drawn, no company with both figures: "), *commas(none), t(".")] if none else []
     b = S.visual("profit_pool", "profit_pool", "Who makes the operating profit", {"parts": parts, "lead": lead, "foot": foot},
-                 "Each block is a part: its width its companies' sales, its height the share of them kept as operating profit.", min_h=3.8)
+                 "Each block is a part: its width the sales of the companies in it, counted whole; its height the share of them kept as operating profit.", min_h=3.8)
     a, z = order[0], order[1]
     if len(made) > 2:
         head = [S.ref_cell(m, "pic:optop2"), t(" of the operating profit comes from "), S.layer_cell(m, a), t(" and "), S.layer_cell(m, z)]
@@ -270,7 +270,7 @@ def economics_table(ctx: Ctx, table):
     at = next((i for i, c in enumerate(cols) if c["id"] == k), 0) + 1
     cols[at:at] = [S.col("lo", "Lowest", True), S.col("hi", "Highest", True), S.col("n", "Companies", True)]
     cols = [c for c in cols if c["id"] == "part" or any(_has(r["cells"].get(c["id"])) for r in rows)]
-    words = f"Medians of each part's companies; lowest, highest and how many companies are of its {label(k)}; Together is the part's EBITDA over its revenue."
+    words = f"Medians of each part's companies; lowest, highest and how many companies are of its {label(k)}; Together is its companies' EBITDA over their revenue."
     from .figures import small_parts
     mixed = {x.def_.id for x in m.layers if x.def_.no_business()}
     if few := [layer_name(ctx, x) for x in small_parts(ctx) if x not in mixed]:
@@ -401,7 +401,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
     b = S.visual("part_share", f"part:{lid}", "Its largest company, and the others",
                  {**wide, "whole": S.ref_cell(m, f"layer:{lid}:revenue:sum"), "others": ring, "lead": lead, "foot": foot, "noun": noun(lender), "short": bool(short),
                   "must": min(SHARE_MUST, len(rows))},
-                 "The blue circle is the largest company's sales, the light ring the rest of the part's; a row a company beside it.", min_h=3.8)
+                 "The blue circle is the largest company's sales, the light ring those of the others in the part, each counted whole; a row a company beside it.", min_h=3.8)
     beside: list[dict] = []
     if not fits(b):
         b = b.model_copy(update={"meta": {**b.meta, "cols": cols, "rows": rows}})
@@ -608,10 +608,10 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
     short = _with_revenue(ctx, "theme:revenue:sum")
     lead = [*([t("Together the "), short[0], t(" of "), short[1], t(" companies with a revenue figure ")] if short else [t("Together the companies ")]),
             t("have an income of " if lender else "sell "), S.ref_cell(m, "theme:revenue:sum"),
-            t(f" in a year. The thicker the band, the more that part {'takes in' if lender else 'sells'}.")]          # ov r1: an insurer's income is its investments' too
-    b = S.visual("parts_flow", "chain", "What each part sells", {"parts": parts, "total": S.ref_cell(m, "theme:revenue:sum"),
+            t(f" in a year. The thicker the band, the more its companies {'take in' if lender else 'sell'}, counted whole.")]          # ov r1: an insurer's income is its investments' too
+    b = S.visual("parts_flow", "chain", "What the companies of each part sell", {"parts": parts, "total": S.ref_cell(m, "theme:revenue:sum"),
                                                                 "count": [short[0], t(" companies")] if short else count_spans(ctx, "theme:members:count", "company", "companies"), "lead": lead, "noun": noun(lender)},
-                 "Each band is a part of the theme, as thick as its companies' sales in the latest year; beside it, its largest companies.", min_h=3.8)
+                 "Each band is a part of the theme, as thick as the sales of the companies in it, counted whole, in the latest year; beside it, the largest of them.", min_h=3.8)
     return b if fits(b) else None
 
 

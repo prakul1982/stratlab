@@ -633,7 +633,7 @@ class _Builder:
         # the charts, above the tables
         rng = lambda r, a=2: f"{q}!${X.col_name(a)}${r}:${X.col_name(1 + n)}${r}"           # noqa: E731
         if "theme" in at:
-            sh.charts.append(X.Chart("column", f"The whole theme's revenue ({self.unit})", [("Revenue", rng(top), rng(at["theme"]), BAR, None)], (5, 1), (415, 370),
+            sh.charts.append(X.Chart("column", f"Revenue of the theme's companies, counted whole ({self.unit})", [("Revenue", rng(top), rng(at["theme"]), BAR, None)], (5, 1), (415, 370),
                                      BAR_MONEY[self.region]))
         big = sorted((lid for lid in idx if lid != "theme"), key=lambda i: -(R.value(self.m, f"layer:{i}:revenue:sum") or 0))[:CHART_PARTS]
         name_of = dict(self.rows_of(self.layers))
@@ -672,7 +672,7 @@ class _Builder:
                 else:
                     a = m.aggregates.get(ref)          # ov r37: "few" with the deck where some of the part's companies have both years, "–" where none has
                     sh.set(row, 2 + i, fmt.TOO_FEW if a is not None and a.n else fmt.DASH, st.but(color=MUTED, align="right"))
-        self.note(sh, row + 1, "Given where the companies with both years hold at least 70% of the part's revenue. These companies are not always the ones in the "
+        self.note(sh, row + 1, "Given where the companies with both years hold at least 70% of the revenue of the part's companies. These companies are not always the ones in the "
                                "tables above, which need every year shown.", 3 + n)
 
     def company_years(self) -> None:
@@ -949,7 +949,7 @@ class _Builder:
              "the company's own description names the business of the part it is in." if mix else ""),
             ("A median", "The middle company of those counted in the part that have the figure, rounded to two places. Left out: a figure in words (n.m., n.a.) and one "
                          "our checks flagged (sheet Figures with care). Fewer than three companies with the figure, or a few that are a small part of their group: few, no median."),
-            ("Revenue and market value", "Added up over the companies counted. Where a parent and its listed subsidiary are both counted, the subsidiary's revenue and "
+            ("Revenue and market value", "Added up over the companies counted, each counted whole, whatever else it sells; a conglomerate by its segment. Where a parent and its listed subsidiary are both counted, the subsidiary's revenue and "
                                          "the parent's stake in it are counted once."),
             ("The years", "Each line is the same companies in every year shown. A margin together is their profit over their revenue, not an average of their margins."),
             ("Changing the file", "The parts' totals, medians and counts are formulas over Companies: type over a figure, or set Counted to No, and they follow. "

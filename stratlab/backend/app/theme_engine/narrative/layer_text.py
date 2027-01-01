@@ -105,6 +105,17 @@ def scope(model: ThemeModel, layer_id: str) -> str:
     return out
 
 
+WHOLE = "counted whole"
+
+
+def counted_whole(model, lid: str | None = None) -> str:
+    """ov266 (a coal miner's whole sales called "the theme's sales"): how the sales of a theme's companies, or of a part's, are said wherever they stand as a total or under
+    a share. Every company's are its own, whatever else it sells: "counted whole", and for a group counted by one business of its own, "but for" it. A template's words."""
+    from ..model.build import by_segment
+    some = [s for s in sorted(by_segment(model)) if lid is None or model.companies[s].decision.layer_id == lid]
+    return WHOLE + ("" if not some else " but for {name:" + some[0] + "}" if len(some) == 1 else " but for a few")
+
+
 def no_median(model: ThemeModel, of: str = "its totals") -> str:
     """The parts with no median of their own, said under every table of the parts."""
     several = [x.def_.name for x in model.layers if x.def_.no_business() and x.members]

@@ -157,7 +157,7 @@ def economics(ctx: Ctx) -> DocSection | None:
                 ("roce", f"layer:{lid}:roce:median"), ("roe", f"layer:{lid}:roe:median")]
     rows, ks = _layer_table(ctx, keys, whole=True)
     blocks.insert(1, S.table("economics_table", "Margins and returns, part by part", _cols(ks), rows,
-                             "Medians of each part's companies; Together is the part's EBITDA over its revenue.", span=_span(ctx),
+                             "Medians of each part's companies; Together is its companies' EBITDA over their revenue.", span=_span(ctx),
                              priority=_tprio(ctx)))
     from . import pictures as P
     if (got := P.profit_pool(ctx)) is not None:      # deck241: who makes the profit; the margins, part by part, in a table right behind it

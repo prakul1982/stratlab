@@ -868,7 +868,7 @@ def _weighted(d, ln, m):
         return f"{a:g} together, {b:g} in the middle"
 
 
-@claim(r"\{([^}:]+)\} leads with <(\d+)> of the part's ")
+@claim(r"\{([^}:]+)\} leads with <(\d+)> of (?:the part's|its companies') ")
 def _leads_part(d, ln, m):
     ref = str(ln.cells[int(m[2])].get("ref") or "")
     of = ref.split(":share:")[-1]

@@ -52,7 +52,7 @@ def test_a_rows_share_is_of_the_total_printed_when_companies_are_missing():
     whole = {"value": 87.0, "display": "₹87 cr"}
     said = lambda short: " ".join(files.page_text(bold.part_share([row(0), row(1), row(2)], w=11.0, h=5.0, whole=whole, short=short)).split())          # noqa: E731
     assert "50.5% of the ₹87 cr" in said(True) and "of the part's" not in said(True)
-    assert "50.5% of the part's" in said(False)
+    assert "50.5% of the companies' together" in said(False)
 
 
 def test_the_finding_about_the_largest_names_whose_total_it_is(short):

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from ..contracts import Insight, ThemeModel
 from ..docs import refs
+from ..narrative.layer_text import counted_whole
 
 RANK_MIN = 3
 GROWTH_GAP = 5.0                 # points between growth together and the median company's that raise a question
@@ -62,7 +63,7 @@ def _layer_rankings(model: ThemeModel) -> list[Insight]:
             share = f"co:{top}:share:{lid}"
             its, own = refs.in_part(model, top, "revenue"), refs.own_part(model, top)
             by = ", by its " + own + " business" if own else ""
-            tail = ", {agg:" + share + "} of the part's revenue" if refs.usable(model, share) else ""
+            tail = ", {agg:" + share + "} of its companies' revenue, " + counted_whole(model, lid) if refs.usable(model, share) else ""
             text = "{name:" + top + "} is the largest of {layer:" + lid + "} by revenue, {agg:" + its + "}" + by + tail
             if refs.short_of_revenue(model, lid):
                 text = "{name:" + top + "} is the largest by revenue of the {agg:layer:" + lid + ":revenue:sum#n} companies with a figure in {layer:" + lid + \
@@ -144,8 +145,8 @@ def _largest_part(model: ThemeModel) -> list[Insight]:
     if not lid or not refs.usable(model, "theme:revenue:sum"):
         return []
     return [Insight(id=f"largest_part:{lid}", kind="size", family="", data_refs=[f"layer:{lid}:revenue:sum", "theme:revenue:sum"],
-                    text="{layer:" + lid + "} is the largest part by revenue, {agg:layer:" + lid + ":revenue:sum} of the theme's "
-                         "{agg:theme:revenue:sum}")]
+                    text="{layer:" + lid + "} is the largest part by revenue, {agg:layer:" + lid + ":revenue:sum} of the "
+                         "{agg:theme:revenue:sum} of all the parts, the companies " + counted_whole(model))]
 
 
 def _largest_company(model: ThemeModel) -> list[Insight]:
