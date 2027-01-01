@@ -2271,6 +2271,68 @@ def _merge_year_ends(rev: dict, others: list[dict], balances: list[dict] = ()) -
                     d[canon] = d[e]
 
 
+def _filed_for(facts: dict, unit: str, shortest: int, longest: int) -> dict[str, str]:
+    """{period end: the day of the newest report that gives sales or profit for a period of this many days ending then}."""
+    out: dict[str, str] = {}
+    for c in TOP_LINE + NET_INCOME + PROFIT_TOTAL:
+        for f in _facts(facts, c, unit):
+            if f.get("start") and f.get("val") is not None and (f.get("filed") or "") > out.get(f["end"], "") and shortest <= _days(f["start"], f["end"]) <= longest:
+                out[f["end"]] = f["filed"]
+    return out
+
+
+def _one_calendar(ends: list[str], filed: dict[str, str], apart: int) -> dict[str, str]:
+    """{period end left out: the one that stands}: two periods of one length less than `apart` days from each other share months, and only one of them can be in a table
+    whose columns follow each other. The newer report's stands (a company that moved its year end states the year before it again on the new calendar)."""
+    kept: list[str] = []
+    out: dict[str, str] = {}
+    for e in sorted(ends, key=lambda e: (filed.get(e, ""), e), reverse=True):
+        near = min((k for k in kept if abs(_days(e, k)) < apart), key=lambda k: abs(_days(e, k)), default=None)
+        if near is None:
+            kept.append(e)
+        else:
+            out[e] = near
+    return out
+
+
+YEARS_SHARE, QUARTERS_SHARE = 330, 75          # two years, two quarters, ending closer than this many days share months
+ANOTHER = 1.5                                 # sales this many times each other for two years that share most of their months: two companies' (a reverse purchase)
+
+
+def one_calendar(facts: dict, unit: str, rev: dict, others: list[dict]) -> str | None:
+    """Release 263: a year that shares months with one a newer report gives is left out, in place (Republic Airways' years to Sep 2024, 476, and Dec 2024, 1,474, side by side;
+    fuboTV's to Dec and Sep). Where the two are far apart they are two companies', the newer one having bought the listed one and taken over its reports: every year before
+    is the other company's too. The end of the first year of the company's own is given back then, else None."""
+    flows_ = [rev, *others]
+    filed = _filed_for(facts, unit, 340, 380)
+    ends = sorted(set(rev) | set(others[0]))
+    gone = _one_calendar(ends, filed, YEARS_SHARE)
+    first = None
+    for e, k in gone.items():
+        a, b = rev.get(e), rev.get(k)
+        if a and b and a > 0 and b > 0 and max(a / b, b / a) > ANOTHER and abs(_days(e, k)) <= 185 and filed.get(k, "") > filed.get(e, ""):
+            day = filed[e]
+            first = min(x for x in ends if x not in gone and filed.get(x, "") > day)
+    for e in ends:
+        if e in gone or first and e < first:
+            for d in flows_:
+                d.pop(e, None)
+    return first
+
+
+def quarters_left_out(facts: dict, unit: str, rev: dict, ni: dict, doubted: set, own_from: str | None, years: list[str]) -> set[str]:
+    """The quarters that share months with one a newer report gives (Greif's to Jan and Apr 2025, beside Mar and Jun on its new calendar), and, after a reverse purchase
+    (one_calendar), those of the company bought: before the newest year, or on another calendar than the year's."""
+    every = set(rev) | set(ni) | doubted
+    whole = {e for e in every if e in rev and e in ni}
+    out = set(_one_calendar(sorted(whole), _filed_for(facts, unit, 80, LONG_QUARTER), QUARTERS_SHARE))
+    out |= {e for e in every - whole if any(abs(_days(e, k)) < QUARTERS_SHARE for k in whole - out)}
+    if own_from and years:
+        month = lambda e: date.fromisoformat(fiscal_month_end(e)).month          # noqa: E731
+        out |= {e for e in every if len(years) > 1 and _days(years[-2], e) <= 10 or (month(e) - month(years[-1])) % 3}
+    return out
+
+
 def _slip(r: float) -> bool:
     """Whether a ratio is a thousand, a million or a billion (a unit mistag), to within rounding."""
     return any(abs(r / k - 1) <= 0.002 for k in (1e3, 1e6, 1e9))
@@ -2521,6 +2583,12 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     _another_companys_years(facts, cur, [rev_a, ni_a, op_a, filed_op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a])
     _merge_year_ends(rev_a, [ni_a, op_a, filed_op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a], [ppe, debt, equity, cash])
 
+    own_from = one_calendar(facts, cur, rev_a, [ni_a, op_a, filed_op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a])
+    other_calendar = quarters_left_out(facts, cur, rev_q, ni_q, in_doubt[0], own_from, sorted(ni_a or rev_a))
+    for e in other_calendar:
+        for d in (rev_q, ni_q, op_q, filed_op_q, dep_q, eb_q):
+            d.pop(e, None)
+
     op_costs_a = flows(facts, OPERATING_COSTS, "annual", cur)
 
     def no_revenue_line(e: str) -> bool:      # the year's annual report has no revenue line at all
@@ -2630,7 +2698,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     # ov r43: a bank's quarter whose total is nil or less keeps its column, with the loss it made and no sales (Horizon Bancorp's Sep 2025: a loss
     # of $222 m that would have gone from the page with the sales it doesn't have)
     nil_a, nil_q = sector_below_nil(read_a), sector_below_nil(read_q)
-    qends = sorted(set(rev_q) | {e for e in set(nil_q) | quarter.two if e in ni_q} | in_doubt[0])[-12:]           # (one in doubt keeps its column)
+    qends = sorted(set(rev_q) | {e for e in set(nil_q) | quarter.two if e in ni_q} | in_doubt[0] - other_calendar)[-12:]           # (one in doubt keeps its column)
     nil_a, nil_q = said_below_nil(nil_a, ni_a, read_a(("Revenues",))), said_below_nil(nil_q, ni_q, flows(facts, ("Revenues",), "quarter", cur))
     below_nil = [_label(e) for e in ends if e in nil_a] + [f"the {_label(e)} quarter" for e in qends if e in nil_q]
     part_a, part_q = [{e for e, v in ifrs_lender_total(r).items() if v is None} for r in (read_a, read_q)]

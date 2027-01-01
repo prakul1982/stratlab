@@ -155,6 +155,9 @@ def share_jumps(st: Statements) -> list[str]:
     return [st.years[i].label for i in range(1, len(sh)) if sh[i] and sh[i - 1] and sh[i - 1] > 0 and (sh[i] / sh[i - 1] - 1) * 100 >= SHARE_JUMP]
 
 
+MOVED = 45                     # days beyond whole years between two year ends from which a rate over them isn't a yearly one (Release 263)
+
+
 def growth(st: Statements, line: str, years: int, rid: str, breaks: list[str] | None = None, per_share: bool = False) -> FigureValue:
     """A line's compound growth over `years` years to the latest year (the rules in the module's note). `breaks`: ISO dates that break
     a series (a demerger or merger, K10). deep206deck: `per_share`, the line over the year's share count (book value or profit a share):
@@ -176,6 +179,8 @@ def growth(st: Statements, line: str, years: int, rid: str, breaks: list[str] | 
     ends = _ends(st)
     if ends[i_old] and ends[i_new] and round((date.fromisoformat(ends[i_new][:10]) - date.fromisoformat(ends[i_old][:10])).days / 365.25) != years:
         return _fv(rid, None, per, st, inputs, "unavailable", f"years between {st.years[i_old].label} and {st.years[i_new].label} are not stored")   # R217
+    if ends[i_old] and ends[i_new] and abs((date.fromisoformat(ends[i_new][:10]) - date.fromisoformat(ends[i_old][:10])).days - 365.25 * years) > MOVED:
+        return _fv(rid, None, per, st, inputs, "unavailable", f"the company moved its year end between {st.years[i_old].label} and {st.years[i_new].label}: not {years} whole years")
     for b in breaks or []:
         if ends[i_old] and ends[i_new] and ends[i_old] < b <= ends[i_new]:
             return _fv(rid, None, per, st, inputs, "not_comparable", f"the window spans the {b} demerger or merger: not one business")

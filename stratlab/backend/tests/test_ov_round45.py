@@ -33,3 +33,38 @@ def test_a_loss_before_tax_filed_without_its_sign_is_a_loss():
     assert sec.before_tax(f, "annual") == {"2023-12-31": -20.6e6, "2024-12-31": -26e6}
     alone = facts(ProfitLossBeforeTax=[year(2024, 26)], ProfitLoss=[year(2024, -26)])          # one report's word against itself: left as filed
     assert sec.before_tax(alone, "annual") == {"2024-12-31": 26e6}
+
+
+def quarter(start, end, val, filed):
+    return {"start": start, "end": end, "val": val * 1e6, "filed": filed, "form": "10-Q", "accn": filed}
+
+
+def test_two_years_that_share_months_are_one_column_and_a_bought_companys_are_none():
+    """Republic Airways bought Mesa and took over its reports: Mesa's years to Sep 2023 and 2024 (498, 476) stood beside Republic's to Dec (1,429, 1,474)."""
+    old = [dict(year(y, v, filed="2025-05-14"), start=f"{y - 1}-10-01", end=f"{y}-09-30") for y, v in ((2022, 531), (2023, 498), (2024, 476))]
+    new = [year(y, v, filed="2026-03-19") for y, v in ((2023, 1429), (2024, 1474), (2025, 1676))]
+    f = facts(Revenues=old + new)
+    rev, other = ({r["end"]: r["val"] for r in old + new} for _ in range(2))
+    assert sec.one_calendar(f, "USD", rev, [other]) == "2023-12-31" and sorted(rev) == sorted(other) == ["2023-12-31", "2024-12-31", "2025-12-31"]
+    # a company that only moved its year end keeps the years before (Greif)
+    near = [dict(r, val=v * 1e6) for r, v in zip(old, (1300, 1400, 1450))]
+    f, rev = facts(Revenues=near + new), {r["end"]: r["val"] for r in near + new}
+    assert sec.one_calendar(f, "USD", rev, [dict(rev)]) is None and sorted(rev) == ["2022-09-30", "2023-12-31", "2024-12-31", "2025-12-31"]
+
+
+def test_a_quarter_on_the_old_calendar_gives_way_to_the_new_reports():
+    rows = [quarter("2024-11-01", "2025-01-31", 1266, "2025-03-01"), quarter("2025-01-01", "2025-03-31", 1078, "2026-05-01"), quarter("2025-02-01", "2025-04-30", 1386, "2025-06-01"),
+            quarter("2025-04-01", "2025-06-30", 1126, "2026-08-01")]
+    f, q = facts(Revenues=rows, NetIncomeLoss=rows), {r["end"]: 1.0 for r in rows}
+    assert sec.quarters_left_out(f, "USD", q, dict(q), set(), None, ["2025-09-30"]) == {"2025-01-31", "2025-04-30"}
+
+
+def test_a_growth_rate_is_over_whole_years_or_none():
+    """Oshkosh moved its year end from September to December: 15 months stood as "one year", 51 as four."""
+    from app import company_tables, deepdive, year_ends
+    cols = ["Sep 2020", "Sep 2021", "Dec 2022", "Dec 2023", "Dec 2024"]
+    assert deepdive._by_year(cols, [1, 2, 3, 4, 5]) == [3, 4, 5]
+    assert deepdive._by_year(["Dec 2011", "Dec 2012", "Dec 2024", "Dec 2025"], [1, 2, 3, 4])[-3:] == [None, 3, 4]
+    assert deepdive._by_year(["Jan 2024", "Jan 2025", "Dec 2025"], [1, 2, 3]) == [1, 2, 3]          # a 52/53-week year
+    assert company_tables._growth([100.0, 110.0, 150.0, 165.0], ["Sep 2020", "Sep 2021", "Dec 2022", "Dec 2023"]) == [None, 10.0, None, 10.0]
+    assert year_ends.apart("Mar 2026", "Sep 2026") is False and year_ends.apart("2024", "2025")

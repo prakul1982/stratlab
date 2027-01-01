@@ -8,7 +8,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 - Done (a): two lines of capital spending are added where the investing section needs both (Alliant Energy: 2,483, not 2,277); wells bought from others are never added to the
   ones drilled (SM Energy's 2024). Done (b): the profit-table lines changed by 262's interest rule read one by one: two older faults found and ruled out (a note in another unit,
   a loss before tax filed without its sign).
-- Next (c): half-yearly filers, changed year-ends, the wider EPS guard, LION March 2023; then the kept pages' list for these lines (rule "5").
+- Done (c1): changed year ends. Two years, or two quarters, that share months are one column, the newer report's; after a reverse purchase none of the bought company's stay
+  (Republic Airways, fuboTV). A growth rate is over whole years or it is none (app/year_ends.py: Oshkosh's 15 months read as one year).
+- Next (c): half-yearly filers, the wider EPS guard, LION March 2023; then the kept pages' list for these lines (rule "5").
 
 ## Release 262 (round 44, from 1 Jan 2027), under the same versions
 

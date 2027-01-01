@@ -8,7 +8,7 @@ import re
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, half_years
+from . import db, half_years, year_ends
 from .data_rules import EARLY_DAYS, capex_misread
 from .ai_providers import AIError, complete, extract_json, salvage_items
 from .docs import pdf_links, quote_found, ranked_windows, windows
@@ -101,15 +101,12 @@ def _cagr(vals: list, years: int) -> float | None:
 
 def _by_year(cols: list, vals: list) -> list:
     """R217: a line's figures with a blank for every calendar year its table skips, so a rate over three years is over three years (ABB India's group
-    accounts hold Dec 2011, Dec 2012, Dec 2024 and Dec 2025: "3 years" ran from 2011 and said 21% a year)."""
-    out, last = [], None
-    for i, c in enumerate(cols):
-        m = _month(c)
-        if m and last and m[0] - last > 1:
-            out += [None] * (m[0] - last - 1)
-        last = m[0] if m else last
-        out.append(vals[i] if i < len(vals) else None)
-    return out
+    accounts hold Dec 2011, Dec 2012, Dec 2024 and Dec 2025: "3 years" ran from 2011 and said 21% a year). Release 263: counted in whole years back from the
+    newest, and a year that ends at no whole number of them has no place (Oshkosh's Sep 2021, 51 months before Dec 2025, counted as four years)."""
+    if not cols or any(year_ends.month(c) is None for c in cols):
+        return [vals[i] if i < len(vals) else None for i in range(len(cols))]
+    at = {year_ends.whole_years(c, cols[-1]): vals[i] if i < len(vals) else None for i, c in enumerate(cols)}
+    return [at.get(k) for k in range(max(k for k in at if k is not None), -1, -1)]
 
 
 TINY_BASE = 20                 # the latest figure this many times the first or more, at 100% a year or faster: a tiny base

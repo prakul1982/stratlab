@@ -43,7 +43,7 @@ from . import dividends as div_rules
 from . import blog, db, instrument_kinds, kept_texts, memguard, page_blocks, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
-from . import figure_scale, half_years, old_quarters, refigured
+from . import figure_scale, half_years, old_quarters, refigured, year_ends
 from .data_rules import FIGURE_RULE, period_label, stale_quarter
 from .intel.net import SourceError, TTLCache
 from .titles import page_title
@@ -2213,11 +2213,11 @@ def lender_figures(p: dict) -> dict | None:
         if nii is not None and len(years) > 1:
             j = years[-2]
             before = (_at(rev, j) - _at(paid, j)) if _at(rev, j) is not None and _at(paid, j) is not None else None
-            if before and before > 0 and nii > 0:
+            if before and before > 0 and nii > 0 and year_ends.apart(cols[j], cols[i]):
                 out["nii_growth"] = round((nii / before - 1) * 100, 1)
         # deposits on the year, from the balance sheet's last two years (advances aren't a line of these tables, so no loan growth)
         dep = dict(zip(bcols, (_num(x) for x in _row_of(bal, "deposits"))))
-        if len(bcols) > 1 and dep.get(bcols[-1]) and dep.get(bcols[-2]) and dep[bcols[-2]] > 0:
+        if len(bcols) > 1 and dep.get(bcols[-1]) and dep.get(bcols[-2]) and dep[bcols[-2]] > 0 and year_ends.apart(bcols[-2], bcols[-1]):          # (never a half year's)
             out["deposit_growth"] = round((dep[bcols[-1]] / dep[bcols[-2]] - 1) * 100, 1)
         if out:
             out["year"] = cols[i]
