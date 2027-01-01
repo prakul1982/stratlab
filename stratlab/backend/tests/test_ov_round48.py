@@ -303,3 +303,20 @@ def test_a_refiner_held_by_its_parent_is_in_the_themes_sales_once():
     assert {s: p["parent"] for s, p in got.items()} == {"MRPL": "ONGC", "HINDPETRO": "ONGC", "CHENNPETRO": "IOC"}
     sales = {"ONGC": 608663.0, "HINDPETRO": 441771.0, "MRPL": 88667.0, "IOC": 784415.0, "CHENNPETRO": 63148.0}
     assert sum(C.netted(sales, "revenue", got)[0].values()) == 608663.0 + 784415.0
+
+
+def test_a_companys_share_of_a_part_says_it_is_of_its_companies_counted_whole():
+    """"Tata Consultancy Services has 34.4% of the sales of Large-scale outsourcing": of the sales of the companies in it, each counted whole."""
+    from app.theme_engine.docs import web
+    from app.theme_engine.docs.sections import base as B
+    from tests.theme_engine import r2b_fixtures as F
+    seen = 0
+    for slug in ("utilities", "us-software"):
+        model, about = F.golden(slug)
+        spec = web.all_three(model, about, None, F.golden_primer(slug))["analysis"]
+        for sec in spec.sections:
+            if sec.id.startswith(("layer:", "profile:")) and "%" in sec.headline and " of the " in sec.headline:
+                assert ", counted whole" in sec.headline or " business" in sec.headline, sec.headline
+                assert B.title_fits(sec.headline_spans), sec.headline
+                seen += 1
+    assert seen > 3

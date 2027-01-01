@@ -36,13 +36,13 @@ def test_a_share_is_of_the_companies_with_a_figure_on_the_parts_page(short):
     from app.theme_engine.docs.sections import pictures as P
     ctx, x = short()
     sec = P.part(ctx, x)
-    assert re.match(r"Of the \d+ companies with a revenue figure, .+ has [\d.]+% of the sales$", sec.headline), sec.headline
+    assert re.match(r"Of the \d+ companies with a revenue figure, .+ has [\d.]+% of the sales, counted whole$", sec.headline), sec.headline
     assert sec.blocks[0].meta["short"] is True
     ctx, x = short(1)
     assert " is the one company with a revenue figure in " in P.part(ctx, x).headline
     whole = F.golden("cement")[0]
     from app.theme_engine.docs.sections.base import Ctx
-    assert P.part(Ctx(whole, "analysis"), x).headline.endswith(f" of the sales of {x.def_.name}")
+    assert P.part(Ctx(whole, "analysis"), x).headline.endswith(f" of the sales of the companies in {x.def_.name}, counted whole")
 
 
 def test_a_rows_share_is_of_the_total_printed_when_companies_are_missing():

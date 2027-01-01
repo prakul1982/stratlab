@@ -13,7 +13,7 @@ from ...narrative import layer_text as LT
 from .. import derived as D
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, layer_name, mostly_lenders, raw, size_why, theme_margin_key, usable
+from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, layer_name, mostly_lenders, of_part, raw, size_why, theme_margin_key, usable
 
 DECKS = ("analysis", "guide")
 MAP_MIN = 3              # companies with a market value the map needs
@@ -424,8 +424,8 @@ def part(ctx: Ctx, x) -> DocSection | None:
     if spans:
         blocks.append(S.words(f"what:{lid}", spans, priority=3))
     head = [S.name_cell(m, top), t(" is the one company with a revenue figure in "), S.layer_cell(m, lid), t(", "), S.ref_cell(m, f"co:{top}:revenue")] \
-        if short and short[0]["value"] == 1 else [t("Of the "), short[0], t(" companies with a revenue figure, "), S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)}")] if short else \
-        [S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)} of "), S.layer_cell(m, lid)]
+        if short and short[0]["value"] == 1 else [t("Of the "), short[0], t(" companies with a revenue figure, "), S.name_cell(m, top), t(" has "), S.ref_cell(m, share), *of_part(ctx, lid, noun(lender), named=False, sym=top)] if short else \
+        [S.name_cell(m, top), t(" has "), S.ref_cell(m, share), *of_part(ctx, lid, noun(lender), sym=top)]
     return S.section(f"layer:{lid}", "layer", x.def_.name, head, blocks)
 
 
@@ -474,7 +474,7 @@ def company(ctx: Ctx, sym: str) -> DocSection | None:
         foot += [t("  Revenue went from "), S.ref_cell(m, f"co:{sym}:hist:sales:{a}"), t(f" in {a} to "), S.ref_cell(m, f"co:{sym}:hist:sales:{z}"), t(f" in {z}.")]
     if refs.usable(m, share):
         some = _with_revenue(ctx, f"layer:{lid}:revenue:sum")
-        foot += [t("  It has "), S.ref_cell(m, share), t(" of the revenue of "), *([t("the "), some[0], t(" companies with a figure in " if some[0]["value"] != 1 else " company with a figure in ")] if some else []), S.layer_cell(m, lid), t(f", by its {own} business." if (own := refs.own_part(m, sym)) else ".")]
+        foot += [t("  It has "), S.ref_cell(m, share), *of_part(ctx, lid, "revenue", some=some[0] if some else None, sym=sym), t(".")]
     does = ctx.blurbs.get(sym) or ""
     if not priced:                                # the others have theirs drawn; with nobody's closes kept the pages stay as they were
         return _company_years(ctx, sym, whole, years, foot, does)

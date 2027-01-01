@@ -325,3 +325,23 @@ def with_mark_notes(ctx: Ctx, sec):
     # design round 1: placed last (a secondary table: under the page's blocks where there is room, else in the appendix); placed before
     # the section's first table it broke a part's page, its picture beside its table
     return sec.model_copy(update={"blocks": list(sec.blocks) + [note]})
+
+
+def of_part(ctx: "Ctx", lid: str, what: str, named: bool = True, some: dict | None = None, sym: str = "") -> list[dict]:
+    """ov266 ("Tata Consultancy Services has 34.4% of the sales of Large-scale outsourcing"): what a company's share of a part is a share of, in the one wording of a whole
+    (layer_text.counted_whole): " of the sales of the companies in <part>, counted whole". `named` false where the sentence has named the companies already; `some` the
+    count of those with a figure, where not all have one; `sym` the company, said by its one business where it is counted by that."""
+    from ...narrative import layer_text as LT
+    from ...narrative import text as T
+    who = [{"text": " of the "}, some, {"text": (" company" if some["value"] == 1 else " companies") + " with a figure in "}] if some else [{"text": " of the companies in "}]
+    own = refs.own_part(ctx.model, sym) if sym else ""
+    return [{"text": f" of the {what}"}, *([*who, S.layer_cell(ctx.model, lid)] if named else []), *([{"text": f", by its {own} business"}] if own else
+            T.fill(", " + LT.counted_whole(ctx.model, lid), ctx.model) or [{"text": ", " + LT.WHOLE}])]
+
+
+def title_fits(spans: list[dict]) -> bool:
+    """Whether a page's title stands on its two lines."""
+    from ...layout import measure as ms
+    from ...layout import paginate as PG
+    text, w = "".join(str(x.get("text") or "") for x in spans), PG.tk.CONTENT_W - PG.MARK_ROOM
+    return ms.fit_lines(text, PG.title_size(text, w), w, 2, head=True)[1]

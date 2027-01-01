@@ -16,7 +16,8 @@ from ...narrative import blurbs as BL
 from ...narrative import text as T
 from .. import refs
 from .. import spec as S
-from .base import (LEADERS, Ctx, by_revenue, counted_layers, counted_members, is_lender_layer, label, largest_companies, raw, sized_layers, theme_margin_key, usable)
+from .base import (LEADERS, Ctx, by_revenue, counted_layers, counted_members, is_lender_layer, label, largest_companies, of_part, raw, sized_layers,
+                   theme_margin_key, title_fits, usable)
 
 MULTIPLES = 9            # at most this many parts in a page of small multiples (the largest by revenue)
 SCATTER_MAX = 40         # the largest companies in the growth and margin scatter
@@ -629,14 +630,13 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     share = f"co:{sym}:share:{lid}"
     # the sentence opens on the measure, never on the company's name (a name may start in lower case: N4)
     what = groups[0]["name"]
-    head = [{"text": f"{what[:1].upper()}{what[1:]} at "}, S.name_cell(m, sym)]
+    head, part = [{"text": f"{what[:1].upper()}{what[1:]} at "}, S.name_cell(m, sym)], []
     if raw(ctx, f"layer:{lid}:members:count") == 1:
         head += [{"text": ", the one company counted in "}, S.layer_cell(m, lid), {"text": ","}]          # ov r1: "with 100.0% of the revenue of" its own part
     elif some := refs.short_of_revenue(m, lid):          # ov r1 ("Phoenix Mills, with 100.0% of the revenue of Mall owners": the other one has no figure stored)
         head += [{"text": ", the one company with a revenue figure in "}, S.layer_cell(m, lid), {"text": ","}] if some == 1 else []
     elif refs.usable(m, share) and refs.display(m, share) != "0.0%":          # (Aeluma: "with 0.0% of the revenue of")
-        by = f" by its {own} business," if (own := refs.own_part(m, sym)) else ","
-        head += [{"text": ", with "}, S.ref_cell(m, share), {"text": " of the revenue of "}, S.layer_cell(m, lid), {"text": by}]
+        part = [S.ref_cell(m, share), *of_part(ctx, lid, "revenue", sym=sym)]
     # sweep198 (Allcargo Global in the logistics and ports themes: "went from ₹5,642 cr in Mar 2024 8m to ₹12,758 cr in Mar 2026"): a part
     # year is never the start or the end of the change the headline states (its months' digit printed as a number, C1, and eight months
     # set against twelve); the change runs between the first and the latest whole years, else the latest whole year is stated alone
@@ -648,6 +648,11 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
         head += [{"text": " was "}, whole[-1]["cell"], {"text": f" in {whole[-1]['label']}"}]
     else:
         return None
+    if part:          # its share of its part in the title where that stands on two lines, else in a sentence on the page
+        if title_fits(longer := [*head[:2], {"text": ", with "}, *part, {"text": ","}, *head[2:]]):
+            head = longer
+        else:
+            blocks.append(S.words(f"profile_share:{sym}", [{"text": "It has "}, *part, {"text": "."}], priority=2))
     # round 4: the kicker is the company's printed name ("UltraTech Cement", not "UltraTech Cement Ltd"), as everywhere else
     return S.section(f"profile:{sym}", "profile", S.name_cell(m, sym)["text"], head, blocks)
 
