@@ -255,3 +255,12 @@ def test_after_a_reverse_purchase_the_years_of_the_company_bought_are_not_its_ow
     assert sec.other_accounts_since(reports(1311.9, 45.9, annual=1750), "USD") is None          # the annual report is the new company's (Republic Airways)
     with pytest.raises(sec.NoNumbers, match="Since its report of 13 Nov 2026"):
         sec.build({"entityName": "Katapult", "facts": reports(1311.9, 45.9)}, None, symbol="KPLT")
+
+
+def test_a_bought_companys_years_on_the_calendar_of_today_dont_stand_before_the_buyers():
+    """Keurig Green Mountain's year to Sep 2017 (4,269), in the reports after it bought Dr Pepper Snapple, beside Dr Pepper's own to Dec 2014 to 2017 (6,690)."""
+    old = [year(y, v, filed="2018-02-14") for y, v in ((2015, 6282), (2016, 6440), (2017, 6690))]
+    new = [dict(year(2017, 4269, filed="2020-02-27"), start="2016-09-25", end="2017-09-30"), *(year(y, v, filed="2021-02-25") for y, v in ((2018, 7442), (2019, 11120)))]
+    rev = {r["end"]: r["val"] for r in old + new}
+    sec.one_calendar(facts(Revenues=old + new), "USD", rev, [dict(rev)])
+    assert sorted(rev) == ["2017-09-30", "2018-12-31", "2019-12-31"]

@@ -2220,7 +2220,14 @@ def owner_sign(owners: dict, total: dict, minority: dict, pretax: dict | None = 
         p, each, op = ((d or {}).get(end) or 0 for d in (pretax, per_share, operating))
         if p and (p > 0) == (v > 0) and 0.5 <= abs(v) / abs(p) <= 2:
             continue
-        says = lambda x: bool(x) and not abs(x - t) <= 0.03 * abs(t)          # noqa: E731
+        if end in minority:
+            parent = t - minority[end]
+            slip = abs(parent + v) <= 0.02 * abs(t) and abs(parent - v) > 0.02 * abs(t)
+        else:
+            parent, slip = -v, 0.5 <= abs(v) / abs(t) <= 1.5
+        if not slip:
+            continue
+        says = lambda x: bool(x) and not abs(abs(x) - abs(t)) <= 0.03 * abs(t)          # noqa: E731
         if v < 0:
             own_part = not p and not op and not each and 0.02 < abs(abs(v) / abs(t) - 1) <= 0.1          # (a figure of its own, near the total: read by the total as before)
             if each < 0 or not (p > 0 and says(p) or each > 0 or own_part):
@@ -2235,12 +2242,7 @@ def owner_sign(owners: dict, total: dict, minority: dict, pretax: dict | None = 
                 continue
         elif not each and op > 0 and says(op) and p >= 0:
             continue
-        if end in minority:
-            parent = t - minority[end]
-            if abs(parent + v) <= 0.02 * abs(t) and abs(parent - v) > 0.02 * abs(t):
-                owners[end] = parent
-        elif 0.5 <= abs(v) / abs(t) <= 1.5:
-            owners[end] = -v
+        owners[end] = parent
 
 
 def loss_per_share(facts: dict, unit: str, years: dict[str, float]) -> dict[str, float]:
@@ -2347,15 +2349,16 @@ def _filed_for(facts: dict, unit: str, shortest: int, longest: int) -> dict[str,
     return out
 
 
-def _one_calendar(ends: list[str], filed: dict[str, str], apart: int) -> dict[str, str]:
+def _one_calendar(ends: list[str], filed: dict[str, str], apart: int, by_report: bool = False) -> dict[str, str]:
     """{period end left out: the one that stands}: two periods of one length less than `apart` days from each other share months, and only one of them can be in a table
-    whose columns follow each other. The one on the newest's calendar stands, then the newer report's (a company that moved its year end states the year before it again on the new one)."""
+    whose columns follow each other. The one on the newest's calendar stands, then the newer report's (a company that moved its year end states the year before it again on the new one); `by_report`: the newer report's, whatever
+    its calendar."""
     kept: list[str] = []
     out: dict[str, str] = {}
     month = lambda e: date.fromisoformat(fiscal_month_end(e)).month          # noqa: E731
     now = month(max(ends)) if ends else 0
     every = 12 if apart > 200 else 3
-    for e in sorted(ends, key=lambda e: ((month(e) - now) % every == 0, filed.get(e, ""), e), reverse=True):
+    for e in sorted(ends, key=lambda e: (by_report or (month(e) - now) % every == 0, filed.get(e, ""), e), reverse=True):
         near = min((k for k in kept if abs(_days(e, k)) < apart), key=lambda k: abs(_days(e, k)), default=None)
         if near is None:
             kept.append(e)
@@ -2375,11 +2378,17 @@ def one_calendar(facts: dict, unit: str, rev: dict, others: list[dict]) -> str:
     flows_ = [rev, *others]
     filed = _filed_for(facts, unit, 340, 380)
     ends = sorted(set(rev) | set(others[0]))
-    gone = _one_calendar(ends, filed, YEARS_SHARE)
+
+    def another(e: str, k: str) -> bool:
+        a, b = rev.get(e), rev.get(k)
+        return bool(a and b and a > 0 and b > 0 and max(a / b, b / a) > ANOTHER and abs(_days(e, k)) <= 185 and filed.get(k, "") > filed.get(e, ""))
+    # (two companies' years: the newer report's are the company's own, also on a calendar it left since: Keurig Green Mountain's to Sep 2017, beside Dr Pepper's to Dec)
+    gone = _one_calendar(ends, filed, YEARS_SHARE, by_report=True)
+    if not any(another(e, k) for e, k in gone.items()):
+        gone = _one_calendar(ends, filed, YEARS_SHARE)
     first = own_since = ""
     for e, k in gone.items():
-        a, b = rev.get(e), rev.get(k)
-        if a and b and a > 0 and b > 0 and max(a / b, b / a) > ANOTHER and abs(_days(e, k)) <= 185 and filed.get(k, "") > filed.get(e, ""):
+        if another(e, k):
             day = filed[e]
             first = min(x for x in ends if x not in gone and filed.get(x, "") > day)
             own_since = min(f["filed"] for c in TOP_LINE + NET_INCOME for f in _facts(facts, c, unit)
@@ -2616,7 +2625,7 @@ def drop_next_years(facts: dict) -> dict:
                         if sum(x == v for _, x in years.values()) > 2:          # the same every year (GRAIL's amortisation)
                             continue
                         others = [(rows[x[a][0]].get("filed") or "", x[a][1]) for k, x in by.items() if k != accn and a in x]
-                        if (any(day < (rows[i].get("filed") or "") for day, _ in others) and all(abs(w - v) > (0.05 if digits > 3 else 0.5) * abs(v) for _, w in others)
+                        if (any(day < (rows[i].get("filed") or "") for day, _ in others) and all(abs(abs(w) - abs(v)) > (0.05 if digits > 3 else 0.5) * abs(v) for _, w in others)
                                 and (not a_share or (accn, a) in slipped)):
                             bad.add(i)
                             slipped.add((accn, a))
@@ -2868,7 +2877,7 @@ def _results(facts: dict, subs: dict, cur: str, lender: bool, kind: str) -> _Res
     # (a report's other line for the parent's part speaks as its profit before tax does: Right on Brands' losses, its total filed without the minus sign)
     owner_sign(ni, read(PROFIT_TOTAL), read(MINORITY_PROFIT), {**read(("IncomeLossAttributableToParent",)), **pretax},
                reader(facts, kind, f"{cur}/shares")(EPS) if kind in ("annual", "quarter") else None, read(OPERATING),
-               {f["end"] for c in PRETAX + OPERATING for f in facts_rows(facts, c, cur) if (f.get("val") or 0) > 0 and f.get("start") and
+               {f["end"] for c in PRETAX + OPERATING for f in _facts(facts, c, cur) if (f.get("val") or 0) > 0 and f.get("start") and
                 (340 <= _days(f["start"], f["end"]) <= 380 if kind == "annual" else 80 <= _days(f["start"], f["end"]) <= LONG_QUARTER)})
     if AS_GIVEN not in kind:
         for e in whole_firms(facts, cur, read, ni, kind):
