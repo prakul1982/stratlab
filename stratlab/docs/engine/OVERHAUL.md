@@ -184,3 +184,10 @@ Railway's limit (owner, 1 Jan): never bring it up again. Railway mails the owner
 The next whole-site review has the same six customers as 25 Dec, each with a score out of 10 beside the old one, and a reader's score for each deck
 read. 25 Dec: engineer 7.5, trader 7, beginner 6.5, taxpayer 6, analyst 6, investor 6; average 6.5. The overhaul's rounds 1 to 3 listed
 faults and gave no scores.
+
+## Target for the scores and the deck rule (owner, 1 Jan, evening)
+- "I need every score above 9 at least. So work on that." Every one of the six reviewers at 9 or more. Scores stay honest; a reviewer is never told the target.
+- Decks: a fix may never make another problem, and nothing big or senseless is left; small things are fine.
+- State of the 25 Dec reports on the live site: most of the 30 main problems are fixed; speed was the real one left. In claude/pages-266: the Indian IPO list
+  (and so the Calendar) is kept ready for everyone, and a theme page waiting to be made again is answered from its ready copy. The first open of a
+  theme after a restart still goes the whole way (about 7 s while the server builds decks): measure after 266 is live.
