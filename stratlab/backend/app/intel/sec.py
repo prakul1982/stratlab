@@ -579,7 +579,7 @@ def more_lines(facts: dict, ends: list[str], cur: str, rows: dict, lender: bool)
         "cashflow": {"Cash from Financing Activity": [_mn(at(cff, e)) for e in ends]}}
     out["balance"] = {k: [v if v is None or v >= 0 else None for v in vs] for k, vs in out["balance"].items()}
     if not lender:
-        (pretax, tax), interest = (flows(facts, t, "annual", cur) for t in (pretax_names(facts, cur), TAX)), interest_cost(facts, "annual", cur)
+        pretax, tax, interest = before_tax(facts, "annual", cur), flows(facts, TAX, "annual", cur), interest_cost(facts, "annual", cur)
         pbt = {e: at(pretax, e) if at(pretax, e) is not None else (rows["ni"][e] + at(tax, e) if rows["ni"].get(e) is not None and at(tax, e) is not None
                                                                    else None) for e in ends}
         cost = {e: at(interest, e) for e in ends}
@@ -1617,6 +1617,9 @@ def _amort_line(lines: dict[str, float]) -> str | None:
     return DA_AMORTISATION[1] if b is not None else None
 
 
+DA_SLIP = 10                    # a depreciation this many times the whole's is filed in another unit
+
+
 def da_lines(facts: dict, unit: str = "USD") -> tuple[dict[str, tuple[float, tuple]], dict[str, str], dict[str, dict[str, bool]]]:
     """({year end: (depreciation and amortisation, the concepts added)}, {year end: why the filed lines can't settle it}, {total concept: {year end:
     whether it holds the amortisation of intangibles}}). US GAAP filers.
@@ -1666,6 +1669,9 @@ def da_lines(facts: dict, unit: str = "USD") -> tuple[dict[str, tuple[float, tup
         t = max((c for c in DA_TOTALS if c in x), key=lambda c: x[c], default=None)
         if t is None and d is None:
             t = max((c for c in DA_COST if c in x), key=lambda c: x[c], default=None)
+        if t and d and d > DA_SLIP * x[t] and sum(abs(x.get(c, 0.0) - x[t]) <= 0.001 * x[t] for c in DA_TOTALS + DA_COST) > 1:
+            made[e] = (x[t], (t,))           # a note's depreciation in the wrong unit beside a total given twice (Borealis Foods: 38.6 and 2.3)
+            continue
         if t and d and x[t] < 0.98 * d and (t == DA_TOTALS[3] or not _own_cash_line(facts, t, e, unit)):
             if aside and abs(d - x[t] - aside) <= 0.02 * d:              # the line called depreciation is the two together (Rime: 0.25, of 0.01 and 0.24)
                 made[e] = (d, (dn,))
@@ -1808,6 +1814,20 @@ def pretax_names(facts: dict, unit: str = "USD") -> tuple:
         return PRETAX
     inside = [c for c in PRETAX if any(f.get("start") and f["end"] > last[0] and _days(f["start"], f["end"]) < 300 for f in _facts(facts, c, unit))]
     return PRETAX if PRETAX[0] in inside or not inside else (*inside, *(c for c in PRETAX if c not in inside))
+
+
+def before_tax(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
+    """{period end: profit before tax} (pretax_names). Release 263: a loss filed without its minus sign is put right: a year whose profit before tax is its whole
+    loss turned over, by a filer whose older report gives one such year with the sign it had (Mixed Martial Arts: 20.6, and -20.6 a year before)."""
+    line = reader(facts, kind, unit)(pretax_names(facts, unit))
+    if kind != "annual":
+        return line
+    filed, total = (_yearly_filings(facts, c, unit, signed=True) for c in (PRETAX, PROFIT_TOTAL))
+    turned = [e for e, v in line.items() if v and any(t and abs(v + t) <= 0.001 * abs(v) for t in (total.get(e) or [{}])[0].values())]
+    if any(abs(line[e] + v) <= 0.001 * abs(v) for e in turned for rep in filed.get(e, [])[1:] for v in rep.values() if v):
+        for e in turned:
+            line[e] = -line[e]
+    return line
 
 
 def interest_cost(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]:
@@ -2434,7 +2454,7 @@ def _results(facts: dict, subs: dict, cur: str, lender: bool, kind: str) -> _Res
     read = reader(facts, kind, cur)
     two: set[str] = set()
     rev, ni = revenue(facts, kind, cur, two), owners_profit(read)
-    pretax, tax = read(pretax_names(facts, cur)), read(TAX)
+    pretax, tax = before_tax(facts, kind, cur), read(TAX)
     # (a report's other line for the parent's part speaks as its profit before tax does: Right on Brands' losses, its total filed without the minus sign)
     owner_sign(ni, read(PROFIT_TOTAL), read(MINORITY_PROFIT), {**read(("IncomeLossAttributableToParent",)), **pretax})
     if AS_GIVEN not in kind:
