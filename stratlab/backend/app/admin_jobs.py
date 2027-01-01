@@ -640,6 +640,11 @@ def rows() -> list[dict]:
         from . import storage_clean
         return storage_clean.admin_row()
     add("Storage cleaner", storage_cleaner)
+
+    def bing_updates():
+        from . import indexnow
+        return indexnow.admin_row()
+    add("Updates to Bing", bing_updates)
     # every other job that runs by itself, from the one list of them (Release 242): a job is added there, never here
     for x in job_watch.shown(m):
         add(x.name, lambda x=x: job_watch.row(x, m))
