@@ -498,11 +498,12 @@ function CompanyView() {
       </div>
       <CompanyCard c={c} region={region} symbol={c.symbol}
         foot={phone && <>{buttons}{badges}</>} onFull={c.delisted ? undefined : () => { toChart(); }}
-        notes={(c.market_cap == null && c.cap_note) || c.figures_kept ? <div className="viz-hero-note">
+        notes={(c.market_cap == null && c.cap_note) || c.figures_kept || c.no_figures ? <div className="viz-hero-note">
+          {c.no_figures && <p className="k-small k-muted" data-testid="co-no-figures">Reported figures aren't shown. {c.no_figures}</p>}
           {c.market_cap == null && c.cap_note && <p className="k-small k-muted" data-cap-check>{c.cap_note}</p>}
           {c.figures_kept && <p className="k-small k-muted" data-figures-kept>{typeof c.figures_kept === "string" ? `Figures as of ${fmtDate(c.figures_kept.slice(0, 10))}` : "Last stored figures"}; the latest couldn't be read just now.</p>}
         </div> : undefined}
-        files={!c.delisted && <CompanyDownloads region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} next={dates} />} />
+        files={!c.delisted && <CompanyDownloads region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} next={dates} none={!!c.no_figures} />} />
       <SourcesNote sources={c.sources} />
       {/* R211 (the owner, 24 Dec: the deck's part loaded late and pushed every block under it down): each view in its own place. The full
           analysis is asked for as the page opens and waits behind its tab, so it is ready when opened and never moves the overview.

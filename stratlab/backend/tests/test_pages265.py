@@ -69,3 +69,49 @@ def test_told_is_the_same_on_a_page_already_told():
     p = {"ratios": {}, "industry_path": [], "pl": {"cols": ["Jun 2024", "Mar 2025", "Mar 2026"], "rows": {"Sales": [2633.0, 2235.0, 3100.0]}}, "quarters": None, "balance": None}
     once = screener.told(p)
     assert screener.told(once) == once
+
+
+@pytest.mark.parametrize("listing, listed", [
+    ({"name": "Lasa Supergenerics Limited", "currency": "INR", "type": "EQUITY", "price": 3.36, "days": 4}, True),
+    ({"name": "Gone Limited", "currency": "INR", "type": "EQUITY", "price": 3.36, "days": 400}, False),           # its last trade a year back: no longer listed
+    ({"name": "A Fund", "currency": "INR", "type": "MUTUALFUND", "price": 3.36, "days": 1}, False),
+    ({"name": "Somebody Inc", "currency": "USD", "type": "EQUITY", "price": 3.36, "days": 1}, False),
+    (None, False)])
+def test_a_share_the_brokers_list_leaves_out_has_its_page_while_it_trades(monkeypatch, listing, listed):
+    """1 Jan 2027: "No listed company called LASA", a share that had traded on 28 December."""
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+
+    from app.intel.company import Research
+    asked = []
+    r = object.__new__(Research)
+    r.kite = SimpleNamespace(equity=lambda s: None, by_symbol=lambda s: None, search=lambda *a: [], ALIASES={})
+    r._kite = lambda: True
+    r.yahoo = SimpleNamespace(meta=lambda s: asked.append(s) or (listing and {**listing, "at": (datetime.now(timezone.utc) - timedelta(days=listing["days"])).isoformat()}))
+
+    def first_read(tasks):
+        raise LookupError                       # past the door: the rest of the page is read as for any share without the broker's feed
+    r._run = first_read
+    monkeypatch.setattr(Research, "renamed_in", None)
+    with pytest.raises(LookupError if listed else NotFound):
+        r._company_in("LASA")
+    assert asked == ["LASA.NS"]
+
+
+def test_a_busy_listing_source_is_busy_never_no_such_company(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.intel.company import Research
+    r = object.__new__(Research)
+    r.yahoo = SimpleNamespace(meta=lambda s: (_ for _ in ()).throw(SourceError("Yahoo Finance", "busy", busy=True)))
+    with pytest.raises(SourceError) as e:
+        r._still_trades("LASA")
+    assert e.value.busy
+
+
+def test_the_signed_in_page_says_why_a_combined_company_has_no_figures(monkeypatch):
+    from app.intel import routes, sec
+    why = f"Since its report of 9 Nov 2026 {sec.ANOTHERS_YEARS}"
+    monkeypatch.setattr(routes, "public_facts", lambda r, s: {"no_numbers": why})
+    assert routes.without_other_accounts("US", {"symbol": "HOS", "metrics": []})["no_figures"] == why
+    assert "no_figures" not in routes.without_other_accounts("IN", {"symbol": "HOS", "metrics": []})
