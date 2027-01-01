@@ -23,6 +23,7 @@ from ..contracts import Company, LayerDef, Listing, Membership, Parent, Segment,
 from . import candidates as CA
 from . import classify as CL
 from . import layers as LA
+from . import part_fit as PF
 from . import recall as RC
 from . import roles as RO
 from . import text as T
@@ -74,7 +75,7 @@ def industry_layers(cands: dict[str, CA.Cand], ctx: CL.Ctx) -> dict[str, str]:
     by: dict = defaultdict(Counter)
     for c in cands.values():
         lid = CL.mapped_layer(c, ctx)
-        if lid and c.industry:
+        if lid and c.industry and lid not in ctx.mixed:               # ov266: never into a part the map itself says holds outsiders
             by[T.norm(c.industry[-1])][lid] += 1
     out = {}
     for ind, cnt in by.items():
@@ -119,7 +120,7 @@ def kinds_settled(region: str, theme: str, m: dict, cands: dict[str, CA.Cand]) -
             if c is not None and v and not (row.get("kind_out") and not K.outside(CL.kind_row(c), c.about, theme, money, str(r.get("from") or ""))):
                 # (one with no part for its kind keeps the map's placement as what the map said of it: its own words decide below whether it is
                 # an adjacent participant, Centrum Capital by its small finance bank; it is never counted there, CL.kind_part)
-                c.map_layer, c.map_official = str(v.get("layer") or ""), bool(v.get("official"))
+                c.map_layer, c.map_official, c.kind_moved = str(v.get("layer") or ""), bool(v.get("official")), True
         m = {**m, "value_chain": vc}
     for c in cands.values():
         c.kind_out = c.kind_out or K.outside(CL.kind_row(c), c.about, theme, money, "" if c.map_official else c.map_layer)
@@ -255,6 +256,7 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
         vetted = {k: Vetted_kept(v) for k, v in vetted.items()}
     if vetted:
         how["vetted"] = {k: {**v.evidence, "adjacent": v.adjacent, "why": v.why} for k, v in vetted.items()}
+    ctx.mixed = PF.mixed(m, name)
     ctx.industry_layer = industry_layers(cands, ctx)
     ctx.layer_sales = layer_sales(cands, ctx)                     # rel216: classify.settled_part
     placed = [c for c in cands.values() if "map" in c.sources and c.industry]
@@ -269,6 +271,7 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
     for s, v in second.items():
         if v is not verdicts[s]:
             verdicts[s] = VE.verify(v, cands[s], feats[s], ctx, cands[s].sources)
+    ruled: set = set()
     # rel216: a company the map placed in no layer of its own is never left in a part it can't be of (its official industry's part)
     for s, v in verdicts.items():
         if v.role in RO.LAYERED:
@@ -287,10 +290,19 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
             if to := CL.settled_part(cands[s], ctx, v.layer, mapped=CL.mapped_layer(cands[s], ctx) is not None):
                 v.layer = to[0]
                 v.reasons = list(v.reasons) + [to[1]]
+                ruled.add(s)
+    at = {s: v.layer for s, v in verdicts.items()}
     CL.producers_home(verdicts, cands, ctx)                      # metal250: a producing miner is never left among the explorers
     # rel236: a size word in a part's name holds for each company in it: the halves cut again by the latest year's revenue
     CL.size_halves(verdicts, cands, ctx)
     CL.size_parts(verdicts, cands, ctx)
+    ruled |= {s for s, v in verdicts.items() if v.layer != at[s]}
+    # ov266: who is not of the theme, and who is not of the part it stands in
+    if moved := PF.settle(verdicts, cands, ctx, ruled):
+        how["part_fit"] = moved
+    own = {x.id: x for x in ctx.layers}
+    layers = [x.model_copy(update={"name": own[x.id].name, "min_members": own[x.id].min_members}) if x.id in own else x for x in layers] + [
+        x for x in ctx.layers if x.id in (PF.OTHER, PF.OUTSIDE)]
     # 6. decisions
     decisions = RO.decide(cands, verdicts, ctx, overrides)
     decisions = RO.size_floor(decisions, cands, region)          # f4 round 2: v1's size and quality floor (e89)

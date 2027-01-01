@@ -55,6 +55,7 @@ class Ctx:
     map_words: set = field(default_factory=set)        # the stems of the map's AI layers' names (v1's theme_business)
     unsaid: dict = field(default_factory=dict)         # r3m: layer id -> why the map's layer is not of the theme's work (unsaid_layers)
     vetted: dict = field(default_factory=dict)         # vet: layer id -> the other business its layer is of (vet.py: its kind)
+    mixed: dict = field(default_factory=dict)          # ov266: layer id -> the words in which the map says it holds companies outside the theme (part_fit)
     branded: bool = False                              # vet round 2: the theme's companies earn on their brands (vet.branded_theme)
     home: tuple = ()                                   # tel182: the theme's own lens families, its name's first (home_families)
     layer_sales: dict = field(default_factory=dict)    # rel216: layer id -> the median revenue of the companies the map placed in it

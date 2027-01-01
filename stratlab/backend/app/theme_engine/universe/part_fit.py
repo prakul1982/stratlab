@@ -1,0 +1,198 @@
+"""ov266: whether a company is of the part it stands in. Two rules, over every theme, after the map's placement and the verdicts (`settle`):
+
+1. Outside the theme. A part of the map whose own stored text says it holds companies that are not of the theme ("Quantum processor makers and unrelated
+   product firms", "... and shell companies grouped only by the exchange's filing") is read company by company: one whose own words name the theme's product
+   stays; every other is listed under "Outside the theme" with the reason, in no total, median, count or "largest". No company is sent to such a part by
+   its official industry either (`mixed`, read by industry_layers).
+2. Other. A company the map did not place in this part, whose official industry and own words both say nothing of the part's work, is listed in "Other":
+   out of the part's median, total and "Highest". One whose own words say the whole name of another part is in that part (a city gas distributor among the
+   gas importers), wherever the map put it. One whose own words say it has left the theme's business is in no total either.
+
+Missing words never move a company: each rule reads what it says, and stands aside where it says nothing."""
+from __future__ import annotations
+
+import re
+from collections import Counter
+
+from ..contracts import LayerDef
+from . import classify as CL
+from . import text as T
+from .layers import GRAB_BAG, HALF, layer_id
+
+OUTSIDE = "outside-the-theme"
+OUTSIDE_NAME = "Outside the theme"
+OTHER = "other"
+OTHER_NAME = "Other companies"
+KIN_MIN = 3
+LIST_ONLY = 10 ** 6            # a floor no part reaches: its companies are a list, with no median (M5)
+
+# a part's stored text that says its companies are not of the theme, never that it has none of them ("not a shell company", "unrelated to housing demand")
+_KIND = r"(?:[\w’'-]+[ -]){0,4}(?:compan(?:y|ies)|firms?|members?|business(?:es)?|names?|players?|issuers?|makers?)\b"
+_OUTSIDERS = re.compile(rf"(?<!not )(?<!no )\bunrelated\s+(?:small\s+and\s+)?{_KIND}|(?<!no )(?<!not a )(?<!not )\b(?:shell|blank[- ]che(?:ck|que))\s+compan(?:y|ies)\b|"
+                        r"\bgrouped only by\b", re.I)
+_CLAUSE = re.compile(r",?\s+(?:and|&|plus|with)\s+(?:unrelated\b|(?:shell|blank[- ]che(?:ck|que))\b).*$", re.I)
+# a sentence that says the business it names is over ("is no longer a gas business")
+_LEFT = re.compile(r"\b(?:is|are|was|were)?\s*no longer\s+(?:an?\b|in\b|engaged\b|the\b|carr|operat|manufactur|produc)[^.;]{0,80}", re.I)
+# words of a part's name that say who owns it, how large or what kind of company it is: never its work
+_NO_WORK = CL.work_stems("maker makers manufacturer operator supplier provider company business financier lender finance financial industry other small large smaller "
+                         "larger mid major leading integrated diversified specialty services service products product state owned government private own systems "
+                         "solutions technology platform platforms equipment pan regional")
+
+
+def outsiders_said(name: str, text: str = "") -> str:
+    """The words of a part's own stored name or text that say it holds companies outside the theme; "" when none do."""
+    for t in (str(name or ""), str(text or "")):
+        if m := _OUTSIDERS.search(t) or _CLAUSE.search(t):
+            return " ".join(m.group(0).split()).strip(" ,")
+    return ""
+
+
+def without_outsiders(name: str) -> str:
+    """A part's name once the companies outside the theme are out of it ("Quantum processor makers"); whole where what is left names no business ("Holding")."""
+    left = _CLAUSE.sub("", str(name or "")).rstrip(" ,")
+    return left if len(left.split()) >= 2 else str(name or "")
+
+
+def mixed(m: dict, theme: str) -> dict[str, str]:
+    """{layer id: the words} of the map's parts that say so themselves. None in a theme of such companies."""
+    if outsiders_said(theme):
+        return {}
+    return {layer_id(v["layer"]): w for v in (m or {}).get("value_chain") or [] if v.get("layer") and not v.get("official") and not GRAB_BAG.search(str(v["layer"]))
+            and (w := outsiders_said(v["layer"], v.get("description")))}
+
+
+def _own(c) -> str:
+    """What the company says of itself; "" for the line written from its filings' titles, which says no business."""
+    t = T.own_words(c.about or c.map_what or "").strip()
+    return "" if t.startswith("From its own filings") else t
+
+
+def _phrases(ctx, x) -> list[dict]:
+    return [p for p in T.product_phrases(ctx.theme, [x.name]) if p["of"] == "layer" and p["words"]]
+
+
+def names_theme(c, ctx) -> bool:
+    """Whether its own words name the theme's product or say the word the theme is named for (its first: "quantum", "gold"), its own name aside (Quantum
+    Corp stores data), or its name says the product whole ("Quantum Computing Inc.")."""
+    ph, own = [p for p in ctx.phrases if p["of"] == "theme"], CL._blank_name(_own(c), c.name)
+    first = next((T.stem(w) for w in re.findall(r"[A-Za-z]{3,}", ctx.theme) if T.stem(w) in T.word_set(ctx.theme)), "")
+    return bool(T.find_phrase(own, ph, 10_000) or (first and first in T.word_set(own)) or T.find_phrase(c.name or "", [p for p in ph if len(p["words"]) >= 2]))
+
+
+def part_work(x: LayerDef, ctx) -> set:
+    return CL.work_stems(" ".join([x.name] + list(x.includes))) - ctx.theme_words - _NO_WORK
+
+
+def left_business(c, ctx) -> str:
+    """The words in which a company says it has left the theme's business, or the business its official industry names; "" else."""
+    named = ctx.theme_words | (CL.work_stems(" ".join(c.industry)) - _NO_WORK)
+    for m in _LEFT.finditer(_own(c)[:T.DESCRIBED_HEAD]):
+        if CL.work_stems(m.group(0)) & named:
+            return " ".join(m.group(0).split())
+    return ""
+
+
+def _base(ctx, lid) -> str:
+    """A part's name without its size word: the larger and the smaller half of one business are one part here."""
+    x = ctx.layer(lid)
+    return T.norm(HALF.sub("", x.name)) if x is not None else ""
+
+
+def _home_of_kin(c, ctx, kin: dict, x: LayerDef) -> bool:
+    """Whether other companies of its official industry are at home in `x`, as the map placed them: KIN_MIN of them, or more than in any other part."""
+    at = Counter(kin.get(T.norm((c.industry or [""])[-1])) or {})
+    at[_base(ctx, CL.mapped_layer(c, ctx))] -= 1
+    n = at[_base(ctx, x.id)]
+    return n >= KIN_MIN or n == max(at.values()) > 0
+
+
+def other_part(c, ctx, x: LayerDef, kin: dict) -> LayerDef | None:
+    """The core part whose whole name its own opening says, for a company in a part whose work that opening does not say; never out of the part most of its
+    official industry's companies are in (a registrar "for asset management companies")."""
+    if _home_of_kin(c, ctx, kin, x):
+        return None
+    op = T.whom_blanked(T.opening(_own(c), c.name))
+    words = CL.work_stems(op)
+    for y in ctx.layers:
+        if y.id == x.id or y.role != "core" or len(y.name.split()) < 2 or not part_work(y, ctx):
+            continue
+        if re.search(rf"\b{re.escape(y.name)}\b", op, re.I) and not words & (part_work(x, ctx) - part_work(y, ctx)):
+            return y
+    return None
+
+
+def said_work(text: str, ctx, x: LayerDef) -> bool:
+    """Whether a text says part `x`'s work: two words of it, one of its items whole ("gas transmission"), or an item that is one word ("Timeshare")."""
+    said = CL.work_stems(text) & part_work(x, ctx)
+    alone = {next(iter(w)) for i in re.split(r"\s*(?:,|&|\band\b|\bor\b)\s*", HALF.sub("", x.name)) if len(w := CL.work_stems(i) - _NO_WORK) == 1}
+    return len(said) >= 2 or bool(said & alone) or bool(T.find_phrase(text, _phrases(ctx, x), 10_000))
+
+
+def unlike(c, v, ctx, x: LayerDef, kin: dict) -> bool:
+    """Whether its official industry and its own words both say nothing of part `x`'s work. Only for a company the map did not place there: the map's own
+    reading stands."""
+    own, ind = _own(c)[:600], (c.industry or [""])[-1]
+    mapped = _base(ctx, CL.mapped_layer(c, ctx)) == _base(ctx, x.id)
+    if mapped and c.kind_moved and v.role == "adjacent":       # listed there by its kind alone, a housing financier among the financiers of infrastructure
+        mapped = bool((CL.work_stems(ind) - _NO_WORK) & CL.work_stems(x.name))
+    if mapped or not part_work(x, ctx) or not own or not ind or _home_of_kin(c, ctx, kin, x):
+        return False
+    own = CL._blank_name(own, c.name)
+    if CL.work_stems(CL.industry_says(ind)) & part_work(x, ctx) or said_work(own, ctx, x):
+        return False
+    # of the theme's own official industry, the words only this part's description says are read too ("soaps, detergents and cleaning products", a detergent maker)
+    about = CL.work_stems(x.definition) - ctx.theme_words - set().union(*(CL.work_stems(f"{y.name} {y.definition}") for y in ctx.layers if y.id != x.id and _base(ctx, y.id) != _base(ctx, x.id)))
+    return not (any(T.norm(ind) == T.norm(i) for i in ctx.theme_industries) and len(CL.work_stems(own) & about) >= 2)
+
+
+def industry_kin(cands: dict, ctx) -> dict:
+    """{official industry: {part, its halves as one: how many companies of it the map placed there}}."""
+    out: dict = {}
+    for c in cands.values():
+        lid = CL.mapped_layer(c, ctx)
+        if lid and c.industry and lid not in ctx.mixed:
+            out.setdefault(T.norm(c.industry[-1]), Counter())[_base(ctx, lid)] += 1
+    return out
+
+
+def settle(verdicts: dict, cands: dict, ctx, ruled: set = frozenset()) -> dict:
+    """Both rules on the verdicts, in place; `ruled`: the companies a rule on their own sales or business placed (classify.settled_part), which stand. The parts they add are the theme's (ctx.layers). Returns {symbol: (rule, part before)}."""
+    kin, moved = industry_kin(cands, ctx), {}
+    for s, v in verdicts.items():
+        x, c = ctx.layer(v.layer), cands[s]
+        if x is None or v.role not in ("core", "adjacent", "conglomerate_segment"):
+            continue
+        said = ctx.mixed.get(layer_id(c.map_layer)) if c.map_layer else None
+        if said and not names_theme(c, ctx):
+            moved[s] = (OUTSIDE, x.id)
+            v.role, v.layer = "adjacent", OUTSIDE
+            v.reasons = [f"the map's own text says its part holds companies outside the theme (“{said}”), and nothing it says of itself names “{ctx.theme_name or ctx.theme}”: "
+                         "listed outside the theme, in no total"]
+        elif x.id in ctx.mixed and not names_theme(c, ctx):    # (never by its official industry into such a part)
+            moved[s] = (OTHER, x.id)
+            v.role, v.layer = "adjacent", OTHER
+            v.reasons = [f"the theme's map placed it in no part, and nothing it says of itself names “{ctx.theme_name or ctx.theme}”: listed, in no total"]
+        elif gone := left_business(c, ctx):
+            moved[s] = ("left", x.id)
+            v.role, v.layer = "adjacent", OTHER
+            v.reasons = [f"its own words say it has left the business (“{gone}”): listed, in no total"]
+        elif x.role == "core" and (y := other_part(c, ctx, x, kin)):
+            moved[s] = (y.id, x.id)
+            v.layer = y.id
+            v.reasons = list(v.reasons) + [f"its own words say “{y.name}”, and nothing of “{x.name}”'s work: placed there"]
+        elif s not in ruled and unlike(c, v, ctx, x, kin):
+            moved[s] = (OTHER, x.id)
+            v.layer = OTHER
+            v.reasons = list(v.reasons) + [f"its official industry (“{c.industry[-1]}”) and its own words say nothing of “{x.name}”'s work: listed in “{OTHER_NAME}”, "
+                                           "in no part's median or ranking"]
+    used = {v.layer for v in verdicts.values() if v.role in ("core", "adjacent", "conglomerate_segment")}
+    order = len(ctx.layers)
+    def shown(x):                  # a part that still says so in its name is a list: no median, share or rank of it
+        name = without_outsiders(x.name) if x.id in ctx.mixed else x.name
+        return x if name == x.name and not outsiders_said(name) else x.model_copy(update={"name": name, **({"min_members": LIST_ONLY} if outsiders_said(name) else {})})
+    ctx.layers = [shown(x) if x.id in ctx.mixed else x for x in ctx.layers]
+    if OTHER in used:
+        ctx.layers = ctx.layers + [LayerDef(id=OTHER, name=OTHER_NAME, order=order, min_members=LIST_ONLY)]
+    if OUTSIDE in used:
+        ctx.layers = ctx.layers + [LayerDef(id=OUTSIDE, name=OUTSIDE_NAME, role="adjacent", order=order + 1, min_members=LIST_ONLY)]
+    return moved
