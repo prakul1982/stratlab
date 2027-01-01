@@ -1713,6 +1713,10 @@ def da_lines(facts: dict, unit: str = "USD") -> tuple[dict[str, tuple[float, tup
         t = max((c for c in DA_TOTALS if c in x), key=lambda c: x[c], default=None)
         if t is None and d is None:
             t = max((c for c in DA_COST if c in x), key=lambda c: x[c], default=None)
+        if t and not x[t] and d:               # Release 263: a total of nil in the report that gives the depreciation is a tag's slip (Rime's 2024: 0, over 0.03 given under two names)
+            cs = (dn,) if not aside or abs(d - aside) <= 0.001 * d else (dn, a)
+            made[e] = (sum(x[c] for c in cs), cs)
+            continue
         if t and d and d > DA_SLIP * x[t] and sum(abs(x.get(c, 0.0) - x[t]) <= 0.001 * x[t] for c in DA_TOTALS + DA_COST) > 1:
             made[e] = (x[t], (t,))           # a note's depreciation in the wrong unit beside a total given twice (Borealis Foods: 38.6 and 2.3)
             continue

@@ -264,3 +264,14 @@ def test_a_bought_companys_years_on_the_calendar_of_today_dont_stand_before_the_
     rev = {r["end"]: r["val"] for r in old + new}
     sec.one_calendar(facts(Revenues=old + new), "USD", rev, [dict(rev)])
     assert sorted(rev) == ["2017-09-30", "2018-12-31", "2019-12-31"]
+
+
+def test_a_nil_total_over_the_depreciation_the_same_report_gives_is_not_the_total():
+    """Rime's report of Apr 2026 gives 2024 a total of 0, with 0.03 of depreciation and amortisation under two other names; operations sold do leave a nil."""
+    new = dict(filed="2026-04-02")
+    lines = {"DepreciationAndAmortization": [year(2024, 0, **new)], "Depreciation": [year(2024, 0.03, **new)], "AmortizationOfIntangibleAssets": [year(2024, 0.03, **new)]}
+    assert sec.da_lines(facts(**lines))[0]["2024-12-31"][0] == pytest.approx(0.03)
+    lines["AmortizationOfIntangibleAssets"] = [year(2024, 0.05, **new)]
+    assert sec.da_lines(facts(**lines))[0]["2024-12-31"][0] == pytest.approx(0.08)
+    del lines["Depreciation"], lines["AmortizationOfIntangibleAssets"]
+    assert sec.da_lines(facts(**lines))[0]["2024-12-31"][0] == 0
