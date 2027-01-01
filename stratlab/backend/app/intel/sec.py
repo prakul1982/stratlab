@@ -155,6 +155,8 @@ EQUITY = ("StockholdersEquity", "PartnersCapital", "MembersEquity", "EquityAttri
 EQUITY_TOTAL = ("StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
                 "PartnersCapitalIncludingPortionAttributableToNoncontrollingInterest", "Equity")
 MINORITY = ("MinorityInterest", "NoncontrollingInterests")
+OUTSIDE = MINORITY + ("RedeemableNoncontrollingInterestEquityCarryingAmount", "RedeemableNoncontrollingInterestEquityCommonCarryingAmount",
+                      "RedeemableNoncontrollingInterestEquityFairValue", "RedeemableNoncontrollingInterestEquityRedemptionValue")         # a part others own, by each name
 CASH = ("CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", "Cash",
         "CashAndCashEquivalents")
 # rel225: what a company holds in investments it can sell within a year, beside its cash (Microsoft's, Apple's, NVIDIA's are most of it); a filer that
@@ -2724,6 +2726,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            "cik": facts_json.get("cik"), "sic": sic, "shares": shares[1] if shares else None, "shares_at": shares[0] if shares else None,
            "fiscal_year_end": subs.get("fiscalYearEnd"),
            "shares_from": "cover" if shares and from_cover else None, "avg_shares": avg, "no_cover_count": not (shares and from_cover),
+           "outside_owners": any(x[max(x)] for c in OUTSIDE if (x := instants(facts, (c,), cur))),
            **({"cover_was": cover_was} if shares and from_cover and cover_was and cover_was["filed"] else {}),
            **({"shares_apart": True} if shares_apart else {}), **({"shares_agree": True} if shares_agree else {}),
            # (no_cover_count, Release 262: also where the only one is years old, StoneCo's from before its covers gave one per class, or can't be right)
@@ -4399,7 +4402,10 @@ def instance_facts(inst: dict, form: str, filed: str, accn: str, cik: int | None
     return out
 
 
-NOT_ORDINARY = re.compile(r"prefer|debt|note|bond|warrant|unit|right|deposit|adr|ads|trust|capital|special_?voting|dilut", re.I)
+NOT_ORDINARY = re.compile(r"prefer|debt|note|bond|warrant|unit|right|deposit|adr|ads|trust|capital|special_?(?:subordinate_?)?voting|dilut", re.I)
+
+
+COUNT_MIN = 10_000              # fewer shares than this in a listed company's accounts are those of before its listing
 
 
 def of_every_class(p: dict, cs: dict | None) -> dict:
@@ -4412,7 +4418,14 @@ def of_every_class(p: dict, cs: dict | None) -> dict:
     ours, n = p.get("shares") or 0, cs["value"]
     if cs.get("twin") and ours and abs(n - cs["twin"] - ours) < 0.03 * ours < abs(n - ours):
         n -= cs["twin"]                   # two classes of the same number are one share's two votes (Petco's Class B-1 and B-2)
-    if cs.get("classes", 0) > 1 and ours and not 0.1 <= n / ours <= 10:
+    ours = 0 if ours < COUNT_MIN else ours              # (Galaxy Digital's one share of before its listing)
+    n = next((n / k for k in (1e3, 1e6) if ours and abs(n / k - ours) <= 0.1 * ours), n)          # typed in thousands of what it is (JBS: 1,071,859 million)
+    alone = next((v for v in cs.get("each") or () if ours and abs(v - ours) <= 0.03 * ours), None)
+    if alone is not None and n > 1.1 * ours and p.get("outside_owners") is False:
+        # one class is all its accounts count, and no one else owns a part of the business: the other class has votes and no share of the profit (DraftKings'
+        # 393 million Class B). Where others do own a part (Carvana's holders of units), their class stands for it and counts
+        n = alone
+    if cs.get("classes", 0) > 1 and ours and not 0.5 <= n / ours <= 10:          # (under a half: split back between the two, UTime's 4.97 and 0.50)
         return {**p, "shares_apart": True, "shares_agree": False}
     if n < ours and cs.get("classes", 0) < 2 or not cs.get("classes"):
         return p
@@ -4452,21 +4465,26 @@ def cover_shares(inst: dict, cik: int | None = None) -> dict | None:
     by, whole = {m: v for m, v in by_end[end].items() if m}, by_end[end].get("")
     if whole:          # a total beside its classes counts them already (111 Inc.: 175.7 million, of 103.7 and 72.0)
         by = {"": whole} if len(by) > 1 and whole >= 0.98 * sum(by.values()) else {"": whole, **by}
-    out = {"value": float(sum(by.values())), "end": end, "classes": len(by)}
+    # ...also where the total carries a name of its own (KE Holdings: 3,373 million ordinary shares, of 3,233 Class A and 140 Class B)
+    total = next((m for m, v in by.items() if len(by) > 2 and abs(2 * v - sum(by.values())) <= 0.002 * v), None)
+    if total is not None:
+        by = {m: v for m, v in by.items() if m != total}
+    out = {"value": float(sum(by.values())), "end": end, "classes": len(by), "each": sorted(by.values())}
     twins = [v for v in by.values() if list(by.values()).count(v) > 1]
     if twins:
         out["twin"] = float(twins[0])
     # a cover page that counts the shares issued, its balance sheet giving those the company holds itself (Accenture: 671.3 million, 81.1 million of them its own)
-    issued, held = {}, {}
+    issued, held, out_ = {}, {}, {}
     for ns, concept, cid, unit, text in inst["facts"]:
         c = ctx.get(cid) or {}
-        of = {"CommonStockSharesIssued": issued, "TreasuryStockCommonShares": held, "TreasuryStockShares": held}.get(concept)
+        of = {"CommonStockSharesIssued": issued, "TreasuryStockCommonShares": held, "TreasuryStockShares": held, "CommonStockSharesOutstanding": out_}.get(concept)
         if of is not None and unit == "shares" and not entity and not c.get("start") and set(c.get("dims") or {}) <= {CLASS_AXIS} and (v := _x_num(text)) and v > 0:
             of.setdefault(c.get("end") or "", {}).setdefault(next(iter((c.get("dims") or {}).values()), ""), v)
     day = max(issued, default="")
     if day in held:
         a, b = (x[day][""] if "" in x[day] else sum(x[day].values()) for x in (issued, held))
-        if b > 0.01 * a and abs(out["value"] - a) < min(abs(out["value"] - (a - b)), 0.05 * a):
+        # (not where the balance sheet says as many are outstanding: Riskified's 148.2 million, its own 52.0 cancelled already)
+        if b > 0.01 * a and sum(out_.get(day, {}).values()) < 0.99 * a and abs(out["value"] - a) < min(abs(out["value"] - (a - b)), 0.05 * a):
             out["value"] = float(out["value"] - b)
     # the treasury shares the accounts count at that date, and the year's average ordinary shares: a cover page that
     # counts the shares issued (BP's 16,486,312,994 ordinary shares at 31 Dec 2025, of which 1,109,588,000 were held in

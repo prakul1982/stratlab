@@ -126,44 +126,44 @@ def cover(rows, more=()):
     ctx, out = {}, []
     for i, (concept, member, v) in enumerate([("EntityCommonStockSharesOutstanding", m, v) for m, v in rows] + list(more)):
         ctx[f"c{i}"] = {"start": None, "end": "2026-10-26" if i < len(rows) else "2026-09-30", "dims": {"StatementClassOfStockAxis": m} if (m := member) else {}}
-        out.append(("x", concept, f"c{i}", "shares", str(v)))
+        out.append(("x", concept, f"c{i}", "shares", str(v * 1e6)))
     return sec.cover_shares({"contexts": ctx, "facts": out})
 
 
-OURS = {"year_end": "2025-12-31", "shares": 884.0, "shares_at": "2026-09-30", "shares_from": None}
+OURS = {"year_end": "2025-12-31", "shares": 884e6, "shares_at": "2026-09-30", "shares_from": None}
 
 
 def test_every_class_on_the_newest_cover_page_is_the_count_also_where_it_is_the_smaller():
     """Mastercard's 871.2 million for a diluted average of 884; Newmark's 179.5 for 253.5 with its partners' units."""
     got = sec.of_every_class(OURS, cover([("CommonClassAMember", 865), ("CommonClassBMember", 6)]))
-    assert (got["shares"], got["shares_from"], got["shares_at"]) == (871.0, "cover", "2026-10-26")
+    assert (got["shares"], got["shares_from"], got["shares_at"]) == (871e6, "cover", "2026-10-26")
     assert sec.of_every_class(OURS, cover([("CommonClassAMember", 700)])) == OURS                     # one class alone: the accounts may count another
     assert sec.of_every_class(OURS, None) == OURS
 
 
 def test_a_total_given_beside_its_classes_is_not_added_to_them():
-    assert cover([("", 176), ("CommonClassAMember", 104), ("CommonClassBMember", 72)])["value"] == 176             # 111 Inc.
-    assert cover([("CommonStockMember", 154), ("FullyDilutedSharesMember", 162), ("ExchangeableUnitsMember", 8)])["value"] == 154          # BlackRock
-    assert cover([("", 268), ("SpecialVotingSharesMember", 155)])["value"] == 268                     # Zegna
+    assert cover([("", 176), ("CommonClassAMember", 104), ("CommonClassBMember", 72)])["value"] == 176e6             # 111 Inc.
+    assert cover([("CommonStockMember", 154), ("FullyDilutedSharesMember", 162), ("ExchangeableUnitsMember", 8)])["value"] == 154e6          # BlackRock
+    assert cover([("", 268), ("SpecialVotingSharesMember", 155)])["value"] == 268e6                     # Zegna
 
 
 def test_two_classes_that_are_one_shares_two_votes_count_once():
     """Petco: 250 Class A, and 38 each of Class B-1 and B-2."""
-    got = sec.of_every_class({**OURS, "shares": 290.0}, cover([("CommonClassAMember", 250), ("B1Member", 38), ("B2Member", 38)]))
-    assert got["shares"] == 288
+    got = sec.of_every_class({**OURS, "shares": 290e6}, cover([("CommonClassAMember", 250), ("B1Member", 38), ("B2Member", 38)]))
+    assert got["shares"] == 288e6
 
 
 def test_shares_the_company_holds_itself_are_not_counted():
     """Accenture's cover page counts the shares issued: 671, of which 81 are its own."""
     held = [("CommonStockSharesIssued", "CommonClassAMember", 671), ("TreasuryStockCommonShares", "CommonClassAMember", 81)]
-    assert cover([("CommonClassAMember", 671), ("CommonClassXMember", 0.3)], held)["value"] == pytest.approx(590.3)
-    assert cover([("CommonClassAMember", 592), ("CommonClassXMember", 0.3)], held)["value"] == pytest.approx(592.3)          # counted without them already
+    assert cover([("CommonClassAMember", 671), ("CommonClassXMember", 0.3)], held)["value"] == pytest.approx(590.3e6)
+    assert cover([("CommonClassAMember", 592), ("CommonClassXMember", 0.3)], held)["value"] == pytest.approx(592.3e6)          # counted without them already
 
 
 def test_two_counts_that_cannot_be_of_the_same_shares_leave_the_market_value_out():
     """Ostin: 149.8 million on its cover page, an average of 2.3 million in its accounts, split back 25 to 1."""
-    got = sec.of_every_class({**OURS, "shares": 2.3}, cover([("CommonClassAMember", 149), ("CommonClassBMember", 0.7)]))
-    assert got["shares"] == 2.3 and got["shares_apart"]
+    got = sec.of_every_class({**OURS, "shares": 2.3e6}, cover([("CommonClassAMember", 149), ("CommonClassBMember", 0.7)]))
+    assert got["shares"] == 2.3e6 and got["shares_apart"]
 
 
 def test_a_cost_under_what_is_left_of_it_after_the_interest_received_is_a_part_of_it():
@@ -212,3 +212,23 @@ def test_of_two_lines_of_interest_the_one_that_can_hold_what_is_left_is_read():
     """Ashland's 2026: 4 of "interest and debt expense" in a note, 61 of interest on its debt, 40 left after what it received."""
     f = facts(InterestAndDebtExpense=[year(2026, 4)], InterestExpenseDebt=[year(2026, 61)], InterestIncomeExpenseNet=[year(2026, -40)])
     assert sec.interest_cost(f, "annual") == {"2026-12-31": 61e6}
+
+
+def test_a_total_under_a_name_of_its_own_is_not_added_to_its_classes():
+    """KE Holdings' market value counted its ordinary shares twice: all of them, and each of the two classes."""
+    assert cover([("OrdinarySharesMember", 3373), ("CommonClassAMember", 3233), ("CommonClassBMember", 140)])["value"] == 3373e6
+    assert cover([("CommonClassAMember", 87), ("CommonClassCMember", 8), ("CommonClassDMember", 60)])["value"] == 155e6
+
+
+def test_a_class_with_votes_and_no_share_of_the_profit_is_not_counted():
+    """DraftKings: 498 million Class A, all its accounts count, and 393 million Class B that own nothing; Carvana's Class B stand for the units others hold."""
+    cs = cover([("CommonClassAMember", 498), ("CommonClassBMember", 393)])
+    ours = {**OURS, "shares": 495.8e6}
+    assert sec.of_every_class({**ours, "outside_owners": False}, cs)["shares"] == 498e6
+    assert sec.of_every_class({**ours, "outside_owners": True}, cs)["shares"] == 891e6
+
+
+def test_a_count_typed_in_thousands_and_one_of_before_the_listing():
+    cs = {"value": 1_071_859e6, "end": "2026-09-30", "classes": 2, "each": [1.0, 2.0]}
+    assert sec.of_every_class({**OURS, "shares": 1109e6}, cs)["shares"] == pytest.approx(1071.859e6)          # JBS
+    assert sec.of_every_class({**OURS, "shares": 1000.0}, {**cs, "value": 385.7e6})["shares"] == 385.7e6       # Galaxy Digital
