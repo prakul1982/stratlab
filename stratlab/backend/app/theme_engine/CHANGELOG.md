@@ -13,7 +13,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 - Done (c2): the next year's figure tagged under a year's name gives way to the year's own (Burlington's net profit to Jan 2022: 230 shown, 409 filed; Qualys, OLED, WMS, RF
   Industries). Years before a change of basis (both sales and net profit of a year stated again) are left out with the reason (Lionsgate Studios Mar 2023; life insurers before 2021).
   Half-yearly filers: 371 read; their years are shown, no half is ever called a quarter.
-- Next (c): the wider EPS guard, LION March 2023; then the kept pages' list for these lines (rule "5").
+- Done (c3): a report's net profit, its shares and its figure a share are one sum: about 300 US filers' slips in one of the three are put right (CEL-SCI's, Ur-Energy's and
+  Arbe's losses stood as profits; Ivanhoe Electric's, Purple's and TMC's losses a share as gains; Ultralife's $0.38 as 38).
+- Next: rule 5 over the whole set, each change of profit and a share read; then the freeze, LION March 2023; then the kept pages' list for these lines (rule "5").
 
 ## Release 262 (round 44, from 1 Jan 2027), under the same versions
 

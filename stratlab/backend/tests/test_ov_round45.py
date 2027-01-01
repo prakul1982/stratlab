@@ -88,3 +88,43 @@ def test_the_years_before_another_companys_accounts_are_taken_over_are_left_out(
     assert sec.new_basis(facts(**{top: sales}, NetIncomeLoss=profit), "USD") == "2023-12-31"
     # a business sold changes the sales alone
     assert sec.new_basis(facts(**{top: sales}, NetIncomeLoss=[*profit[:2], year(2023, -93.5, filed="2026-05-27"), profit[3]]), "USD") is None
+
+
+def per(rows, unit):
+    return {"units": {unit: rows}}
+
+
+def a_report(net, each, shares=4.055738, **more):
+    f = facts(NetIncomeLoss=[year(2025, net)], **{k: [year(2025, v)] for k, v in more.items()})
+    f["us-gaap"]["EarningsPerShareDiluted"] = per([{**year(2025, 1), "val": each}], "USD/shares")
+    f["us-gaap"]["WeightedAverageNumberOfDilutedSharesOutstanding"] = per([year(2025, shares)], "shares")
+    return f
+
+
+def told(f):
+    f = sec.drop_scale_slips(f)
+    return (sec.flows(f, ("NetIncomeLoss",), "annual").get("2025-12-31"), sec.flows(f, ("ProfitLoss",), "annual").get("2025-12-31"),
+            sec.flows(f, sec.EPS, "annual", "USD/shares").get("2025-12-31"))
+
+
+def test_a_loss_is_a_loss_in_the_profit_and_a_share():
+    """The net profit, the shares and the figure a share of one report are one sum."""
+    assert told(a_report(-25.411, -6.27, ProfitLoss=25.411)) == (-25.411e6, -25.411e6, -6.27)                     # CEL-SCI: the total without its minus
+    assert told(a_report(-199.4, 1.95, 102.2))[2] == -1.95                                                        # Ivanhoe Electric: the loss a share without its
+    assert told(a_report(22.938, -0.12, 195.69, OperatingIncomeLoss=-12.9))[0] == -22.938e6                       # a net loss without its
+    assert told(a_report(4.2, -0.08, 49.0, NetIncomeLossAvailableToCommonStockholdersBasic=-3.8))[2] == -0.08     # preferred dividends turned it
+    assert told(a_report(230.4, -1.36, 171.0, OperatingIncomeLoss=900.0))[:1] == (230.4e6,)                       # nothing says the profit is a loss
+
+
+def test_a_figure_a_share_in_cents_or_a_count_of_shares_is_not_one():
+    assert told(a_report(6.31, 38.0, 16.6))[2] == pytest.approx(0.38)                 # Ultralife
+    assert told(a_report(205.14, 3.5, 58629.58))[2] == 3.5                            # Freedom's: the shares are the slip, a thousand times over
+    assert told(a_report(-171.5, 1315578.0, 0.405394))[2] is None                     # Nu: a count of shares
+
+
+def test_the_owners_loss_stands_where_the_loss_a_share_agrees():
+    ni, total = {"2025-12-31": -25.4}, {"2025-12-31": 25.4}
+    sec.owner_sign(ni, total, {}, {}, {"2025-12-31": -6.27})
+    assert ni == {"2025-12-31": -25.4}
+    sec.owner_sign(ni, total, {}, {}, {"2025-12-31": 6.27})
+    assert ni == {"2025-12-31": 25.4}

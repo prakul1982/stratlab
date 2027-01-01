@@ -6,6 +6,7 @@ so the deep dive, checklist, valuation and deck work on it unchanged. Two things
 capex is reported directly (no estimate) and cash is reported, so enterprise value can subtract it."""
 import math
 import re
+import statistics
 import threading
 import time
 from itertools import combinations
@@ -2152,16 +2153,17 @@ def whole_firms(facts: dict, unit: str, read, ni: dict[str, float], kind: str = 
     return corrected + [e for e, v in ni.items() if e not in corrected and total.get(e) == v and e not in said and e not in others and any(0 <= _days(e, y) < 350 for y in apart)]
 
 
-def owner_sign(owners: dict, total: dict, minority: dict, pretax: dict | None = None) -> None:
+def owner_sign(owners: dict, total: dict, minority: dict, pretax: dict | None = None, per_share: dict | None = None) -> None:
     """The shareholders' profit filed with the wrong sign, put right in place (R7V-003: Santander Chile's reports for
     2019 to 2021 tag the profit attributable to its shareholders as -842,467 for a year whose total profit was +852,428,
     so the page showed a bank losing money in a year it made one). A period whose shareholders' profit has the opposite
     sign to the total profit is a sign error when the minority's share says so (total less minority is the same size
     with the other sign) or, without the minority's figure, when the two are of about the same size; a real gap between
-    them (a large minority profit beside a shareholders' loss) stands."""
+    them (a large minority profit beside a shareholders' loss) stands. Release 263: so does a figure the earnings per share agree with (CEL-SCI's loss of $25.4 m,
+    -$6.27 a share, stood as a profit: its total is filed without the minus)."""
     for end, v in list(owners.items()):
         t = total.get(end)
-        if not v or not t or (v > 0) == (t > 0):
+        if not v or not t or (v > 0) == (t > 0) or ((per_share or {}).get(end) or 0) * v > 0:
             continue
         # ...unless the profit before tax has the shareholders' sign and the total's is the one filed the wrong way round (lane dat57:
         # Aeluma's 10-K tags its net loss of $9.2 m as NetIncomeLoss -9.2 m, profit before tax -9.2 m, and ProfitLoss +9.2 m; the page
@@ -2438,7 +2440,7 @@ def drop_scale_slips(facts: dict) -> dict:
     share counts are left alone (a reverse split restates them by such a ratio for a reason).
 
     ov r31: where the company had filed the concept at one scale for years, the reports that changed it are the wrong ones, however many (_changed_scale)."""
-    facts = drop_next_years(facts)
+    facts = mend_per_share(drop_next_years(facts))
     wrong = wrong_filings(facts)              # ov252: a whole filing first, or its figures would weigh in what a concept's scale is taken to be
     if wrong:
         facts = _without_filings(facts, wrong)
@@ -2511,6 +2513,99 @@ def drop_next_years(facts: dict) -> dict:
                     units[unit] = [f for i, f in enumerate(rows) if i not in bad]
             if units:
                 changed[name] = {**body, "units": {**body["units"], **units}}
+        if changed:
+            out[ns] = {**facts[ns], **changed}
+    return out
+
+
+WEIGHTED = ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
+            "AdjustedWeightedAverageShares", "WeightedAverageShares")
+OWN_PROFIT = ("NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent", "ProfitLoss")
+TO_COMMON = ("NetIncomeLossAvailableToCommonStockholdersBasic", "NetIncomeLossAvailableToCommonStockholdersDiluted", "ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity")
+ONE_FIGURE = 0.015                # a profit over its shares and the figure a share beside it: one figure, within this share of it or its last digit
+
+
+def mend_per_share(facts: dict) -> dict:
+    """Release 263: a report's net profit, the shares it was divided by and the figure a share are one sum, so a slip in one of them shows in the other two (the same report,
+    the same period). A loss a share filed without its minus is a loss (Ivanhoe Electric: 1.95 a share beside a loss of $199 m; Purple, TMC); a net loss filed without its
+    minus is one too, where the report's own loss before tax or from operations says so (Ur-Energy 2021: $22.9 m beside -$0.12 a share); a figure a share in cents is given
+    in the whole unit (Ultralife: 38 for $0.38); and one that is neither, on the other side of nil, goes."""
+    # {(report, start, end): {concept: value}}
+    def read(names: tuple, unit_of) -> dict[tuple, dict[str, float]]:
+        out: dict = {}
+        for ns in ("us-gaap", "ifrs-full"):
+            for c in names:
+                for unit, rows in (((facts.get(ns) or {}).get(c) or {}).get("units") or {}).items():
+                    if unit_of(unit):
+                        for f in rows:
+                            if f.get("start") and f.get("val") is not None and f.get("accn"):
+                                out.setdefault((f["accn"], f["start"], f["end"]), {}).setdefault(c, float(f["val"]))
+        return out
+    money = lambda u: "/" not in u and u not in ("shares", "pure")          # noqa: E731
+    each = read(EPS, lambda u: u.endswith("/shares"))
+    shares, own = read(WEIGHTED, lambda u: u == "shares"), read(OWN_PROFIT, money)
+    common, above, minority = read(TO_COMMON, money), read(PRETAX + OPERATING, money), read(MINORITY_PROFIT, money)
+    LOSS, PROFIT = "loss", "profit"
+    mend: dict[tuple, dict[str, float | None]] = {}              # {(report, start, end): {concept: 0.01, LOSS: the amount with its minus, PROFIT: without, None: left out}}
+    for k, es in each.items():
+        ns, ws = own.get(k) or {}, [w for w in (shares.get(k) or {}).values() if w > 0]
+        profit = next((ns[c] for c in OWN_PROFIT if ns.get(c)), None)
+        if not ws or not profit:
+            continue
+        usual = statistics.median([w for (_, _, d), x in shares.items() for w in x.values() if w > 0 and abs(_days(d, k[2])) <= 800]) if any(abs(e) >= 1 for e in es.values()) else None
+        for c, e in es.items():
+            if not e:
+                continue
+            if abs(e) > 1e5 and abs(e) * 100 > min(ws):          # a count of shares under the name of a figure a share (Nu's 1,602,126)
+                mend.setdefault(k, {})[c] = None
+                continue
+            near = min((profit / w for w in ws), key=lambda q: abs(math.log(abs(q / e))))
+            step = 10.0 ** -max(0, len(f"{abs(e):.10f}".rstrip("0").split(".")[1]))
+            one = lambda a, b, digit: abs(abs(a) - abs(b)) <= max(ONE_FIGURE * abs(b), 0.51 * digit)          # noqa: E731
+            if profit * e > 0:
+                # ...the whole profit without its minus, beside the owners' part and the loss a share that have theirs
+                part = (minority.get(k) or {}).values()
+                for n, v in ns.items() if profit < 0 else ():
+                    if v > 0 and (any(_alike(-v, profit + m, 2.5) for m in part) or not part and 0.9 < v / -profit < 1.1):
+                        mend.setdefault(k, {})[n] = LOSS
+                # (the shares as the years around have them: Waters' of Jun 2025 is a hundred times its own)
+                if abs(e) >= 1 and one(e / 100, near, step / 100) and abs(e / near) > 50 and usual and usual / 3 < profit / near < usual * 3:
+                    mend.setdefault(k, {})[c] = 0.01
+                continue
+            if any(v * e > 0 for v in (common.get(k) or {}).values()):          # preferred dividends turned it
+                continue
+            if one(e, near, step):
+                said = [v for v in (above.get(k) or {}).values() if v and not _alike(v, profit)]
+                if profit < 0 and any(v > 0 and abs(v / profit) > 0.9 for v in ns.values()):          # the whole profit is one and the owners' a loss: which, the lines above say
+                    if said and all(v > 0 for v in said):
+                        mend.setdefault(k, {}).update({n: PROFIT for n, v in ns.items() if v < 0})
+                    elif said and all(v < 0 for v in said):
+                        mend.setdefault(k, {}).update({c: LOSS, **{n: LOSS for n, v in ns.items() if v > 0 and abs(v / profit) > 0.9}})
+                elif profit < 0 and any(v >= -profit for v in (above.get(k) or {}).values()):
+                    continue                       # (a profit before tax larger than the loss: nothing says which of the two slipped)
+                elif profit < 0:
+                    mend.setdefault(k, {})[c] = LOSS
+                elif said and all(v < 0 for v in said) and all(v < 0 for v in es.values() if v):
+                    mend.setdefault(k, {}).update({n: LOSS for n, v in {**ns, **(above.get(k) or {})}.items() if v > 0 and _alike(v, profit)})
+            elif abs(e / near) > 1000 and abs(e) > 1:
+                mend.setdefault(k, {})[c] = None
+    if not mend:
+        return facts
+    names = {c for m in mend.values() for c in m}
+    out = dict(facts)
+    for ns in ("us-gaap", "ifrs-full"):
+        changed = {}
+        for c in names & set(facts.get(ns) or {}):
+            body = facts[ns][c]
+            units = {}
+            for unit, rows in (body.get("units") or {}).items():
+                new = []
+                for f in rows:
+                    by = (mend.get((f.get("accn"), f.get("start"), f["end"])) or {}).get(c, 1)
+                    if by is not None:
+                        new.append(f if by == 1 or not f.get("val") else {**f, "val": -abs(f["val"]) if by == LOSS else abs(f["val"]) if by == PROFIT else round(f["val"] * by, 6)})
+                units[unit] = new
+            changed[c] = {**body, "units": units}
         if changed:
             out[ns] = {**facts[ns], **changed}
     return out
@@ -2591,7 +2686,8 @@ def _results(facts: dict, subs: dict, cur: str, lender: bool, kind: str) -> _Res
     rev, ni = revenue(facts, kind, cur, two), owners_profit(read)
     pretax, tax = before_tax(facts, kind, cur), read(TAX)
     # (a report's other line for the parent's part speaks as its profit before tax does: Right on Brands' losses, its total filed without the minus sign)
-    owner_sign(ni, read(PROFIT_TOTAL), read(MINORITY_PROFIT), {**read(("IncomeLossAttributableToParent",)), **pretax})
+    owner_sign(ni, read(PROFIT_TOTAL), read(MINORITY_PROFIT), {**read(("IncomeLossAttributableToParent",)), **pretax},
+               reader(facts, kind, f"{cur}/shares")(EPS) if kind in ("annual", "quarter") else None)
     if AS_GIVEN not in kind:
         for e in whole_firms(facts, cur, read, ni, kind):
             del ni[e]
