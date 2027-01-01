@@ -1161,6 +1161,7 @@ class Research:
     local_search = None
     # a BSE scrip code -> the NSE symbol of the same company, when it is listed on both (500325 -> RELIANCE). Set by main.
     nse_twin = None
+    renamed_in = None         # (old NSE symbol) -> the company's symbol now (stock_pages.renamed_to), set by main
     # (region, symbol) -> the company's last stored figures (the public page's facts, however old) or None. Set by main. A page whose
     # fundamentals source is busy shows these meanwhile, never a page cut down to the name in capitals (LIVE4-004)
     kept_facts = None
@@ -2007,6 +2008,10 @@ class Research:
             # answered now instead of spending the company-data source's per-minute allowance on it
             renamed = [h for h in self.kite.search(sym, False, 3) if not h.get("fno") and h.get("type") == "EQ"
                        and sym in getattr(self.kite, "ALIASES", {})]
+            if not renamed:            # a symbol the company left behind (TAJGVK is KRISHNAGVK), as its public page follows it
+                now = self.renamed_in(sym) if callable(self.renamed_in) else None
+                at = self.kite.equity(now) if now and now != sym else None
+                renamed = [at] if at else []
             if not renamed:
                 raise NotFound("Research", f"Couldn't find {sym}. Use the NSE symbol (like RELIANCE or TCS), or the BSE code for a company listed only on BSE.")
             sym, inst = renamed[0]["symbol"], renamed[0]
