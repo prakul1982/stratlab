@@ -11,7 +11,7 @@ India against what the companies filed with the exchange (the results filings in
   quarters add up to it, and no growth runs over or from a year of another length (year_ends.with_short_years, apart, part: ACC, Ambuja, Nestle, Linde). Where a year's four quarters
   don't add up to it the page says so (data_rules.quarters_apart_note: 17 of the 183, none of 6,071 US companies). Sales shown net of excise duty are said to be
   (data_rules.excise_note: ITC 78,868 here, 89,913 filed). The statements say how their earnings per share are counted (company_tables.EPS_NOTE: the shares at the period's end,
-  as today's; 568 of 649 year figures on exactly that, the others but for a later split or shares held in trust).
+  as today's; 568 of 649 year figures within 4% of exactly that; most of the other 81 stand at 2, 3 or 5 times it, a later split or bonus, and were not each traced).
 - Done (two small finds on the live site): a check's standing never ends on "looks at", which the gate reads as cut short (LHX's page "What most investors miss" was left out); a company
   whose figures are left out for a reason answers 404 "no_figures", not 502, by one rule for every route (net.answered), and its signed-in page shows no ratio, margin or trend of
   the other business's years (routes.without_other_accounts: HOS, KPLT, ALOY, RTB, OPNW).
