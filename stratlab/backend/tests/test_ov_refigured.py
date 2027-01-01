@@ -149,3 +149,9 @@ def test_a_withheld_figure_says_it_is_being_read_again_never_that_the_filing_has
     # a page that truly has none, and one read with today's rules
     none = page("RDDT", price=150.0, market_cap=None, rev_rule=sec.PRINCIPAL_RULE)
     assert stock_pages.cap_missing_reason(figure_scale.facts_checked(none)) == "unknown" and "no count of the shares" in notes(none)
+
+
+def test_a_page_that_says_why_it_has_no_figures_is_not_read_again_for_them():
+    """Release 263: Katapult's page after its reverse purchase has a reason in place of figures: nothing of it "will be back shortly"."""
+    said = {"region": "US", "symbol": "WMB", "no_numbers": "no annual report gives that business's years yet", "years": []}
+    assert refigured.lines(said) == "" and refigured.withheld(said) is said and refigured.lines(page()) == "SOst"

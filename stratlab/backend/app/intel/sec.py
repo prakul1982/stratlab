@@ -970,7 +970,7 @@ def _in_round_numbers(facts: dict, concept: str, unit: str, end: str, v: float) 
 # it is at least that line, else that line, as filed: never a sum the filing doesn't state
 PRINCIPAL = ("OperatingLeaseLeaseIncome", "OperatingLeasesIncomeStatementLeaseRevenue", "RealEstateRevenueNet",
              "RegulatedAndUnregulatedOperatingRevenue")
-PRINCIPAL_RULE = 4               # the version of the rules a page's sales and profit are read by (stock_pages.revenue_part_due); 2: ov r43, sector_below_nil, insurer_total, lender_total; 3: Release 261, the total a company filed (whole_line), quarters only from figures stated alike (statings), the owners' profit; 4: Release 262, cash flow, capital spending, interest and depreciation as the newest report states them, every class of shares (us_cash, of_every_class)
+PRINCIPAL_RULE = 5               # the version of the rules a page's sales and profit are read by (stock_pages.revenue_part_due); 2: ov r43, sector_below_nil, insurer_total, lender_total; 3: Release 261, the total a company filed (whole_line), quarters only from figures stated alike (statings), the owners' profit; 4: Release 262, cash flow, capital spending, interest and depreciation as the newest report states them, every class of shares (us_cash, of_every_class); 5: Release 263, one calendar and one company's accounts (one_calendar, new_basis, other_accounts_since), a year's figure never a quarter's (mend_spans), a loss never a profit (owner_sign)
 PART_SHARE = 0.10                # a top-line figure under this share of a principal line of its period is a part, total line or not
 
 

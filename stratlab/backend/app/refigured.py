@@ -49,7 +49,7 @@ def _list(made_with: int = 0) -> dict[str, str]:
 
 def lines(f: dict | None) -> str:
     """The lines of a stored page that today's rules read otherwise; "" for a page built with them, or one they leave as it is."""
-    if not isinstance(f, dict) or f.get("region") != "US":
+    if not isinstance(f, dict) or f.get("region") != "US" or f.get("no_numbers"):          # (a page that says why it has no figures has none to read again)
         return ""
     made = f.get("rev_rule") or 0
     return "" if made >= rule() else _list(made).get(str(f.get("symbol") or "").upper(), "")
