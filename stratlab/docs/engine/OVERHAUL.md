@@ -7,7 +7,12 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (1 Jan, 9:30 am IST; read this first after a restart)
+## Where it stands (1 Jan, 12:50 pm IST; read this first after a restart)
+- LIVE since 12:39 pm IST: PR 620 (Release 263), main d865499da: a year never read as a quarter (L3Harris, NatWest), losses keep their minus, changed year-ends, lines no longer left out by the
+  checks, an old Indian symbol opens its page signed in. No unanswered ask at the switch. Checked live: LHX, NWG, NAMM, KG, WRLD, AAPL, MSFT, D, KDP, RDDT, ETOR, UWMC, TAJGVK, US aerospace. 260 US
+  companies hold back some lines until their page is made again.
+- NOW: claude/engine-264 (worktree ov-eng, local only until frozen): India against filed totals for about 150 companies (Garnet and Lasa first); LHX's and VEDL's flags page left out (N3, "looks
+  at"); HOS, KPLT, ALOY, RTB, OPNW answer 502 on /statements where they should answer "no figures, and why". After it: two clean deck reading rounds in a row, review 4 of the whole site, clean-up.
 - LIVE since 9:08 am IST: PR 619 (Release 262), main b8cc6f7bb: US cash flow, capex, dividends, interest, share counts by class; a foreign company leaves its theme two years after its last annual
   report, not at the turn of the year; the two missing US theme parts are back. No unanswered ask at the switch. Checked live: 37 companies' tables and 10 analyses equal the checked figures;
   1,495 companies hold back the changed lines until their page is made again (public pages: a few a minute).
