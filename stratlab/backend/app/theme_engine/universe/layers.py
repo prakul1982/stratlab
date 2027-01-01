@@ -103,7 +103,8 @@ _WHO_ELSE = re.compile(r"\s(?:and|&|plus|with)\s+(?:unrelated|(?:shell|blank[- ]
 def shorter_name(name: str) -> str:
     """A name of at most NAME_WORDS words. What the limit breaks in two goes whole where it says nothing without its end: a clause ("eVTOL and drone
     makers selling own [aircraft]") and a vague last item; a list keeps its "and". ov266: what says who else is in it is never cut ("Quantum processor makers
-    and unrelated product firms" is not "Quantum processor makers"). The words that say what the companies sell stay: they are placed by them (ov r1: REITs' "niche property" cut off, and its timberland went to mortgage trusts)."""
+    and unrelated product firms" is not "Quantum processor makers"). The words that say what the companies
+    sell stay: they are placed by them (ov r1: REITs' "niche property" cut off, and its timberland went to mortgage trusts)."""
     words = str(name or "").split()
     if len(words) <= NAME_WORDS or _WHO_ELSE.search(str(name)):
         return str(name or "")
