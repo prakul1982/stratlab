@@ -22,7 +22,10 @@ and what its artifacts now hold differently. A test checks that every current ve
 - Done (live page lines): "X $69.6 bn, against $61.5 bn a year before" of a worked-out growth is read as what it is, its two figures a year apart, held to the growth printed (77 of
   341 US companies lost a true line to the check); two figures of one date, of two measures or the wrong way round are refused as before.
 - Done (reasons): a figure held back because it is being read again says so (market cap, P/E, the yearly and quarterly lines), never that the filings have none.
-- Next: the standing check's two new questions, rule "5" over the whole set, the merges, the freeze.
+- Done (standing check): app/standing_check.py asks two questions of every US company's figures as its page is built and prints them to the log (no read, no change): no sales in the
+  newest year beside a year that has them, and a quarter that holds a year's. It found a third kind of reverse purchase: a quarterly report with the buyer's accounts before any annual one
+  (Katapult, Helix, REalloys and two small ones): such a company's old years are another's, so its page gives the reason in place of figures until the next annual report.
+- Next: rule "5" over the whole set, the merges, the freeze.
 
 ## Release 262 (round 44, from 1 Jan 2027), under the same versions
 

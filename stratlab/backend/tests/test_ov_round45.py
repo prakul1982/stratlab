@@ -229,3 +229,29 @@ def test_the_two_figures_a_growth_was_worked_out_from_are_a_year_apart():
     assert told(now, cell("kpi:rpo_growth:part:1", "$61.5 bn", 61500.0))          # another measure's
     assert "beside a growth" in told(now, was, 25.0)[0]          # not the two its growth stands on
     assert told(cell("st:revenue@Sep 2026", "$69.6 bn", 69600.0), cell("st:revenue@Sep 2026", "$61.5 bn", 61500.0))          # the same months
+
+
+def test_the_standing_check_asks_about_a_blank_newest_year_and_a_years_sales_in_a_quarter():
+    from app.standing_check import asked
+    def page(years, quarters, **more):
+        return {"pl": {"cols": [f"Dec {2026 - len(years) + i}" for i in range(len(years))], "rows": {"Sales": years, "Net Profit": [5.0] * len(years)}},
+                "quarters": {"cols": [f"q{i}" for i in range(len(quarters))], "rows": {"Sales": quarters}}, **more}
+    lhx = asked(page([19419, 21325, None], [5292, 5523, 5132, 5426, 5659, 21865, 5744, 5881]))
+    assert lhx == ["no sales for Dec 2025, 21,325 the year before", "q5 sales 21,865 beside 5,659 and 5,744"]
+    assert asked(page([19419, 21325, 21865], [5132, 5426, 5659, 5648, 5744, 5881])) == []
+    assert asked(page([100, 210, 420], [60, 80, 110, 170, 250, 380])) == []          # real growth, each quarter on the last
+    assert asked(page([167, None], [], no_revenue=["Dec 2025"])) == []          # it said it had none
+
+
+def test_after_a_reverse_purchase_the_years_of_the_company_bought_are_not_its_own():
+    """Katapult's report of Nov 2026 gives the nine months to Sep 2025 with the sales and the net profit of the business it combined with; its annual reports are of the old one."""
+    def reports(sales, profit, annual=291.8):
+        nine = lambda v, day: quarter("2025-01-01", "2025-09-30", v, day)          # noqa: E731
+        return facts(Revenues=[nine(217.9, "2025-11-12"), year(2025, annual, filed="2026-03-11"), nine(sales, "2026-11-13")],
+                     NetIncomeLoss=[nine(-18.5, "2025-11-12"), year(2025, 1.4, filed="2026-03-11"), nine(profit, "2026-11-13")])
+    assert sec.other_accounts_since(reports(1311.9, 45.9), "USD") == "2026-11-13"
+    assert sec.other_accounts_since(reports(108, -18.5), "USD") is None          # a business sold: the net profit is the same
+    assert sec.other_accounts_since(reports(226, 45.9), "USD") is None          # a correction of the profit
+    assert sec.other_accounts_since(reports(1311.9, 45.9, annual=1750), "USD") is None          # the annual report is the new company's (Republic Airways)
+    with pytest.raises(sec.NoNumbers, match="Since its report of 13 Nov 2026"):
+        sec.build({"entityName": "Katapult", "facts": reports(1311.9, 45.9)}, None, symbol="KPLT")

@@ -2423,6 +2423,42 @@ def new_basis(facts: dict, unit: str) -> str | None:
     return first
 
 
+OTHER_ACCOUNTS = (1.5, .3)       # the same months' sales this many times apart, and their net profit by this share of itself
+
+
+def other_accounts_since(facts: dict, unit: str) -> str | None:
+    """Release 263: the day of the newest quarterly report where it gives the year before's months with another company's sales and net profit, and no annual report of that
+    company is filed here yet: after a reverse purchase the symbol's statements are the other business's (Katapult's report of Nov 2026: 1,311.9 of sales for the nine months
+    it had given as 217.9; Helix' after Hornbeck's: 545.5 for 957.3). A business sold changes the sales and leaves the net profit as it was. None for every other company."""
+    def given(concepts: tuple, lo: int, hi: int, forms: tuple) -> dict[str, dict[tuple, list[float]]]:
+        out: dict = {}
+        for c in concepts:
+            for f in _facts(facts, c, unit):
+                if f.get("start") and f.get("val") and f.get("form") in forms and lo <= _days(f["start"], f["end"]) <= hi:
+                    out.setdefault(f.get("filed") or "", {}).setdefault((f["start"], f["end"]), []).append(float(f["val"]))
+        return out
+    sales = given(TOP_LINE, 80, 290, ("10-Q", "10-Q/A"))
+    new = max(sales, default="")
+    years = {d: v for d, v in given(TOP_LINE, 340, 380, ANNUAL).items() if d < new}
+    if not years or given(TOP_LINE, 340, 380, ANNUAL).keys() - years.keys():
+        return None
+    made, year = given(NET_INCOME + PROFIT_TOTAL, 80, 290, ("10-Q", "10-Q/A")), {e: max(v) for (_, e), v in years[max(years)].items()}
+    times, of_itself = OTHER_ACCOUNTS
+    shared = []
+    for span, now in sales[new].items():
+        was = max((d for d in sales if d < new and span in sales[d] and span in made.get(d, {})), default=None)
+        if was is None or span not in made.get(new, {}):
+            continue
+        a, b = max(sales[was][span]), max(now)
+        whole = next((v for e, v in year.items() if 0 <= _days(span[1], e) <= 290 and _days(span[0], e) <= 380), None)
+        if min(a, b) <= 0 or not whole or whole <= 0:
+            return None
+        part = _days(*span) / 365
+        shared.append(max(a / b, b / a) > times and not _slip(max(a / b, b / a)) and abs(math.log(whole * part / b)) > abs(math.log(whole * part / a))          # the annual report is the other one's
+                      and all(abs(x - y) > of_itself * max(abs(x), abs(y)) for x in made[was][span] for y in made[new][span]))
+    return new if shared and all(shared) else None
+
+
 def quarters_left_out(facts: dict, unit: str, rev: dict, ni: dict, doubted: set, own_since: str, top: dict, years: list[str]) -> set[str]:
     """The quarters that share months with one a newer report gives (Greif's to Jan and Apr 2025, beside Mar and Jun on its new calendar), and, after a reverse purchase
     (one_calendar), those of the company bought: in no report since the buyer's first, or on another calendar than the year's."""
@@ -2941,6 +2977,9 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     ends = ends[-years:]
     if not ends:
         raise NoNumbers(SEC.name, no_results(subs, facts, symbol))
+    if other := other_accounts_since(facts, cur):
+        raise NoNumbers(SEC.name, f"Since its report of {date.fromisoformat(other):%-d %b %Y} its statements are those of the business it combined with, and no annual report "
+                                  "gives that business's years yet; the years filed before are another company's.")
     kind = company_kind(subs, facts)
     no_revenue = [_label(e) for e in ends if no_revenue_line(e)]
     # years the structured data has a profit for but no sales line under any standard label, or sales but no profit: the
@@ -3826,6 +3865,9 @@ class SEC(Source):
                 raise NoNumbers(self.name, f"Its annual report is filed in {proper(filed_with['name']) or 'another company'}'s combined report, "
                                            "which gives no figures of its own.")
             p = build(facts, subs, symbol=symbol.upper())
+            from .. import standing_check
+            for q in standing_check.asked(p):
+                print("standing check:", symbol.upper(), q)
             if filed_with:
                 p["filed_with"] = {"cik": filed_with["cik"], "name": proper(filed_with["name"])}
                 if not filed_with.get("listed"):
