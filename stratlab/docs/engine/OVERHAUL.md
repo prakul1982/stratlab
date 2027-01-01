@@ -7,7 +7,13 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (1 Jan, 5:15 am IST; read this first after a restart)
+## Where it stands (1 Jan, 9:30 am IST; read this first after a restart)
+- LIVE since 9:08 am IST: PR 619 (Release 262), main b8cc6f7bb: US cash flow, capex, dividends, interest, share counts by class; a foreign company leaves its theme two years after its last annual
+  report, not at the turn of the year; the two missing US theme parts are back. No unanswered ask at the switch. Checked live: 37 companies' tables and 10 analyses equal the checked figures;
+  1,495 companies hold back the changed lines until their page is made again (public pages: a few a minute).
+- NOW: branch claude/engine-263 (worktree ov-eng, from 8afb98777) with the engine agent, plus claude/pages-263 (worktree ov-main, one commit: an old Indian symbol opens its page signed in).
+  Found live, for 263: L3Harris's year read as its fourth quarter (sales blank, 12 months 39,550); KB and NWG newest year blank; check Z9 leaves out true "against a year before" lines (MSFT, AAPL,
+  D); a held-back market value says "no count of the shares". Then half-yearly filers, changed year-ends, EPS guard, LION; then India against filed totals. PSKY and TAJGVK redirect now.
 - LIVE since 4:11 am IST: PR 617 (Release 260), main 5d0df3b09: reviews 2 and 3, data gaps, texts, first opens. The switch had no 502 (69 asks through it, none unanswered): the health
   check, draining 30 and overlap 10 now stand in Railway's dashboard, not in railway.json (which the host stops reading on 1 Jan 2027). US semiconductors' first open: 2.2 s (was 12). The IPO
   list's first open is still 4 s. PSKY and TAJGVK redirect only after their page is opened or the next daily price pass.
