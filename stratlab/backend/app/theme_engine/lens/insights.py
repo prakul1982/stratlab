@@ -55,17 +55,19 @@ def _layer_rankings(model: ThemeModel) -> list[Insight]:
         agg = model.aggregates.get(f"layer:{lid}:members:count")
         if not x.members or (agg is not None and agg.extra.get("list_only")):
             continue
-        revs = {s: _co_value(model, s, "revenue") for s in x.members}
+        revs = {s: refs.value(model, refs.in_part(model, s, "revenue")) if refs.own_part(model, s) else _co_value(model, s, "revenue") for s in x.members}
         revs = {s: v for s, v in revs.items() if v is not None and v > 0}
         if len(revs) >= RANK_MIN:
             top = max(sorted(revs), key=lambda s: revs[s])
             share = f"co:{top}:share:{lid}"
+            its, own = refs.in_part(model, top, "revenue"), refs.own_part(model, top)
+            by = ", by its " + own + " business" if own else ""
             tail = ", {agg:" + share + "} of the part's revenue" if refs.usable(model, share) else ""
-            text = "{name:" + top + "} is the largest of {layer:" + lid + "} by revenue, {agg:co:" + top + ":revenue}" + tail
+            text = "{name:" + top + "} is the largest of {layer:" + lid + "} by revenue, {agg:" + its + "}" + by + tail
             if refs.short_of_revenue(model, lid):
                 text = "{name:" + top + "} is the largest by revenue of the {agg:layer:" + lid + ":revenue:sum#n} companies with a figure in {layer:" + lid + \
-                    "}, {agg:co:" + top + ":revenue}" + (", {agg:" + share + "} of theirs" if tail else "")
-            out.append(Insight(id=f"largest:{lid}", kind="ranking", family=fam, data_refs=[f"co:{top}:revenue"] + ([share] if tail else []), text=text))
+                    "}, {agg:" + its + "}" + by + (", {agg:" + share + "} of theirs" if tail else "")
+            out.append(Insight(id=f"largest:{lid}", kind="ranking", family=fam, data_refs=[its] + ([share] if tail else []), text=text))
         m = _metric(model, lid)
         if m:
             vals = {s: _co_value(model, s, m) for s in x.members}

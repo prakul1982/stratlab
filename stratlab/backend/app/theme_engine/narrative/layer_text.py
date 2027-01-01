@@ -105,15 +105,25 @@ def scope(model: ThemeModel, layer_id: str) -> str:
     return out
 
 
+def no_median(model: ThemeModel, of: str = "its totals") -> str:
+    """The parts with no median of their own, said under every table of the parts."""
+    several = [x.def_.name for x in model.layers if x.def_.no_business() and x.members]
+    return f"A part of fewer than three companies has {of} and no median" + "".join(f"; nor has “{n}”, which holds several businesses" for n in several[:1]) + "."
+
+
 def role_line(model: ThemeModel, layer_id: str) -> str:
     """A template (slots filled by the documents): how the layer's members are counted."""
     d = _def(model, layer_id)
     if d is None:
         return ""
     a = model.aggregates.get(f"layer:{layer_id}:members:count")
+    if d.no_business() and a is not None and a.value:
+        return "Companies of several businesses, in none of the parts above: they are in the theme's totals and medians, and this part has no median, share or rank of its own."
     if a is not None and a.extra.get("list_only"):
         return (f"Fewer than {T.number_word(d.min_members)} companies are counted here, so the part has totals and no median of its own: "
                 "its companies are in the whole theme's medians.")
+    if d.no_business():
+        return "Listed here, never counted in the theme's totals; why is beside each name at the back."
     if d.role == "adjacent" and not (a is not None and a.value):         # (one that has a company counted is no part of listed ones only)
         return "Adjacent to the theme: its companies are listed, never counted in the theme's totals."
     return "Counted in the theme's totals: confirmed members at high or medium confidence."

@@ -54,8 +54,13 @@ def _bars(ctx: Ctx, metric_of) -> tuple[list[dict], list[str], list[dict]]:
         items.append({"key": lid, "name": x.def_.name, "metric": k, "median": agg.value, "lo": lo, "hi": hi, "n": agg.n, "cells": cells})
         members.append(lid)
     # ov r1: a part of one or two companies has no median either, and is named with the others that have none
-    dropped += [{"member": lid, "why": f"too few companies for a median {label(metric_of(lid))}"} for lid in small_parts(ctx)]
+    dropped += [{"member": lid, "why": why_small(ctx, lid, label(metric_of(lid)))} for lid in small_parts(ctx)]
     return items, members, dropped
+
+
+def why_small(ctx: Ctx, lid: str, what: str) -> str:
+    """Why a part has no median at all: too few companies, or companies of several businesses ("Other companies")."""
+    return "companies of several businesses, so no median is given" if next(x for x in ctx.model.layers if x.def_.id == lid).def_.no_business() else f"too few companies for a median {what}"
 
 
 def small_parts(ctx: Ctx) -> list[str]:
@@ -181,7 +186,7 @@ def size_valuation(ctx: Ctx) -> DocSection | None:
     # ov r1 (Payment platforms and crypto exchanges, $74.4 bn of two companies, on neither the chart nor its table): a sum needs no three companies
     shown = {x.def_.id for x in counted_layers(ctx)}
     worth = [x for x in m.layers if x.def_.id in shown or usable(ctx, f"layer:{x.def_.id}:cap:sum")]
-    dropped += [{"member": lid, "why": "too few companies for a median P/E"} for lid in small_parts(ctx)]
+    dropped += [{"member": lid, "why": why_small(ctx, lid, "P/E")} for lid in small_parts(ctx)]
     caps = [{"key": x.def_.id, "name": x.def_.name, "value": raw(ctx, f"layer:{x.def_.id}:cap:sum"),
              "cell": S.ref_cell(m, f"layer:{x.def_.id}:cap:sum")} for x in worth if usable(ctx, f"layer:{x.def_.id}:cap:sum")]
     if not items and not caps:

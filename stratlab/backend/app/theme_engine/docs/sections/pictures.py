@@ -68,17 +68,25 @@ def cap_cell(ctx: Ctx, sym: str) -> dict:
     return S.ref_cell(ctx.model, f"co:{sym}:cap")
 
 
+def by_business(ctx: Ctx, syms: list[str], verb: str, verbs: str) -> list[dict]:
+    """Which of the companies drawn are there by one of their businesses, said where their size is set against their part's: [] when all are whole."""
+    some = [s for s in syms if refs.own_part(ctx.model, s)]
+    return [t(" "), *commas([S.name_cell(ctx.model, s) for s in some]), t((verb if len(some) == 1 else verbs) + (
+        f"its {refs.own_part(ctx.model, some[0])} business alone." if len(some) == 1 else "one of their businesses alone (which, is at the back)."))] if some else []
+
+
 # ---------- 26 and 27: the city, the map ----------
 def streets(ctx: Ctx) -> list[dict]:
     """Every part with its companies that have a market value, the largest first: the cover's streets and the map's groups."""
     m = ctx.model
     out = []
     for x in m.layers:
-        syms = [s for s in by_cap(ctx, x.members) if (D.fig(m, s, "cap") or 0) > 0]
+        worth = {s: v for s in by_cap(ctx, x.members) if isinstance(v := refs.value(m, refs.in_part(m, s, "cap")), int | float) and v > 0}
+        syms = sorted(worth, key=lambda s: -worth[s])
         if syms:
             share = f"pic:capshare:{x.def_.id}"
             out.append({"key": x.def_.id, "name": x.def_.name, **({"share": S.ref_cell(m, share)} if refs.usable(m, share) else {}),
-                        "items": [{"key": s, "name": S.name_cell(m, s)["text"], "cell": cap_cell(ctx, s)} for s in syms]})
+                        "items": [{"key": s, "name": S.name_cell(m, s)["text"], "cell": S.ref_cell(m, refs.in_part(m, s, "cap"))} for s in syms]})
     return out
 
 
@@ -94,6 +102,7 @@ def value_map(ctx: Ctx, tiles: list[dict]) -> tuple[list[dict], object] | None:
     if usable(ctx, "theme:cap:sum"):
         lead += [t(", "), S.ref_cell(m, "theme:cap:sum"), t(" together")]
     lead += [t(". A bigger box is worth more; the boxes are grouped by part" + (", with each part's share." if any(g.get("share") for g in groups) else "."))]
+    lead += by_business(ctx, [i["key"] for g in groups for i in g["items"]], " is drawn as large as ", " are drawn as large as ")
     b = S.visual("value_map", "value_map", "Where the value sits", {"groups": groups, "lead": lead, "tiles": tiles},
                  "Each box is a company, as large as its market value, inside the box of its part.", min_h=3.6)
     head = H.headline("value_map", m)
@@ -263,8 +272,10 @@ def economics_table(ctx: Ctx, table):
     cols = [c for c in cols if c["id"] == "part" or any(_has(r["cells"].get(c["id"])) for r in rows)]
     words = f"Medians of each part's companies; lowest, highest and how many companies are of its {label(k)}; Together is the part's EBITDA over its revenue."
     from .figures import small_parts
-    if few := [layer_name(ctx, x) for x in small_parts(ctx)]:
+    mixed = {x.def_.id for x in m.layers if x.def_.no_business()}
+    if few := [layer_name(ctx, x) for x in small_parts(ctx) if x not in mixed]:
         words += " Not shown, with too few companies for a median: " + (", ".join(few[:-1]) + " and " + few[-1] if len(few) > 1 else few[0]) + "."
+    words += "".join(f" {layer_name(ctx, x.def_.id)} holds several businesses and has no median." for x in m.layers if x.def_.id in mixed and x.members)
     return _behind(table.model_copy(update={"columns": cols, "rows": rows, "span": 12, "how_to_read": words, "excluded_note": words}),
                    H.for_section("economics", m))
 
@@ -339,7 +350,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
     lid = x.def_.id
     if not on(ctx, "analysis") or not usable(ctx, f"layer:{lid}:revenue:sum"):
         return None
-    ordered = by_revenue(ctx, x.members)
+    ordered = sorted(by_revenue(ctx, x.members), key=lambda s: -(refs.value(m, refs.in_part(m, s, "revenue")) or 0))
     top = ordered[0]
     share = f"co:{top}:share:{lid}"
     if not (D.fig(m, top, "revenue") or 0) > 0 or not refs.usable(m, share):
@@ -358,7 +369,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
         line = does_line(ctx, s, entry=True)
         line = "" if line and BL.weak(line, m.companies[s].company.name) else line
         said.append((s, line))
-        rows.append({"key": s, "name": S.name_cell(m, s), "sales": S.ref_cell(m, f"co:{s}:revenue"),
+        rows.append({"key": s, "name": S.name_cell(m, s), "sales": S.ref_cell(m, refs.in_part(m, s, "revenue")),
                      **({"share": S.ref_cell(m, own)} if refs.usable(m, own := f"co:{s}:share:{lid}") else {}),
                      "cells": {k: S.ref_cell(m, f"co:{s}:{k}") for k in keys}, **({"does": S.blurb_cell(m, s, line)} if line else {}), **({"theirs": True} if credit(ctx, [(s, line)]) else {})})
     med = f"layer:{lid}:{keys[0]}:median"
@@ -370,6 +381,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
     if usable(ctx, med):
         lead += [t("; the median return on assets is " if keys[0] == "roa" else f"; the median {label(keys[0]) if label(keys[0])[1:2].isupper() else label(keys[0]).lower()} is "), S.ref_cell(m, med)]
     lead.append(t("."))
+    lead += by_business(ctx, ordered[:SHARE_ROWS], " is in it by ", " are in it by ")
     others = refs.value(m, f"pic:others:{lid}")
     ring = [t("Light ring: the other "), S.ref_cell(m, f"pic:others:{lid}"), t(" company" if others == 1 else " companies")] if others and others > 1 else \
         [t("Light ring: the other company")] if others == 1 else []
@@ -462,7 +474,7 @@ def company(ctx: Ctx, sym: str) -> DocSection | None:
         foot += [t("  Revenue went from "), S.ref_cell(m, f"co:{sym}:hist:sales:{a}"), t(f" in {a} to "), S.ref_cell(m, f"co:{sym}:hist:sales:{z}"), t(f" in {z}.")]
     if refs.usable(m, share):
         some = _with_revenue(ctx, f"layer:{lid}:revenue:sum")
-        foot += [t("  It has "), S.ref_cell(m, share), t(" of the revenue of "), *([t("the "), some[0], t(" companies with a figure in " if some[0]["value"] != 1 else " company with a figure in ")] if some else []), S.layer_cell(m, lid), t(".")]
+        foot += [t("  It has "), S.ref_cell(m, share), t(" of the revenue of "), *([t("the "), some[0], t(" companies with a figure in " if some[0]["value"] != 1 else " company with a figure in ")] if some else []), S.layer_cell(m, lid), t(f", by its {own} business." if (own := refs.own_part(m, sym)) else ".")]
     does = ctx.blurbs.get(sym) or ""
     if not priced:                                # the others have theirs drawn; with nobody's closes kept the pages stay as they were
         return _company_years(ctx, sym, whole, years, foot, does)

@@ -34,7 +34,9 @@ from ..figures import marks
 from ..lens import library as LIB
 from ..model import aggregates as A
 from ..model import build as B
+from ..narrative import layer_text as LT
 from ..narrative.text import number_word, short_name
+from ..universe import part_fit as PF
 from . import fmt
 from . import refs as R
 from .sections import appendix as APP
@@ -76,7 +78,8 @@ HEAD_ROW, FIRST = 5, 6             # the Companies sheet's heading row (the row 
 
 # why a company is listed and not counted, said of one company (the deck's bands say it of many)
 ONE_WHY = {"suppliers": "a supplier to the theme", "customers": "a customer of the theme", "their theme segment is not counted": "its theme segment is not counted",
-           "groups that don't file this business's figures apart": "a conglomerate with no filed figure for its segment of the theme"}
+           "groups that don't file this business's figures apart": "a conglomerate with no filed figure for its segment of the theme",
+           **dict(PF.LISTED.values())}
 
 # what a company's place in the theme rests on, the strongest first (l55, the owner: named, never one undifferentiated "confirmed")
 EVIDENCE = (("description_quote", "Checked in its own words"), ("filing", "Checked in its own words"), ("segment", "Reported segment"),
@@ -401,7 +404,7 @@ class _Builder:
             row = self.note(sh, row, "The market value total is incomplete: no market value is stored for "
                             + (", ".join(miss[:4]) if miss else "a large company") + ", so shares of it run high.", wide)
         if any(x.def_.id not in self.own for x in self.layers):
-            row = self.note(sh, row, "A part of fewer than three companies has its totals and no median of its own (few); its companies are in the whole theme's.", wide)
+            row = self.note(sh, row, LT.no_median(m, "its totals (few)")[:-1] + ": its companies are in the whole theme's.", wide)
         row = self.note(sh, row, "few: fewer than three companies have the figure, or a few that are a small part of their group, so no median is given. "
                         + ("n.a.: the measure does not apply (a lender's debt is its business). " if lenders and "debt_equity" in keys else "")
                         + "–: not stored, or a market value that would leave out the part's largest companies. How each is built is on Sources and method.", wide)
@@ -507,7 +510,7 @@ class _Builder:
                           f"At the closes of {day(self.m.header.prices_as_of) or 'the latest day stored'}. Live formulas over the Companies sheet.",
                           "Market value" + "".join(f", {HEAD_OF[k][0] + HEAD_OF[k][1:].lower() if k == 'div_yield' else HEAD_OF[k]}" for k in keys)
                           + ": the median, the lowest and the highest of each part.", layers, groups)
-        self.note(sh, self.last_row + 1, ("A part of fewer than three companies has no median: its size is on Summary by part. " if len(layers) < len(self.layers) else "")
+        self.note(sh, self.last_row + 1, (LT.no_median(self.m, "its size on Summary by part") + " " if len(layers) < len(self.layers) else "")
                   + "A loss has no P/E. A median sits between the lowest and the highest company, so one extreme price does not move it.",
                   min(self.last_col, 9))
 

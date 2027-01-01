@@ -95,13 +95,30 @@ class _Pool:
         rev.update({s: (attrs[s].revenue if attrs[s].state == "ok" else None) for s in self.seg})
         cap = {s: _value(figs.get(s), "cap") for s in self.whole}
         for s in self.seg:
-            c = _value(figs.get(s), "cap")
-            cap[s] = c * attrs[s].share_pct / 100 if c is not None and attrs[s].state == "ok" and attrs[s].share_pct else None
+            cap[s] = _part_of_cap(_value(figs.get(s), "cap"), attrs[s])
         self.rev_raw, self.cap_raw = rev, cap
         known_rev = {s: v for s, v in rev.items() if v is not None}
         self.rev, self.rev_notes = consolidation.netted(known_rev, "revenue", link, all_rev)
         known_cap = {s: v for s, v in cap.items() if v is not None}
         self.cap, self.cap_notes = consolidation.netted(known_cap, "cap", link)
+
+
+def by_segment(model: ThemeModel) -> dict[str, tuple[str, float | None, float | None]]:
+    """{a conglomerate counted by its business of the theme's: (that business, its revenue, the market value in proportion to it)}: what the totals take for
+    it, before any stake is netted. Every document says it beside the company's own whole figures (docs/refs "co:<SYM>:counted:<revenue|cap>"). Pure."""
+    by_id = {x.def_.id: x.def_ for x in model.layers}
+    out = {}
+    for s in sorted({s for x in model.layers for s in x.members}):
+        mc = model.companies[s]
+        if mc.decision.role == "conglomerate_segment":
+            at = segments.attribute(mc.company, mc.decision, by_id.get(mc.decision.layer_id), _value(mc.figures, "revenue"), model.header.name)
+            if at.state == "ok":
+                out[s] = at.segment, at.revenue, _part_of_cap(_value(mc.figures, "cap"), at)
+    return out
+
+
+def _part_of_cap(cap: float | None, at) -> float | None:
+    return cap * at.share_pct / 100 if cap is not None and at.state == "ok" and at.share_pct else None
 
 
 def counted_amounts(model: ThemeModel) -> dict[str, tuple[dict[str, float], dict[str, float]]]:
@@ -289,7 +306,7 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
         # its partnership's beside its own): a share is of the part's total as printed, of what the company brings to it
         rev, _once = consolidation.netted({s: v for s, v in rev.items() if v is not None}, "revenue", link, all_rev)
         tot = sum(v for v in rev.values() if v)
-        if tot:
+        if tot and not x.no_business():
             peer[x.id] = [{"symbol": s, "share": round(v / tot * 100, 1)} for s, v in sorted(rev.items(), key=lambda t: -(t[1] or 0))[:PEER_SHARES] if v]
     lens = Lens(family=family or "", kpis=sorted({k for s in whole if s in figs for k in figs[s].ops.kpis}),
                 seasonality=A.seasonality({s: figs[s].quarters for s in whole if s in figs}), peer_shares=peer, capex_intensity=capex.value,

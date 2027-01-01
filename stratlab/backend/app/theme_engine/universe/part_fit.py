@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from ..contracts import LayerDef
+from ..contracts import LIST_ONLY, LayerDef
 from . import classify as CL
 from . import text as T
 from .layers import GRAB_BAG, HALF, layer_id
@@ -24,7 +24,13 @@ OUTSIDE_NAME = "Outside the theme"
 OTHER = "other"
 OTHER_NAME = "Other companies"
 KIN_MIN = 3
-LIST_ONLY = 10 ** 6            # a floor no part reaches: its companies are a list, with no median (M5)
+OTHER_MAX = 0.10               # the most of a theme's companies, or of their revenue, "Other" may hold (gates/membership M3)
+
+# how the reason of a company left out of every total starts, and what the lists at the back say of such companies, and of one of them
+R_OUT, R_NONE, R_LEFT = "the map's own text says its part holds companies outside the theme", "the theme's map placed it in no part", "its own words say it has left the business"
+LISTED = {R_OUT: ("their own words say nothing of the theme's business", "its own words say nothing of the theme's business"),
+          R_NONE: ("in no part of the theme's map, and their own words say nothing of its business", "in no part of the theme's map, and its own words say nothing of its business"),
+          R_LEFT: ("their own words say they have left this business", "its own words say it has left this business")}
 
 # a part's stored text that says its companies are not of the theme, never that it has none of them ("not a shell company", "unrelated to housing demand")
 _KIND = r"(?:[\w’'-]+[ -]){0,4}(?:compan(?:y|ies)|firms?|members?|business(?:es)?|names?|players?|issuers?|makers?)\b"
@@ -80,7 +86,10 @@ def names_theme(c, ctx) -> bool:
 
 
 def part_work(x: LayerDef, ctx) -> set:
-    return CL.work_stems(" ".join([x.name] + list(x.includes))) - ctx.theme_words - _NO_WORK
+    """The words of a part's work. A word of the theme's own name is one only where no other part's name says it ("gas" in a theme of power, gas and water)."""
+    mine = CL.work_stems(x.name)
+    shared = set().union(*(CL.work_stems(y.name) for y in ctx.layers if _base(ctx, y.id) != _base(ctx, x.id)))
+    return (CL.work_stems(" ".join([x.name] + list(x.includes))) - ctx.theme_words | (mine & ctx.theme_words - shared)) - _NO_WORK
 
 
 def left_business(c, ctx) -> str:
@@ -155,9 +164,22 @@ def industry_kin(cands: dict, ctx) -> dict:
     return out
 
 
+def _with_room(verdicts: dict, cands: dict, ctx, sent: dict) -> None:
+    """The largest of the companies `sent` to "Other" ({symbol: its part before}) go back where they stood while "Other" holds more than it may: a theme whose
+    "Other" is a tenth of it says too little of its parts, and is not served."""
+    core = {s for s, v in verdicts.items() if v.role == "core"}
+    size = {s: CL.own_money(cands[s], ctx.region)[0] for s in core}
+    over = lambda xs: len(xs) > OTHER_MAX * len(core) or sum(size[s] for s in xs) > OTHER_MAX * sum(size.values())          # noqa: E731
+    left = sorted((s for s in sent if s in core), key=lambda s: (-size[s], s))
+    while left and over({s for s in core if verdicts[s].layer == OTHER}):
+        s = left.pop(0)
+        verdicts[s].layer = sent.pop(s)
+        verdicts[s].reasons = verdicts[s].reasons[:-1] + [f"its official industry and its own words say nothing of this part's work: it stays here, as “{OTHER_NAME}” would hold more than a tenth of the theme"]
+
+
 def settle(verdicts: dict, cands: dict, ctx, ruled: set = frozenset()) -> dict:
     """Both rules on the verdicts, in place; `ruled`: the companies a rule on their own sales or business placed (classify.settled_part), which stand. The parts they add are the theme's (ctx.layers). Returns {symbol: (rule, part before)}."""
-    kin, moved = industry_kin(cands, ctx), {}
+    kin, moved, sent = industry_kin(cands, ctx), {}, {}
     for s, v in verdicts.items():
         x, c = ctx.layer(v.layer), cands[s]
         if x is None or v.role not in ("core", "adjacent", "conglomerate_segment"):
@@ -166,25 +188,27 @@ def settle(verdicts: dict, cands: dict, ctx, ruled: set = frozenset()) -> dict:
         if said and not names_theme(c, ctx):
             moved[s] = (OUTSIDE, x.id)
             v.role, v.layer = "adjacent", OUTSIDE
-            v.reasons = [f"the map's own text says its part holds companies outside the theme (“{said}”), and nothing it says of itself names “{ctx.theme_name or ctx.theme}”: "
+            v.reasons = [f"{R_OUT} (“{said}”), and nothing it says of itself names “{ctx.theme_name or ctx.theme}”: "
                          "listed outside the theme, in no total"]
         elif x.id in ctx.mixed and not names_theme(c, ctx):    # (never by its official industry into such a part)
             moved[s] = (OTHER, x.id)
             v.role, v.layer = "adjacent", OTHER
-            v.reasons = [f"the theme's map placed it in no part, and nothing it says of itself names “{ctx.theme_name or ctx.theme}”: listed, in no total"]
+            v.reasons = [f"{R_NONE}, and nothing it says of itself names “{ctx.theme_name or ctx.theme}”: listed, in no total"]
         elif gone := left_business(c, ctx):
             moved[s] = ("left", x.id)
             v.role, v.layer = "adjacent", OTHER
-            v.reasons = [f"its own words say it has left the business (“{gone}”): listed, in no total"]
+            v.reasons = [f"{R_LEFT} (“{gone}”): listed, in no total"]
         elif x.role == "core" and (y := other_part(c, ctx, x, kin)):
             moved[s] = (y.id, x.id)
             v.layer = y.id
             v.reasons = list(v.reasons) + [f"its own words say “{y.name}”, and nothing of “{x.name}”'s work: placed there"]
         elif s not in ruled and unlike(c, v, ctx, x, kin):
-            moved[s] = (OTHER, x.id)
+            sent[s] = x.id
             v.layer = OTHER
             v.reasons = list(v.reasons) + [f"its official industry (“{c.industry[-1]}”) and its own words say nothing of “{x.name}”'s work: listed in “{OTHER_NAME}”, "
                                            "in no part's median or ranking"]
+    _with_room(verdicts, cands, ctx, sent)
+    moved |= {s: (OTHER, was) for s, was in sent.items()}
     used = {v.layer for v in verdicts.values() if v.role in ("core", "adjacent", "conglomerate_segment")}
     order = len(ctx.layers)
     def shown(x):                  # a part that still says so in its name is a list: no median, share or rank of it
@@ -192,7 +216,7 @@ def settle(verdicts: dict, cands: dict, ctx, ruled: set = frozenset()) -> dict:
         return x if name == x.name and not outsiders_said(name) else x.model_copy(update={"name": name, **({"min_members": LIST_ONLY} if outsiders_said(name) else {})})
     ctx.layers = [shown(x) if x.id in ctx.mixed else x for x in ctx.layers]
     if OTHER in used:
-        ctx.layers = ctx.layers + [LayerDef(id=OTHER, name=OTHER_NAME, order=order, min_members=LIST_ONLY)]
+        ctx.layers = ctx.layers + [LayerDef(id=OTHER, name=OTHER_NAME, definition="Companies of the theme whose business is none of its parts.", order=order, min_members=LIST_ONLY)]
     if OUTSIDE in used:
-        ctx.layers = ctx.layers + [LayerDef(id=OUTSIDE, name=OUTSIDE_NAME, role="adjacent", order=order + 1, min_members=LIST_ONLY)]
+        ctx.layers = ctx.layers + [LayerDef(id=OUTSIDE, name=OUTSIDE_NAME, role="adjacent", definition="Companies the theme's map holds whose own words say nothing of the theme.", order=order + 1, min_members=LIST_ONLY)]
     return moved

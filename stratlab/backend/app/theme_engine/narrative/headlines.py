@@ -209,7 +209,7 @@ def largest_layer(model: ThemeModel) -> str | None:
     """The largest part by revenue, of every part with a company counted (rel236: a part of two companies has its total too)."""
     best = None
     for x in model.layers:
-        v = refs.value(model, f"layer:{x.def_.id}:revenue:sum")
+        v = None if x.def_.no_business() else refs.value(model, f"layer:{x.def_.id}:revenue:sum")
         if isinstance(v, (int, float)) and (best is None or v > best[0]):
             best = (v, x.def_.id)
     return best[1] if best else None

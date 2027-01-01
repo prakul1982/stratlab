@@ -635,7 +635,8 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     elif some := refs.short_of_revenue(m, lid):          # ov r1 ("Phoenix Mills, with 100.0% of the revenue of Mall owners": the other one has no figure stored)
         head += [{"text": ", the one company with a revenue figure in "}, S.layer_cell(m, lid), {"text": ","}] if some == 1 else []
     elif refs.usable(m, share) and refs.display(m, share) != "0.0%":          # (Aeluma: "with 0.0% of the revenue of")
-        head += [{"text": ", with "}, S.ref_cell(m, share), {"text": " of the revenue of "}, S.layer_cell(m, lid), {"text": ","}]
+        by = f" by its {own} business," if (own := refs.own_part(m, sym)) else ","
+        head += [{"text": ", with "}, S.ref_cell(m, share), {"text": " of the revenue of "}, S.layer_cell(m, lid), {"text": by}]
     # sweep198 (Allcargo Global in the logistics and ports themes: "went from ₹5,642 cr in Mar 2024 8m to ₹12,758 cr in Mar 2026"): a part
     # year is never the start or the end of the change the headline states (its months' digit printed as a number, C1, and eight months
     # set against twelve); the change runs between the first and the latest whole years, else the latest whole year is stated alone
