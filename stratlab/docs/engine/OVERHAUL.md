@@ -191,3 +191,13 @@ faults and gave no scores.
 - State of the 25 Dec reports on the live site: most of the 30 main problems are fixed; speed was the real one left. In claude/pages-266: the Indian IPO list
   (and so the Calendar) is kept ready for everyone, and a theme page waiting to be made again is answered from its ready copy. The first open of a
   theme after a restart still goes the whole way (about 7 s while the server builds decks): measure after 266 is live.
+
+## Admin's list, 1 Jan evening (owner: "I'm seeing some issues in admin")
+Nine lines stood under Needs your attention; one was the owner's (new payments paused, on purpose). All fixed on claude/pages-266, live with 266:
+- "49 subjects" were about 28 decks counted once per file. Now one deck, one count, in the "Being handled without you" list, never mailed. Two Indian decks (Utility, Consumer staple) have no version to open until 266.
+- Left-out notes never closed: the night's clean look, or a whole page, closes them; listed decks are looked at first (half the places).
+- Two real changes of 1 Jan put in the code: NSE quantity freeze limits (NSE/FAOP/78316) and BSE's Sensex/Bankex option charge (3,550 a crore; two secondary sources, BSE's own page refuses us).
+- Ministry's 2027 release list answers 204 (nothing yet); Invesco refuses programs (asked weekly); Z.ai wants credit (others answer); the nightly check's job is not "bad" for what it finds.
+- Rule kept: a job that failed after its retries still shows under Needs your attention.
+After 266 is live: refresh the three saved answers and run Admin's own rules over them; expect one line.
+
