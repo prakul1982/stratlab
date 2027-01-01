@@ -27,7 +27,7 @@ and what its artifacts now hold differently. A test checks that every current ve
 - Done (margins): a deck's "Margins and returns" page names the year its figures are of, and is left out where none of them is of the last two years (8 of 229 US decks).
 - Left as it is: "tn" in decks and workbooks, "T" on the app's pages: each place has one family (m, bn, tn; M, B, T). One of them for both is a choice of looks over every page. Amounts under $10 m already
   have one decimal since 30 Dec; the slide that did not was made before.
-- Done (found by the whole US set, 80 companies changed, each read): a profit a later report misdates into a year its income statement doesn't cover takes no sales away (Nutanix, Onto, Universal
+- Done (found by the whole US set, where 66 companies change from 264): a profit a later report misdates into a year its income statement doesn't cover takes no sales away (Nutanix, Onto, Universal
   Display); the other changes are the full years transition reports give (Greif, Jefferies, Starz, Sphere) and the shells' years that go.
 - Next: the faults found reading Public sector banks, Oil and gas, Quantum and Space (reported, not fixed): a part's name cut so that it names work its companies don't do (layers._VAGUE).
 
