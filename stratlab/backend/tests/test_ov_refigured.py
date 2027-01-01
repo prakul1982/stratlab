@@ -111,3 +111,16 @@ def test_a_page_built_since_release_261_gives_up_only_the_lines_read_otherwise_s
         assert refigured.outdated("US", 3, ["NMRK"]) and not refigured.outdated("US", 4, ["NMRK"]) and not refigured.outdated("US", 3, ["WMB"])
     finally:
         refigured._list.cache_clear()
+
+
+def test_a_themes_filed_shares_of_an_old_reading_are_left_out_and_read_once_more(monkeypatch):
+    from app.intel import sector_metrics as M
+    monkeypatch.undo()
+    monkeypatch.setattr(refigured, "_list", lambda made=0: {"EOG": "K"} if made < 4 else {})
+    fig = lambda v: {"v": v, "period": "Dec 2025", "source": "10-K"}                                        # noqa: E731
+    old = {"family": "us", "end": "2025-12-31", "reit_v": 99, "rev_v": 99, "ins_v": 99, "metrics": {"fcf_margin": fig(42.3), "sbc_share": fig(1.0)},
+           "history": [{"end": "2024-12-31", "metrics": {"fcf_margin": fig(40.0)}}]}
+    got = M.without_old_cash("EOG", old)
+    assert set(got["metrics"]) == {"sbc_share"} and got["history"][0]["metrics"] == {} and not M.current_piece(got) and not M.fresh_piece(got)
+    for same in (M.without_old_cash("JNJ", old), M.without_old_cash("EOG", {**old, refigured.RULE_KEY: 4})):
+        assert set(same["metrics"]) == {"fcf_margin", "sbc_share"} and M.current_piece(same)

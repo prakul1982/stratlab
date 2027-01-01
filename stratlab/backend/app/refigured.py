@@ -68,6 +68,11 @@ def withheld(f: dict | None) -> dict | None:
     return out
 
 
+def read_otherwise(symbol: str, made_with, among: str) -> bool:
+    """Whether one of the lines `among` of a US company is read otherwise by a rule later than `made_with`."""
+    return bool(set(among) & set(_list(made_with or 0).get(str(symbol or "").upper(), "")))
+
+
 RULE_KEY = "figures_rule"         # on a theme's dive, a passing build's record, a kept page or deck: the rule its US figures were read with
 
 
