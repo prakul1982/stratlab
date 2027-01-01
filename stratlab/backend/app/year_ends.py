@@ -2,13 +2,17 @@
 Dec 2022) or 23 (Greif: Oct 2024, Sep 2026), and a growth rate over one, three or five years is over whole years or it is none. A 52/53-week year may end a month to either side."""
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
+ISO_DAY = re.compile(r"(\d{4})-(\d\d)-\d\d")
 OFF = 1                        # months either side of whole years
 
 
 def month(label) -> int | None:
-    """A yearly column ("Sep 2021") as a count of months, None for one that isn't a month."""
+    """A yearly column ("Sep 2021") or its last day ("2021-09-30") as a count of months, None for one that isn't a month."""
+    if (iso := ISO_DAY.fullmatch(str(label or "").strip())) and 1 <= int(iso[2]) <= 12:
+        return int(iso[1]) * 12 + int(iso[2])
     try:
         d = datetime.strptime(" ".join(str(label or "").split()[:2]), "%b %Y")
     except ValueError:

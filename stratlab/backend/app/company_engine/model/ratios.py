@@ -88,6 +88,23 @@ def yoy(now: float | None, before: float | None) -> float | None:
     return r((now / before - 1) * 100)
 
 
+def year_apart(older: Period, newer: Period) -> bool:
+    """Release 265: whether two columns are twelve months each and a year apart: a change between any others is no year's growth (year_ends.apart, by
+    the day each ends on)."""
+    from ... import year_ends
+    return older.months in (None, 12) and newer.months in (None, 12) and year_ends.apart(older.end, newer.end)
+
+
+def yearly(xs: list[FigureValue], leave: set[str] | None = None) -> list[tuple[float | None, FigureValue]]:
+    """Each year's change on the year before it with the later year's figure, oldest first; None where the two aren't a year apart (year_apart), one isn't
+    usable or is a year growth leaves out (`leave`: Statements.not_comparable)."""
+    out = []
+    for a, b in zip(xs, xs[1:]):
+        sound = a.usable() and b.usable() and year_apart(a.period, b.period) and not {a.period.label, b.period.label} & (leave or set())
+        out.append((yoy(b.value, a.value) if sound else None, b))
+    return out
+
+
 def no_change(now: float | None, before: float | None, stated: float | None = None) -> bool:
     """ov r35 (Avidbank: revenue "$30 m, +60,640.0% on a year before", of a quarter of $0.05 m): whether the change on the period before says nothing
     (n.m.): both are held and the one before is a loss or nil, or the change is beyond the ±1,000% at which the public pages stop

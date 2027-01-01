@@ -552,10 +552,8 @@ def page_points(kpi: lens.KPI, st, ratios, valuation, fye_month: int | None) -> 
                     out.append(p)
         return out
     if where == "growth":
-        xs = st.lines.get(rid) or []
         out = []
-        for a, b in zip(xs, xs[1:]):
-            g = R.yoy(b.value if b.usable() else None, a.value if a.usable() else None)
+        for g, b in R.yearly(st.lines.get(rid) or [], {n.year for n in st.not_comparable}):
             p = _point(f.key, g, b.period.end, kpi.unit or "%", "ratios", f"ratios:{rid}_yoy:{b.period.label}")
             if p is not None:
                 out.append(p)
@@ -612,8 +610,7 @@ def peer_history(kpi: lens.KPI, peer: dict) -> dict[str, float]:
     if fig is not None and f is not None:
         xs = (fig.history or {}).get(PEER_SERIES[f.key]) or []
         if f.key == "sales_1y":
-            for a, b in zip(xs, xs[1:]):
-                g = R.yoy(b.value if b.usable() else None, a.value if a.usable() else None)
+            for g, b in R.yearly(xs):
                 if g is not None and b.period.end:
                     out.setdefault(b.period.end[:7], g)
         else:

@@ -29,6 +29,7 @@ from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 
+from ... import year_ends
 from ...theme_engine.contracts import FigureValue, Period, SourceRef
 from ..contracts import (CompanyModel, CompanySaid, Flag, FlagFact, FlagRule, FlagSource, IndustryStanding, Readings, Statements)
 from . import wording as W
@@ -160,7 +161,8 @@ def statement_measures(st: Statements, ratios, lender: bool = False) -> dict[str
             if len(d) >= 4 and d[-1] is not None and d[-4] is not None and d[-1].value >= 0 and d[-4].value >= 0:
                 det = {"from_days": d[-4].value, "to_days": d[-1].value}
                 if len(sales) >= 5 and all(sales[k] is not None for k in (-1, -2, -4, -5)):
-                    det.update(g_start=R.yoy(sales[-4].value, sales[-5].value), g_end=R.yoy(sales[-1].value, sales[-2].value))
+                    g = [R.yoy(y.value, x.value) if year_ends.apart(x.end, y.end) else None for x, y in ((sales[-5], sales[-4]), (sales[-2], sales[-1]))]
+                    det.update(g_start=g[0], g_end=g[1])          # (Release 265: over a year, never over the fifteen months of a moved year end)
                 out[mid] = Measure(_r(d[-1].value - d[-4].value), "days", d[-4].label, d[-1].label, d[-1].end, det)
         oi, pbt = _last(series(st, "other_income"), 5), _last(series(st, "pbt"), 5)
         if oi and pbt and sum(p.value for p in pbt) > 0:
