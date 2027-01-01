@@ -25,8 +25,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 - Done (standing check): app/standing_check.py asks two questions of every US company's figures as its page is built and prints them to the log (no read, no change): no sales in the
   newest year beside a year that has them, and a quarter that holds a year's. It found a third kind of reverse purchase: a quarterly report with the buyer's accounts before any annual one
   (Katapult, Helix, REalloys and two small ones): such a company's old years are another's, so its page gives the reason in place of figures until the next annual report.
-- Done (rule 5): all 6,966 US companies read with the code before and after: 265 have a sales, profit, margin, share or cash flow line read otherwise within the years their page keeps
+- Done (rule 5): all 6,966 US companies read with the code before and after: 260 have a sales, profit, margin, share or cash flow line read otherwise within the years their page keeps
   (data/us_refigured.json "5"); those lines are blank on their pages until built again. Five have no figures until their next annual report (the reverse purchases).
+- Done (nil totals): a total of 0 over the depreciation the same report gives is not the total (World Acceptance: 10.89 for the year to Mar 2024).
 - Next: the whole suite, the golden sets, the freeze; then India against the filed totals.
 
 ## Release 262 (round 44, from 1 Jan 2027), under the same versions
