@@ -9,8 +9,17 @@ and what its artifacts now hold differently. A test checks that every current ve
   its mergers: the year filed for Mar 2026 (5,637.08) is its four quarters as we show them (1,041 + 2,336 + 403 + 1,857), not as first filed (5,496.34). Varun's Jun 2026 and Sep 2025 quarters are
   restated too: its nine months to Sep 2026 less the last quarter leave 2,371.71 for the half year first filed as 2,404.07. New India Assurance's filed "profit after tax" is before its
   associates' share; the line under it, carried to the balance sheet (1,412.26 for Mar 2026, 1,036.64 for Mar 2025, -1,250.75 and -242.65), is the shareholders' profit we show.
-- Next: the minority-loss test; year-end gaps (grounding.py, adds_up._growth, figures/sector.py); CTOR, ZLME, ESGH; CCM 2024, BRLS 2025; LDI and FOA interest; round 44's small ones; two India
-  and two US decks read as a customer.
+- Done (a shareholders' loss beside a total profit). A loss stays a loss unless the filing gives one number under both names and another line of it says a profit; where nothing settles it the
+  year or quarter is left out, with the reason under the table (sec.owner_sign, lost_by, either_note). The eight real years are test cases: seven are losses and NODK's is the loss its
+  earnings per share say. A correction to what 264's report said: CODI's 2012 is a loss too (its other owners' 8.282 is more than the year's 4.34; -0.08 a share). Over the 2,207 years and quarters
+  of 1,332 US filers where the two differ in sign, 33 move: 8 quarters printed as a profit are the losses filed (Brady's to Jan 2012, 89.95), 22 have no witness and are left out, most of
+  tiny filers, KNTK's Dec 2023 and CRGY's Dec 2025 quarters among them.
+- Done (year-end gaps): a growth between two years is taken only where the year ends are 11 to 13 months apart, also in the decks' sentences, the peers' history and the flags (ratios.year_apart).
+- Done (Citius Oncology, ESGL's holding company): a year without sales that shares months with one a later report gives, with another net profit altogether, is that of the shell the company went
+  public by, and goes with the shell's years before it; full years in a transition report (10-KT) are read. ZLME's columns were right.
+- Done (CONCORD, Borealis Foods, Finance of America). Sales only an older report gives, of a year whose net profit a newer one states again far apart, are left out with the reason; a maker's net
+  revenue that one year's sums prove stands in its other years (27.7 for 29.1 in 2024); net interest income filed as a cost below nil is no interest cost. LoanDepot's was right.
+- Next: round 44's small ones; the freeze; then two India and two US decks read as a customer.
 
 ## Release 264
 India against what the companies filed with the exchange (the results filings in XBRL, the same reader the company decks use), year and quarters.
