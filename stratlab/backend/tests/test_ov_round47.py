@@ -98,6 +98,13 @@ def test_sales_of_accounts_since_replaced_dont_stand_beside_the_new_loss():
     assert sec.sales_superseded(filed(first), "USD", rev) == set()
     same = report("2026-12-23", "b", "20-F/A", Revenues=[(*Y[2024], 384.0)], NetIncomeLoss=[(*Y[2025], -93.1)])
     assert sec.sales_superseded(filed(first, same), "USD", rev) == set()          # the loss as it was: the sales are of the same accounts
+
+
+def test_a_profit_misdated_in_a_later_report_takes_no_sales_away():
+    """Nutanix: its report of 2026, whose income statement starts at 2024, files 1,506.8 under the year to Jul 2023, a loss of 254.6 in the three reports before it; its sales of 1,862.9 stand."""
+    first = report("2023-09-21", "a", Revenues=[(*Y[2022], 1580.8), (*Y[2023], 1862.9)], NetIncomeLoss=[(*Y[2022], -797.5), (*Y[2023], -254.6)])
+    later = report("2026-09-18", "b", Revenues=[(*Y[2024], 2148.8), (*Y[2025], 2537.9), (*Y[2026], 2955.0)], NetIncomeLoss=[(*Y[2023], 1506.8), (*Y[2024], -124.8), (*Y[2025], 188.4)])
+    assert sec.sales_superseded(filed(first, later), "USD", {Y[2023][1]: 1862.9e6}) == set()
     assert "another basis" in sec.superseded_note(["Dec 2025"]) and sec.superseded_note([]) == ""
 
 

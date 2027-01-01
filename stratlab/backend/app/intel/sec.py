@@ -2490,13 +2490,14 @@ def _given_by_report(facts: dict, unit: str, concepts: tuple) -> dict[tuple, dic
 def sales_superseded(facts: dict, unit: str, rev: dict[str, float]) -> set[str]:
     """Release 265: the years whose sales only an older report gives, where a newer one states the year's net profit again, far apart, and sales for other years but none
     for it (CONCORD's 2025: its amended report takes the hospitals out of the accounts, a loss of CNY 1,533 m for 93 m and no sales; the CNY 461 m of the first report
-    stood beside that loss). The two are of two sets of accounts, and a margin over them is of none."""
+    stood beside that loss). The two are of two sets of accounts, and a margin over them is of none. A year older than every one the newer report gives sales for isn't in its
+    income statement: a profit it files there is another year's, misdated (Nutanix' report of 2026 files 1,506.8 under the year to Jul 2023, a loss of 254.6)."""
     top, own = _given_by_report(facts, unit, ALL_REVENUE), _given_by_report(facts, unit, NET_INCOME[:2])
     times, of_sales, of_itself = ANOTHER_BASIS
     out = set()
     for e in rev:
         by = sorted(r for r in own if e in own[r])
-        if len(by) < 2 or e in top.get(by[-1], {}) or not top.get(by[-1]) or not any(e in top.get(r, {}) for r in by[:-1]):
+        if len(by) < 2 or e in top.get(by[-1], {}) or min(top.get(by[-1]) or [e]) >= e or not any(e in top.get(r, {}) for r in by[:-1]):
             continue
         a, b = next(iter(own[by[-2]][e].values())), next(iter(own[by[-1]][e].values()))
         if abs(a - b) > max(of_sales * abs(rev[e]), of_itself * max(abs(a), abs(b))) and abs(a + b) > 0.01 * abs(a):
