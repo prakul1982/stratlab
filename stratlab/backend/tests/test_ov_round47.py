@@ -186,7 +186,14 @@ def india(years: dict, quarters: list, last="Sep 2026"):
     ("TMPV", {"Mar 2023": 345967, "Mar 2024": 434016, "Mar 2025": 366094, "Mar 2026": 335582},
      [105129, 110577, 119033, 107102, 83656, 94472, 98377, 87677, 72349, 70108, 105447, 95799, 96920], "Mar 2025", "Sep 2024"),
     ("QUESS", {"Mar 2023": 17158, "Mar 2024": 13695, "Mar 2025": 14967, "Mar 2026": 15305}, [4748, 4842, 3537, 3587, 3705, 4019, 3656, 3651, 3832, 3930, 3892, 4182, 4396], "Mar 2024", "Mar 2024"),
-    ("STARHEALTH", {"Mar 2023": 12000, "Mar 2024": 14021, "Mar 2025": 16101, "Mar 2026": 17825}, [3461, 3578, 3688, 3816, 4058, 4146, 4081, 4880, 4561, 4566, 4648, 5500, 5341], "Mar 2023", "Jun 2025"),
+    ("COALINDIA", {"Mar 2023": 138252, "Mar 2024": 144762, "Mar 2025": 169177, "Mar 2026": 168400},
+     [32776, 36154, 38213, 36465, 31182, 36859, 43962, 42919, 36553, 34924, 46490, 46255, 44179], "Mar 2025", "Jun 2025"),
+    ("POONAWALLA", {"Mar 2023": 2177, "Mar 2024": 5418, "Mar 2025": 4190, "Mar 2026": 6790}, [739, 763, 915, 978, 989, 1057, 1166, 1314, 1542, 1818, 2115, 2330, 2624], "Mar 2025", "Sep 2023"),
+    ("GODIGIT", {"Mar 2023": 7243, "Mar 2024": 8147, "Mar 2025": 9370, "Mar 2026": 10005}, [1905, 2286, 2256, 2105, 2234, 2436, 2594, 2236, 3300, 2570, 2711, 3624, 3089], "Mar 2023", "Jun 2025"),
+    ("SHRIRAMFIN", {"Mar 2023": 30508, "Mar 2024": 36388, "Mar 2025": 43941, "Mar 2026": 48135},          # a few per cent apart: its years stay, and the page says so
+     [8555, 8922, 9484, 9605, 10090, 10698, 11454, 11536, 11912, 12171, 12513, 13400, 13792], "Mar 2023", "Sep 2023"),
+    ("moved with its quarters", {"Mar 2023": 90, "Mar 2024": 1200, "Mar 2025": 1320, "Mar 2026": 1210},          # both years as first filed, and their quarters without the business
+     [250, 250, 250, 275, 275, 275, 275, 300, 300, 300, 310, 320, 320], "Mar 2026", "Jun 2025"),
     ("ONGC", {"Mar 2023": 632291, "Mar 2024": 601581, "Mar 2025": 612064, "Mar 2026": 608663},          # before and after excise duty in every year: no break
      [147614, 167357, 172137, 168968, 159331, 167213, 167749, 163106, 157914, 167423, 173801, 204987, 198263], "Mar 2023", "Sep 2023"),
     ("HDFCBANK", {"Mar 2023": 170754, "Mar 2024": 283649, "Mar 2025": 336367, "Mar 2026": 348615}, [75039, 78008, 79434, 81546, 83002, 85040, 86779, 87372, 86994, 87067, 87182, 90575, 95132], "Mar 2023", "Sep 2023"),
@@ -200,3 +207,20 @@ def test_nothing_is_compared_across_two_bases_of_an_indian_companys_sales(name, 
     gone = got.get("basis_gone", "")
     assert (got is p) == (not gone) and (first_year == "Mar 2023" or f"the years before {first_year}" in gone and not got["growth"]["sales"] and got["growth"]["roe"] and got["cashflow"]["cols"][0] == first_year)
     assert first_quarter == "Sep 2023" or f"the quarters before {first_quarter}" in gone
+
+
+def test_a_piece_kept_before_the_rule_is_read_by_it_and_its_deck_says_so(monkeypatch):
+    from app import computed
+    from app.company_engine.figures import keep
+    from app.intel import screener
+    p = india({"Mar 2023": 147308, "Mar 2024": 143727, "Mar 2025": 62717, "Mar 2026": 78437}, [38945, 35541, 35509, 35764, 37634, 17063, 16686, 15754, 16736, 21337, 24609, 24205, 26356])
+    was = {"hash": "h", "tables": {k: p[k] for k in ("pl", "cashflow", "quarters")}}
+    monkeypatch.setattr(computed, "get", lambda *a, **k: {"value": was})
+    got = keep.ComputedStore().get("IN", "VEDL")
+    assert got["years_apart"] and got["hash"] == "h" and got["tables"]["pl"]["cols"] == ["Mar 2025", "Mar 2026", "TTM"] and was["tables"]["pl"]["cols"][0] == "Mar 2023"
+    assert keep.ComputedStore().get("US", "X") is was
+    assert keep.on_one_basis(got) == got          # read again, nothing more goes
+    page = screener.told(p | {"basis": "consolidated", "name": "Vedanta Ltd"})
+    assert page["restated_note"].startswith("Not shown: the years before Mar 2025 and the quarters before Dec 2024.") and "basis_gone" not in page
+    assert keep.piece_of(page, "IN", "VEDL")["years_apart"]
+    assert not any(c.isdigit() for c in data_rules.ONE_BASIS_PLAIN)
