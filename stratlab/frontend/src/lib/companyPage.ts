@@ -12,7 +12,7 @@ export type ResultsNote = {
 
 export type CompanyWeb = {
   engine_mode?: string; locked?: boolean; ask?: boolean; preparing?: boolean; retry_after?: number; message?: string;
-  engine_web_fallback?: string; message?: string; web_grade?: string;
+  engine_web_fallback?: string; web_grade?: string;
   header?: Record<string, unknown>; docspec_web?: DocSpecWeb; scenes?: Record<string, SceneSet>;
   known_issues?: KnownIssues; results_note?: ResultsNote | null;
 };
