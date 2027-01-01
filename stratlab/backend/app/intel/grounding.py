@@ -7,7 +7,7 @@
 """
 import re
 
-from .. import name_search
+from .. import name_search, year_ends
 
 # a name agrees with another when two thirds of the shorter one's words start the same way as the other's (names_agree; the
 # broker's list cuts names short: "TATA CONSULTANCY SERV LT", "SOLAR INDUSTRIES (I) LTD")
@@ -1296,6 +1296,7 @@ class PageFacts:
         trend = facts.get("annual_trend") or {}
         self.unit = 1e7 if "cr" in str(trend.get("unit") or "").lower() else 1.0
         self.series: dict[str, dict[int, float]] = {}
+        self.column: dict[int, str] = {}              # each year's column as the page names it ("Dec 2022", "Mar 2025 9m")
         for kind in ("revenue", "profit"):
             rows = {}
             for p in trend.get(kind) or []:
@@ -1303,6 +1304,7 @@ class PageFacts:
                 v = num_or_none(p.get("v"))
                 if m and v is not None:
                     rows[_fy_num(m.group(1))] = v
+                    self.column[_fy_num(m.group(1))] = str(p.get("y"))
             if rows:
                 self.series[kind] = rows
         years = sorted({y for s in self.series.values() for y in s})
@@ -1351,13 +1353,18 @@ class PageFacts:
     def value(self, kind: str, year: int) -> float | None:
         return (self.series.get(kind) or {}).get(year)
 
+    def spans(self, y0: int, y1: int) -> bool:
+        """Release 265: whether two years' columns are that many whole years apart (year_ends.apart): Dec 2022 is fifteen months after Sep 2021, and
+        a nine-month year grew over none."""
+        return year_ends.apart(self.column.get(y0), self.column.get(y1), y1 - y0)
+
     def yoy(self, kind: str, year: int) -> float | None:
         a, b = self.value(kind, year - 1), self.value(kind, year)
-        return (b / a - 1) * 100 if a and b is not None and a > 0 else None
+        return (b / a - 1) * 100 if a and b is not None and a > 0 and self.spans(year - 1, year) else None
 
     def cagr(self, kind: str, y0: int, y1: int) -> float | None:
         a, b = self.value(kind, y0), self.value(kind, y1)
-        if not a or not b or a <= 0 or b <= 0 or y1 <= y0:
+        if not a or not b or a <= 0 or b <= 0 or y1 <= y0 or not self.spans(y0, y1):
             return None
         return ((b / a) ** (1 / (y1 - y0)) - 1) * 100
 

@@ -163,10 +163,25 @@ def test_a_real_shareholders_loss_beside_a_minoritys_profit_stands():
     owners, total, minority = {"2025-12-31": -200.0, "2024-12-31": -95.0}, {"2025-12-31": 100.0, "2024-12-31": 100.0}, {"2025-12-31": 300.0}
     sec.owner_sign(owners, total, minority)
     assert owners["2025-12-31"] == -200.0                          # 100 - 300 = -200: as filed
-    assert owners["2024-12-31"] == 95.0                            # no minority figure, about the total's size: a flipped sign
+    assert "2024-12-31" not in owners                              # no minority figure and nothing else filed: -95 or +95 would be a guess (Release 265)
     far = {"2025-12-31": -20.0}
     sec.owner_sign(far, {"2025-12-31": 100.0}, {})
     assert far["2025-12-31"] == -20.0                              # far from the total's size: not a sign error
+    # the years filed so that were found in 6,966 US companies, in $ million: (shareholders' part, total, profit before tax, earnings a share). The other lines say the loss in
+    # each: also Compass Diversified's 2012, whose profit before tax is the whole group's (the other owners' $8.3 m of it is filed under two names of its own)
+    for who, v, t, pretax, each in (("ATGL", -0.9, 0.9, -0.8, -0.07), ("NGTF", -6.1, 5.7, None, -0.07), ("BIAF 2022", -8.2, 8.6, -8.2, -1.81), ("BIAF 2023", -7.9, 8.6, -7.9, -0.91),
+                                    ("HAMVF", -0.0976, 0.0926, -0.0976, None), ("DWAY", -1.475, 1.446, -1.475, -0.03), ("CODI", -3.942, 4.34, 26.822, -0.08),
+                                    ("NODK", -6.1, 6.6, 10.1, -0.29)):
+        got = {"y": v}
+        assert sec.owner_sign(got, {"y": t}, {}, {"y": pretax} if pretax else {}, {"y": each} if each else {}) == set() and got == {"y": v}, who
+    # without the earnings a share Compass's profit before tax can't say whose the rest is; the shareholders' comprehensive income, or what was earned so far, can
+    got = {"y": -3.942}
+    assert sec.owner_sign(got, {"y": 4.34}, {}, {"y": 26.822}) == {"y"} and got == {}
+    got = {"y": -3.942}
+    assert sec.owner_sign(got, {"y": 4.34}, {}, {"y": 26.822}, lost=lambda end, v: True) == set() and got == {"y": -3.942}
+    # one number with two signs, and a profit before tax of another size: the sign slipped
+    got = {"y": -3194.0}
+    assert sec.owner_sign(got, {"y": 3195.0}, {}, {"y": 4570.0}) == set() and got == {"y": 3194.0}
 
 
 # ---------- R7V-001: every class of shares, the list from the pages' own values, GOOG ----------

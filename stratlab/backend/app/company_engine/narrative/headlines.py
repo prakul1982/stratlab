@@ -201,7 +201,8 @@ def cover(model, sym: str, Y: str) -> list[dict] | None:
                  [Name(sym), Made(" earned ", f"st:ebitda@{Y}", " lost "), " before interest, tax and depreciation on sales of ", Ref(f"st:sales@{Y}"),
                   " in the year to ", Y],
                  [Name(sym), " had sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y],
-                 [Name(sym), " is valued at ", Ref(f"co:{sym}:cap"), " at the close of ", Ref("header:prices_as_of")])
+                 [Name(sym), " is valued at ", Ref(f"co:{sym}:cap"), " at the close of ", Ref("header:prices_as_of")],
+                 [Name(sym), Made(" earned ", f"st:profit@{Y}", " lost "), " in the year to ", Y])          # (AquaBounty: no sales and no close stored)
 
 
 def growth(model, sym: str, Y: str) -> list[dict] | None:
@@ -209,7 +210,8 @@ def growth(model, sym: str, Y: str) -> list[dict] | None:
                  [Grew("Sales", f"co:{sym}:sales_cagr_10y"), " a year over ten years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
                  [Grew("Sales", f"co:{sym}:sales_cagr_5y"), " a year over five years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
                  [Grew("Sales", f"co:{sym}:sales_cagr_3y"), " a year over three years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
-                 ["Sales were ", Ref(f"st:sales@{Y}"), " in the year to ", Y, Made(" and net profit ", f"st:profit@{Y}", " and the net loss ")])
+                 ["Sales were ", Ref(f"st:sales@{Y}"), " in the year to ", Y, Made(" and net profit ", f"st:profit@{Y}", " and the net loss ")],
+                 [Made("Net profit was ", f"st:profit@{Y}", "The net loss was "), " in the year to ", Y])
 
 
 def margins(model, sym: str, Y: str, lender: bool) -> list[dict] | None:
@@ -220,7 +222,15 @@ def margins(model, sym: str, Y: str, lender: bool) -> list[dict] | None:
     return first(model,
                  ["The EBITDA margin was ", Ref(f"rs:ebitda_margin@{Y}"), " in ", Y, " and return on capital employed ", Ref(f"rs:roce@{Y}")],
                  ["The EBITDA margin was ", Ref(f"rs:ebitda_margin@{Y}"), " in the year to ", Y],
-                 ["Return on equity was ", Ref(f"rs:roe@{Y}"), " in the year to ", Y])
+                 ["Return on equity was ", Ref(f"rs:roe@{Y}"), " in the year to ", Y],
+                 # ov r1 (GCT Semiconductor: "Margins and returns" over lines that end a year before the page's own): the year the figures are of, and that the newest has none
+                 *([words, Ref(f"rs:{k}@{was}"), " in ", was, f"; the figures of {Y} give none that can be read"]
+                   for k, words in (("ebitda_margin", "The EBITDA margin was "), ("net_margin", "The net margin was "), ("roe", "Return on equity was ")) for was in _year_before(model, Y)))
+
+
+def _year_before(model, Y: str) -> list[str]:
+    ys = [y.label for y in model.statements.years]
+    return ys[ys.index(Y) - 1:ys.index(Y)] if Y in ys else []
 
 
 def _below(model, ref: str) -> bool:

@@ -207,6 +207,9 @@ def said(region: str, symbol: str, about: str | None = None, entry: dict | None 
     try:
         from . import follow_mail
         from .intel import theme_routes
+        if theme_routes.of_former_business(region, symbol):          # Release 265: no source here has its new work yet
+            _cache.set(k, got, 900)
+            return None
         name = name or follow_mail.name_of(region, symbol)
         from .theme_engine.narrative.text import short_name
         short = short_name(name)

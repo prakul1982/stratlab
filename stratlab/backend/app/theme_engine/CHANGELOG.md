@@ -3,6 +3,37 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## Release 265 (round 47, from 1 Jan 2027), under the same versions
+
+- Done (the three left open in India, settled from the filings; ours is right in all three, nothing changed). Ambuja's year to Mar 2025 and its quarters to Dec 2025 are the restated ones after
+  its mergers: the year filed for Mar 2026 (5,637.08) is its four quarters as we show them (1,041 + 2,336 + 403 + 1,857), not as first filed (5,496.34). Varun's Jun 2026 and Sep 2025 quarters are
+  restated too: its nine months to Sep 2026 less the last quarter leave 2,371.71 for the half year first filed as 2,404.07. New India Assurance's filed "profit after tax" is before its
+  associates' share; the line under it, carried to the balance sheet (1,412.26 for Mar 2026, 1,036.64 for Mar 2025, -1,250.75 and -242.65), is the shareholders' profit we show.
+- Done (a shareholders' loss beside a total profit). A loss stays a loss unless the filing gives one number under both names and another line of it says a profit; where nothing settles it the
+  year or quarter is left out, with the reason under the table (sec.owner_sign, lost_by, either_note). The eight real years are test cases: seven are losses and NODK's is the loss its
+  earnings per share say. A correction to what 264's report said: CODI's 2012 is a loss too (its other owners' 8.282 is more than the year's 4.34; -0.08 a share). Over the 2,207 years and quarters
+  of 1,332 US filers where the two differ in sign, 33 move: 8 quarters printed as a profit are the losses filed (Brady's to Jan 2012, 89.95), 22 have no witness and are left out, most of
+  tiny filers, KNTK's Dec 2023 and CRGY's Dec 2025 quarters among them.
+- Done (year-end gaps): a growth between two years is taken only where the year ends are 11 to 13 months apart, also in the decks' sentences, the peers' history and the flags (ratios.year_apart).
+- Done (Citius Oncology, ESGL's holding company): a year without sales that shares months with one a later report gives, with another net profit altogether, is that of the shell the company went
+  public by, and goes with the shell's years before it; full years in a transition report (10-KT) are read. ZLME's columns were right.
+- Done (CONCORD, Borealis Foods, Finance of America). Sales only an older report gives, of a year whose net profit a newer one states again far apart, are left out with the reason; a maker's net
+  revenue that one year's sums prove stands in its other years (27.7 for 29.1 in 2024); net interest income filed as a cost below nil is no interest cost. LoanDepot's was right.
+- Done (Vedanta, and every Indian company whose year was given again): a year whose four quarters are over 10% from it, or whose first quarters are, is stated on another basis than they are. What stands
+  on the old one is left out, years and quarters, and the page and the deck say so (data_rules.one_basis, as sec.new_basis does for a US company): Vedanta said "-52.0% on a year before" and -18.9% a
+  year over three years, both across its demerger. Of the 183 companies whose pages are kept here 20 change, Tata Motors, Coal India, Siemens, SKF, Quess, Raymond, ABFRL and STL among them. A few per cent apart
+  (Ambuja, Shriram Finance, Bajaj Finance): the years stay, with the sentence of 264. ONGC, Oil India and NCL, as far apart in every year, are untouched.
+- Done (the owner's rule: nothing important is removed). The statements' own tables, their files and the kept piece hold every year and quarter again: what is on the other basis stands there with the
+  sentence and no growth over the change; the page's figures, growth rates and the deck use the comparable periods alone ("whole" and "basis_from" of data_rules.one_basis). The source's own "YoY
+  Sales growth" row is blank for the four quarters after a change, which the cut alone had left. All 368 kept Indian pages show as many years and quarters as the source gives.
+- Done (combined companies: REalloys, Hornbeck, Katapult, OPNW, RTB): the words of the business it was before are never said of it, on no page and in no deck (theme_routes.of_former_business).
+- Done (margins): a deck's "Margins and returns" page names the year its figures are of, and is left out where none of them is of the last two years (8 of 229 US decks).
+- Left as it is: "tn" in decks and workbooks, "T" on the app's pages: each place has one family (m, bn, tn; M, B, T). One of them for both is a choice of looks over every page. Amounts under $10 m already
+  have one decimal since 30 Dec; the slide that did not was made before.
+- Done (found by the whole US set, where 66 companies change from 264): a profit a later report misdates into a year its income statement doesn't cover takes no sales away (Nutanix, Onto, Universal
+  Display); the other changes are the full years transition reports give (Greif, Jefferies, Starz, Sphere) and the shells' years that go.
+- Next: the faults found reading Public sector banks, Oil and gas, Quantum and Space (reported, not fixed): a part's name cut so that it names work its companies don't do (layers._VAGUE).
+
 ## Release 264
 India against what the companies filed with the exchange (the results filings in XBRL, the same reader the company decks use), year and quarters.
 - Done (sales below nil): Lasa's quarter to Mar 2026 (-0.13) is as filed, its year less its nine months; it stays, with a sentence that says so, India and US. A change of sales to or from

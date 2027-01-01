@@ -62,3 +62,21 @@ test("a company whose deck is held back says so under its files, and its full an
   await shot(page, "held-company", info.project.name);
   await sane(page, errors);
 });
+
+// Release 265 (Hornbeck Offshore, 1 Jan 2027: a page with two figures and no word why, and buttons for a deck and a model that can't be made)
+test("a company whose figures are another business's says why it shows none, and offers no file made of them", async ({ page }, info) => {
+  test.setTimeout(150_000);
+  const why = "Since its report of 9 Nov 2026 its statements are those of the business it combined with, and no annual report gives that business's years yet; the years filed before are another company's.";
+  await page.route(new RegExp(`${API}/research/company/US/AAPL(\\?.*)?$`), async (r) => {
+    const res = await r.fetch(), c = await res.json();
+    return r.fulfill({ response: res, json: { ...c, market_cap: null, trend: null, earnings: [], no_figures: why } });
+  });
+  const errors = await open(page, "/research/US/AAPL", "Slides and Excel model");
+  await expect(page.getByTestId("co-no-figures")).toHaveText(`Reported figures aren't shown. ${why}`, { timeout: 60_000 });
+  const files = page.getByTestId("company-downloads");
+  await expect(files.getByTestId("co-no-files")).toContainText("not made yet");
+  await expect(files.getByTestId("company-deck")).toHaveCount(0);
+  await files.scrollIntoViewIfNeeded();
+  await shot(page, "no-figures", info.project.name);
+  await sane(page, errors);
+});

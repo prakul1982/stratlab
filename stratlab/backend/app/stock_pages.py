@@ -2361,7 +2361,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "net_margin": snap.get("net_margin"), **({"gain_why": snap["gain_why"]} if snap.get("gain_why") else {}), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
         **({"debt_as_of": snap["debt_as_of"]} if snap.get("debt_as_of") else {}),
         "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": " ".join(x for x in (p.get("currency_note"), p.get("scale_note"), p.get("sales_note"), p.get("restated_note")) if x) or None,
-        **{k: p[k] for k in ("sales_below_nil", "sales_in_part", "sales_two_ways", "stated_apart", "rev_rule") if p.get(k)},
+        **{k: p[k] for k in ("sales_below_nil", "sales_in_part", "sales_two_ways", "stated_apart", "years_apart", "rev_rule") if p.get(k)},
         "scale_rule": figure_scale.RULE, **({"scale_left_out": p["scale_left_out"]} if p.get("scale_left_out") else {}), "basis": nums.get("basis"),
         # for a theme's deep dive (THEME-1), from the figures the company page shows: book value and P/B (the page's Valuation), interest cover (its Debt
         # and cash), cash on hand (the balance sheet's breakdown, for enterprise value) and the latest quarter against the year-ago quarter
@@ -5495,7 +5495,7 @@ def _table(f: dict) -> str:
 
 def _why_blank(f: dict) -> str:
     """Release 261: the reason a figure of the yearly or quarterly table is not shown, in the words the page keeps for it; "" for a page with none left out."""
-    said = f.get("currency_note") if any(f.get(k) for k in ("sales_below_nil", "sales_in_part", "sales_two_ways", "stated_apart", "scale_left_out", "refigured")) else None
+    said = f.get("currency_note") if any(f.get(k) for k in ("sales_below_nil", "sales_in_part", "sales_two_ways", "stated_apart", "years_apart", "scale_left_out", "refigured")) else None
     return f'<p class="small muted" data-why-blank>{e(str(said))}</p>' if said else ""
 
 

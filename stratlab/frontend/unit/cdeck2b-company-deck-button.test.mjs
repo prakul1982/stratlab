@@ -13,7 +13,7 @@ test("the company page names its files in one strip, under its other actions", (
   const s = read("src/pages/Research.tsx"), menu = read("src/components/CompanyDownloads.tsx");
   for (const f of [/<CompanyDeckButton [^>]*format="pdf" \/>/, /<CompanyDeckButton [^>]*format="pptx" \/>/, /<CompanyWorkbookButton /]) assert.match(menu, f);
   // (changed on purpose, 30 Dec 2026, the owner's approved company page: a row each beside its next results)
-  assert.match(s, /<CompanyDownloads region=\{region === "US" \? "US" : "IN"\} symbol=\{c\.symbol\} name=\{c\.name\} next=\{dates\} \/>/);
+  assert.match(s, /<CompanyDownloads region=\{region === "US" \? "US" : "IN"\} symbol=\{c\.symbol\} name=\{c\.name\} next=\{dates\} none=\{!!c\.no_figures\} \/>/);          // (Release 265: none of them for a company with no figures of its own yet)
 });
 
 test("the button asks for the company's deck and waits through 202 with the kit's bar, saying what it waits for", () => {

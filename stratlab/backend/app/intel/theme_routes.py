@@ -363,11 +363,41 @@ def _index_name(region: str, sym: str) -> str:
     return got.get(sym) or ""
 
 
+FORMER_CACHE = TTLCache(max_items=8000, max_bytes=2 * 1024 * 1024)
+_with_years: dict = {"at": 0.0, "syms": set()}
+
+
+def _has_years(sym: str) -> bool:
+    """Whether the market's index has a yearly figure of a US company: its years are its own (a theme of hundreds then reads no page for it)."""
+    if time.time() - _with_years["at"] > 600:
+        try:
+            got = {x["symbol"] for x in _routes().index_rows("US") or [] if isinstance(x, dict) and x.get("symbol") and any(x.get(k) is not None for k in ("sales", "net_margin", "roe"))}
+        except Exception:
+            got = set()
+        _with_years.update(at=time.time(), syms=got)
+    return sym in _with_years["syms"]
+
+
+def of_former_business(region: str, sym: str) -> bool:
+    """Release 265 (REalloys, a maker of rare-earth metals, "provides its subscribing members with a fully interactive audio and text based social media platform"): whether
+    a US company's stored words are those of the business it was before it combined with another: its words are its last annual report's, and the combined company has
+    filed none yet (sec.ANOTHERS_YEARS). None of them is said of it, on any page, until its own report is out."""
+    if region != "US":
+        return False
+    hit = FORMER_CACHE.get(sym)
+    if hit is None:
+        hit = not _has_years(sym) and bool(getattr(_routes(), "anothers_years", lambda *_: "")(region, sym))
+        FORMER_CACHE.set(sym, hit, 6 * 3600)
+    return hit
+
+
 def own_got(region: str, sym: str, got: dict, name: str = "") -> tuple[dict, bool]:
     """r66e (LIVE12A-001: TOYO Co., Ltd "Description-verified" on Toyo Tire's encyclopedia article, kept as its stored description since before
     the encyclopedia's title was checked): a stored description without the opening sentences that speak of another company
     (theme_base.own_part), and whether that took anything off. Every reader of the stored descriptions reads it this way."""
     about = str((got or {}).get("about") or "")
+    if (about or (got or {}).get("was_about")) and of_former_business(region, sym):
+        return {k: v for k, v in got.items() if k != "was_about"} | {"about": "", "other_cut": True, "other": opening_of(about)}, True
     nm = name or _index_name(region, sym)
     if (got or {}).get("wiki"):
         theme_base.note_encyclopedia(got["wiki"])          # e80: never quoted as its own words (theme_base.encyclopedia_sentence)
@@ -409,6 +439,8 @@ def evidence_reader(region: str, names: dict, budget: float | None = None, again
     pace = {"until": None}
 
     def read(sym):
+        if of_former_business(region, sym):          # its last annual report is the former business's: nothing is read from it, nothing kept of it is used
+            return {"about": x} if (x := own_filings(region, sym)) else None
         key = f"theme:evidence:{region}:{sym}"
         hit = EVIDENCE_CACHE.get(key)
         prior: dict = {}

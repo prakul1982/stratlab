@@ -808,6 +808,19 @@ def has_capex(p: dict) -> bool:
     return any(str(k).lower().startswith("capex") for k in ((p.get("cashflow") or {}).get("rows") or {}))
 
 
+def told(p: dict) -> dict:
+    """A company's tables, just read or kept from an earlier read, under the rules every page shows them by, with what the page says of them (Release 264, 265)."""
+    p = data_rules.one_basis(year_ends.with_short_years(p))
+    said, apart = " ".join(x for x in (data_rules.below_nil_note(p), data_rules.excise_note(p)) if x), p.pop("basis_gone", "") or data_rules.quarters_apart_note(p)
+    ruled = lambda x: data_rules.drop_growth_below_nil(drop_impossible_margins(real_margins(fix_lender_margins(x))))          # noqa: E731
+    whole = p.pop("whole", None)
+    if whole:          # (the periods on another basis, for the statements' own tables: under the same rules, in tables of their own)
+        kept = ruled({**p, **{k: {**t, "rows": {n: list(v) for n, v in t["rows"].items()}} for k, t in whole.items()}})
+        whole = {k: kept[k] for k in whole}
+    return {**ruled(p), **({"whole": whole} if whole else {}), **({"sales_note": said} if said else {}),
+            **({"restated_note": apart} if apart else {})}
+
+
 _pair = ThreadPoolExecutor(max_workers=8, thread_name_prefix="screener-pages")
 
 
@@ -844,10 +857,7 @@ class Screener(Source):
             self.cache.set(("parsed", path), Packed.value((page, p)), 6 * 3600)
         if not p["ratios"]:
             return None
-        p = year_ends.with_short_years(p)
-        said, apart = " ".join(x for x in (data_rules.below_nil_note(p), data_rules.excise_note(p)) if x), data_rules.quarters_apart_note(p)
-        return {**drop_impossible_margins(real_margins(fix_lender_margins(p))), **({"sales_note": said} if said else {}),
-                **({"restated_note": apart} if apart else {}), "url": f"https://www.screener.in{path}"}
+        return {**told(p), "url": f"https://www.screener.in{path}"}
 
     def _schedule(self, p: dict, parent: str, section: str, line: str) -> dict | None:
         """One line of the site's breakdown of a statement line ({column: value}), as its page shows when the line is

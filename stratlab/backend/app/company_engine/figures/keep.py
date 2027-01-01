@@ -83,7 +83,8 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
     """The long piece of one whole Screener page (pure). None when the page holds no results table (not whole: nothing is kept)."""
     if not isinstance(page, dict) or not (page.get("pl") or {}).get("cols"):
         return None
-    tables = {k: t for k in TABLES if (t := _table(page.get(k), TABLE_COLS[k])) is not None}
+    whole = {**page, **(page.get("whole") or {})}          # (rel265: every period is kept; what the deck reads is on one basis, ComputedStore.get)
+    tables = {k: t for k in TABLES if (t := _table(whole.get(k), TABLE_COLS[k])) is not None}
     oth = None
     if isinstance(other, dict) and (other.get("pl") or {}).get("cols"):
         ob = "standalone" if (page.get("basis") or "consolidated") == "consolidated" else "consolidated"
@@ -94,6 +95,8 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
            "url": page.get("url") or "", "fetched_at": page.get("fetched_at") or "", "tables": tables, "other": oth}
     if page.get("scale_left_out"):               # ov252: the years filed at the wrong scale, for the deck to say so (figure_scale)
         out["scale_left_out"] = [str(y) for y in page["scale_left_out"]]
+    if page.get("years_apart"):                  # rel265: periods on another basis left out (data_rules.one_basis), for the deck to say so
+        out["years_apart"] = True
     if page.get("results_days"):                 # R211: a US company's earnings releases' days (figures/us_long), for its results-day moves
         out["results_days"] = [str(d)[:10] for d in page["results_days"]][-RESULTS_DAYS_MAX:]
     if page.get("results_when") and out.get("results_days"):         # rel225: and whether each came out before the open, in the session or after it
@@ -192,13 +195,24 @@ def restated(old: dict | None, new: dict, seen_at: str) -> list[dict]:
     return (found + carried)[:RESTATED_MAX]
 
 
+def on_one_basis(piece: dict) -> dict:
+    """Release 265: an Indian company's kept tables under the rule its page is read by (data_rules.one_basis), a piece kept before the rule among them. The hash stays the piece's own."""
+    from ... import data_rules
+    tables = piece.get("tables")
+    if not isinstance(tables, dict) or not tables.get("pl") or not tables.get("quarters"):
+        return piece
+    got = data_rules.one_basis(tables)
+    return piece if got is tables else {**piece, "years_apart": True, "whole": got["whole"], "tables": {k: got[k] for k in tables}}
+
+
 class ComputedStore:
     """The shared store, as the capture route reads it (computed.get / computed.put under KIND, key [region, symbol])."""
 
     def get(self, region: str, symbol: str) -> dict | None:
         from ... import computed
         hit = computed.get(KIND, [region, symbol], count=False)
-        return hit.get("value") if isinstance(hit, dict) and isinstance(hit.get("value"), dict) else None
+        piece = hit.get("value") if isinstance(hit, dict) and isinstance(hit.get("value"), dict) else None
+        return on_one_basis(piece) if region == "IN" and piece else piece
 
     def put(self, region: str, symbol: str, value: dict) -> bool:
         from ... import computed
