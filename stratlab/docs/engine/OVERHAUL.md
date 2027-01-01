@@ -208,3 +208,21 @@ After 266 is live: refresh the three saved answers and run Admin's own rules ove
 - ChatGPT opens our public pages live and sends people on: the movers, the S&P 500 list, India VIX, the F&O ban list, FII/DII, shareholding pages. 266: the index lists whole with sector, value and a file; Bing told daily (app/indexnow.py); visits to public pages no longer filed as robots.
 - Next: the same look at the other pages ChatGPT uses (movers first), each with a clear next step that needs no sign-in; then see which one brings sign-ups.
 - The sitemap stays whole (the 25 Dec idea of cutting it to 2,000 is dropped).
+
+## Left for the deck engine after Release 266 (1 January 2027)
+
+Decks with big faults still open (each needs a general rule, not a fix for one theme):
+
+- US Software (5/10): most companies in one catch-all part; several in the wrong part; two companies' lines are mission statements; two counts of companies unexplained.
+- India IT services (5/10): tiny shells drive the medians; a leftover part is named like the theme; five companies in the wrong part or theme.
+- India FMCG (6/10): a holding company stands beside its own subsidiary; four companies that aren't FMCG are counted; 1 of 12 industry measures.
+- US Semiconductors (6.5/10): the "grew fastest" title skips a faster part; the value map doesn't say which large company has no value; two companies misplaced.
+- US Quantum computing: much changed in 266 (323 to 201 companies), not read since.
+
+Rules to write: a size floor for medians; a part named like the theme becomes Other; a growth title names the fastest part; a map says which large company has no value; a mission statement is no line on a company; a holding company isn't ranked beside the subsidiary it counts.
+
+Small: back pages titled only "Appendix"; "Other (3)" naming four parts; one column mixing 34% and 18.3%; a loose one-row table; a continued page without its heading; lens_season shares adding to 101.2%.
+
+## Cashfree (Release 266)
+
+`app/cashfree.py` (client, events), `app/plan_pass.py` (a plan for one payment), `components/PayPhone.tsx`, `lib/checkout.ts`, `lib/settleOrder.ts`. On only when CASHFREE_APP_ID and CASHFREE_SECRET_KEY are set; its events come to `/billing/cashfree`. With test keys on the live site only the owner can buy. Not yet tried against the real Cashfree.
