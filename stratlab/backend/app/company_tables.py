@@ -29,7 +29,7 @@ import statistics
 
 from fastapi import APIRouter, Depends
 
-from . import engine_door, half_years, holding_moves
+from . import engine_door, half_years, holding_moves, year_ends
 from .auth import current_profile
 from .branding import public_text
 from .intel.net import NotFound, SourceError
@@ -431,10 +431,12 @@ def _ratio(a: list | None, b: list | None, scale: float = 100.0, dp: int = 1) ->
     return out if any(v is not None for v in out) else None
 
 
-def _growth(a: list | None) -> list | None:
+def _growth(a: list | None, cols: list | None = None) -> list | None:
     if not a:
         return None
-    out = [None] + [round((y / x - 1) * 100, 1) if x not in (None, 0) and x > 0 and y is not None else None for x, y in zip(a, a[1:])]
+    near = [year_ends.apart(b, c) for b, c in zip(cols, cols[1:])] if cols else []          # (Release 263: never over the 15 months of a moved year end)
+    near += [True] * (len(a) - 1 - len(near))
+    out = [None] + [round((y / x - 1) * 100, 1) if x not in (None, 0) and x > 0 and y is not None and ok else None for x, y, ok in zip(a, a[1:], near)]
     return out if any(v is not None for v in out) else None
 
 
@@ -458,7 +460,7 @@ def real_margins(pl: list[dict]) -> list[dict]:
     return out
 
 
-def worked_ratios(pl: list[dict], bal: list[dict], have: set[str], lender: bool, roe: list | None = None) -> list[dict]:
+def worked_ratios(pl: list[dict], bal: list[dict], have: set[str], lender: bool, roe: list | None = None, cols: list | None = None) -> list[dict]:
     """The usual ratios worked out from two figures of the same year, each only where the page's own ratios table doesn't
     already have it: sales growth, EBITDA margin, net margin, return on equity (`roe`: the app's one, screener.roe_by_year), debt to equity."""
     sales = _find(pl, "sales", "revenue")
@@ -473,7 +475,7 @@ def worked_ratios(pl: list[dict], bal: list[dict], have: set[str], lender: bool,
     def add(label: str, values, kind="pct"):
         if values and not any(label.lower().startswith(h) for h in have):
             out.append({"label": label, "kind": kind, "values": values, "worked": True})
-    add("Sales growth %" if not lender else "Revenue growth %", _growth(sales))
+    add("Sales growth %" if not lender else "Revenue growth %", _growth(sales, cols))
     if not lender and not _find(pl, "opm"):
         add("EBITDA margin %", _ratio(_find(pl, "operating profit"), sales))
     add("Net margin %", _ratio(profit, sales))
@@ -533,7 +535,7 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
             whole = {r["label"].lower().rstrip(" %") for r in rows if r["kind"] == "pct" and _whole_only(r["values"])}
             have = {r["label"].lower().rstrip(" %") for r in rows} - whole
             worked = worked_ratios(sections[0]["rows"] if sections else [], next((s["rows"] for s in sections if s["key"] == "balance"), []),
-                                   have, lender, [round(v, 1) if v is not None else None for v in (roes.get(c) for c in cols)])
+                                   have, lender, [round(v, 1) if v is not None else None for v in (roes.get(c) for c in cols)], cols)
             took = {w["label"].lower().rstrip(" %") for w in worked}
             rows = [r for r in rows if not (r["label"].lower().rstrip(" %") in whole and r["label"].lower().rstrip(" %") in took)] + worked
         rows = [r for r in rows if any(v is not None for v in r["values"])]

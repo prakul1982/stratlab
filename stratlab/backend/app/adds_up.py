@@ -619,6 +619,7 @@ def _same_measure(d, ln, m):
         return f"{ra} beside {rb}"
 
 
+_WORKED_FROM = re.compile(r"kpi:([a-z0-9_]+):part:(\d+)(~.+)?")
 _YEAR_BACK = re.compile(r"<(\d+)>[^<]*\bagainst <(\d+)> a year before")
 NO_CHANGE = 1000.0          # (stock_pages.NOT_MEANINGFUL: a change beyond it, or from nil or a loss, is given as its two amounts)
 
@@ -628,6 +629,17 @@ def _year_back(d, ln, m):
     """ov r43 ("Sales in the Sep 2026 quarter were $13 m, against $0.9 m a year before"): the second figure is the same measure's, of the same months a
     year before; and the two are given in place of their change because that change says nothing, worked out here again."""
     a, b = (ln.cells[int(m[i])] for i in (1, 2))
+    # Release 263 ("Deferred revenue $69.6 bn, against $61.5 bn a year before"): the two figures a growth was worked out from carry no months in their names, only their
+    # place (now, a year before). They are right when their change is the growth the document prints
+    pa, pb = (_WORKED_FROM.fullmatch(_plain(c["ref"])) for c in (a, b))
+    if pa and pb:
+        now, was, growth = value(a), value(b), [value(c) for ref, c in d.cells.items() if ref.startswith(f"kpi:{pa[1]}@") and ref.partition("~")[2] == (pa[3] or "")[1:]]
+        if (pa[1], pa[3]) != (pb[1], pb[3]) or (pa[2], pb[2]) != ("0", "1"):
+            return f"{a['ref']} against {b['ref']}"
+        if now is None or not was or was < 0:
+            return f"{a['ref']} against a year before of {was}"
+        change = (now / was - 1) * 100
+        return None if not growth or any(g is not None and abs(g - change) <= 0.06 for g in growth) else f"a change of {change:.1f}% beside a growth of {growth[-1]}"
     (ka, _, pa), (kb, _, pb) = (_plain(c["ref"]).split("~")[0].partition("@") for c in (a, b))
     if ka != kb:
         return f"{a['ref']} against {b['ref']}"

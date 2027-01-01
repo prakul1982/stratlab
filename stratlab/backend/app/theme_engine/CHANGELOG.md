@@ -3,6 +3,33 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## Release 263 (round 45, from 1 Jan 2027), under the same versions
+
+- Done (a): two lines of capital spending are added where the investing section needs both (Alliant Energy: 2,483, not 2,277); wells bought from others are never added to the
+  ones drilled (SM Energy's 2024). Done (b): the profit-table lines changed by 262's interest rule read one by one: two older faults found and ruled out (a note in another unit,
+  a loss before tax filed without its sign).
+- Done (c1): changed year ends. Two years, or two quarters, that share months are one column, the newer report's; after a reverse purchase none of the bought company's stay
+  (Republic Airways, fuboTV). A growth rate is over whole years or it is none (app/year_ends.py: Oshkosh's 15 months read as one year).
+- Done (c2): the next year's figure tagged under a year's name gives way to the year's own (Burlington's net profit to Jan 2022: 230 shown, 409 filed; Qualys, OLED, WMS, RF
+  Industries). Years before a change of basis (both sales and net profit of a year stated again) are left out with the reason (Lionsgate Studios Mar 2023; life insurers before 2021).
+  Half-yearly filers: 371 read; their years are shown, no half is ever called a quarter.
+- Done (c3): a report's net profit, its shares and its figure a share are one sum: about 300 US filers' slips in one of the three are put right (CEL-SCI's, Ur-Energy's and
+  Arbe's losses stood as profits; Ivanhoe Electric's, Purple's and TMC's losses a share as gains; Ultralife's $0.38 as 38).
+- Done (spans): a year's figure on a quarter's dates (or a quarter's on a year's) is never printed as the quarter; it is the year's only where the report shows it is (L3Harris: 21,865
+  stood as its Dec 2025 quarter and the twelve months as 39,550; now 5,648 and 23,333). NatWest's 2025 total from its four lines, Namib Minerals' and Kestrel's 2025 revenue back.
+- Done (signs): a loss stands unless another line of the statement says the year made a profit (Ocular Therapeutix's 2017 and 2018, Microbot's, NioCorp's and about 45 more filers'
+  losses were printed as profits, their total being filed without the minus). Where nothing else is filed to ask, the year has no figure.
+- Done (live page lines): "X $69.6 bn, against $61.5 bn a year before" of a worked-out growth is read as what it is, its two figures a year apart, held to the growth printed (77 of
+  341 US companies lost a true line to the check); two figures of one date, of two measures or the wrong way round are refused as before.
+- Done (reasons): a figure held back because it is being read again says so (market cap, P/E, the yearly and quarterly lines), never that the filings have none.
+- Done (standing check): app/standing_check.py asks two questions of every US company's figures as its page is built and prints them to the log (no read, no change): no sales in the
+  newest year beside a year that has them, and a quarter that holds a year's. It found a third kind of reverse purchase: a quarterly report with the buyer's accounts before any annual one
+  (Katapult, Helix, REalloys and two small ones): such a company's old years are another's, so its page gives the reason in place of figures until the next annual report.
+- Done (rule 5): all 6,966 US companies read with the code before and after: 260 have a sales, profit, margin, share or cash flow line read otherwise within the years their page keeps
+  (data/us_refigured.json "5"); those lines are blank on their pages until built again. Five have no figures until their next annual report (the reverse purchases).
+- Done (nil totals): a total of 0 over the depreciation the same report gives is not the total (World Acceptance: 10.89 for the year to Mar 2024).
+- Next: the whole suite, the golden sets, the freeze; then India against the filed totals.
+
 ## Release 262 (round 44, from 1 Jan 2027), under the same versions
 
 - Done, piece 1: a company's own measure prints in the money of its market (docs/refs.py; a US order book read "₹3.40 lakh cr": the figure was in dollars). A credit whose
@@ -10,7 +37,6 @@ and what its artifacts now hold differently. A test checks that every current ve
 - Done, piece 2: US cash flow, capital spending, interest, depreciation and share counts as the newest report states them (intel/us_cash.py, sec.PRINCIPAL_RULE 4), a blank where
   two filed totals disagree or nothing explains a nil. 1,495 companies' kept pages hold back only the lines read otherwise until they are built again (refigured, rule "4").
 - Also: a foreign issuer's last annual report is old two years to the day, not by the calendar's year (on 1 January eight companies of three captured themes fell out overnight).
-- Next, piece 3: half-yearly filers, changed year-ends, the wider EPS guard, LION March 2023.
 
 ## ov r1 (30 Dec 2026: the decks read page by page by a fresh reader)
 
