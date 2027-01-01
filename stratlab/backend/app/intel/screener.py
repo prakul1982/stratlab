@@ -9,7 +9,7 @@ import re
 
 import httpx
 
-from .. import data_rules, figure_scale, half_years, html_tree, old_quarters
+from .. import data_rules, figure_scale, half_years, html_tree, old_quarters, year_ends
 from .net import BROWSER_UA, Packed, Source, SourceError, TTLCache, num, in_job, rate_wait, with_rate_wait
 
 
@@ -656,6 +656,8 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
     year_at = [i for i in range(n_cols) if (years[i] if i < len(years) else True)]      # the full years' columns, in order
     cell = lambda vals, i: vals[i] if i is not None and 0 <= i < len(vals) else None     # noqa: E731
     latest, before = (year_at[-1] if year_at else None), (year_at[-2] if len(year_at) > 1 else None)
+    if before is not None and not year_ends.apart(cell((pl or {}).get("cols") or [], before), cell((pl or {}).get("cols") or [], latest)):
+        before = None                       # Release 264: the full year before is two years back, or one of another length lies between (a moved year end)
     s_now, s_prev, p_now, p_prev = cell(sales_all, latest), cell(sales_all, before), cell(profit_all, latest), cell(profit_all, before)
     # the last reported year's, as its definition says and as the year table beside it shows (TCS FY26: 49,454 of
     # 2,67,021 = 18.5%; the trailing twelve months' 18.1% sat next to the FY26 figures). Both from that year's own column:
@@ -842,8 +844,10 @@ class Screener(Source):
             self.cache.set(("parsed", path), Packed.value((page, p)), 6 * 3600)
         if not p["ratios"]:
             return None
-        said = data_rules.below_nil_note(p)
-        return {**drop_impossible_margins(real_margins(fix_lender_margins(p))), **({"sales_note": said} if said else {}), "url": f"https://www.screener.in{path}"}
+        p = year_ends.with_short_years(p)
+        said, apart = " ".join(x for x in (data_rules.below_nil_note(p), data_rules.excise_note(p)) if x), data_rules.quarters_apart_note(p)
+        return {**drop_impossible_margins(real_margins(fix_lender_margins(p))), **({"sales_note": said} if said else {}),
+                **({"restated_note": apart} if apart else {}), "url": f"https://www.screener.in{path}"}
 
     def _schedule(self, p: dict, parent: str, section: str, line: str) -> dict | None:
         """One line of the site's breakdown of a statement line ({column: value}), as its page shows when the line is

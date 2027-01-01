@@ -7,7 +7,15 @@ and what its artifacts now hold differently. A test checks that every current ve
 India against what the companies filed with the exchange (the results filings in XBRL, the same reader the company decks use), year and quarters.
 - Done (sales below nil): Lasa's quarter to Mar 2026 (-0.13) is as filed, its year less its nine months; it stays, with a sentence that says so, India and US. A change of sales to or from
   a figure below nil is no growth (it was "-100.3%"), and no net margin is taken on one (data_rules.sales_change, below_nil_note).
-- Next: about 150 companies set against their filings (the lab: infetch.py, incmp.py), a rule for each kind of difference, then the freeze.
+- Done (183 companies, 1,466 periods set against their filings): a nine-month year the source leaves plain is named ("Mar 2025 9m": Gillette India, P&G Hygiene) unless its four
+  quarters add up to it, and no growth runs over or from a year of another length (year_ends.with_short_years, apart, part: ACC, Ambuja, Nestle, Linde). Where a year's four quarters
+  don't add up to it the page says so (data_rules.quarters_apart_note: 17 of the 183, none of 6,071 US companies). Sales shown net of excise duty are said to be
+  (data_rules.excise_note: ITC 78,868 here, 89,913 filed). The statements say how their earnings per share are counted (company_tables.EPS_NOTE: the shares at the period's end,
+  as today's; 568 of 649 year figures on exactly that, the others but for a later split or shares held in trust).
+- Done (two small finds on the live site): a check's standing never ends on "looks at", which the gate reads as cut short (LHX's page "What most investors miss" was left out); a company
+  whose figures are left out for a reason answers 404 "no_figures", not 502, by one rule for every route (net.answered), and its signed-in page shows no ratio, margin or trend of
+  the other business's years (routes.without_other_accounts: HOS, KPLT, ALOY, RTB, OPNW).
+- Next: the freeze's checks.
 
 ## Release 263 (round 45, from 1 Jan 2027), under the same versions
 

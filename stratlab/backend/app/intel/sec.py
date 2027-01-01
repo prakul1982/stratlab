@@ -20,17 +20,12 @@ from .. import data_rules
 from ..data_rules import fiscal_month_end, period_label
 from .. import figure_scale, old_quarters
 from . import statings, us_cash
-from .net import Packed, SizedDict, Source, SourceError
+from .net import NoNumbers, Packed, SizedDict, Source, SourceError
 
 # the SEC asks automated users to say who they are; 10 requests a second at most
 UA = "StratLab research (contact@stratlab.studio)"
 M = 1_000_000
 
-
-class NoNumbers(SourceError):
-    """The company is on the SEC's list, but its annual results can't be shown (no structured data, a home-country
-    filer, a fund...): the message says why in plain words. Its share price can still be (R10V-004: ICICI Bank's 20-F is
-    filed without XBRL, and its public page showed no price at all)."""
 
 # each line: the row in the company table, then the XBRL concepts that report it, best first. Companies change the
 # concept they use over the years (revenue moved to the ASC 606 names in 2018), so each period takes the first that
@@ -2082,6 +2077,8 @@ NO_RESULTS = {
                 "so its results can't be shown here.",
     "none": "Doesn't file annual results with the SEC (no 10-K, 20-F or 40-F), so they can't be shown here.",
 }
+ANOTHERS_YEARS = ("its statements are those of the business it combined with, and no annual report gives that business's years yet; the years filed "
+                  "before are another company's.")      # said after "Since its report of 9 Nov 2026 " (other_accounts_since)
 FIRST_YEAR = (NO_RESULTS["quarters"], NO_RESULTS["part_year"])        # a company that reports to the SEC, in its first year
 UNREAD = "The company's annual reports are filed as data, but no revenue or profit could be read from them."
 
@@ -2992,8 +2989,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     if not ends:
         raise NoNumbers(SEC.name, no_results(subs, facts, symbol))
     if other := other_accounts_since(facts, cur):
-        raise NoNumbers(SEC.name, f"Since its report of {date.fromisoformat(other):%-d %b %Y} its statements are those of the business it combined with, and no annual report "
-                                  "gives that business's years yet; the years filed before are another company's.")
+        raise NoNumbers(SEC.name, f"Since its report of {date.fromisoformat(other):%-d %b %Y} {ANOTHERS_YEARS}")
     kind = company_kind(subs, facts)
     no_revenue = [_label(e) for e in ends if no_revenue_line(e)]
     # years the structured data has a profit for but no sales line under any standard label, or sales but no profit: the

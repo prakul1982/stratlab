@@ -32,7 +32,7 @@ from fastapi import APIRouter, Depends
 from . import engine_door, half_years, holding_moves, year_ends
 from .auth import current_profile
 from .branding import public_text
-from .intel.net import NotFound, SourceError
+from .intel.net import SourceError, answered
 from .plans import FEATURE_PLAN, PLANS, allows, plan_of
 from .profit_words import quarter_note
 from .responses import err, ok
@@ -512,6 +512,18 @@ def financing_note(p: dict, cols: list[str]) -> str | None:
             "profit, because the group's insurance and broking businesses book their costs in expenses and their income in other income. That isn't the lender's margin.")
 
 
+# Release 264: an Indian page's earnings per share beside the filing's (183 companies against their filings: 171 of 217 apart were this, no error): Infosys's
+# year to Mar 2026 is 72.59 here and 71.58 filed, a buyback within the year; HDFC Bank's to Mar 2025 is 46.26 and 92.81 filed, one share then being two now
+EPS_NOTE = ("Earnings per share are the shareholders' profit over the shares in issue when the period ended, counted as today's shares after any split or bonus "
+            "issue. A company's own filing divides by the average over the period, so the two can differ.")
+
+
+def statement_notes(p: dict, region: str, rows: list[dict]) -> list[str]:
+    """What a reader needs beside the statements: how the earnings per share are counted, and what the page says of its revenue and of two statings."""
+    eps = region == "IN" and any(r["label"].lower().startswith("eps") for r in rows)
+    return [*([EPS_NOTE] if eps else []), *(public_text(p[k]) for k in ("sales_note", "restated_note") if p.get(k))]
+
+
 def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[str]) -> dict:
     """The statements of one fundamentals page in the page's shape: years (oldest first, at most YEARS_MAX), each section's rows,
     the ratios, the last QUARTERS_MAX quarters; trimmed to the latest YEARS_FREE years of profit and loss for Free."""
@@ -558,7 +570,7 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
            "lender": lender, "years_stored": stored, "cols": cols, "sections": sections,
            "quarters": {"cols": q_cols, "rows": q_rows, **({"months": 6} if per == 6 else {})} if q_cols and q_rows else None,
            "full": see["full"], "can_export": see["export"], "locked": None, "export_locked": None,
-           "notes": [*([financing_note(p, cols)] if financing_note(p, cols) else []), *([MISSING_NOTE] if missing else [])], "numbers_at": p.get("fetched_at")}
+           "notes": [*statement_notes(p, region, [r for s in sections for r in s["rows"]]), *([financing_note(p, cols)] if financing_note(p, cols) else []), *([MISSING_NOTE] if missing else [])], "numbers_at": p.get("fetched_at")}
     if not see["full"]:
         keep = cols[-YEARS_FREE:]
         pl = next((s for s in sections if s["key"] == "pl"), None)
@@ -569,7 +581,8 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
         out["locked"] = lock(f"All {len(cols)} years of profit and loss, the balance sheet, cash flow, ratios and the last {len(q_cols) or QUARTERS_MAX} {half_years.word(per)}s"
                              f"{', standalone and consolidated' if len(bases) > 1 else ''} are on the {plan_name(FULL)} plan.")
         out["hidden"] = {"years": max(0, len(cols) - len(keep)), "sections": more, "quarters": len(q_cols)}
-        out["notes"] = [MISSING_NOTE] if any(v is None for s in out["sections"] for r in s["rows"] for v in r["values"]) else []
+        out["notes"] = [*statement_notes(p, region, [r for s in out["sections"] for r in s["rows"]]),
+                        *([MISSING_NOTE] if any(v is None for s in out["sections"] for r in s["rows"] for v in r["values"]) else [])]
     elif not see["export"]:
         out["export_locked"] = lock(f"Downloading the statements as Excel or CSV is on the {plan_name(EXPORT)} plan.", EXPORT)
     return out
@@ -596,10 +609,8 @@ def india_pages(symbol: str) -> dict[str, dict]:
         code = None
     try:
         p = scr.company(code or symbol)
-    except NotFound as e:
-        err(404, "not_found", str(e))
     except SourceError as e:
-        err(503 if getattr(e, "busy", False) else 502, "source_error", str(e))
+        err(*answered(e), str(e))
     basis = p.get("basis") or "consolidated"
     pages = {basis: p}
     other = "standalone" if basis == "consolidated" else "consolidated"
@@ -620,10 +631,8 @@ def us_pages(symbol: str) -> dict[str, dict]:
         err(503, "source_error", "Company figures aren't available just now.")
     try:
         p = sec.company(symbol)
-    except NotFound as e:
-        err(404, "not_found", str(e))
     except SourceError as e:
-        err(503 if getattr(e, "busy", False) else 502, "source_error", str(e))
+        err(*answered(e), str(e))
     return {"consolidated": {**p, "basis": "consolidated"}}
 
 

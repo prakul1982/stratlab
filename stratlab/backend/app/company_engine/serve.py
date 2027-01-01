@@ -67,6 +67,13 @@ def not_stored(name: str, sym: str) -> Final:
     return Final(404, "figures_not_stored", f"{who}'s figures aren't stored yet, so there is no deck for it yet.")
 
 
+def others_years(r: str, sym: str) -> str:
+    """Release 264 (HOS, KPLT): why a company has no deck when the years it filed are another business's (routes.anothers_years). Neither a new build nor the last
+    good one is served then: both are of the business it was before."""
+    from ..intel import routes
+    return routes.anothers_years(r, sym)
+
+
 def not_ready(name: str, sym: str) -> Final:
     """No build of the company passes its checks yet (503): Admin is told (the switch row's "serve", urgent)."""
     who = name or sym
@@ -385,6 +392,8 @@ def _pick(r: str, sym: str, name: str, store, builder, wait: float, runners: dic
     """The best graded version for a click (shared by the file and the web page): the 202 body while the reads or the build run, Final
     when there is nothing to serve (no stored figures; no build passes), else Picked. Never today's deck (rm199). `last_good` (the
     rollback): the last passing build only, nothing read or built."""
+    if why := others_years(r, sym):
+        return Final(404, "no_figures", f"There is no full analysis of {name or sym} yet. {why}")
     _want_history(r, sym)
     if not last_good and not runners:            # depth210: a page's open, or a deck whose other reads are current: its measures' sources
         _want_measures(r, sym)

@@ -239,7 +239,7 @@ def _standing_text(f) -> str:
     if f.standing in ("beyond_p90", "below_p10") and not RL.stands_out(f):
         # rel225: "Below the family's bottom tenth" beside "Stands out: No" read as a contradiction: the row says why
         return W.STANDING_WORDS[f.standing] + (", with the check's own threshold not met" if RL.in_tail(f.standing, rule.get("bad"))
-                                               else ", not the side this check looks at")
+                                               else ", which isn't the side this check tests")
     return W.STANDING_WORDS.get(f.standing, f.standing)
 
 
