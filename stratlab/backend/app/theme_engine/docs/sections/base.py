@@ -355,8 +355,12 @@ def groups_apart(ctx: "Ctx", margins: bool = True) -> list[dict]:
 
 
 def title_fits(spans: list[dict]) -> bool:
-    """Whether a page's title stands on its two lines."""
-    from ...layout import measure as ms
-    from ...layout import paginate as PG
-    text, w = "".join(str(x.get("text") or "") for x in spans), PG.tk.CONTENT_W - PG.MARK_ROOM
+    """Whether a page's title stands on its two lines; by its length alone where no page can be laid out (the words are still made)."""
+    text = "".join(str(x.get("text") or "") for x in spans)
+    try:
+        from ...layout import measure as ms
+        from ...layout import paginate as PG
+    except ImportError:
+        return len(text) <= 110
+    w = PG.tk.CONTENT_W - PG.MARK_ROOM
     return ms.fit_lines(text, PG.title_size(text, w), w, 2, head=True)[1]

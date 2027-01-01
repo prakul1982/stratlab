@@ -148,6 +148,19 @@ def test_a_company_of_no_part_is_in_other_and_out_of_the_part_s_median():
     assert {at[c["symbol"]][1] for c in mk} == {"Furnace lining plants"} and {at[c["symbol"]][1] for c in tr} == {"Kiln glass distributors"}
 
 
+def test_a_part_named_by_the_theme_s_acronym_is_named_by_its_words_in_full():
+    """"Room AC brands", in a theme of air conditioners: a maker of fans and air conditioners says its work, a maker of fans and heaters does not."""
+    from types import SimpleNamespace as NS
+
+    from app.theme_engine.contracts import LayerDef
+    from app.theme_engine.universe import classify as CL
+    from app.theme_engine.universe import part_fit as P
+    x, y = (LayerDef(id=i, name=n, definition="", order=k) for k, (i, n) in enumerate((("a", "Room AC brands"), ("b", "Compressor plants"))))
+    ctx = NS(theme="Air conditioners", layers=[x, y], theme_words=CL.work_stems("Air conditioners"), layer=lambda i: {"a": x, "b": y}.get(i))
+    assert P.said_work("It makes fans, Air Conditioners and water heaters.", ctx, x)
+    assert not P.said_work("It makes fans and water heaters.", ctx, x) and not P.said_work("It makes Air Conditioners.", ctx, y)
+
+
 def test_other_never_holds_more_than_a_tenth_of_the_theme():
     """The gate refuses a theme whose "Other" does (M3): the largest of those sent there go back first."""
     from types import SimpleNamespace as NS

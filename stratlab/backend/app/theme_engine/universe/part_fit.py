@@ -134,7 +134,12 @@ def said_work(text: str, ctx, x: LayerDef) -> bool:
     """Whether a text says part `x`'s work: two words of it, one of its items whole ("gas transmission"), or an item that is one word ("Timeshare")."""
     said = CL.work_stems(text) & part_work(x, ctx)
     alone = {next(iter(w)) for i in re.split(r"\s*(?:,|&|\band\b|\bor\b)\s*", HALF.sub("", x.name)) if len(w := CL.work_stems(i) - _NO_WORK) == 1}
-    return len(said) >= 2 or bool(said & alone) or bool(T.find_phrase(text, _phrases(ctx, x), 10_000))
+    return len(said) >= 2 or bool(said & alone) or bool(T.find_phrase(text, _phrases(ctx, x), 10_000)) or _spelled_out(text, ctx, x)
+
+
+def _spelled_out(text: str, ctx, x: LayerDef) -> bool:
+    """Whether a text says in full what the part's name shortens ("Air Conditioners" of "Room AC brands", in a theme of air conditioners)."""
+    return any(T.find_phrase(text, [{"of": "theme", "words": [T.stem(w) for w in words], "acronym": ""}], 10_000) for words in T.name_acronyms(x.name, ctx.theme).values())
 
 
 def part_told(x: LayerDef, ctx) -> set:

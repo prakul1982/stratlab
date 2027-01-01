@@ -10,7 +10,7 @@ and what its artifacts now hold differently. A test checks that every current ve
   theme" with the reason, in no total, median, count or "largest". Over the 52 captured themes only US Quantum computing has such companies: 323 counted to 201, revenue of $2.08 tn to $1.03 tn. Its
   name is shown without those words once they are out; a name is never shortened to say fewer companies than it holds. A company the map put in none of its named parts, whose official industry and own words
   both say nothing of the part the engine gave it, is listed in "Other companies", a list with its sales in the totals and no median, rank or share (the gate's tenth holds: the largest go back). One
-  whose own words say the whole name of another part is in that part. Three golden themes changed for it, five companies, each read.
+  whose own words say the whole name of another part is in that part. A part named by the theme's acronym ("Room AC brands") is named by its words in full too. Three golden themes changed for it, five companies, each read.
 - 2027-01-01: "checked in its own words" stands only where they name the business of the part (names_part): 128 of 1,939 rest now on the official industry (41) or the theme's own list (87), Siemens under
   fuel retail among them.
 - 2027-01-01: model 8. A group counted by one of its businesses gives each total that business's revenue and the market value in proportion (by_segment); a part of several businesses has no peer shares.
