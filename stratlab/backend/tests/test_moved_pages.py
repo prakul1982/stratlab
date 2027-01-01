@@ -189,6 +189,32 @@ def test_an_indian_companys_old_symbol_is_read_from_the_exchanges_own_files(indi
     assert stock_pages.page_path("IN", "TAJGVK") == "/stocks/in/KRISHNAGVK"
 
 
+def test_an_indian_companys_old_symbol_opens_its_page_when_signed_in(monkeypatch):
+    """1 Jan 2027: /stocks/in/TAJGVK led to KRISHNAGVK while the signed-in page said "Couldn't find TAJGVK"."""
+    from types import SimpleNamespace
+
+    from app.intel.net import NotFound
+    from app.intel.company import Research
+    row = {"symbol": "KRISHNAGVK", "name": "KRISHNA GVK", "type": "EQ", "exchange": "NSE", "token": 1}
+    asked = []
+
+    def first_read(tasks):                     # the page goes no further here: whose figures it asks for is all this test reads
+        tasks["scr"][1]()
+        raise LookupError
+    r = object.__new__(Research)
+    r.kite = SimpleNamespace(equity=lambda s: row if s == "KRISHNAGVK" else None, by_symbol=lambda s: None, search=lambda *a: [], ALIASES={})
+    r._kite = lambda: True
+    r._fundamentals = lambda sym, code=None: asked.append(sym)
+    r._run = first_read
+    monkeypatch.setattr(Research, "renamed_in", staticmethod(lambda s: {"TAJGVK": "KRISHNAGVK", "GONE": "ALSOGONE"}.get(s)))
+    with pytest.raises(LookupError):
+        r._company_in("TAJGVK")
+    assert asked == ["KRISHNAGVK"]
+    for s in ("TYPO", "GONE"):                 # no rename known, or the new symbol isn't listed either: still no such company
+        with pytest.raises(NotFound):
+            r._company_in(s)
+
+
 def test_public_pages_link_only_to_pages_that_are_there(india):
     assert stock_pages.page_path("IN", "TCS") == "/stocks/in/TCS" and stock_pages.page_path("US", "IBM") == "/stocks/us/IBM"
     for region, gone in (("IN", "EMBASSY"), ("IN", "FUNDCO"), ("US", "KVUE")):              # a trust, a symbol that is no company, a company bought
