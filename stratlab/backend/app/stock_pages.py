@@ -3880,7 +3880,7 @@ ul.dir{list-style:none;padding:0;margin:16px 0;display:grid;grid-template-column
 ul.dir li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 ul.dir li:has(a+.muted){flex-wrap:wrap;row-gap:0}
 ul.dir li:hover{border-color:var(--line-2)}ul.dir a{display:flex;align-items:center;flex:1;min-width:0;min-height:48px;line-height:1.3;color:var(--ink);text-decoration:none}
-ul.dir a:hover{color:var(--blue)}ul.dir .muted{flex:none;font-size:13px}nav.links{margin:12px 0 6px}
+ul.dir a:hover{color:var(--blue)}ul.dir .muted{flex:none;font-size:13px}ul.dir li:has([data-more]) a{min-height:44px}ul.dir [data-more]{flex:1 0 100%;padding:0 0 11px;margin-top:-4px}nav.links{margin:12px 0 6px}
 ul.dir[data-cards] li{padding:0;align-items:stretch}ul.dir[data-cards] a{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:10px 14px;min-height:64px;overflow-wrap:anywhere}ul.dir[data-cards] .nm{font-weight:600}ul.dir[data-cards] .muted{color:var(--muted)}
 .tbl.peers{background:var(--card)}.tbl+.links{margin-top:12px}.links{display:flex;flex-wrap:wrap;gap:8px}.links a{display:inline-flex;align-items:center;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--card);color:var(--ink-2)}
 .links a:hover{border-color:var(--line-2);color:var(--ink)}nav.links[data-az] a{min-width:44px;min-height:44px;justify-content:center;padding:4px 10px}
@@ -5761,6 +5761,9 @@ def index_page(region: str | None, q: str = "") -> str:
 # and each company's own page. Built from the list the app already holds (companies) and the stored pages' marks (listable),
 # never from the data sources, and kept as lists of symbols: a few hundred KB for both markets.
 DIR_PAGE = 400                  # company links on one directory page
+# Release 266: an index's list whole on one page. People come to these pages for the whole list, and found names alone, 400 to
+# a page: now every member, each with its sector and market value, and the list as a file
+INDEX_PAGE = 600
 DIR_FRESH = 3600                # a built directory is kept this long (the companies list itself is kept an hour)
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 OTHER = "0-9"                   # names that start with a digit or with nothing a Latin letter can stand for
@@ -5871,8 +5874,8 @@ def index_path(region: str, slug: str, page: int = 1) -> str:
     return f"/stocks/{region.lower()}/index/{slug}" + (f"/{page}" if page > 1 else "")
 
 
-def pages_of(n: int) -> int:
-    return max(1, -(-n // DIR_PAGE))
+def pages_of(n: int, size: int = DIR_PAGE) -> int:
+    return max(1, -(-n // size))
 
 
 def _crumbs(trail: list[tuple[str, str]]) -> tuple[str, str]:
@@ -5977,15 +5980,73 @@ def letter_page(region: str, letter: str, page: int = 1) -> str | None:
     return _page(_head(title, desc, canonical, ld), None, body)
 
 
-def _dir_list(region: str, syms: list[str]) -> str:
-    """A directory page's companies: name, then the symbol, one link each, in the order given."""
+def _dir_list(region: str, syms: list[str], more: dict[str, str] | None = None) -> str:
+    """A directory page's companies: name, then the symbol, one link each, in the order given; `more`: a line under a company's name."""
     cos = companies(region)
     tidy = (lambda s: label_of(region, s, cos.get(s)))
     # VR5-009: a list of bare symbols (no company name to show) went one per row on a phone, a 58px box each for "AARTIIND": two across
     short = " data-short" if syms and all(len(tidy(s)) <= 14 for s in syms) else ""
     return f'<ul class="dir" data-companies{short}>' + "".join(
-        f'<li><a href="{e(path(region, s))}">{e(tidy(s))}</a>' + ("" if tidy(s) == s else f' <span class="muted small">{e(s)}</span>') + "</li>"
+        f'<li><a href="{e(path(region, s))}">{e(tidy(s))}</a>' + ("" if tidy(s) == s else f' <span class="muted small">{e(s)}</span>')
+        + (f'<span class="muted small" data-more>{e(more[s])}</span>' if more and more.get(s) else "") + "</li>"
         for s in syms) + "</ul>"
+
+
+def _index_facts(region: str, syms: list[str]) -> dict[str, dict]:
+    """{symbol: {"sector", "cap" (a number), "cap_text"}} of an index's members, from the screens' index: what each one's own page shows. A member the
+    index has no row for, or whose value failed its checks, is left without, never guessed."""
+    cur, want, out = ("USD" if region == "US" else "INR"), set(syms), {}
+    for r in _sized(region) or []:
+        s = r.get("symbol")
+        if s not in want or s in out:
+            continue
+        cap = _num(_row_cap(region, r))
+        text = cap_text({"region": region, "currency": cur, "market_cap": cap}) if cap else "–"
+        out[s] = {"sector": str(r.get("sector") or ""), "cap": cap if text != "–" else None, "cap_text": "" if text == "–" else text}
+    return out
+
+
+def _index_top(region: str, name: str, syms: list[str], facts: dict[str, dict]) -> str:
+    """Over an index's list: its ten largest members as bars, and how many of them each sector has. Empty when too few have a value or a sector."""
+    cos = companies(region)
+    big = sorted((s for s in syms if (facts.get(s) or {}).get("cap")), key=lambda s: -facts[s]["cap"])
+    out = ""
+    if len(big) >= max(10, len(syms) * 0.8):              # "the largest" only when nearly all of them have a value to rank by
+        top = facts[big[0]]["cap"]
+        out += (f'<h2>The 10 largest in the {e(name)}</h2><div class="tbl peers" tabindex="0" role="region" aria-label="The 10 largest by market value" data-index-top>'
+                '<table><tr><th scope="col">Company</th><th class="pb" aria-hidden="true"></th><th scope="col">Market value</th></tr>'
+                + "".join(f'<tr><td>{linked(region, s, e(label_of(region, s, cos.get(s))))} <span class="muted small">{e(s)}</span>'
+                          + (f'<br><span class="muted small">{e(facts[s]["sector"])}</span>' if facts[s]["sector"] else "") + "</td>"
+                          f'<td class="pb" aria-hidden="true"><span class="kb-track"><u style="--v:{facts[s]["cap"] / top * 100:.4g}%"></u></span></td>'
+                          f'<td>{e(facts[s]["cap_text"])}</td></tr>' for s in big[:10]) + "</table></div>")
+    n: dict[str, int] = {}
+    for s in syms:
+        k = (facts.get(s) or {}).get("sector")
+        if k:
+            n[k] = n.get(k, 0) + 1
+    if sum(n.values()) >= len(syms) * 0.8 and len(n) > 1:
+        rows = sorted(n.items(), key=lambda x: (-x[1], x[0]))
+        out += (f'<h2>Companies by sector</h2><div class="tbl peers" tabindex="0" role="region" aria-label="Companies by sector" data-index-sectors><table>'
+                '<tr><th scope="col">Sector</th><th class="pb" aria-hidden="true"></th><th scope="col">Companies</th></tr>'
+                + "".join(f'<tr><td>{e(k)}</td><td class="pb" aria-hidden="true"><span class="kb-track"><u style="--v:{v / rows[0][1] * 100:.4g}%"></u></span></td><td>{v}</td></tr>'
+                          for k, v in rows) + "</table></div>")
+    return out
+
+
+def index_csv(region: str, slug: str) -> tuple[str, str] | None:
+    """(file name, text) of an index's members as a file: name, symbol, sector and the company's page. None when the app holds no list."""
+    import csv
+    import io
+    got = index_lists(region).get(slug)
+    if not got:
+        return None
+    _name, syms, _as_of = got
+    facts, cos, f = _index_facts(region, syms), companies(region), io.StringIO()
+    w = csv.writer(f)
+    w.writerow(["Company", "Symbol", "Sector", "Page"])
+    for s in syms:
+        w.writerow([label_of(region, s, cos.get(s)), s, (facts.get(s) or {}).get("sector") or "", settings.PUBLIC_SITE_URL + path(region, s)])
+    return f"{slug}-companies.csv", f.getvalue()
 
 
 def index_page_of_list(region: str, slug: str, page: int = 1) -> str | None:
@@ -5994,22 +6055,28 @@ def index_page_of_list(region: str, slug: str, page: int = 1) -> str | None:
     if not got:
         return None
     name, syms, as_of = got
-    pages = pages_of(len(syms))
+    pages = pages_of(len(syms), INDEX_PAGE)
     if page < 1 or page > pages:
         return None
     site = settings.PUBLIC_SITE_URL
     where = "India" if region == "IN" else "US"
     of = f", page {page} of {pages}" if pages > 1 else ""
-    when = f" The list is as of {as_of}." if as_of else ""
-    shown = syms[(page - 1) * DIR_PAGE:page * DIR_PAGE]
+    when = f" The list is as of {_date(as_of) or as_of}." if as_of else ""
+    shown = syms[(page - 1) * INDEX_PAGE:page * INDEX_PAGE]
+    facts = _index_facts(region, syms)
+    more = {s: " · ".join(x for x in (v["sector"], v["cap_text"]) if x) for s, v in facts.items()}
     title = page_title(f"{name} companies: all {len(syms):,} members{of}")
-    desc = f"The {len(syms):,} companies in the {name} that have a StratLab page{of}, A to Z, each with its price, results and filings."
+    desc = f"The {len(syms):,} companies in the {name} that have a StratLab page{of}, A to Z, each with its sector, market value, results and filings."
     canonical = site + index_path(region, slug, page)
     crumbs, ld = _crumbs([("Companies", "/stocks"), (where, f"/stocks/{region.lower()}"), (name, index_path(region, slug, page))])
     body = (f"{crumbs}<h1>{e(name)} companies</h1>"
             f'<p class="muted">The {len(syms):,} members of the {e(name)} that have a page here, A to Z by name.{e(when)} '
             "An index's members change from time to time. Each links to its price, reported results and recent filings. Facts, not advice.</p>"
-            + _dir_list(region, shown) + _pager(lambda k: index_path(region, slug, k), pages, page)
+            f'<div class="ctas" data-index-go><a class="btn" href="{index_path(region, slug)}/list.csv" download>Download the list (CSV)</a>'
+            f'<a class="btn ghost" href="{site}/research/screens?region={region}">Sort and filter companies</a></div>'
+            + (_index_top(region, name, syms, facts) if page == 1 else "")
+            + f'<h2>All {len(syms):,} companies, A to Z</h2>'
+            + _dir_list(region, shown, more) + _pager(lambda k: index_path(region, slug, k), pages, page)
             + az_nav(region))
     return _page(_head(title, desc, canonical, ld), None, body)
 
@@ -6297,7 +6364,7 @@ def directory_urls() -> list[tuple[str, str | None]]:
                 syms = d["order"][d["start"][L]:d["start"][L] + n]
                 pages += [(letter_path(R, L, k), syms[(k - 1) * DIR_PAGE:k * DIR_PAGE], day) for k in range(1, pages_of(n) + 1)]
         for slug, (_name, syms, _as_of) in index_lists(R).items():
-            pages += [(index_path(R, slug, k), syms[(k - 1) * DIR_PAGE:k * DIR_PAGE], day) for k in range(1, pages_of(len(syms)) + 1)]
+            pages += [(index_path(R, slug, k), syms[(k - 1) * INDEX_PAGE:k * INDEX_PAGE], day) for k in range(1, pages_of(len(syms), INDEX_PAGE) + 1)]
     today = datetime.now(timezone.utc).date().isoformat()
     old = _setting(DIR_MOD_KEY)
     old = old if isinstance(old, dict) else {}

@@ -7016,12 +7016,27 @@ def stock_browse(request: Request, region: str, letter: str, page: str = "1"):
     return _dir_page(request, region, want, lambda r: stock_pages.letter_page(r, L, pg))
 
 
+@app.get("/stocks/{region}/index/{slug}/list.csv", include_in_schema=False)
+def stock_index_csv(region: str, slug: str):
+    """Release 266: an index's members as a file (name, symbol, sector, page): what most visitors to the list came for."""
+    r = stock_pages.REGIONS.get(region.lower())
+    got = stock_pages.index_csv(r, slug.lower()) if r and len(slug) <= 40 and not stock_pages.list_partial(r) else None
+    if not got:
+        return HTMLResponse(stock_pages.dir_not_found(r), status_code=404)
+    return Response(got[1], media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{got[0]}"', "X-Robots-Tag": "noindex", "Cache-Control": stock_pages.FEED_CACHE})
+
+
 @app.get("/stocks/{region}/index/{slug}", response_class=HTMLResponse)
 @app.get("/stocks/{region}/index/{slug}/{page}", response_class=HTMLResponse, include_in_schema=False)
 def stock_index_list(request: Request, region: str, slug: str, page: str = "1"):
     """SEO-1: an index's members that have a page (NIFTY 50, S&P 500…), A to Z, from the members the app already keeps."""
     pg = _dir_number(page)
-    want = stock_pages.index_path(region, slug.lower(), pg) if stock_pages.REGIONS.get(region.lower()) and pg and len(slug) <= 40 else None
+    R = stock_pages.REGIONS.get(region.lower())
+    held = stock_pages.index_lists(R).get(slug.lower()) if R and pg > 1 and len(slug) <= 40 else None
+    if held and pg <= stock_pages.pages_of(len(held[1])):        # Release 266: the list is on one page now; its old second page leads to it
+        pg = min(pg, stock_pages.pages_of(len(held[1]), stock_pages.INDEX_PAGE))
+    want = stock_pages.index_path(region, slug.lower(), pg) if R and pg and len(slug) <= 40 else None
     return _dir_page(request, region, want, lambda r: stock_pages.index_page_of_list(r, slug.lower(), pg))
 
 

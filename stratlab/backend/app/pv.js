@@ -78,6 +78,7 @@
   var props = {
     $current_url: location.origin + location.pathname, $pathname: location.pathname, $host: location.host,
     $referrer: refOut, $referring_domain: refHost, $session_id: ses[1], $device_id: ph.$device_id || ph.distinct_id,
+    $raw_user_agent: ua.slice(0, 400),        // as the app's analytics sends it: without it every visit here was filed as a robot's (1 Jan 2027)
     $os: os, $browser: browser, $device_type: device, $screen_width: screen.width, $screen_height: screen.height,
     $lib: "stratlab-pv", $process_person_profile: false, page_kind: kind
   };
