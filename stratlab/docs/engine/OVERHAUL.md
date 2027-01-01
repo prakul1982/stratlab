@@ -7,7 +7,12 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (1 Jan, 12:50 pm IST; read this first after a restart)
+## Where it stands (1 Jan, about 3 pm IST; read this first after a restart)
+- LIVE since 2:15 pm IST: PR 621 (Release 264), main 54dc39c82: India against filed totals (short years, excise and below-nil notes, no growth over odd years), five combined US companies answer
+  "no figures, and why", L3Harris's missing part. No unanswered ask at the switch. Checked live: HOS, KPLT, ALOY, RTB, OPNW, GILLETTE, PGHH, ITC, ONGC, LASA, LHX, RELIANCE, HUL, TCS, SBIN, AMBUJACEM.
+- NOW, for 265: claude/engine-265 (worktree ov-eng, local until FROZEN): Ambuja, New India Assurance and Varun net profit; shareholders' losses; growth over moved year ends and across two bases.
+  claude/pages-265 (worktree ov-main, pushed, two commits, goes into engine-265): statements from the last stored read while the source is busy; no growth row on sales below nil; LASA has its page
+  signed in; HOS and the like say why they show no figures. After it goes live: reading rounds of decks until two are clean in a row, review 4 of the whole site, clean-up.
 - LIVE since 12:39 pm IST: PR 620 (Release 263), main d865499da: a year never read as a quarter (L3Harris, NatWest), losses keep their minus, changed year-ends, lines no longer left out by the
   checks, an old Indian symbol opens its page signed in. No unanswered ask at the switch. Checked live: LHX, NWG, NAMM, KG, WRLD, AAPL, MSFT, D, KDP, RDDT, ETOR, UWMC, TAJGVK, US aerospace. 260 US
   companies hold back some lines until their page is made again.
