@@ -15,7 +15,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   Half-yearly filers: 371 read; their years are shown, no half is ever called a quarter.
 - Done (c3): a report's net profit, its shares and its figure a share are one sum: about 300 US filers' slips in one of the three are put right (CEL-SCI's, Ur-Energy's and
   Arbe's losses stood as profits; Ivanhoe Electric's, Purple's and TMC's losses a share as gains; Ultralife's $0.38 as 38).
-- Next: rule 5 over the whole set, each change of profit and a share read; then the freeze, LION March 2023; then the kept pages' list for these lines (rule "5").
+- Done (spans): a year's figure on a quarter's dates (or a quarter's on a year's) is never printed as the quarter; it is the year's only where the report shows it is (L3Harris: 21,865
+  stood as its Dec 2025 quarter and the twelve months as 39,550; now 5,648 and 23,333). NatWest's 2025 total from its four lines, Namib Minerals' and Kestrel's 2025 revenue back.
+- Next: the two findings of the live pages (the check's reading of "a year before"; the reason of a line being read again), the standing check, rule "5" over the whole set, the freeze.
 
 ## Release 262 (round 44, from 1 Jan 2027), under the same versions
 

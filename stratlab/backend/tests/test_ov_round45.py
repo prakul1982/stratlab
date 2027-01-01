@@ -128,3 +128,59 @@ def test_the_owners_loss_stands_where_the_loss_a_share_agrees():
     assert ni == {"2025-12-31": -25.4}
     sec.owner_sign(ni, total, {}, {}, {"2025-12-31": 6.27})
     assert ni == {"2025-12-31": 25.4}
+
+
+def last_quarter(y, val, filed):
+    return dict(year(y, val, filed=filed), start=f"{y}-10-01", accn=filed)
+
+
+def test_a_years_figure_on_a_quarters_dates_is_never_that_quarters():
+    """L3Harris' report of Feb 2026 gives 21,865, all of 2025, for October to December, and no year; 2024's 21,325 stands there as the year and as its last quarter."""
+    nine = [dict(quarter(f"{y}-01-01", f"{y}-09-30", v, f"{y}-11-01")) for y, v in ((2024, 15802), (2025, 16217))]
+    each = [quarter(f"{y}-{a}", f"{y}-{b}", v, f"{y}-11-01") for y, vs in ((2024, (5211, 5299, 5292)), (2025, (5132, 5426, 5659)))
+            for (a, b), v in zip((("01-01", "03-31"), ("04-01", "06-30"), ("07-01", "09-30")), vs)]
+    wrong = [last_quarter(2024, 21325, "2026-02-12"), last_quarter(2025, 21865, "2026-02-12")]
+    profit = [dict(year(y, v, filed="2026-02-12"), accn="2026-02-12") for y, v in ((2024, 1502), (2025, 1606))]
+    f = sec.mend_spans(facts(NetIncomeLoss=profit, Revenues=nine + each + [dict(year(2024, 21325, filed="2026-02-12"), accn="2026-02-12"), *wrong]))
+    assert sec.flows(f, ("Revenues",), "annual", "USD") == {"2024-12-31": 21325e6, "2025-12-31": 21865e6}
+    got = sec.flows(f, ("Revenues",), "quarter", "USD")
+    assert 21865e6 not in got.values() and 21325e6 not in got.values()
+    # nothing in the report says what it is: neither the quarter's nor the year's
+    f = sec.mend_spans(facts(NetIncomeLoss=profit, Revenues=nine + each + [wrong[1]]))
+    assert "2025-12-31" not in sec.flows(f, ("Revenues",), "annual", "USD") and 21865e6 not in sec.flows(f, ("Revenues",), "quarter", "USD").values()
+    # a quarter that truly grew (a merger, a new product) is its own
+    f = facts(NetIncomeLoss=profit, Revenues=nine + each + [last_quarter(2025, 9900, "2026-02-12")])
+    assert sec.mend_spans(f) == f
+
+
+def test_a_quarters_figure_on_a_years_dates_is_never_that_years():
+    each = [quarter(f"2025-{a}", f"2025-{b}", v, "2025-11-01") for (a, b), v in zip((("01-01", "03-31"), ("04-01", "06-30"), ("07-01", "09-30")), (100, 104, 108))]
+    nine = [quarter("2025-01-01", "2025-09-30", 312, "2025-11-01")]
+    f = sec.mend_spans(facts(Revenues=each + nine + [dict(year(2025, 111, filed="2026-02-12"), accn="2026-02-12"), last_quarter(2025, 111, "2026-02-12")]))
+    assert "2025-12-31" not in sec.flows(f, ("Revenues",), "annual", "USD") and sec.flows(f, ("Revenues",), "quarter", "USD")["2025-12-31"] == 111e6
+
+
+def test_a_banks_total_is_its_four_lines_where_they_made_it_three_years_running():
+    """NatWest's 2025: no total by a name of the standard; its four lines came to the filed total in each of the three years before."""
+    lines = {"NII": (11049, 11275, 11500, 12829), "fees": (2330, 2467, 2400, 2514), "trading": (794, 825, 900, 1112), "rest": (579, 136, 150, 186)}
+    def read(totals):
+        by = {sec.IFRS_NII: "NII", sec.IFRS_FEES: "fees", ("TradingIncomeExpense",): "trading", ("OtherOperatingIncomeExpense",): "rest"}
+        return lambda names: dict(totals) if tuple(names) == ("RevenueAndOperatingIncome",) else \
+            {f"{y}-12-31": float(v) for y, v in zip(range(2022, 2026), lines[by[tuple(names)]])} if tuple(names) in by else {}
+    sums = {f"{y}-12-31": float(sum(v[i] for v in lines.values())) for i, y in enumerate((2022, 2023, 2024))}
+    assert sec.ifrs_lender_total(read(sums))["2025-12-31"] == 16641
+    assert sec.ifrs_lender_total(read({**sums, "2024-12-31": 15100.0}))["2025-12-31"] is None
+
+
+def test_a_claim_paid_to_a_mine_makes_no_insurer_of_it():
+    few = facts(Revenues=[year(2024, 85.9), year(2025, 82.6)], PremiumsEarnedNet=[year(2024, 0.2)])
+    assert sec.financial_filer(few) is None and sec.financial_filer(few, {"sic": "6311"}) == "insurer"
+    assert sec.financial_filer(facts(Revenues=[year(2025, 82.6)], PremiumsEarnedNet=[year(2025, 40)])) == "insurer"
+
+
+def test_an_insurers_revenue_that_its_lines_add_up_to_stays_beside_a_larger_profit():
+    """Kestrel's 2025: 34.049 of revenue, 46.7 of profit with a gain on the business it bought."""
+    lines = dict(PremiumsEarnedNet=[year(2025, 12.673)], FeeIncome=[year(2025, 6.076)], GainLossOnInvestments=[year(2025, 6.957)])
+    rev, ni = {"2025-12-31": 34.049e6}, {"2025-12-31": 46.725e6}
+    assert sec.reconcile_financial(facts(Revenues=[year(2025, 34.049)], InvestmentIncomeNet=[year(2025, 8.343)], **lines), None, "USD", dict(rev), ni, "annual") == []
+    assert sec.reconcile_financial(facts(Revenues=[year(2025, 34.049)], InvestmentIncomeNet=[year(2025, 5)], **lines), None, "USD", dict(rev), ni, "annual")
