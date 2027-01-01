@@ -206,3 +206,9 @@ def test_an_older_reports_line_stays_where_the_newest_gives_only_what_was_bought
 
 def test_a_line_given_by_the_year_alone_and_larger_than_the_rest_is_not_dropped():
     assert spent(**{OTHER: [year(2025, 2277)], "PaymentsToAcquireOtherProductiveAssets": [year(2025, 206), so_far(2025, 150)]}) == {"2025-12-31": 2277}
+
+
+def test_of_two_lines_of_interest_the_one_that_can_hold_what_is_left_is_read():
+    """Ashland's 2026: 4 of "interest and debt expense" in a note, 61 of interest on its debt, 40 left after what it received."""
+    f = facts(InterestAndDebtExpense=[year(2026, 4)], InterestExpenseDebt=[year(2026, 61)], InterestIncomeExpenseNet=[year(2026, -40)])
+    assert sec.interest_cost(f, "annual") == {"2026-12-31": 61e6}

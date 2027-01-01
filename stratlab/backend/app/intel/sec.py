@@ -1821,7 +1821,8 @@ def interest_cost(facts: dict, kind: str, unit: str = "USD") -> dict[str, float]
         x, (a, b) = reports[e][0], INTEREST[:2]
         first = b if x.get(b, 0.0) > x.get(a, 0.0) and a in x else next(c for c in INTEREST if c in x)      # (Jones Soda: a loan's 0.02 in a note, 0.41 in all)
         # a cost under what is left of it after the interest received is a note's part of it (Quest Patent: 0.08 on one loan, a line "interest expense" of 0.41)
-        return max((c for c, v in net(e).items() if v > 1.05 * x[first]), key=net(e).get, default=first)
+        left = max((c for c, v in net(e).items() if v > 1.05 * x[first]), key=net(e).get, default=first)
+        return first if left == first else next((c for c in INTEREST if x.get(c, 0.0) >= net(e)[left]), left)          # (Ashland: 4 in one line, 61 in another, 40 net)
     if kind == "annual":
         out = {e: abs(v) for e, v in flows(facts, INTEREST, kind, unit).items()}
         return {**out, **{e: {**rs[0], **net(e)}[name(e)] for e, rs in reports.items()}}
