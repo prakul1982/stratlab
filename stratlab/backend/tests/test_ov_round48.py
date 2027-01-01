@@ -82,3 +82,105 @@ def test_a_row_that_leaves_a_table_takes_its_bar_with_it():
 def test_a_sentence_is_judged_whole_and_a_cut_one_still_fails(spans, whole):
     got = [t for _, t in S._span_texts(S.words("w", spans).rows, "w")]
     assert len(got) == 1 and (T.placeholder(got[0]) is None) is whole
+
+
+# ---------- who is outside the theme, and who is of no part ----------
+def _co(sym, name, industry, about, cap=1000, rev=500):
+    return {"symbol": sym, "name": name, "sector": "X", "industry": industry, "about": about, "cap_cr": cap, "revenue_cr": [rev]}
+
+
+def _built(theme, parts, cos, where):
+    """(the membership, {symbol: (role, part's name)}) of a theme whose stored map has `parts` [(name, description, [symbols])]."""
+    from app.theme_engine import universe as U
+    from tests.theme_engine.r1a_fixtures import World, _c
+    by = {c["symbol"]: c for c in cos}
+    chain = [{"layer": n, "description": d, **({"official": True} if n.startswith("Other ") else {}),
+              "companies": [_c(s, by[s]["name"], by[s]["about"], by[s]["industry"], basis="industry" if n.startswith("Other ") else "ai") for s in syms]} for n, d, syms in parts]
+    w = World(cos, {"sector": theme, "theme": theme, "region": where, "value_chain": chain})
+    mem, _ = U.build_membership(where, theme, w.m, src=w.src(), **w.readers())
+    name = {x.id: x.name for x in mem.layers}
+    return mem, {d.symbol: (d.role, name.get(d.layer_id)) for d in mem.decisions}
+
+
+GLASS = "Kiln glass makers"
+
+
+@pytest.mark.parametrize("where", ["IN", "US"])
+def test_a_part_s_own_words_put_its_outsiders_outside_the_theme(where):
+    """A theme's first part was "... makers and unrelated product firms", shown shortened to the makers' name with hundreds of other firms' sales in it."""
+    mk = [_co(f"KG{i}", f"Kiln {i} Ltd", "Glass", "The company designs and manufactures kiln glass for furnace makers.") for i in range(4)]
+    out = [_co(f"UN{i}", f"Padlock {i} Ltd", "Locks", "The company manufactures padlocks and door handles for homes.", 9000, 9000) for i in range(3)]
+    tr = [_co(f"GT{i}", f"Pane {i} Ltd", "Glass", "The company distributes kiln glass to furnace builders through its own depots.") for i in range(4)]
+    mem, at = _built("Kiln glass", [(f"{GLASS} and unrelated product firms", "These companies make kiln glass; the rest are unrelated firms grouped only by their filing.",
+                                     [c["symbol"] for c in mk + out]),
+                                    ("Kiln glass distributors", "These companies distribute kiln glass.", [c["symbol"] for c in tr])], mk + out + tr, where)
+    assert {at[c["symbol"]] for c in mk} == {("core", GLASS)}
+    assert {at[c["symbol"]] for c in out} == {("adjacent", "Outside the theme")}
+    x = next(x for x in mem.layers if x.name == "Outside the theme")
+    assert x.role == "adjacent" and x.no_business()
+    d = next(d for d in mem.decisions if d.symbol == "UN0")
+    assert "unrelated" in d.reasons[0] and "nothing it says of itself names" in d.reasons[0]
+
+
+def test_a_part_s_name_is_never_cut_to_say_fewer_companies_than_it_holds():
+    from app.theme_engine.universe.layers import shorter_name
+    from app.theme_engine.universe import part_fit as PF
+    for n in ("Specialty and regulated gas suppliers and unrelated product firms", "Early stage clinical biotech developers and blank-check shell companies"):
+        assert shorter_name(n) == n
+        assert PF.outsiders_said(n)
+    assert PF.without_outsiders("Kiln glass makers and unrelated product firms") == "Kiln glass makers"
+    assert PF.without_outsiders("Holding and shell companies") == "Holding and shell companies"          # nothing is left of it that names a business
+    # said of the theme's own companies, or denied, it is no such part
+    for n in ("Shell and tube exchanger makers", "Kiln glass makers"):
+        assert PF.outsiders_said(n) == ""
+    assert PF.outsiders_said("", "Sales are unrelated to housing demand.") == "" == PF.outsiders_said("", "It is not a shell company.")
+
+
+def test_a_company_of_no_part_is_in_other_and_out_of_the_part_s_median():
+    """A power line builder among the gas importers, a boat maker among the drones: neither its official industry nor its own words say the part's work."""
+    mk = [_co(f"KG{i}", f"Kiln {i} Ltd", "Glass", "The company builds furnace linings of kiln glass in its own plants.") for i in range(12)]
+    tr = [_co(f"GT{i}", f"Pane {i} Ltd", "Glass", "The company distributes kiln glass to furnace builders through its own depots.") for i in range(12)]
+    odd = _co("ODD", "Spanwell Ltd", "Bridge building", "The company builds bridges and flyovers, and uses kiln glass in its lamps.")
+    _mem, at = _built("Kiln glass", [("Furnace lining plants", "These companies line furnaces in their own plants.", [c["symbol"] for c in mk]),
+                                     ("Kiln glass distributors", "These companies distribute kiln glass.", [c["symbol"] for c in tr]),
+                                     ("Other kiln glass companies", "", ["ODD"])], mk + tr + [odd], "IN")
+    assert at["ODD"][1] == "Other companies"
+    assert {at[c["symbol"]][1] for c in mk} == {"Furnace lining plants"} and {at[c["symbol"]][1] for c in tr} == {"Kiln glass distributors"}
+
+
+def test_other_never_holds_more_than_a_tenth_of_the_theme():
+    """The gate refuses a theme whose "Other" does (M3): the largest of those sent there go back first."""
+    from types import SimpleNamespace as NS
+
+    from app.theme_engine.gates import membership as GM
+    from app.theme_engine.universe import part_fit as PF
+    assert PF.OTHER_MAX == GM.OTHER_MAX
+    cands = {f"C{i}": NS(facts={"years": []}, revenue=10.0) for i in range(20)} | {"BIG": NS(facts={"years": []}, revenue=90.0), "SMALL": NS(facts={"years": []}, revenue=1.0)}
+    v = {s: NS(role="core", layer="a", reasons=["placed"]) for s in cands}
+    for s in ("BIG", "SMALL"):
+        v[s].layer, v[s].reasons = PF.OTHER, ["placed", "sent"]
+    sent = {"BIG": "a", "SMALL": "a"}
+    PF._with_room(v, cands, NS(region="IN"), sent)
+    assert v["BIG"].layer == "a" and v["SMALL"].layer == PF.OTHER and sent == {"SMALL": "a"}
+    assert v["BIG"].reasons[0] == "placed" and "more than a tenth" in v["BIG"].reasons[1]
+
+
+def test_a_part_of_several_businesses_has_no_share_rank_or_median():
+    from app.theme_engine.contracts import LIST_ONLY
+    from app.theme_engine.model.build import build_model
+    from app.theme_engine.narrative import headlines as H
+    from app.theme_engine.narrative import layer_text as LT
+    from tests.theme_engine import r2b_fixtures as F
+    model, syms = _small()
+    from app.theme_engine.contracts import Membership
+    layers = [x.def_.model_copy(update={"name": "Other companies", "min_members": LIST_ONLY}) if x.def_.id == "b" else x.def_ for x in model.layers]
+    got = build_model(Membership(theme_id="t", region="IN", name="Steel works and sellers", layers=layers, decisions=[c.decision for c in model.companies.values()]),
+                      {s: c.company for s, c in model.companies.items()}, {s: c.figures for s, c in model.companies.items()}, F.WHEN)
+    assert "layer:b:ebitda:median" in model.aggregates and "layer:b:ebitda:median" not in got.aggregates and "b" not in got.lens.peer_shares
+    assert H.largest_layer(model) == "b" and H.largest_layer(got) is None          # (they have the most sales, and are no part to name)
+    assert R.value(got, "theme:revenue:sum") == R.value(model, "theme:revenue:sum")
+    assert "several businesses" in LT.role_line(got, "b") and "Fewer than" not in LT.role_line(got, "b") and "1000000" not in LT.no_median(got)
+    for kind in ("analysis", "web"):
+        spec = _spec(got, kind)
+        assert A.faults(kind, spec) == []
+        assert "Other companies has the highest" not in str(spec)

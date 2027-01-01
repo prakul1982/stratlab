@@ -27,9 +27,9 @@ KIN_MIN = 3
 OTHER_MAX = 0.10               # the most of a theme's companies, or of their revenue, "Other" may hold (gates/membership M3)
 
 # how the reason of a company left out of every total starts, and what the lists at the back say of such companies, and of one of them
-R_OUT, R_NONE, R_LEFT = "the map's own text says its part holds companies outside the theme", "the theme's map placed it in no part", "its own words say it has left the business"
+R_OUT, R_NONE, R_LEFT = "the map's own text says its part holds companies outside the theme", "the theme's map placed it in none of its named parts", "its own words say it has left the business"
 LISTED = {R_OUT: ("their own words say nothing of the theme's business", "its own words say nothing of the theme's business"),
-          R_NONE: ("in no part of the theme's map, and their own words say nothing of its business", "in no part of the theme's map, and its own words say nothing of its business"),
+          R_NONE: ("in no named part of the theme's map, and their own words say nothing of its business", "in no named part of the theme's map, and its own words say nothing of its business"),
           R_LEFT: ("their own words say they have left this business", "its own words say it has left this business")}
 
 # a part's stored text that says its companies are not of the theme, never that it has none of them ("not a shell company", "unrelated to housing demand")
@@ -40,7 +40,7 @@ _CLAUSE = re.compile(r",?\s+(?:and|&|plus|with)\s+(?:unrelated\b|(?:shell|blank[
 # a sentence that says the business it names is over ("is no longer a gas business")
 _LEFT = re.compile(r"\b(?:is|are|was|were)?\s*no longer\s+(?:an?\b|in\b|engaged\b|the\b|carr|operat|manufactur|produc)[^.;]{0,80}", re.I)
 # words of a part's name that say who owns it, how large or what kind of company it is: never its work
-_NO_WORK = CL.work_stems("maker makers manufacturer operator supplier provider company business financier lender finance financial industry other small large smaller "
+_NO_WORK = CL.work_stems("industrial maker makers manufacturer operator supplier provider company business financier lender finance financial industry other small large smaller "
                          "larger mid major leading integrated diversified specialty services service products product state owned government private own systems "
                          "solutions technology platform platforms equipment pan regional")
 
@@ -149,9 +149,11 @@ def unlike(c, v, ctx, x: LayerDef, kin: dict) -> bool:
     own = CL._blank_name(own, c.name)
     if CL.work_stems(CL.industry_says(ind)) & part_work(x, ctx) or said_work(own, ctx, x):
         return False
-    # of the theme's own official industry, the words only this part's description says are read too ("soaps, detergents and cleaning products", a detergent maker)
-    about = CL.work_stems(x.definition) - ctx.theme_words - set().union(*(CL.work_stems(f"{y.name} {y.definition}") for y in ctx.layers if y.id != x.id and _base(ctx, y.id) != _base(ctx, x.id)))
-    return not (any(T.norm(ind) == T.norm(i) for i in ctx.theme_industries) and len(CL.work_stems(own) & about) >= 2)
+    # of the theme's own official industry, the words only this part's description says are read too ("household", "hygiene": a detergent maker), a long one or two
+    about = CL.work_stems(x.definition) - _NO_WORK - ctx.theme_words - set().union(
+        *(CL.work_stems(f"{y.name} {y.definition}") for y in ctx.layers if y.id != x.id and _base(ctx, y.id) != _base(ctx, x.id)))
+    hits = (CL.work_stems(own) | CL.work_stems(ind)) & about
+    return not (any(T.norm(ind) == T.norm(i) for i in ctx.theme_industries) and (len(hits) >= 2 or any(len(w) >= 6 for w in hits)))
 
 
 def industry_kin(cands: dict, ctx) -> dict:
@@ -202,7 +204,7 @@ def settle(verdicts: dict, cands: dict, ctx, ruled: set = frozenset()) -> dict:
             moved[s] = (y.id, x.id)
             v.layer = y.id
             v.reasons = list(v.reasons) + [f"its own words say “{y.name}”, and nothing of “{x.name}”'s work: placed there"]
-        elif s not in ruled and unlike(c, v, ctx, x, kin):
+        elif s not in ruled and v.role != "conglomerate_segment" and unlike(c, v, ctx, x, kin):
             sent[s] = x.id
             v.layer = OTHER
             v.reasons = list(v.reasons) + [f"its official industry (“{c.industry[-1]}”) and its own words say nothing of “{x.name}”'s work: listed in “{OTHER_NAME}”, "

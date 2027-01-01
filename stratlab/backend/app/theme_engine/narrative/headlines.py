@@ -206,13 +206,12 @@ def busiest_quarter(model: ThemeModel) -> str | None:
 
 
 def largest_layer(model: ThemeModel) -> str | None:
-    """The largest part by revenue, of every part with a company counted (rel236: a part of two companies has its total too)."""
-    best = None
-    for x in model.layers:
-        v = None if x.def_.no_business() else refs.value(model, f"layer:{x.def_.id}:revenue:sum")
-        if isinstance(v, (int, float)) and (best is None or v > best[0]):
-            best = (v, x.def_.id)
-    return best[1] if best else None
+    """The largest part by revenue, of every part with a company counted (rel236: a part of two companies has its total too). None where companies of several businesses,
+    listed together, have more than any part: "the largest" beside their bar is not true, and they are no part to name."""
+    at = {x.def_.id: refs.value(model, f"layer:{x.def_.id}:revenue:sum") for x in model.layers}
+    at = {k: v for k, v in at.items() if isinstance(v, (int, float))}
+    best = max(at, key=at.get, default=None)
+    return best if best and not next(x for x in model.layers if x.def_.id == best).def_.no_business() else None
 
 
 def _counted(model: ThemeModel) -> list[str]:

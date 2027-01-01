@@ -823,7 +823,7 @@ def _lead_both(d, ln, m):
 @claim(r"net margins\) (spend more than they earn|keep <\d+> of revenue as net profit): ")
 def _bridge(d, ln, m):
     kept, costs, below = (d.v(f"theme:bridge_{k}:weighted") for k in ("net", "costs", "below"))
-    left = None if costs is None or below is None else 100 - costs - below
+    left = None if costs is None or below is None else round(100 - costs - below, 6)          # (nil is nil, never -3.6e-15: an industry that kept 0.0% "spent more than it earned")
     if left is not None and (m[1].startswith("spend") != (left < 0) or m[1].startswith("keep") and kept is not None and abs(kept - left) > 0.15 + NEAR):
         return f"{left:g} of every hundred is left"
 
