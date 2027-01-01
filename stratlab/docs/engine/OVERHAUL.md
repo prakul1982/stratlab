@@ -226,3 +226,8 @@ Small: back pages titled only "Appendix"; "Other (3)" naming four parts; one col
 ## Cashfree (Release 266)
 
 `app/cashfree.py` (client, events), `app/plan_pass.py` (a plan for one payment), `components/PayPhone.tsx`, `lib/checkout.ts`, `lib/settleOrder.ts`. On only when CASHFREE_APP_ID and CASHFREE_SECRET_KEY are set; its events come to `/billing/cashfree`. With test keys on the live site only the owner can buy. Not yet tried against the real Cashfree.
+
+## Update 266 is live (1 Jan 2027, 8:51 pm IST)
+Merge d8761c5, no outage at the switch. Checked live: old names open the current company, search, S&P 500 and NIFTY lists with their files, Plans, Account,
+Calendar, IPOs, company and theme pages on phone and computer, Cashfree's event address present and closed until its keys are set. Theme pages whole in 3 to 5 s.
+To check after the next nightly run: Admin's list down to the owner's own line (the older entries clear when each job runs again), Bing's first daily send.
