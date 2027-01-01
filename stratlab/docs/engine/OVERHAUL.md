@@ -7,60 +7,16 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (1 Jan, about 3 pm IST; read this first after a restart)
-- LIVE since 2:15 pm IST: PR 621 (Release 264), main 54dc39c82: India against filed totals (short years, excise and below-nil notes, no growth over odd years), five combined US companies answer
-  "no figures, and why", L3Harris's missing part. No unanswered ask at the switch. Checked live: HOS, KPLT, ALOY, RTB, OPNW, GILLETTE, PGHH, ITC, ONGC, LASA, LHX, RELIANCE, HUL, TCS, SBIN, AMBUJACEM.
-- NOW, for 265: claude/engine-265 (worktree ov-eng, local until FROZEN): Ambuja, New India Assurance and Varun net profit; shareholders' losses; growth over moved year ends and across two bases.
-  claude/pages-265 (worktree ov-main, pushed, two commits, goes into engine-265): statements from the last stored read while the source is busy; no growth row on sales below nil; LASA has its page
-  signed in; HOS and the like say why they show no figures. After it goes live: reading rounds of decks until two are clean in a row, review 4 of the whole site, clean-up.
-- LIVE since 12:39 pm IST: PR 620 (Release 263), main d865499da: a year never read as a quarter (L3Harris, NatWest), losses keep their minus, changed year-ends, lines no longer left out by the
-  checks, an old Indian symbol opens its page signed in. No unanswered ask at the switch. Checked live: LHX, NWG, NAMM, KG, WRLD, AAPL, MSFT, D, KDP, RDDT, ETOR, UWMC, TAJGVK, US aerospace. 260 US
-  companies hold back some lines until their page is made again.
-- NOW: claude/engine-264 (worktree ov-eng, local only until frozen): India against filed totals for about 150 companies (Garnet and Lasa first); LHX's and VEDL's flags page left out (N3, "looks
-  at"); HOS, KPLT, ALOY, RTB, OPNW answer 502 on /statements where they should answer "no figures, and why". After it: two clean deck reading rounds in a row, review 4 of the whole site, clean-up.
-- LIVE since 9:08 am IST: PR 619 (Release 262), main b8cc6f7bb: US cash flow, capex, dividends, interest, share counts by class; a foreign company leaves its theme two years after its last annual
-  report, not at the turn of the year; the two missing US theme parts are back. No unanswered ask at the switch. Checked live: 37 companies' tables and 10 analyses equal the checked figures;
-  1,495 companies hold back the changed lines until their page is made again (public pages: a few a minute).
-- NOW: branch claude/engine-263 (worktree ov-eng, from 8afb98777) with the engine agent, plus claude/pages-263 (worktree ov-main, one commit: an old Indian symbol opens its page signed in).
-  Found live, for 263: L3Harris's year read as its fourth quarter (sales blank, 12 months 39,550); KB and NWG newest year blank; check Z9 leaves out true "against a year before" lines (MSFT, AAPL,
-  D); a held-back market value says "no count of the shares". Then half-yearly filers, changed year-ends, EPS guard, LION; then India against filed totals. PSKY and TAJGVK redirect now.
-- LIVE since 4:11 am IST: PR 617 (Release 260), main 5d0df3b09: reviews 2 and 3, data gaps, texts, first opens. The switch had no 502 (69 asks through it, none unanswered): the health
-  check, draining 30 and overlap 10 now stand in Railway's dashboard, not in railway.json (which the host stops reading on 1 Jan 2027). US semiconductors' first open: 2.2 s (was 12). The IPO
-  list's first open is still 4 s. PSKY and TAJGVK redirect only after their page is opened or the next daily price pass.
-- LIVE since 4:59 am IST: PR 618 (Release 261), main 0e565d9a3: US sales, net profit, EPS from each filing's own totals. No unanswered ask at the switch, no 5xx. Checked live: 37 companies' sales
-  and net profit and 26 companies' yearly EPS are the checked figures (LANV live already reads its 2025 report). US semiconductors was made again in 2 minutes ("preparing" meanwhile). 2,453
-  companies' pages are made again when opened, else 40 an hour by day, 120 at night: about two days; "-" until then.
-- NOW: round 44 on branch claude/engine-262 (worktree ov-eng). Two more for it, seen in the live log: US aerospace's "Capital goods: their own measures" left out (N10, a rupee order book in US
-  text); US semiconductors' "Chip equipment" part left out (N3 "ends on a joining word: on", from the credit "The line on").
-- Round 44 (Release 262), its list: cash flow, capex, interest, depreciation (12-month margin blank for AMD, COP, RF, AAL, SOLS, AXS, GATX, GGAL), share counts; half-yearly filers, changed
-  year-ends; a wider EPS guard; LION March 2023; India against filed totals (negative sales at Garnet and Lasa); the standing check and its cost; known-issues lines naming the P0; "$2.72 tn"
-  against "$2.72T"; rounding under $10 m; margin titles naming an older year. Then reading rounds until two in a row are clean. Whole-set results and scripts: /tmp/hold/ov/r1.
-- Review 4 (whole site) still to do: the last one was partial. Its open small ones: stock futures list at 768; 3 + 1 tiles on filings and Admin memory at 1024; group pages' title 40px low;
-  "Latest quarter" for a half-yearly company; "Reported numbers as of" with none; Admin payments "Accepted" with no keys; and the list in review 2's report (split line on a sale, INR dividend file,
-  one-row Compare with, /about hole, Settings i on its own line).
-- For the owner's CA: Schedule FA's initial value at the purchase day's rate (two professional guides say so; the form's own words weren't readable from here).
-- LIVE since 12:09 am IST, 1 Jan: PR 616 (Release 259), main 67956f8e1. Checked live: 18 pages on phone and computer, US Semiconductors (87 US-listed companies), the
-  founding price gone from Plans at midnight, no errors but 15 seconds of 502 while it restarted (every release has them: worth ending). Memory held 0.88 GB before it.
-  Not checked live: the Screener's list (its request is a POST, which the live kit blocks), the tax report's zero, own scan alerts, the DCF Excel. The first open of a theme
-  after a restart took 16 seconds: for the speed pass. PSKY's public page is still a 404: Release 260.
-- USAGE (owner's screen, 1:16 am IST, 1 Jan): the week's Claude usage is 72% used and may end this afternoon; it resets Wed 6 Jan, 10:30 am IST. Order until then:
-  (1) engine round 43 in ov-eng (US sales, net profit, EPS; FROZEN by about 6 am) into claude/pages-260 (69fe29b49, holds data gaps, texts and review 2), full run, live, checked;
-  (2) ov-sp (a stored theme's slow first open) and ov-r3 (review 3, cut to the parts review 2 couldn't check) if done in time, else Wednesday. Nothing half done: every step committed.
-  Round 44 (cash flow, capex, interest, share counts, half-yearly filers, India's comparison, the standing check), more reviews and the clean-up: from Wednesday if the usage ends.
-- Railway: the owner raises 25 to 27 themself when it is close (by the morning of 3 Jan).
-- NEXT, Release 260 (`claude/pages-260`, local, worktree /home/user/ov-main): the data gaps (US IPO list from the SEC's registrations, every company on the widest map,
-  index tiles on the exchange's close, old tickers) and every standing text checked are merged. It waits for the engine's round 43: WRONG ON LIVE, the revenue of some US lenders,
-  insurers and property lenders and, found later, a year or a quarter of sales or net profit of about 1,085 US companies (300 to be checked by hand; a part or a double count in place of the filed total: Ally, Blackstone Mortgage, KKR Real Estate, Ladder, Granite Point, Cincinnati
-  Financial 2022, some banks' single quarters). Asked for: the whole US set against filed totals, India too, a standing check, a slow rebuild of stored pages.
-- RUNNING: engine agent (`ov-eng`, round 43 frozen alone, then 44 and 45: two clean rounds in a row wanted); a fresh confirming review of the whole site (`ov-r2`,
-  twelve jobs). A round counts as clean only with no serious or medium fault.
-- THEN: clean-up (branches, code, website), page-parts test in the full run, issue 371, one last look at every page.
-- For a person: a lawyer reads the new Privacy and Terms lines and says whether help reports and invite notes may stay after an account closes; whether the alerts that
-  need a saved address should also use the sign-in email; public pages for property trusts; SKK (now RNTZ) has no source for its rename.
-- Creators: no paid promotion (owner, 31 Dec); the free Pro year only. Next batch picked, goes in when the queue is empty.
-- Releases go as soon as the full run is clean, any hour but 7:30 to 8:30 am IST (owner, 30 Dec). Three agents at a time.
-- Railway: the limit stays 25 (owner, 31 Dec): 22.20 at 12:14 am IST, 1 Jan; about 24.9 to 25.8 expected at the reset (4 Jan 4:55 pm IST). Read it morning and evening,
-  tell the owner at least a day before it looks set to be reached, ask by 2 Jan if it is still tight. Grouped releases.
+## Where it stands (1 Jan, about 6 pm IST; read this first after a restart)
+- LIVE since 4:21 pm IST: PR 622 (Release 265), main dbcd92892. No unanswered ask at the switch. Checked live: LASA (page back), HOS (says why no figures), statements of COALINDIA, VEDL, SIEMENS,
+  AMBUJACEM, NIACL, VBL, LASA (11 to 12 years each, the note, quarters without growth over the change), CODI, CCM, FOA.
+- NEXT, 266, two branches to join: claude/pages-266 (worktree ov-main, pushed): one page a company whatever series the broker lists it in (HMT-BZ, ETML-SM), the source's own yearly growth blank over a
+  change of basis too, old Indian symbols on every part (ZOMATO), "a loss" not "gain-driven", a share without the broker's candles has the year its chart draws. claude/engine-266 (worktree ov-eng, LOCAL
+  until FROZEN, the engine agent): causes repeating in the live known-issues list (credit line read span by span, rupees in US industry measures, cover shares, margins members, PANW obligations; IN utility and
+  IN consumer staple have no passing build), then the step 5 reading findings (Quantum part name, Siemens under fuel retail, companies in the wrong part, whole-company sales wording, marks list).
+- Then: reading rounds until two are clean in a row (India IT services, FMCG, US Software, Semiconductors next), review 4 of the whole site, clean-up.
+- LASA is off the exchange's equity list (last trade 28 Dec): right that search and public pages leave it out.
+- Daily deck check 1 Jan, 10:40 UTC: nothing new logged since 264 (08:45 UTC); the repeating causes before it are the engine lane's first item. Its old log file (lanes20/handoff.md) is gone: log here.
 
 ## Railway usage (owner, 29 Dec: "we need to check what's up with this Railway usage"): do this FIRST, before the lanes
 Read on 29 Dec: get-bill says the period's use is past the plan's included amount and near the hard limit, and at the hard limit the
