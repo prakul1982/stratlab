@@ -206,6 +206,7 @@ def assemble(ctx: Ctx, builders) -> "S.DocSpec":
         from .pictures import tables_behind
         sections = tables_behind(ctx, sections)
     sections = [with_mark_notes(ctx, sec) for sec in sections]
+    sections = marks_in_use(ctx, sections)
     if ctx.kind in ("analysis", "web", "guide"):      # design round 2: the guide too (D3 covers it)
         sections = varied(sections)
     header = {"name": m.header.name, "region": m.header.region, "theme_id": m.header.theme_id, "engine_version": m.header.engine_version}
@@ -213,6 +214,43 @@ def assemble(ctx: Ctx, builders) -> "S.DocSpec":
         if usable(ctx, f"header:{k}"):
             header[k] = S.ref_cell(m, f"header:{k}")
     return DocSpec(kind=ctx.kind, theme_id=m.header.theme_id, sections=sections, header=header, counts=S.counts(m), omitted=list(ctx.omitted))
+
+
+def marks_in_use(ctx: Ctx, sections: list) -> list:
+    """ov266 ("Marks used in this document", with marks no page of it printed): the legend keeps a state ("n.m.", "few") a cell of the document prints, a flag's name
+    where a figure printed carries that flag, and "Listed" where a company is."""
+    from ...figures import marks
+    at = [(i, j) for i, s in enumerate(sections) for j, b in enumerate(s.blocks) if any(str(r.get("key")).startswith("mark:") for r in b.rows)]
+    if not at:
+        return sections
+    said: set[str] = set()
+
+    def read(x):
+        if isinstance(x, dict):
+            if isinstance(x.get("text"), str):
+                said.add(x["text"].strip())
+            for v in x.values():
+                read(v)
+        elif isinstance(x, list | tuple):
+            for v in x:
+                read(v)
+    for s in sections:
+        read([b.meta for b in s.blocks])
+        read([[r for r in b.rows if not str(r.get("key")).startswith("mark:")] for b in s.blocks])
+    named = {marks.name(marks.mark_of(refs.company_figure(ctx.model, s, k))) for sec in sections for s, k in marked_cells(ctx.model, sec)}
+    states = {t for t, _ in marks.STATES}
+    flags = {g for g, _ in marks.MARKS.values()}
+    listed = any(not c.decision.counted() and c.decision.layer_id for c in ctx.model.companies.values())
+
+    def used(mark: str) -> bool:
+        return mark in said if mark in states else mark in named if mark in flags else listed if mark == "Listed" else True
+    for i, j in at:
+        b = sections[i].blocks[j]
+        rows = [r for r in b.rows if not str(r.get("key")).startswith("mark:") or used(r["cells"]["mark"]["text"])]
+        blocks = list(sections[i].blocks)
+        blocks[j] = b.model_copy(update={"rows": rows})
+        sections = [*sections[:i], sections[i].model_copy(update={"blocks": blocks}), *sections[i + 1:]]
+    return sections
 
 
 MOVABLE = frozenset({"economics", "size_valuation", "balance", "quarter", "events", "price", "ownership", "claims", "scorecard", "trend_revenue",

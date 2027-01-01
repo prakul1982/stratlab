@@ -229,3 +229,33 @@ def test_the_sales_of_a_theme_s_companies_are_said_to_be_theirs_counted_whole():
             words = said(spec) + " " + " ".join(str(b.get("how_to_read") or "") + " " + str(b.get("title") or "") for s in spec["sections"] for b in s["blocks"])
             assert WHOLE in words and not re.search(r"\b(?:theme|part|chain)['’]s (?:own |total |whole |[₹$][\d,. a-z]+ )?(?:sales|revenue)\b|of the theme['’]s [₹$]", words), kind
             assert A.faults(kind, spec) == []
+
+
+# ---------- the back pages: the marks and measures this document prints ----------
+def test_the_back_lists_the_marks_and_measures_printed_and_the_lens_title_counts_its_own_table():
+    """"3 of the 15 measures" over a table of two; a page and a half of measures no company has; flags no figure carried."""
+    from app.theme_engine.docs import web
+    from app.theme_engine.docs.sections import base as B
+    from app.theme_engine.figures import marks
+    from tests.theme_engine import r2b_fixtures as F
+    seen = set()
+    for slug in ("utilities", "private-banks", "us-software"):
+        model, about = F.golden(slug)
+        spec = web.all_three(model, about, None, F.golden_primer(slug))["analysis"]
+        notes = next(b for s in spec.sections for b in s.blocks if b.id == "notes")
+        got = {r["cells"]["mark"]["text"] for r in notes.rows if str(r["key"]).startswith("mark:")}
+        seen |= got
+        cells = [x for s in spec.sections for b in s.blocks for x in S._walk([[r for r in b.rows if not str(r["key"]).startswith("mark:")], b.meta], b.id)]
+        assert {t for t, _ in marks.STATES} & got == {t for t, _ in marks.STATES if any(c[1].strip() == t for c in cells)}, slug
+        flags = {marks.mark_of(R.company_figure(model, s, k)) for sec in spec.sections for s, k in B.marked_cells(model, sec)}
+        assert {g for g, _ in marks.MARKS.values()} & got == {marks.name(c) for c in flags}, slug
+        lens = next(s for s in spec.sections if s.id == "sector_lens")
+        table = next(b for b in lens.blocks if b.id == "lens_kpis")
+        main = [k for k in model.lens.kpi_status[model.lens.family] if k.get("core", True)]
+        assert R.value(model, "lens:kpis_main:count#of") == len(main) and R.value(model, "lens:kpis_main:count") + R.value(model, "lens:kpis_main_not:count") == len(main)
+        assert len(table.rows) <= R.value(model, "lens:kpis_main:count")
+        said = [x.get("ref") for x in lens.headline_spans]
+        assert not {"lens:kpis_populated:count", "lens:kpis_not_disclosed:count"} & set(said)
+        kpis = [r["key"] for r in notes.rows if str(r["key"]).startswith("kpi:")]
+        assert set(kpis) - {"kpi:none"} == {f"kpi:{k['id']}" for k in model.lens.kpi_status[model.lens.family] if k["status"] == "populated"}
+    assert "Counted" in seen

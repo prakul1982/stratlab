@@ -955,7 +955,7 @@ class _Builder:
             ("Changing the file", "The parts' totals, medians and counts are formulas over Companies: type over a figure, or set Counted to No, and they follow. "
                                   "The years, the industry's measures, the marks and the companies listed do not read Counted.")])
         block("What each measure is", [(a, b) for k, a, b in GLOSSARY if k in self.has])
-        block("Terms", [(t, S_(w)) for t, w in marks.STATES] + [(g, S_(w)) for g, w in marks.MARKS.values()])
+        block("Terms", self.terms())
         items = [str(i.get("what") or "") for i in self.known.get("items") or [] if isinstance(i, dict)]
         if items:
             block("Under review", [(f"Point {i + 1}", t) for i, t in enumerate(items)])
@@ -964,6 +964,13 @@ class _Builder:
                                  "The companies' annual and quarterly reports as filed with the SEC") + ", kept on each company's StratLab page."),
             ("Prices", "The exchanges' daily closes."),
             ("Please note", "Facts from reported figures. Not investment advice, and no view on any share.")])
+
+    def terms(self) -> list[tuple[str, str]]:
+        """ov266: the marks this workbook prints, a cell's own value or what its formula can come to, and the flags its figures carry; never one that is on no sheet."""
+        cells = [c for sh in self.book.sheets for c in sh.cells.values()]
+        flags = {marks.mark_of(fv) for _x, s in self.syms for k in ("revenue", "cap", *self.has) if (fv := R.company_figure(self.m, s, k)) is not None}
+        return [(t, S_(w)) for t, w in marks.STATES if any(c.value == t or (c.formula and f'"{t}"' in c.formula) for c in cells)] + [
+            (g, S_(w)) for k, (g, w) in marks.MARKS.items() if k in flags]
 
     # ---------- the cover ----------
     def cover(self, sh: X.Sheet) -> None:

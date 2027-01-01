@@ -162,6 +162,11 @@ def too_few(m, k: dict) -> bool:
         return False
 
 
+def has_figure(m, k: dict) -> bool:
+    """Whether a page prints a figure of the measure: its median, or that too few have it."""
+    return k["status"] == "populated" and refs.usable(m, k["ref"]) or too_few(m, k)
+
+
 def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
     """The family's core measures (lens174): each one's median, or "not disclosed", how many companies disclose it, its period and its
     source; `defs`: what each measure is (design round 1: the lens page prints the figures, the appendix what each measure is)."""
@@ -186,8 +191,8 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
     if defs:
         return S.table(bid + ":defs", f"{family_name(m.lens.family)}: what each measure of this industry means",
                        [S.col("kpi", "Measure"), S.col("what", "What it is")], out, priority=3, appendix=True)
-    nd = [k for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)]
-    lost = lambda k: not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)      # noqa: E731
+    lost = lambda k: not has_figure(m, k)      # noqa: E731
+    nd = [k for k in rows if lost(k)]
     wider = [k for k in kpi_rows(ctx) if not k.get("core", True)]
     note = not_disclosed_note([_measure(k) for k in nd], sum(1 for k in wider if lost(k)), [k["name"] for k in wider if k["status"] == "populated"],
                               any_company(m, nd + [k for k in wider if lost(k)]))
@@ -408,16 +413,15 @@ def _lens_headline(ctx: Ctx) -> list[dict]:
         n, of = _kpi_n(m, k["ref"])
         if of and n < of * SCOPE_MIN:
             spans += [{"text": " (of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": f" {fam_n if not i and not part else ''}".rstrip() + " with a figure)"}]
-    nd = refs.value(m, "lens:kpis_not_disclosed:count")
-    of = refs.value(m, "lens:kpis_populated:count#of")
+    found, lost = ("lens:kpis_main:count", "lens:kpis_main_not:count") if "lens:kpis_main:count" in m.aggregates else ("lens:kpis_populated:count", "lens:kpis_not_disclosed:count")
+    nd, of = refs.value(m, lost), refs.value(m, found + "#of")
+    main = "main measure" if of != len(kpi_rows(ctx)) else "measure"          # ov266 ("3 of the 15 measures" over a table of two): the ones this page lists
     if isinstance(nd, (int, float)) and nd and of and nd * 2 > of:
         # R217 (the live Paper page led with "15 of the 18 measures are not disclosed"): where most are not, the title says what there is
-        spans += [{"text": "; found so far: "}, S.ref_cell(m, "lens:kpis_populated:count"), {"text": " of the "},
-                  S.ref_cell(m, "lens:kpis_populated:count#of"), {"text": " measures of the industry"}]
+        spans += [{"text": "; found so far: "}, S.ref_cell(m, found), {"text": " of the "}, S.ref_cell(m, found + "#of"), {"text": f" {main}s of the industry"}]
     elif isinstance(nd, (int, float)) and nd:
-        spans += [{"text": "; "}, S.ref_cell(m, "lens:kpis_not_disclosed:count"), {"text": " of the "},
-                  S.ref_cell(m, "lens:kpis_populated:count#of"),
-                  {"text": (" measures" if of != 1 else " measure") + (" was " if nd == 1 else " were ") + NOT_FOUND.lower()}]
+        spans += [{"text": "; "}, S.ref_cell(m, lost), {"text": " of the "}, S.ref_cell(m, found + "#of"),
+                  {"text": f" {main}{'s' if of != 1 else ''}" + (" was " if nd == 1 else " were ") + NOT_FOUND.lower()}]
     return spans
 
 

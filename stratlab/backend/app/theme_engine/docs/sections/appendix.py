@@ -34,7 +34,7 @@ def _band(key: str, text: str, col: str = "name") -> dict:
 def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: list[tuple[str, list[str]]] | None = None):
     """The marks a figure may carry, who is counted, and what each measure of the lens means (the how-to-read page's legend, design round
     1: kept, as one table here, two to a page)."""
-    from .lens import extended_figure, kpi_rows
+    from .lens import any_company, extended_figure, has_figure, kpi_rows
     from .overview import LEGEND
     from ...narrative.blurbs import plain
     rows = [_band("band:marks", "Marks used in this document", "mark")]
@@ -45,7 +45,10 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
         # lens174: an extended measure (not on the lens page) with its median, or that none is stored, after its definition
         rows += [S.row(f"kpi:{k['id']}", {"mark": S.text_cell(k["name"]),
                                           "means": S.text_cell(k["definition"]) if k.get("core", True) else
-                                          [{"text": k["definition"].rstrip(".") + "."}] + extended_figure(ctx, k)}) for k in kpis]
+                                          [{"text": k["definition"].rstrip(".") + "."}] + extended_figure(ctx, k)}) for k in kpis if has_figure(ctx.model, k)]
+        # ov266: a measure no company has is named, not explained one by one (a page and a half of "Not stored for any company counted")
+        if none := [k for k in kpis if not has_figure(ctx.model, k)]:
+            rows.append(S.row("kpi:none", {"mark": S.text_cell("Not stored"), "means": S.text_cell(f"For {any_company(ctx.model, none)}: {', '.join(k['name'] for k in none)}.")}))
     if marked:                 # each marked figure of the companies' table, with what its mark says (f4 round 2's notes)
         rows.append(_band("band:marked", "Figures to read with care, and why", "mark"))
         rows += [S.row(f"marked:{sym}:{k}", {"mark": {"text": f"{S.name_cell(ctx.model, sym)['text']}, {plain(S.fmt.label(k))}", "name": sym},

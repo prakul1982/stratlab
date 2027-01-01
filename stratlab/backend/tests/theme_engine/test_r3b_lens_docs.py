@@ -85,19 +85,21 @@ def test_every_golden_theme_shows_its_lens_on_the_page_the_deck_and_the_guide(sl
         assert not {r["key"] for r in table.rows} & {k["id"] for k in ext} and not {t["key"] for t in tiles} & {k["id"] for k in ext}
         if ext and kind != "guide":
             # every extended measure in the appendix's table of measures: its definition, then its median where disclosed (the
-            # model's cell), "too few" where fewer than three disclose it, else that none is stored (never a blank, never a stand-in)
+            # model's cell), "too few" where fewer than three disclose it; one none has is named as not stored (never a blank, never a stand-in)
             notes = next(b for s in docs[kind].sections for b in s.blocks if b.id == "notes")
             got = {r["key"]: r["cells"].get("means") for r in notes.rows}
             for k in ext:
+                if k["status"] != "populated":          # ov266: named together as not stored, never explained one by one
+                    none = got["kpi:none"]
+                    assert f"kpi:{k['id']}" not in got and none["text"].startswith("For any company counted: ") and k["name"] in none["text"] and not none.get("ref")
+                    continue
                 spans = got[f"kpi:{k['id']}"]
                 assert isinstance(spans, list) and spans[0]["text"].startswith(k["definition"].rstrip(".")), (slug, kind, k["id"])
                 if k["status"] == "populated" and refs.usable(model, k["ref"]):
                     cell = next(sp for sp in spans if sp.get("ref") == k["ref"])
                     assert cell["text"] == refs.display(model, k["ref"])
-                elif k["status"] == "populated":
-                    assert any(sp.get("ref") == k["ref"] + "#n" for sp in spans) and "too few" in spans[-1]["text"]
                 else:
-                    assert spans[-1]["text"].strip() == "Not stored for any company counted." and not any(sp.get("ref") for sp in spans)
+                    assert any(sp.get("ref") == k["ref"] + "#n" for sp in spans) and "too few" in spans[-1]["text"]
         if ext and kind == "guide":
             # every extended measure in the guide's measure cards: a card for each one disclosed (its median), the others named under them
             means = next(s for s in docs["guide"].sections if s.id == "numbers_means").blocks[0]
