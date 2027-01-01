@@ -341,17 +341,17 @@ def of_part(ctx: "Ctx", lid: str, what: str, named: bool = True, some: dict | No
 
 def groups_apart(ctx: "Ctx", margins: bool = True) -> list[dict]:
     """ov266 (FMCG: "67.5% of the operating profit comes from" two parts, ITC's cigarettes in none of it and the page silent): the groups counted by one of their businesses,
-    whose margins are the whole group's, said on every page of margins and profits that leaves them out (`margins` false: a page of whole companies' sales). [] where there is none."""
+    whose margins are the whole group's (no sentence opens on a name), said on every page of margins and profits that leaves them out (`margins` false: a page of whole companies' sales). [] where there is none."""
     some = [s for x in ctx.model.layers for s in x.members if refs.own_part(ctx.model, s)]
     if not some:
         return []
     names = [z for i, s in enumerate(some) for z in ([{"text": " and " if i == len(some) - 1 else ", "}] if i else []) + [S.name_cell(ctx.model, s)]]
-    one = len(some) == 1
+    own = refs.own_part(ctx.model, some[0]) if len(some) == 1 else ""
     if not margins:
-        return [{"text": " "}, *names, {"text": f" is left out: only its {refs.own_part(ctx.model, some[0])} business is counted in the theme." if one else
-                                        " are left out: only one business of each is counted in the theme."}]
-    return [{"text": " "}, *names, {"text": f" is left out: the margins on file are the whole group's, not its {refs.own_part(ctx.model, some[0])} business's." if one else
-                                    " are left out: the margins on file are those of the whole groups, not of the businesses counted."}]
+        return [{"text": f" Only the {own} business of " if own else " Only one business each of "}, *names,
+                {"text": " is counted in the theme, so " + ("the company is left out." if own else "the companies are left out.")}]
+    return [{"text": " The margins on file of "}, *names, {"text": (f" are the whole group's, not its {own} business's" if own else " are those of the whole groups, not of the businesses counted") +
+                                                          ", so they are left out."}]
 
 
 def title_fits(spans: list[dict]) -> bool:

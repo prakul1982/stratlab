@@ -332,12 +332,14 @@ def test_a_page_that_leaves_out_a_group_counted_by_a_business_says_so(grouped):
     one, none = _small(segs={0: 25.0})[0], _small()[0]
     pages = {k: {s.id: said(s) for s in S.DocSpec.model_validate(_spec(m, "analysis")).sections} for k, m in (("two", model), ("one", one), ("none", none))}
     for k in ("economics", "bridge"):
-        assert "are left out: the margins on file are those of the whole groups" in pages["two"][k]
-        assert "is left out: the margins on file are the whole group's, not its Steel business's." in pages["one"][k]
+        assert "are those of the whole groups, not of the businesses counted, so they are left out." in pages["two"][k]
+        assert "are the whole group's, not its Steel business's, so they are left out." in pages["one"][k]
         assert "margins on file" not in pages["none"][k]
     assert "Its other figures here are the whole group's." in pages["one"]["layer:a"] and "whole group" not in pages["one"]["layer:b"] + pages["none"]["layer:a"]
     line = lambda m: "".join(x["text"] for x in B.groups_apart(B.Ctx(model=m, kind="analysis"), margins=False))
-    assert line(one).endswith(" is left out: only its Steel business is counted in the theme.") and line(none) == ""
+    assert line(one).startswith(" Only the Steel business of ") and line(one).endswith(" is counted in the theme, so the company is left out.") and line(none) == ""
+    # a check of the sentences reads them without their names: none opens in lower case for it
+    assert [x for m in (model, one) for x in S.narrative(S.DocSpec.model_validate(_spec(m, "analysis")), m) if "lower case" in x.message] == []
     # the cover draws that business alone under the company's name
     facts = {"name": "Metals", "kicker": "", "foot": "", "tiles": [("Companies counted", "8")]}
     for m, n in ((_small(segs={0: 90.0})[0], 1), (none, 0)):
