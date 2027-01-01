@@ -47,8 +47,19 @@ def test_a_busy_source_gives_a_request_the_last_whole_read_and_a_job_the_busy_an
     state["up"] = False
     s.cache.clear()                                       # the 6-hour copy gone: the source must be asked again
     s._down_until = 0
+    # (changed on purpose, Release 266: the last read comes at once and the source is asked behind it; once it has turned us away, the page says so)
+    at_once = with_rate_wait(REQUEST_WAIT, lambda: s.company("RELIANCE"))()
+    assert at_once == first
+    for _ in range(200):
+        if not s._behind:
+            break
+        time.sleep(0.05)
     again = with_rate_wait(REQUEST_WAIT, lambda: s.company("RELIANCE"))()
     assert again["kept_busy"] is True and again["fetched_at"] == first["fetched_at"] and again["pl"] == first["pl"]
+    for _ in range(200):
+        if not s._behind:
+            break
+        time.sleep(0.05)
     s._down_until = 0
     with pytest.raises(SourceError) as e:                 # a background job asks again later instead
         s.company("RELIANCE")

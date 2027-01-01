@@ -75,6 +75,7 @@ ENGINE_LABELS = {"engine:model": "Themes and companies: built models (what a pag
                  "engine:lens": "Themes: names of measures matched to an industry's own",
                  "engine:docspec": "Themes: the page last served",
                  "engine:company_page": "Companies: each full analysis page as last served",
+                 "company:last_page": "Companies, India: the last whole read of each opened one's figures",
                  "engine:served": "Themes: what a page and its decks are served from, one a theme"}
 # kinds nothing writes or reads any more, with why: Admin -> Decks and library says so and offers "Remove all" (remove_batch), pressed by the owner;
 # (R210) the nightly cleaner removes it too (storage_clean). engine:figures: perf211 (theme_engine/store.NOT_KEPT) works each company's figures out in the build instead
