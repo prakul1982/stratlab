@@ -1681,11 +1681,12 @@ def da_lines(facts: dict, unit: str = "USD") -> tuple[dict[str, tuple[float, tup
                 holds = True
             elif x[t] < aside or 1.25 * aside < x[t] < (stated(e, True) or 0.0) and aside < AMORT_WHOLE * stated(e, True):       # (Cisco's 800, with 1,037 expected and 313 given)
                 holds = False
-            elif _written_round(aside, x[t]) or not side_by_side(t, a, e):
+            elif (_written_round(aside, x[t]) or not side_by_side(t, a, e)
+                  or any(abs(x[t] - aside - x[c]) <= 0.01 * x[t] for c in DA_TOTALS if c in x and c != t)):          # (or it is the two lines filed: VTEX's 3.26, of 1.10 and 2.16)
                 holds = True
             elif _own_cash_line(facts, a, e, unit) and _own_cash_line(facts, t, e, unit):
                 holds = False
-            elif not shown.get(t) and not interims:          # no quarterly reports to tell the cash flow statement's lines from a note's (Alibaba's depreciation, 34,963)
+            elif not shown.get(t) and not interims and not small(aside, e):          # no quarterly reports to tell the cash flow statement's lines from a note's (Alibaba's depreciation, 34,963)
                 why[e] = "a filed total doesn't say whether it holds the amortisation of acquired intangibles filed beside it"
                 continue
             else:

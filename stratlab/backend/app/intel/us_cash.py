@@ -91,8 +91,11 @@ def spent(x: dict[str, float], alone, parts: bool = False) -> tuple[str, ...]:
     if whole:                  # (a power plant bought beside the lines it builds, AEP's 3,453, is not one of them)
         return (*own, *((whole,) if whole != WHOLE[1] else ()))
     if own:                    # (the same figure under two of the names is one line: Diana Shipping's 3.7)
-        return tuple(c for i, c in enumerate(own) if x[c] not in [x[o] for o in own[:i]])
-    return tuple(c for c in OWN + BOUGHT + SOFTWARE if c in x)[:1]
+        own = [c for i, c in enumerate(own) if x[c] not in [x[o] for o in own[:i]]]
+        most = max((c for c in OWN if c in x and c != WELLS_BOUGHT), key=x.get, default=own[0])
+        return tuple(own) if x[most] <= sum(x[c] for c in own) else (most,)           # (Alliant Energy: 2,277 for its utility, given by the year alone, and 206)
+    names = OWN + BOUGHT + SOFTWARE if BOUGHT[0] not in x else BOUGHT + OWN + SOFTWARE
+    return tuple(c for c in names if c in x)[:1]
 
 
 def capital_spending(facts: dict, unit: str = "USD") -> dict[str, float]:
@@ -109,6 +112,17 @@ def quarterly_spending(facts: dict, read) -> dict[str, float]:
     return {e: sum(abs(x.get(e, 0.0)) for x in each) for e in each[0] if all(e in x or not x for x in each)}
 
 
+def _rather(older: tuple, newer: tuple, alone) -> bool:
+    """Whether an older report's line for a year stays: the newest report no longer gives it, nor anything of its size (Asbury's 142.3 of capital spending, with
+    only the property it bought left in the reports since). Not where the newest gives the same line under its other name."""
+    (v, lines), (w, now) = older[:2], newer
+    if set(now) & set(ONE_LINE) and set(lines) & set(ONE_LINE):
+        return not alone(now[0]) and alone(lines[0]) and w < PART * v
+    if set(now) <= set(BOUGHT + SOFTWARE):
+        return not set(lines) <= set(BOUGHT + SOFTWARE)
+    return w < PART * v and (alone(lines[0]) or not any(alone(c) for c in now))
+
+
 def _spending(facts: dict, unit: str) -> tuple[dict[str, float], tuple[str, ...]]:
     """({year end: capital spending}, the lines the newest year's is the sum of)."""
     from . import sec
@@ -121,8 +135,8 @@ def _spending(facts: dict, unit: str) -> tuple[dict[str, float], tuple[str, ...]
     for e, reports in sorted(filed.items()):
         got = [(sum(x[c] for c in cs), cs, x) for x in reports for cs in (spent(x, alone[e], parts),)]
         v, lines, x = got[0]
-        older = next((g for g in got[1:] if not set(x) & set(g[2]) and g[0]), None)
-        if older and v < PART * older[0] and not (set(x) & set(ONE_LINE) and set(older[2]) & set(ONE_LINE)):
+        older = next((g for g in got[1:] if g[0] and not set(g[1]) & set(x) and all(abs(x[c] - g[2][c]) <= 0.01 * abs(x[c]) for c in set(x) & set(g[2]))), None)
+        if older and _rather(older, (v, lines), alone[e]):
             v, lines = older[:2]
         out[e] = v
     return out, lines
@@ -136,7 +150,7 @@ def dividends(facts: dict, unit: str = "USD") -> dict[str, float]:
 # the lines of an investing section by the names they are filed under, for whether they add up to its total
 _LINE = re.compile(r"^(?:Payments|Proceeds|Purchase|CashAcquired|CashDivested)")
 _NOT_INVESTING = re.compile(r"Debt|Stock|Dividend|NotesPayable|LinesOfCredit|Borrow|Lease|Warrant|Offering|Tax|Repurchase|Financing|Shares|Minority|Issuance|Capital(?!Impr)|"
-                            r"Employee|Interest|Option|Partner|Members|Customer|Suppl|Operating|Restructuring|Legal|Mortgage(?!Back)|SecuredBy|BankOverdraft")
+                            r"Employee|Interest|Option|Partner|Members|Rent(?!al)|OtherEquity|Customer|Suppl|Operating|Restructuring|Legal|Mortgage(?!Back)|SecuredBy|BankOverdraft")
 OPPOSITE = re.compile(r"^(?:Payments|Purchase)")
 
 

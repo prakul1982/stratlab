@@ -186,3 +186,23 @@ def test_the_quarters_capital_spending_is_of_the_lines_of_its_year():
 def test_a_us_companys_kept_statements_are_read_again_and_an_indian_ones_are_not():
     from app.company_engine.figures import keep
     assert not keep.current({"region": "US", "reader": 4}) and keep.current({"region": "US", "reader": 5}) and keep.current({"region": "IN", "reader": 4})
+
+
+def test_a_total_that_is_the_sum_of_the_two_lines_filed_holds_both():
+    """VTEX's 2025, a yearly filer: 3.26, of 1.10 and 2.16; Alibaba's 34,963 beside 10,051 of amortisation says nothing of what it holds."""
+    whole, part, amort = "DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "AmortizationOfIntangibleAssets"
+    three = lambda v: [year(2025, v, f"{y}-02-10") for y in (2026, 2027, 2028)]                            # noqa: E731
+    assert sec.da_lines(facts(**{whole: three(3.26), part: three(1.10), amort: three(2.16)}))[0]["2025-12-31"][0] == pytest.approx(3.26e6)
+    made, why, _ = sec.da_lines(facts(**{whole: three(34963), amort: three(10051)}))
+    assert not made and "doesn't say whether it holds" in why["2025-12-31"]
+
+
+def test_an_older_reports_line_stays_where_the_newest_gives_only_what_was_bought():
+    """Asbury's 2023: 142.3 of capital spending, and the real estate it bought (none), which alone is in the two reports since."""
+    bought = "PaymentsToAcquireRealEstate"
+    assert spent(**{PRODUCTIVE: [year(2023, 142.3)], bought: [year(2023, 0.0), year(2023, 0.0, "2025-02-03")]}) == {"2023-12-31": 142.3}
+    assert spent(**{PPE: [year(2022, 2696.9)], OTHER: [year(2022, 2314.9), year(2022, 2314.9, "2025-02-03")]}) == {"2022-12-31": 2314.9}          # WEC Energy's newest
+
+
+def test_a_line_given_by_the_year_alone_and_larger_than_the_rest_is_not_dropped():
+    assert spent(**{OTHER: [year(2025, 2277)], "PaymentsToAcquireOtherProductiveAssets": [year(2025, 206), so_far(2025, 150)]}) == {"2025-12-31": 2277}
