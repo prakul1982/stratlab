@@ -435,10 +435,13 @@ def _ratio(a: list | None, b: list | None, scale: float = 100.0, dp: int = 1) ->
     return out if any(v is not None for v in out) else None
 
 
-def _growth(a: list | None, cols: list | None = None) -> list | None:
+def _growth(a: list | None, cols: list | None = None, first: int | None = None) -> list | None:
+    """Each year's change on the one before; none over a moved year end, and none into the first year on another basis (`first`: its month, data_rules.one_basis)."""
     if not a:
         return None
     near = [year_ends.apart(b, c) for b, c in zip(cols, cols[1:])] if cols else []          # (Release 263: never over the 15 months of a moved year end)
+    if first and cols:
+        near = [ok and not (year_ends.month(b) or first) < first <= (year_ends.month(c) or 0) for ok, b, c in zip(near, cols, cols[1:])]
     near += [True] * (len(a) - 1 - len(near))
     out = [None] + [round((y / x - 1) * 100, 1) if x not in (None, 0) and x > 0 and y is not None and ok else None for x, y, ok in zip(a, a[1:], near)]
     return out if any(v is not None for v in out) else None
@@ -464,7 +467,7 @@ def real_margins(pl: list[dict]) -> list[dict]:
     return out
 
 
-def worked_ratios(pl: list[dict], bal: list[dict], have: set[str], lender: bool, roe: list | None = None, cols: list | None = None) -> list[dict]:
+def worked_ratios(pl: list[dict], bal: list[dict], have: set[str], lender: bool, roe: list | None = None, cols: list | None = None, first: int | None = None) -> list[dict]:
     """The usual ratios worked out from two figures of the same year, each only where the page's own ratios table doesn't
     already have it: sales growth, EBITDA margin, net margin, return on equity (`roe`: the app's one, screener.roe_by_year), debt to equity."""
     sales = _find(pl, "sales", "revenue")
@@ -479,7 +482,7 @@ def worked_ratios(pl: list[dict], bal: list[dict], have: set[str], lender: bool,
     def add(label: str, values, kind="pct"):
         if values and not any(label.lower().startswith(h) for h in have):
             out.append({"label": label, "kind": kind, "values": values, "worked": True})
-    add("Sales growth %" if not lender else "Revenue growth %", _growth(sales, cols))
+    add("Sales growth %" if not lender else "Revenue growth %", _growth(sales, cols, first))
     if not lender and not _find(pl, "opm"):
         add("EBITDA margin %", _ratio(_find(pl, "operating profit"), sales))
     add("Net margin %", _ratio(profit, sales))
@@ -531,6 +534,8 @@ def statement_notes(p: dict, region: str, rows: list[dict]) -> list[str]:
 def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[str]) -> dict:
     """The statements of one fundamentals page in the page's shape: years (oldest first, at most YEARS_MAX), each section's rows,
     the ratios, the last QUARTERS_MAX quarters; trimmed to the latest YEARS_FREE years of profit and loss for Free."""
+    if p.get("whole"):          # Release 265: the periods filed on another basis stand here too (a page's figures and growth leave them out), and the page says so
+        p = {**p, **p["whole"], "restated_note": p.get("basis_said") or p.get("restated_note")}
     pl_t = p.get("pl") or {}
     cols = [str(c).strip() for c in pl_t.get("cols") or [] if is_year(c)]
     if not cols:      # no profit and loss table: the balance sheet's years
@@ -551,7 +556,8 @@ def statements_view(p: dict, region: str, symbol: str, see: dict, bases: list[st
             whole = {r["label"].lower().rstrip(" %") for r in rows if r["kind"] == "pct" and _whole_only(r["values"])}
             have = {r["label"].lower().rstrip(" %") for r in rows} - whole
             worked = worked_ratios(sections[0]["rows"] if sections else [], next((s["rows"] for s in sections if s["key"] == "balance"), []),
-                                   have, lender, [round(v, 1) if v is not None else None for v in (roes.get(c) for c in cols)], cols)
+                                   have, lender, [round(v, 1) if v is not None else None for v in (roes.get(c) for c in cols)], cols,
+                                   (p.get("basis_from") or {}).get("pl"))
             took = {w["label"].lower().rstrip(" %") for w in worked}
             rows = [r for r in rows if not (r["label"].lower().rstrip(" %") in whole and r["label"].lower().rstrip(" %") in took)] + worked
         rows = [r for r in rows if any(v is not None for v in r["values"])]
@@ -611,7 +617,7 @@ def kept_page(symbol: str) -> dict | None:
         if not keep.current(piece) or not (piece.get("tables") or {}).get("pl"):
             return None
         page = {k: piece.get(k) for k in ("name", "basis", "basis_note", "industry_path", "bank", "unit", "fetched_at")}
-        return screener.told({**page, "basis": page["basis"] or "consolidated", **copy.deepcopy(piece["tables"])})
+        return screener.told({**page, "basis": page["basis"] or "consolidated", **copy.deepcopy({**piece["tables"], **(piece.get("whole") or {})})})
     except Exception as e:
         print("company tables: no kept page:", symbol, type(e).__name__, str(e)[:100])
         return None

@@ -812,7 +812,12 @@ def told(p: dict) -> dict:
     """A company's tables, just read or kept from an earlier read, under the rules every page shows them by, with what the page says of them (Release 264, 265)."""
     p = data_rules.one_basis(year_ends.with_short_years(p))
     said, apart = " ".join(x for x in (data_rules.below_nil_note(p), data_rules.excise_note(p)) if x), p.pop("basis_gone", "") or data_rules.quarters_apart_note(p)
-    return {**data_rules.drop_growth_below_nil(drop_impossible_margins(real_margins(fix_lender_margins(p)))), **({"sales_note": said} if said else {}),
+    ruled = lambda x: data_rules.drop_growth_below_nil(drop_impossible_margins(real_margins(fix_lender_margins(x))))          # noqa: E731
+    whole = p.pop("whole", None)
+    if whole:          # (the periods on another basis, for the statements' own tables: under the same rules, in tables of their own)
+        kept = ruled({**p, **{k: {**t, "rows": {n: list(v) for n, v in t["rows"].items()}} for k, t in whole.items()}})
+        whole = {k: kept[k] for k in whole}
+    return {**ruled(p), **({"whole": whole} if whole else {}), **({"sales_note": said} if said else {}),
             **({"restated_note": apart} if apart else {})}
 
 

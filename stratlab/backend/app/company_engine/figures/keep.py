@@ -83,7 +83,8 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
     """The long piece of one whole Screener page (pure). None when the page holds no results table (not whole: nothing is kept)."""
     if not isinstance(page, dict) or not (page.get("pl") or {}).get("cols"):
         return None
-    tables = {k: t for k in TABLES if (t := _table(page.get(k), TABLE_COLS[k])) is not None}
+    whole = {**page, **(page.get("whole") or {})}          # (rel265: every period is kept; what the deck reads is on one basis, ComputedStore.get)
+    tables = {k: t for k in TABLES if (t := _table(whole.get(k), TABLE_COLS[k])) is not None}
     oth = None
     if isinstance(other, dict) and (other.get("pl") or {}).get("cols"):
         ob = "standalone" if (page.get("basis") or "consolidated") == "consolidated" else "consolidated"
@@ -201,7 +202,7 @@ def on_one_basis(piece: dict) -> dict:
     if not isinstance(tables, dict) or not tables.get("pl") or not tables.get("quarters"):
         return piece
     got = data_rules.one_basis(tables)
-    return piece if got is tables else {**piece, "years_apart": True, "tables": {k: got[k] for k in tables}}
+    return piece if got is tables else {**piece, "years_apart": True, "whole": got["whole"], "tables": {k: got[k] for k in tables}}
 
 
 class ComputedStore:

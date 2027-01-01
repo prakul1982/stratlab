@@ -80,7 +80,8 @@ def one_basis(p: dict) -> dict:
     under four quarters and -18.9% a year over three years, none of them a fall of its sales; Tata Motors, Quess, Raymond, ABFRL, Siemens). A year whose four quarters don't add up to
     it is stated on another basis than they are. A year before the newest was given again by the next annual report, and no report gives the years before it on that basis; the newest
     year's quarters were given again by the next year's reports, and the year before's were not. What stands on the old basis is left out, as for a US company (sec.new_basis), so that
-    no growth, chart or return is taken across the two, and the page says so. A year as far from its quarters as the next one is (ONGC, NCL: one before excise duty, one after) is no break."""
+    no growth, chart or return is taken across the two, and the page says so. Every period stays under "whole", for the statements' own tables (the owner: nothing is
+    removed), with no growth over the change ("basis_from": the first year and quarter on the new basis). A year as far from its quarters as the next one is (ONGC, NCL: one before excise duty, one after) is no break."""
     pl, q = p.get("pl") or {}, p.get("quarters") or {}
     clean = lambda t: [" ".join(str(c).split()) for c in t.get("cols") or []]          # noqa: E731
     cols, qcols = clean(pl), clean(q)
@@ -119,17 +120,30 @@ def one_basis(p: dict) -> dict:
         """A table's columns from a month on, the last twelve months' among them."""
         keep = [i for i, c in enumerate(t.get("cols") or []) if (m := year_ends.month(c)) is None or m >= first]
         return {**t, "cols": [t["cols"][i] for i in keep], "rows": {k: [v[i] if i < len(v) else None for i in keep] for k, v in (t.get("rows") or {}).items()}}
-    out = {**p, "quarters": since(q, from_quarter)}
+    first_year = from_year[1] if from_year and from_year[1] > years[0][1] else None
+    whole = {"pl": pl, "quarters": no_growth_from(q, from_quarter), **({"cashflow": p["cashflow"]} if p.get("cashflow") else {})}
+    out = {**p, "quarters": since(whole["quarters"], from_quarter)}
     gone = []
-    if from_year and from_year[1] > years[0][1]:
+    if first_year:
         out |= {k: since(p[k], from_year[1]) for k in ("pl", "cashflow") if p.get(k)}
         if p.get("growth"):
             out["growth"] = {**p["growth"], "sales": {}, "profit": {}}          # (the source's own rates run over the years left out)
         gone.append(f"the years before {from_year[0]}")
     if len(out["quarters"]["cols"]) < len(qcols):
         gone.append(f"the quarters before {out['quarters']['cols'][0]}")
-    return {**out, "years_apart": True, "basis_gone": f"Not shown: {' and '.join(gone)}. They were filed on another basis (before a business was split off or sold, a merger or a new accounting rule), "
-                                 "so they can't be compared with the ones here."} if gone else p
+    if not gone:
+        return p
+    why = "were filed on another basis (before a business was split off or sold, a merger or a new accounting rule)"
+    first = gone[0][0].upper() + gone[0][1:]
+    return {**out, "years_apart": True, "whole": whole, "basis_from": {"pl": first_year, "quarters": from_quarter},
+            "basis_gone": f"Not shown: {' and '.join(gone)}. They {why}, so they can't be compared with the ones here.",
+            "basis_said": f"{' and '.join([first, *gone[1:]])} {why}: no growth is worked out from them to the ones after."}
+
+
+def no_growth_from(t: dict, first: int) -> dict:
+    """The source's own row of growth on a year before ("YoY Sales growth") without the twelve months after a change of basis: each of them is over a period on the old one."""
+    odd = {i for i, c in enumerate(t.get("cols") or []) if (m := year_ends.month(c)) is not None and first <= m < first + 12}
+    return {**t, "rows": {k: [None if i in odd else x for i, x in enumerate(v)] if "growth" in str(k).lower() else v for k, v in (t.get("rows") or {}).items()}}
 
 
 def quarters_apart_note(p: dict) -> str:

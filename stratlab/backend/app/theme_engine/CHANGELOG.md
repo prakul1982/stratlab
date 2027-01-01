@@ -23,6 +23,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   on the old one is left out, years and quarters, and the page and the deck say so (data_rules.one_basis, as sec.new_basis does for a US company): Vedanta said "-52.0% on a year before" and -18.9% a
   year over three years, both across its demerger. Of the 183 companies whose pages are kept here 20 change, Tata Motors, Coal India, Siemens, SKF, Quess, Raymond, ABFRL and STL among them. A few per cent apart
   (Ambuja, Shriram Finance, Bajaj Finance): the years stay, with the sentence of 264. ONGC, Oil India and NCL, as far apart in every year, are untouched.
+- Done (the owner's rule: nothing important is removed). The statements' own tables, their files and the kept piece hold every year and quarter again: what is on the other basis stands there with the
+  sentence and no growth over the change; the page's figures, growth rates and the deck use the comparable periods alone ("whole" and "basis_from" of data_rules.one_basis). The source's own "YoY
+  Sales growth" row is blank for the four quarters after a change, which the cut alone had left. All 368 kept Indian pages show as many years and quarters as the source gives.
 - Done (combined companies: REalloys, Hornbeck, Katapult, OPNW, RTB): the words of the business it was before are never said of it, on no page and in no deck (theme_routes.of_former_business).
 - Done (margins): a deck's "Margins and returns" page names the year its figures are of, and is left out where none of them is of the last two years (8 of 229 US decks).
 - Left as it is: "tn" in decks and workbooks, "T" on the app's pages: each place has one family (m, bn, tn; M, B, T). One of them for both is a choice of looks over every page. Amounts under $10 m already

@@ -230,4 +230,36 @@ def test_a_piece_kept_before_the_rule_is_read_by_it_and_its_deck_says_so(monkeyp
     page = screener.told(p | {"basis": "consolidated", "name": "Vedanta Ltd"})
     assert page["restated_note"].startswith("Not shown: the years before Mar 2025 and the quarters before Dec 2024.") and "basis_gone" not in page
     assert keep.piece_of(page, "IN", "VEDL")["years_apart"]
+    assert keep.piece_of(page, "IN", "VEDL")["tables"]["pl"]["cols"] == ["Mar 2023", "Mar 2024", "Mar 2025", "Mar 2026", "TTM"]          # the store keeps every year, its reader the comparable ones
     assert not any(c.isdigit() for c in data_rules.ONE_BASIS_PLAIN)
+
+
+def test_the_statements_keep_every_year_and_take_no_growth_over_the_change(monkeypatch):
+    """The owner: nothing important is removed. Vedanta's and Coal India's ten years were down to two in the statements; the figures that compare years leave them out, the tables don't."""
+    from app import company_tables as T, computed
+    from app.intel import screener
+    sales = [38945, 35541, 35509, 35764, 37634, 17063, 16686, 15754, 16736, 21337, 24609, 24205, 26356]
+    p = india({"Mar 2023": 147308, "Mar 2024": 143727, "Mar 2025": 62717, "Mar 2026": 78437}, sales)
+    p["quarters"]["rows"]["YoY Sales growth"] = [5.0] * 13
+    page = screener.told(p | {"basis": "consolidated", "name": "Vedanta Ltd", "unit": "₹ Cr"})
+    assert page["pl"]["cols"][0] == "Mar 2025" and page["quarters"]["rows"]["YoY Sales growth"][:5] == [None, None, None, None, 5.0]
+    see = {"full": True, "export": True}
+    v = T.statements_view(page, "IN", "VEDL", see, ["consolidated"])
+    rows = {r["label"]: r["values"] for s in v["sections"] for r in s["rows"]}
+    assert v["cols"] == ["Mar 2023", "Mar 2024", "Mar 2025", "Mar 2026"] and v["years_stored"] == 4
+    assert rows["Sales"] == [147308, 143727, 62717, 78437] and rows["Sales growth %"] == [None, -2.4, None, 25.1]
+    q = {r["label"]: r["values"] for r in v["quarters"]["rows"]}
+    assert v["quarters"]["cols"][0] == "Dec 2023" and q["Sales"] == sales[1:] and q["YoY Sales growth"] == [5.0] * 4 + [None] * 4 + [5.0] * 4
+    said = " ".join(v["said"])
+    assert "The years before Mar 2025 and the quarters before Dec 2024 were filed on another basis" in said and "Not shown" not in said
+    # the same from the kept piece, while the source is busy
+    piece = {**screener_piece(page), "fetched_at": "2026-12-30T05:00:00+00:00"}
+    monkeypatch.setattr(computed, "get", lambda *a, **k: {"value": piece})
+    monkeypatch.setattr("app.company_engine.figures.keep.current", lambda *a, **k: True)
+    again = T.statements_view(T.kept_page("VEDL"), "IN", "VEDL", see, ["consolidated"])
+    assert again["cols"] == v["cols"] and again["said"] == v["said"] and {r["label"]: r["values"] for s in again["sections"] for r in s["rows"]} == rows
+
+
+def screener_piece(page):
+    from app.company_engine.figures import keep
+    return keep.piece_of(page, "IN", "VEDL")
