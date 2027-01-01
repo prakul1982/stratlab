@@ -16,7 +16,7 @@ from ...narrative import blurbs as BL
 from ...narrative import text as T
 from .. import refs
 from .. import spec as S
-from .base import (LEADERS, Ctx, by_revenue, counted_layers, counted_members, is_lender_layer, label, largest_companies, of_part, raw, sized_layers,
+from .base import (LEADERS, Ctx, by_revenue, counted_layers, counted_members, groups_apart, is_lender_layer, label, largest_companies, of_part, raw, sized_layers,
                    theme_margin_key, title_fits, usable)
 
 MULTIPLES = 9            # at most this many parts in a page of small multiples (the largest by revenue)
@@ -561,7 +561,8 @@ def bridge(ctx: Ctx) -> DocSection | None:
     if b is None:
         ctx.omit("bridge", "a lenders' theme, or too few companies with revenue, EBITDA and net margins")
         return None
-    return S.section("bridge", "bridge", "Where revenue goes", bridge_headline(ctx), [b])
+    left = groups_apart(ctx)
+    return S.section("bridge", "bridge", "Where revenue goes", bridge_headline(ctx), [b, *([S.words("bridge_left", [{"text": left[0]["text"].lstrip()}, *left[1:]], priority=3)] if left else [])])
 
 
 def bridge_headline(ctx: Ctx) -> list[dict]:

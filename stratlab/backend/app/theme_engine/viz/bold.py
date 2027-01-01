@@ -1018,6 +1018,8 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
     y += t.need_h() + 0.03
     n_said = next((v for lb, v in facts["tiles"] if lb == "Companies counted"), "")
     line = (f"{n_said} companies, one city. " if n_said not in ("", "1") else "") + "Every building is a company, and a bigger building is worth more."
+    best = sorted((i for s in streets for i in s["items"]), key=lambda i: -i["v"])[:5]
+    line += "".join(f" {i['name']} is drawn as large as its {i['own']} business alone." for i in best if i["own"])          # ov266: a part of its value under its name
     t = sc.text(M, y, W, line, 14.5, color=C["dark_muted"], role="about")
     y += t.need_h()
     # the figures' row, over the foot's rule and the line a Free plan's mark takes
@@ -1138,7 +1140,7 @@ def city_of(spec: dict) -> list[dict]:
     for b in sec.get("blocks") or []:
         got = []
         for g in (b.get("meta") or {}).get("groups") or []:
-            its = [{"key": str(i.get("key") or ""), "name": said(i.get("name")), "v": val(i.get("cell")) or 0.0, "display": said(i.get("cell"))}
+            its = [{"key": str(i.get("key") or ""), "name": said(i.get("name")), "v": val(i.get("cell")) or 0.0, "display": said(i.get("cell")), "own": str(i.get("own") or "")}
                    for i in g.get("items") or []]
             its = [i for i in its if i["v"] > 0]
             if its:

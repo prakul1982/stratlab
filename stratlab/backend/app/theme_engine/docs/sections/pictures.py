@@ -13,7 +13,7 @@ from ...narrative import layer_text as LT
 from .. import derived as D
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, layer_name, mostly_lenders, of_part, raw, size_why, theme_margin_key, usable
+from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, groups_apart, is_lender_layer, label, layer_name, mostly_lenders, of_part, raw, size_why, theme_margin_key, usable
 
 DECKS = ("analysis", "guide")
 MAP_MIN = 3              # companies with a market value the map needs
@@ -86,7 +86,8 @@ def streets(ctx: Ctx) -> list[dict]:
         if syms:
             share = f"pic:capshare:{x.def_.id}"
             out.append({"key": x.def_.id, "name": x.def_.name, **({"share": S.ref_cell(m, share)} if refs.usable(m, share) else {}),
-                        "items": [{"key": s, "name": S.name_cell(m, s)["text"], "cell": S.ref_cell(m, refs.in_part(m, s, "cap"))} for s in syms]})
+                        "items": [{"key": s, "name": S.name_cell(m, s)["text"], "cell": S.ref_cell(m, refs.in_part(m, s, "cap")),
+                                   **({"own": own} if (own := refs.own_part(m, s)) else {})} for s in syms]})
     return out
 
 
@@ -232,7 +233,7 @@ def profit_pool(ctx: Ctx) -> tuple[list[dict], object] | None:
     n, of = refs.value(m, "pic:opn"), refs.value(m, "pic:opof")
     lead = [t("The wider a block, the more its companies sell; the taller, the more of each sale they keep; its area is their operating profit "
               "(EBITDA)."), *([t(" Drawn from the "), S.ref_cell(m, "pic:opn"), t(" of "), S.ref_cell(m, "pic:opof"),
-                               t(" companies that file both figures.")] if n != of else [])]
+                               t(" companies that file both figures.")] if n != of else []), *groups_apart(ctx)]
     none = [S.layer_cell(m, x.def_.id) for x in m.layers if x.members and x.def_.id not in got]
     foot = [t("Not drawn, no company with both figures: "), *commas(none), t(".")] if none else []
     b = S.visual("profit_pool", "profit_pool", "Who makes the operating profit", {"parts": parts, "lead": lead, "foot": foot},
@@ -276,6 +277,7 @@ def economics_table(ctx: Ctx, table):
     if few := [layer_name(ctx, x) for x in small_parts(ctx) if x not in mixed]:
         words += " Not shown, with too few companies for a median: " + (", ".join(few[:-1]) + " and " + few[-1] if len(few) > 1 else few[0]) + "."
     words += "".join(f" {layer_name(ctx, x.def_.id)} holds several businesses and has no median." for x in m.layers if x.def_.id in mixed and x.members)
+    words += "".join(z["text"] for z in groups_apart(ctx))
     return _behind(table.model_copy(update={"columns": cols, "rows": rows, "span": 12, "how_to_read": words, "excluded_note": words}),
                    H.for_section("economics", m))
 
@@ -382,6 +384,8 @@ def part(ctx: Ctx, x) -> DocSection | None:
         lead += [t("; the median return on assets is " if keys[0] == "roa" else f"; the median {label(keys[0]) if label(keys[0])[1:2].isupper() else label(keys[0]).lower()} is "), S.ref_cell(m, med)]
     lead.append(t("."))
     lead += by_business(ctx, ordered[:SHARE_ROWS], " is in it by ", " are in it by ")
+    if own := sum(1 for s in ordered[:SHARE_ROWS] if refs.own_part(m, s)):          # (₹36,279 cr of cigarettes beside the margin and the value of all of ITC)
+        lead.append(t(" Its other figures here are the whole group's." if own == 1 else " Their other figures here are the whole groups'."))
     others = refs.value(m, f"pic:others:{lid}")
     ring = [t("Light ring: the other "), S.ref_cell(m, f"pic:others:{lid}"), t(" company" if others == 1 else " companies")] if others and others > 1 else \
         [t("Light ring: the other company")] if others == 1 else []

@@ -339,6 +339,21 @@ def of_part(ctx: "Ctx", lid: str, what: str, named: bool = True, some: dict | No
             T.fill(", " + LT.counted_whole(ctx.model, lid), ctx.model) or [{"text": ", " + LT.WHOLE}])]
 
 
+def groups_apart(ctx: "Ctx", margins: bool = True) -> list[dict]:
+    """ov266 (FMCG: "67.5% of the operating profit comes from" two parts, ITC's cigarettes in none of it and the page silent): the groups counted by one of their businesses,
+    whose margins are the whole group's, said on every page of margins and profits that leaves them out (`margins` false: a page of whole companies' sales). [] where there is none."""
+    some = [s for x in ctx.model.layers for s in x.members if refs.own_part(ctx.model, s)]
+    if not some:
+        return []
+    names = [z for i, s in enumerate(some) for z in ([{"text": " and " if i == len(some) - 1 else ", "}] if i else []) + [S.name_cell(ctx.model, s)]]
+    one = len(some) == 1
+    if not margins:
+        return [{"text": " "}, *names, {"text": f" is left out: only its {refs.own_part(ctx.model, some[0])} business is counted in the theme." if one else
+                                        " are left out: only one business of each is counted in the theme."}]
+    return [{"text": " "}, *names, {"text": f" is left out: the margins on file are the whole group's, not its {refs.own_part(ctx.model, some[0])} business's." if one else
+                                    " are left out: the margins on file are those of the whole groups, not of the businesses counted."}]
+
+
 def title_fits(spans: list[dict]) -> bool:
     """Whether a page's title stands on its two lines."""
     from ...layout import measure as ms

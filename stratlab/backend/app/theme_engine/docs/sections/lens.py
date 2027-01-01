@@ -20,7 +20,7 @@ from ...narrative import headlines as H
 from ...narrative import text as T
 from .. import refs
 from .. import spec as S
-from .base import Ctx, count_spans, counted_layers, mostly_lenders, raw, usable
+from .base import Ctx, count_spans, counted_layers, groups_apart, mostly_lenders, raw, usable
 
 FAMILY_NAMES = {"banks": "Banks", "nbfc": "Non-bank lenders", "insurance": "Insurers", "it_services": "IT services", "pharma": "Pharmaceuticals",
                 "hospitals": "Hospitals", "fmcg": "Consumer staples", "autos": "Automobiles", "chemicals": "Chemicals", "power": "Power",
@@ -295,6 +295,8 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
                             ("Segment mix: " if seg["basis"] == "reported" else "The parts by kind of business: ") + family_name(m.lens.family),
                             {"items": items, "basis": seg["basis"], "family": m.lens.family, "coverage": cov["spans"]},
                             TREEMAP_HOW[seg["basis"]] if kind == "treemap" else how, priority=3, span=6))
+        if seg["basis"] == "layers" and (left := groups_apart(ctx, margins=False)):
+            out.append(S.words(f"{prefix}segment_left", [{"text": left[0]["text"].lstrip()}, *left[1:]], priority=3, span=6))
     elif not out:
         out.append(S.words(f"{prefix}segment_mix", [{"text": "Segment mix: " + NOT_DISCLOSED + ". No company of the family has a segment "
                                                              "split stored, and the parts do not map onto the family's segments."}],

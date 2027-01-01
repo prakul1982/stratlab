@@ -320,3 +320,35 @@ def test_a_companys_share_of_a_part_says_it_is_of_its_companies_counted_whole():
                 assert B.title_fits(sec.headline_spans), sec.headline
                 seen += 1
     assert seen > 3
+
+
+def test_a_page_that_leaves_out_a_group_counted_by_a_business_says_so(grouped):
+    """"67.5% of the operating profit comes from" two parts, the page silent that the cigarettes of ITC were in none of it: the margins on file are the whole group's."""
+    from app.theme_engine.docs.sections import base as B
+    from app.theme_engine.viz import bold
+    model, syms = grouped
+    def said(s):
+        return " ".join(z["text"] for z in _spans(s.model_dump()["blocks"]))
+    one, none = _small(segs={0: 25.0})[0], _small()[0]
+    pages = {k: {s.id: said(s) for s in S.DocSpec.model_validate(_spec(m, "analysis")).sections} for k, m in (("two", model), ("one", one), ("none", none))}
+    for k in ("economics", "bridge"):
+        assert "are left out: the margins on file are those of the whole groups" in pages["two"][k]
+        assert "is left out: the margins on file are the whole group's, not its Steel business's." in pages["one"][k]
+        assert "margins on file" not in pages["none"][k]
+    assert "Its other figures here are the whole group's." in pages["one"]["layer:a"] and "whole group" not in pages["one"]["layer:b"] + pages["none"]["layer:a"]
+    line = lambda m: "".join(x["text"] for x in B.groups_apart(B.Ctx(model=m, kind="analysis"), margins=False))
+    assert line(one).endswith(" is left out: only its Steel business is counted in the theme.") and line(none) == ""
+    # the cover draws that business alone under the company's name
+    facts = {"name": "Metals", "kicker": "", "foot": "", "tiles": [("Companies counted", "8")]}
+    for m, n in ((_small(segs={0: 90.0})[0], 1), (none, 0)):
+        assert " ".join(files.page_text(bold.skyline(_spec(m, "analysis"), facts)).split()).count("is drawn as large as its Steel business alone.") == n
+
+
+def _spans(x):
+    """Every piece of text of a page, in its order."""
+    if isinstance(x, dict):
+        if isinstance(x.get("text"), str):
+            yield x
+        x = list(x.values())
+    for z in x if isinstance(x, list) else []:
+        yield from _spans(z)

@@ -19,6 +19,7 @@ and what its artifacts now hold differently. A test checks that every current ve
   theirs, "counted whole". The marks at the back are those the document prints, in the workbook too; the measures explained there are those with a figure, the rest named in one line; the measures page's
   title counts the measures its own page lists ("2 of the 12 main measures", over a table of two).
   A company's share of a part is said "of the sales of the companies in it, counted whole", in the part's title and the company's own (a title too long for it gives the share a sentence on the page).
+  A page of margins, profits or whole sales that leaves out a group counted by one of its businesses says so, and why; the part's page and the cover say which of its figures are the whole group's.
 - 2027-01-01: lens 11, narrative 9. The findings and titles say "its companies' ... revenue, counted whole"; no part of several businesses is named as the largest; the count of the main measures is kept beside the
   count of all.
 - 2027-01-01: layout 21. No title leaves one word alone on its last line.
