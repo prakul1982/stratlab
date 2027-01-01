@@ -370,7 +370,8 @@ def build(kind: str, profile: dict, ctx: dict | None = None) -> tuple[str, str, 
         cur = inv.get("currency") or "INR"
         amount = kit.money(total, cur, 2) if isinstance(total, (int, float)) else "See the invoice"
         return _compose(f"Receipt: StratLab {plan} plan", [
-            f"Thanks for your payment. You're on the {plan} plan, billed {period}.",
+            f"Thanks for your payment. You're on the {plan} plan" + (f" for one {once}. It was a one-time payment: nothing renews and there is nothing to cancel."
+                                                                     if (once := str(ctx.get("period")).partition("_once")[0]) != str(ctx.get("period")) else f", billed {period}."),
             f"Invoice number {inv.get('number') or ''}. It is saved in Account, where you can print it or save it as a PDF."], ("See your invoices", "/account"),
             transactional=tx, label="Receipt", extra=receipt_blocks(inv),
             tiles=[kit.Tile("Amount paid", amount), kit.Tile("Date", kit.fmt_date(inv["date"]) if inv.get("date") else "–")])

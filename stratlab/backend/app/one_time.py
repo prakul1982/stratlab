@@ -16,6 +16,12 @@ def create_order(client, amount: int, receipt: str, notes: dict, key: str, keep:
     return order
 
 
+def window(order: dict) -> dict:
+    """What the page needs beside the order to open Cashfree's window; nothing for Razorpay's."""
+    from . import cashfree
+    return {"provider": "cashfree", "session": order["session"], "mode": "sandbox" if cashfree.mode() == "test" else "production"} if order.get("session") else {}
+
+
 def paid(payment: dict | None, order_id: str, amount: int) -> bool:
     """The payment is this order's, for exactly the amount asked, in rupees, and through."""
     return (isinstance(payment, dict) and payment.get("order_id") == order_id and payment.get("status") in PAID

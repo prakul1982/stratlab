@@ -62,9 +62,9 @@ def a_share(x: Any) -> str:
 HOW = {"value_map": "A box is a company, as large as its market value, inside its part's box.",
        "profit_pool": "A block is a part: as wide as its sales, as tall as what it keeps of them, so its area is its operating profit.",
        "year_bubbles": "A circle is a company, as large as its market value, placed by its return over the past year.",
-       "part_share": "The circle is the largest company's share of the part's sales; a row is a company.",
+       "part_share": "The circle is the largest company's share of the sales of the companies in the part, counted whole; a row is a company.",
        "price_profit": "The line is the share price; under it, a column is a year's net profit.",
-       "parts_flow": "A band is a part, as thick as its sales.",
+       "parts_flow": "A band is a part, as thick as the sales of the companies in it, counted whole.",
        "hundred_note": "The note is what customers pay; a cut is as wide as the cost it goes on.",
        "year_dial": "A quarter's slice is as large as its share of a year's sales.",
        # rel247: the company deck's (viz/bold_account)
@@ -588,7 +588,7 @@ def part_share(rows: list[dict], *, w: float, h: float, title: str = "", how: st
     sc.line(x0, y, x1, y, tk.C["ink2"], 0.75, role="rule")
     y += 0.07
 
-    base = f"the {said(whole)}" if short and said(whole) else "the part's"          # ov r1: a total that lacks some of the part's companies is no whole of the part
+    base = f"the {said(whole)}" if short and said(whole) else "the companies' together"          # ov r1: a total that lacks some of the part's companies is no whole of the part
 
     def words(r_):
         s = f"{said(r_.get('sales'))} of {noun}" if val(r_.get("sales")) is not None else f"No {noun} figure"
@@ -1018,6 +1018,8 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
     y += t.need_h() + 0.03
     n_said = next((v for lb, v in facts["tiles"] if lb == "Companies counted"), "")
     line = (f"{n_said} companies, one city. " if n_said not in ("", "1") else "") + "Every building is a company, and a bigger building is worth more."
+    best = sorted((i for s in streets for i in s["items"]), key=lambda i: -i["v"])[:5]
+    line += "".join(f" {i['name']} is drawn as large as its {i['own']} business alone." for i in best if i["own"])          # ov266: a part of its value under its name
     t = sc.text(M, y, W, line, 14.5, color=C["dark_muted"], role="about")
     y += t.need_h()
     # the figures' row, over the foot's rule and the line a Free plan's mark takes
@@ -1138,7 +1140,7 @@ def city_of(spec: dict) -> list[dict]:
     for b in sec.get("blocks") or []:
         got = []
         for g in (b.get("meta") or {}).get("groups") or []:
-            its = [{"key": str(i.get("key") or ""), "name": said(i.get("name")), "v": val(i.get("cell")) or 0.0, "display": said(i.get("cell"))}
+            its = [{"key": str(i.get("key") or ""), "name": said(i.get("name")), "v": val(i.get("cell")) or 0.0, "display": said(i.get("cell")), "own": str(i.get("own") or "")}
                    for i in g.get("items") or []]
             its = [i for i in its if i["v"] > 0]
             if its:

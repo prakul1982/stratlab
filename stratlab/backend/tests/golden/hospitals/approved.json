@@ -449,7 +449,7 @@
   ],
   "PPLPHARMA": [
    "adjacent",
-   "Contract research and life-science services",
+   "Other companies",
    "high"
   ],
   "PREVEST": [
@@ -630,6 +630,12 @@
    "members": 0,
    "name": "Distribution and trading",
    "role": "adjacent"
+  },
+  {
+   "id": "other",
+   "members": 0,
+   "name": "Other companies",
+   "role": "core"
   }
  ],
  "membership_by": [

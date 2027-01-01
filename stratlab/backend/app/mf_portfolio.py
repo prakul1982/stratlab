@@ -55,6 +55,7 @@ FILES_MONTHS = 36                  # month-ends of file addresses kept a house
 STATUS_KEY = "mfport:status"       # {source: {"try", "ok", "error", "listing"}}
 MAX_AGE = 12 * 3600                # the portfolio page is looked at again after this long
 RETRY = 3600
+REFUSED_WAIT = 7 * 86400           # a house whose site turns programs away (401 or 403) is asked again a week later, not every 12 hours
 PAUSE = 2.0
 TIMEOUT = 90.0
 MAX_FILE = 40 * 1024 * 1024        # a month's workbook or zip
@@ -738,13 +739,20 @@ def refresh_source(src: str, force: bool = False) -> int:
     cfg = SOURCES[src]
     d = _load(src)
     now = time.time()
+    off = float(((status().get("sources") or {}).get(src) or {}).get("refused") or 0)
+    if off and not force and now - off < REFUSED_WAIT:
+        _note(src, **{"try": now})
+        return 0
     try:
         links = cfg["links"](listing_of(cfg), cfg["page"])
         if not links:
             raise ValueError("no monthly portfolio link found on the page")
     except Exception as e:
         print("fund portfolio page unavailable:", src, type(e).__name__)
-        _note(src, **{"try": now, "error": f"{type(e).__name__}: {str(e)[:200]}"})
+        no = isinstance(e, httpx.HTTPStatusError) and e.response.status_code in (401, 403)
+        _note(src, **{"try": now, "refused": now if no else None,
+                      "error": "Its site doesn't let programs read its files now. The months already read stay, and it is asked again in a week." if no
+                               else f"{type(e).__name__}: {str(e)[:200]}"})
         return 0
     keep_files(src, links)
     newest = sorted(links)[-NEW_MONTHS:]
@@ -783,7 +791,7 @@ def refresh_source(src: str, force: bool = False) -> int:
         store_books(src, m, links[m][0], merged["books"], not failed)
         _save(src)
         read += 1
-    _note(src, **{"try": now, "ok": time.time(), "error": "; ".join(errors) or None, "listing": newest})
+    _note(src, **{"try": now, "ok": time.time(), "error": "; ".join(errors) or None, "refused": None, "listing": newest})
     return read
 
 

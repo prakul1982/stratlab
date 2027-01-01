@@ -8,6 +8,7 @@ Ids (what a cell's or span's "ref" holds):
 - "co:<SYM>:<key>": one company's figure as the model holds it (its state prints: n.m., n.a., n.c.),
   "co:<SYM>:<key>:note": the note of a marked figure, "co:<SYM>:close", "co:<SYM>:close_date",
   "co:<SYM>:share:<layer id>" (its share of its layer's revenue, model.lens.peer_shares);
+- "co:<SYM>:counted:<revenue|cap>": what the totals take for a company counted by one of its businesses (model/build.by_segment);
 - "header:prices_as_of" | "header:figures_as_of": the model's dates;
 - "model:layers": the layers shown; "model:layers:counted": those with a company counted; "model:listed": members listed, never counted; "model:listed:<layer id>": those of one layer;
   "model:abroad": the companies counted that are based abroad and listed in the US;
@@ -220,6 +221,13 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
             lid = key.split(":", 1)[1]
             got = next((x["share"] for x in model.lens.peer_shares.get(lid) or [] if x.get("symbol") == sym), None)
             return Resolved(got, "pct")
+        if key in ("counted:revenue", "counted:cap"):
+            from ..model.build import by_segment
+            got = by_segment(model).get(sym)
+            if got is None:
+                raise UnknownRef(ref)
+            v = got[1 if key == "counted:revenue" else 2]
+            return Resolved(v, "amt", "ok" if v is not None else "unavailable", _amount_unit(model))
         from ..figures import marks
         if key.endswith(":note"):                   # f4 round 2: the note printed with a marked figure ("co:<SYM>:<key>:note")
             fv = company_figure(model, sym, key[:-5])
@@ -293,6 +301,21 @@ def value(model: ThemeModel, ref: str):
         return resolve(model, ref).value
     except UnknownRef:
         return None
+
+
+def own_part(model: ThemeModel, sym: str) -> str:
+    """The business of a group its part counts it by ("" for a company counted whole)."""
+    mc = model.companies.get(sym)
+    if mc is None or mc.decision.role != "conglomerate_segment":
+        return ""
+    from ..model.build import by_segment
+    return (by_segment(model).get(sym) or ("",))[0]
+
+
+def in_part(model: ThemeModel, sym: str, key: str) -> str:
+    """The id of what a company brings to its part's revenue or market value ("revenue" | "cap"): its own figure, or the amount of the one business it is counted
+    by. Whatever is set against its part's total reads this (a group's ₹78,869 cr of sales stood beside "73.5%" of a part of ₹49,329 cr)."""
+    return f"co:{sym}:counted:{key}" if own_part(model, sym) else f"co:{sym}:{key}"
 
 
 def usable(model: ThemeModel, ref: str) -> bool:

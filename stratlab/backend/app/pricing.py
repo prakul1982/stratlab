@@ -218,7 +218,8 @@ def _saved() -> dict:
 def table() -> dict:
     """{code: {symbol, name, basic, pro, basic_year, pro_year, charged_in}} with the admin's changes applied.
     `charged_in` is the currency the card is actually charged in for that row (its own, or rupees)."""
-    saved, out = _saved(), {}
+    from . import cashfree
+    saved, out, rupees = _saved(), {}, cashfree.on()          # through Cashfree every price is charged in rupees
     for code, row in defaults().items():
         mine = saved.get(code) or {}
         row = {**row, **{k: v for k, v in mine.items() if k in FIELDS + PLAN_FIELDS},
@@ -226,7 +227,7 @@ def table() -> dict:
         if code == "INR":                                  # rupee prices are plans.py's, charged on the main plans
             row.update({f: PLANS[f.split("_")[0]]["price" + ("_year" if f.endswith("_year") else "")] for f in FIELDS})
         symbol, name = CURRENCIES[code][:2]
-        own = code == "INR" or (row.get("plan_basic") and row.get("plan_pro"))
+        own = code == "INR" or not rupees and (row.get("plan_basic") and row.get("plan_pro"))
         # `converted`: the amount is the rupee charge (GST included) at today's rate, rounded, so Plans can say so; a
         # fixed price (dollars, euros, pounds) or one the admin typed in isn't (R7O-008)
         row["converted"] = bool(code != "INR" and code not in FIXED and row["auto"] and row.get("rate"))
@@ -238,7 +239,7 @@ def table() -> dict:
         # "default" is the fixed price set on FIXED_ON, "owner" one typed in Admin, "follows" one that follows the rupee price
         row["price_set"] = "owner" if not row["auto"] else "default" if code in FIXED else "follows"
         out[code] = {**row, "symbol": symbol, "name": name, "charged_in": code if own else "INR",
-                     "yearly_charged_in": code if code == "INR" or (row.get("plan_basic_year") and row.get("plan_pro_year")) else "INR"}
+                     "yearly_charged_in": code if code == "INR" or not rupees and (row.get("plan_basic_year") and row.get("plan_pro_year")) else "INR"}
     return out
 
 
@@ -319,7 +320,8 @@ def save(changes: dict) -> dict:
 def plan_id(currency: str, plan: str, period: str) -> str | None:
     """The Razorpay plan to subscribe to for this currency, or None to use the rupee plan. As in table(), the currency's
     own plan is used only when both its plans for the period exist."""
-    if currency in (None, "", "INR"):
+    from . import cashfree
+    if currency in (None, "", "INR") or cashfree.on():        # Cashfree: every price is charged in rupees
         return None
     row, suffix = table().get(currency) or {}, "_year" if period == "year" else ""
     if not (row.get(f"plan_basic{suffix}") and row.get(f"plan_pro{suffix}")):
@@ -329,7 +331,10 @@ def plan_id(currency: str, plan: str, period: str) -> str | None:
 
 def all_plan_ids() -> dict[str, tuple[str, str, str]]:
     """{plan id: (currency, plan, period)} for every currency's plans, so a renewal can be matched to its plan."""
+    from . import cashfree
     out = {}
+    if cashfree.on():
+        return out
     for code, row in table().items():
         for plan in ("basic", "pro"):
             for period, suffix in (("month", ""), ("year", "_year")):

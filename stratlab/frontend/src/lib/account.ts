@@ -25,17 +25,19 @@ export const EMAIL_LINK_NOTE = "Sign-in is with Google now: Continue with Google
 
 /** How the paid plan runs, as Account shows it:
  * - "given": the site owner gave it by hand; it has an end date or none, and there is nothing to renew or cancel;
+ * - "once": bought for one payment: it ends by itself, with nothing to cancel;
  * - "cancelled": a subscription that ends at the period's end;
  * - "renews": a subscription that renews;
  * - "viewing": the owner's "View as": the plan is only a preview, so nothing is billed, changed or cancelled;
  * - "free": no paid plan. */
-export type PlanRun = "given" | "cancelled" | "renews" | "viewing" | "free";
+export type PlanRun = "given" | "once" | "cancelled" | "renews" | "viewing" | "free";
 
 export function planRun(me: Pick<Me, "plan" | "paid_plan" | "billing" | "view_as">): PlanRun {
   const paid = me.paid_plan ?? me.plan;
   if (paid === "free") return "free";
   if (me.view_as) return "viewing";
   if (me.billing.given_by_owner) return "given";
+  if (me.billing.one_payment) return "once";
   return me.billing.cancel_at_period_end ? "cancelled" : "renews";
 }
 
@@ -124,7 +126,7 @@ export function planRow(me: Pick<Me, "plan" | "paid_plan" | "billing" | "view_as
   if (run === "free" || run === "viewing") return null;
   if (run === "given") return ["Given by StratLab", end ? `Until ${dateOnly(end)}` : "No end date"];
   if (!end) return null;
-  return [run === "cancelled" ? "Ends on" : "Renews on", dateOnly(end)];
+  return [run === "renews" ? "Renews on" : "Ends on", dateOnly(end)];
 }
 
 /** Free after its 5-market-day trial: the server stops a Free person's paper sessions within a minute, and a new one

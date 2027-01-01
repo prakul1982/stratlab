@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { CANCEL_NOTE, DATA_LINE, TRUST_LINE } from "../content/trust";
+import { CANCEL_NOTE as RENEWS_NOTE, DATA_LINE, ONE_PAYMENT_NOTE, TRUST_LINE } from "../content/trust";
+import { PayPhone } from "../components/PayPhone";
+import { openCheckout, type OneTimeOrder } from "../lib/checkout";
+import { ONE_TIME_LINE, oneTimePlans } from "../lib/offerCore";
+import { goodPhone, phoneTyped } from "../lib/payPhone";
+import { useSettleOrder } from "../lib/settleOrder";
 import { changeDay, graceLine } from "../lib/freeChange";
 import { AccountWait } from "../components/AccountWait";
 import { Badge, Card, CardHead, ConfirmDialog, Disclosure, FieldGroup, FormGrid, Notice, PageHeader, Seg } from "../components/kit";
@@ -56,6 +61,10 @@ export function PlansPage() {
   const usd = usdRowOf(pricing), cur = usd ? pc.cur : "INR", usdOn = usdCheckoutOn();
   // one answer for what's on sale today (plans.offer_state): /me's, else the public one the landing page reads
   const offer = me?.offer ?? pricing?.offer ?? null;
+  // Release 266: with Cashfree a plan is one payment for a month or a year, and the payer's mobile number is asked for
+  const oneTime = oneTimePlans(offer), CANCEL_NOTE = oneTime ? ONE_PAYMENT_NOTE : RENEWS_NOTE;
+  const [noPhone, setNoPhone] = useState(false);
+  useSettleOrder();
   const billing = offer ? canBuy(offer) : me?.billing_enabled !== false;
   const yearlyOk = offer ? offer.yearly : !!me?.yearly_enabled;
   const intro = pricingIntro(offer, LIMITS.pro, "app");
@@ -114,13 +123,28 @@ export function PlansPage() {
       // the rupee plan, as before, unless dollar checkout is switched on and the server has the USD plans for this period (lib/priceCurrency)
       const currency = checkoutCur(cur, usd, period, usdOn);
       // price102: the offer this page showed (null: the standard price); the server refuses with 409 when checkout would charge another
-      const d = await api<{ subscription_id: string; key_id: string; email: string; currency: string }>("/billing/subscribe", { method: "POST", body: { plan, period, currency, offer: offerFor(plan, period) } });
+      const d = await api<{ subscription_id: string; key_id: string; email: string; currency: string } & Partial<OneTimeOrder>>("/billing/subscribe", { method: "POST",
+        ...(oneTime ? { body: { plan, period, currency, offer: offerFor(plan, period), phone: goodPhone(phoneTyped()) } } : { body: { plan, period, currency, offer: offerFor(plan, period) } }) });
       // the server charges another currency than the one this page confirmed (its USD plans changed meanwhile): no payment window
       // with an amount the page didn't show
       if (d.currency && d.currency !== currency) { notify("The prices changed just now. Check the amount on the plan again, then subscribe."); setBusy(null); return; }
-      await loadRazorpay();
       // "checkout started" is the server's now (POST /billing/subscribe, conv101 T3); closing the window or a failed payment is told to it here
       const told = (event: "dismissed" | "failed") => { void api("/billing/checkout-event", { method: "POST", body: { event, plan, period } }).catch(() => undefined); };
+      if (d.provider === "cashfree") {
+        await openCheckout(d as OneTimeOrder, planName(plan), {
+          onPaid: async () => {
+            try {
+              const r = await api<{ paid: boolean }>("/billing/order/settle", { method: "POST", body: { order_id: d.order_id } });
+              await refreshMe();
+              notify(r.paid ? `You're on ${planName(plan)} now.` : "Nothing was paid yet. If money left your account, the plan turns on within a few minutes.");
+            } catch (e) { fail(e); } finally { setBusy(null); }
+          },
+          onClosed: () => { told("dismissed"); setBusy(null); },
+          onFailed: (why) => { told("failed"); notify(`Payment failed: ${why}`); setBusy(null); },
+        });
+        return;
+      }
+      await loadRazorpay();
       const rz = new window.Razorpay({
         // the payment window's name carries the plan and the period (R6V-009)
         key: d.key_id, subscription_id: d.subscription_id, name: `StratLab · ${planName(plan)}, ${period === "year" ? "yearly" : "monthly"}`,
@@ -171,6 +195,7 @@ export function PlansPage() {
    * the others buy it. */
   const action = (p: PlanId, cur: boolean) => {
     const has = paid && RANK[p] <= RANK[paid as PlanId];
+    if (cur && me?.billing?.pay_again && billing && !paused && !viewAs) return <button className="btn k-plan-btn" disabled={!!busy} onClick={() => ask(p as "basic" | "pro")} data-testid="plan-again">{busy === p ? "Opening checkout…" : "Add more time"}</button>;
     if (cur) return <Link className="btn outline k-plan-btn" to="/account">Manage in Account</Link>;
     // the current plan isn't known until /me answers: no "Upgrade to Pro" for a Pro reader meanwhile
     if (!me) return <button className="btn outline k-plan-btn" disabled>Checking your plan…</button>;
@@ -291,7 +316,7 @@ export function PlansPage() {
             <li>{gst ? "Rupee prices include 18% GST, and every payment gets a GST invoice in Account." : "The price shown is all you pay: no GST is added. Every payment gets an invoice in Account."}</li>
             {/* LIVE20B-004 (auto105): the standard yearly prices are the regular ones after the founding offer */}
             {founding?.regular && <li data-testid="regular-yearly">{founding.regular}{cur === "USD" && founding.inr_only ? ` ${founding.inr_only}` : ""}</li>}
-            <li>Paid plans renew each month or year until you cancel, any time from Account. By subscribing you agree to the <Link className="link" to="/terms">terms</Link> and the <Link className="link" to="/refunds">cancellation and refund policy</Link>.</li>
+            <li>{oneTime ? ONE_TIME_LINE : "Paid plans renew each month or year until you cancel, any time from Account."} By subscribing you agree to the <Link className="link" to="/terms">terms</Link> and the <Link className="link" to="/refunds">cancellation and refund policy</Link>.</li>
           </>
         ) : finePrint(offer, { currency: "INR", inRupees: false, inRupeesYear: false,
           charged: { basic: `₹${rupees("basic", "month").toLocaleString("en-IN")}`, pro: `₹${rupees("pro", "month").toLocaleString("en-IN")}` }, gst }).map((t) => <li key={t}>{t}</li>)}
@@ -303,14 +328,16 @@ export function PlansPage() {
       </Card>
       <LegalLinks blog />
       {switching && !paused && (
-        <ConfirmDialog title={paid !== "free" && me ? `Switch to ${planName(switching)}?` : `Subscribe to ${planName(switching)}?`}
+        <ConfirmDialog title={paid === switching ? `Add more time on ${planName(switching)}?` : paid !== "free" && me ? `Switch to ${planName(switching)}?` : `Subscribe to ${planName(switching)}?`}
           confirmLabel={`Continue to payment · ${chargeAmount(switching)}`} danger={false}
-          onClose={() => setSwitching(null)} onConfirm={() => { const p = switching; setSwitching(null); void subscribe(p); }}>
+          onClose={() => setSwitching(null)} onConfirm={() => { if (oneTime && !goodPhone(phoneTyped())) { setNoPhone(true); return; } const p = switching; setSwitching(null); void subscribe(p); }}>
           <span data-testid="plan-confirm">
-            {planName(switching)} plan, billed {period === "year" ? "yearly" : "monthly"}: {chargeWords(switching)}. It renews automatically
-            each {period} until you cancel, any time from Account. {paymentWindowLine(planName(switching), period, checkoutCur(cur, usd, period, usdOn))}
-            {paid !== "free" && me && !given ? ` ${switchEndsNote(planName(paid as PlanId))}` : ""}
+            {oneTime ? <>{planName(switching)} plan for one {period}: {chargeWords(switching).replace(`, every ${period}`, "")}. It is one payment: nothing renews, and {paid === switching ? `the ${period} is added to the time you have left` : "the plan ends by itself on its date"}.</>
+              : <>{planName(switching)} plan, billed {period === "year" ? "yearly" : "monthly"}: {chargeWords(switching)}. It renews automatically
+            each {period} until you cancel, any time from Account. {paymentWindowLine(planName(switching), period, checkoutCur(cur, usd, period, usdOn))}</>}
+            {oneTime && paid === switching ? "" : paid !== "free" && me && !given ? ` ${switchEndsNote(planName(paid as PlanId))}` : ""}
           </span>
+          {oneTime && <PayPhone missing={noPhone} />}
         </ConfirmDialog>
       )}
     </div>

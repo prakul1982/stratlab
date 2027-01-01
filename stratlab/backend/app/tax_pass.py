@@ -92,7 +92,7 @@ def create_order(profile: dict, client, key_id: str, today: date | None = None) 
     order = one_time.create_order(client, AMOUNT, f"taxpass-{uid[:12]}-{int(datetime.now(timezone.utc).timestamp())}",
                                   {"user_id": uid, "kind": "tax_pass", "until": end.isoformat()}, ORDER, uid)
     return {"order_id": order["id"], "key_id": key_id, "amount": AMOUNT, "currency": "INR", "email": profile.get("email"),
-            "name": "StratLab", "description": f"{NAME}: tax tools until {end:%-d %b %Y}", "until": end.isoformat()}
+            "name": "StratLab", "description": f"{NAME}: tax tools until {end:%-d %b %Y}", "until": end.isoformat(), **one_time.window(order)}
 
 
 def _paid(payment: dict | None, order_id: str) -> bool:
@@ -106,7 +106,7 @@ def verify(profile: dict, order_id: str, payment_id: str, signature: str, client
     client.utility.verify_payment_signature({"razorpay_order_id": order_id, "razorpay_payment_id": payment_id, "razorpay_signature": signature})
     payment = client.payment.fetch(payment_id)
     if not _paid(payment, order_id):
-        raise PassError("Razorpay hasn't confirmed that payment yet. If money left your account, the pass turns on within a few minutes.")
+        raise PassError("The payment isn't confirmed yet. If money left your account, the pass turns on within a few minutes.")
     return grant(profile, payment)
 
 

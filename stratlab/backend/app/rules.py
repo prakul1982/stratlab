@@ -16,10 +16,10 @@ from .email_kit import inr as _inr
 
 # the day each area was last checked against its official sources
 REVIEWED = {
-    "trading_costs": "2026-10-05",
-    "tax": "2026-10-05",
-    "interest_rates": "2026-10-05",
-    "market_rules": "2026-10-05",
+    "trading_costs": "2027-01-01",
+    "tax": "2027-01-01",
+    "interest_rates": "2027-01-01",
+    "market_rules": "2027-01-01",
     "surveillance": "2026-10-04",
 }
 AREAS = {
@@ -91,7 +91,7 @@ def registry() -> list[dict]:
     add("nse_opt", "trading_costs", "NSE transaction charge with IPFT, equity options", _crore(C.IN_OPTIONS["exchange"]) + " of premium",
         "engine/costs.py IN_OPTIONS", nse_tx, "2026-03-01")
     add("bse_opt", "trading_costs", "BSE transaction charge, SENSEX and BANKEX options", _crore(C.IN_BSE_OPTIONS["exchange"]) + " of premium",
-        "engine/costs.py IN_BSE_OPTIONS", "https://www.bseindia.com/static/members/TFEquity.aspx", "2024-10-01")
+        "engine/costs.py IN_BSE_OPTIONS", "BSE notice 20261217-22 of 17 Dec 2026 (₹3,250 before); https://www.bseindia.com/static/members/TFEquity.aspx", "2027-01-01")
     add("mcx_tx", "trading_costs", "MCX transaction charge", f"futures {_crore(C.IN_MCX_FUTURES['exchange'])}, options {_crore(C.IN_MCX_OPTIONS['exchange'])} of premium",
         "engine/costs.py IN_MCX_*", "https://www.mcxindia.com (transaction charges circular, Oct 2024)", "2024-10-01")
     add("cds_tx", "trading_costs", "NSE currency transaction charge", f"futures {_crore(C.IN_CDS_FUTURES['exchange'])}, options {_crore(C.IN_CDS_OPTIONS['exchange'])} of premium",
@@ -190,9 +190,10 @@ def registry() -> list[dict]:
         "2026-10-05")
 
     # ---- market rules
+    frm, limits, circular = O.freezes()
     add("freeze", "market_rules", "Index quantity freeze limits",
-        ", ".join(f"{k} {v:,}" for k, v in O.FREEZE.items()) + f" (from {O.FREEZE_FROM})", "options/data.py FREEZE",
-        "https://nsearchives.nseindia.com/content/circulars/FAOP76693.pdf (NSE/FAOP/76693, 1 Oct 2026)", O.FREEZE_FROM)
+        ", ".join(f"{k} {v:,}" for k, v in limits.items()) + f" (from {frm})", "options/data.py FREEZES",
+        f"https://nsearchives.nseindia.com/content/circulars/{circular.split(',')[0].replace('NSE/FAOP/', 'FAOP')}.pdf ({circular})", frm)
     add("lots", "market_rules", "F&O lot sizes and expiries", "read from the broker's instrument list every day (not hard-coded); "
         "NSE weekly expiry Tuesday, BSE Thursday since 1 Sep 2025", "options/data.py",
         "SEBI circular 26 May 2025 on expiry days")
@@ -250,6 +251,8 @@ def settled(area: str, day: str, what: str) -> bool:
         return min(C.US_FINRA) <= int(day[:4]) <= max(C.US_FINRA)
     if what.startswith("small-savings"):
         return "EPF" not in what and FI.SMALL_SAVINGS["from"] >= day
+    if "lot size" in what:
+        return True                    # every lot comes from the exchange's own contract list, read each day: none is typed here
     return False
 
 

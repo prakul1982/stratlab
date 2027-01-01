@@ -241,6 +241,7 @@ def test_the_statements_keep_every_year_and_take_no_growth_over_the_change(monke
     sales = [38945, 35541, 35509, 35764, 37634, 17063, 16686, 15754, 16736, 21337, 24609, 24205, 26356]
     p = india({"Mar 2023": 147308, "Mar 2024": 143727, "Mar 2025": 62717, "Mar 2026": 78437}, sales)
     p["quarters"]["rows"]["YoY Sales growth"] = [5.0] * 13
+    p["pl"]["rows"]["Sales growth"] = [11.0, -2.0, -56.0, 25.0, 9.0]          # the source's own row of the years (Release 266)
     page = screener.told(p | {"basis": "consolidated", "name": "Vedanta Ltd", "unit": "₹ Cr"})
     assert page["pl"]["cols"][0] == "Mar 2025" and page["quarters"]["rows"]["YoY Sales growth"][:5] == [None, None, None, None, 5.0]
     see = {"full": True, "export": True}
@@ -248,6 +249,7 @@ def test_the_statements_keep_every_year_and_take_no_growth_over_the_change(monke
     rows = {r["label"]: r["values"] for s in v["sections"] for r in s["rows"]}
     assert v["cols"] == ["Mar 2023", "Mar 2024", "Mar 2025", "Mar 2026"] and v["years_stored"] == 4
     assert rows["Sales"] == [147308, 143727, 62717, 78437] and rows["Sales growth %"] == [None, -2.4, None, 25.1]
+    assert rows["Sales growth"] == [11.0, -2.0, None, 25.0] and page["pl"]["rows"]["Sales growth"] == [None, 25.0, 9.0]
     q = {r["label"]: r["values"] for r in v["quarters"]["rows"]}
     assert v["quarters"]["cols"][0] == "Dec 2023" and q["Sales"] == sales[1:] and q["YoY Sales growth"] == [5.0] * 4 + [None] * 4 + [5.0] * 4
     said = " ".join(v["said"])

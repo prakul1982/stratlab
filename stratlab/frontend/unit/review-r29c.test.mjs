@@ -28,5 +28,5 @@ test("R29C-007: /privacy names Telegram only as offered in Settings", () => {
   assert.equal(src.split("\n").filter((l) => l.includes("Telegram")).length, 2);
   assert.match(src, /if Telegram is offered in Settings and you connect it/);
   assert.match(src, /if it is offered in Settings and you connect it/);
-  assert.match(src, /"\/privacy": "31 December 2026"/);          // (Release 225: email sign-in is named beside Google) (changed on purpose, follow211: companies followed and one company's deck; remind145/pass146: reminders without an account; tax165: the pixel's Lead)
+  assert.match(src, /"\/privacy": "1 January 2027"/);          // (changed on purpose, Release 266: Cashfree named beside Razorpay)          // (Release 225: email sign-in is named beside Google) (changed on purpose, follow211: companies followed and one company's deck; remind145/pass146: reminders without an account; tax165: the pixel's Lead)
 });

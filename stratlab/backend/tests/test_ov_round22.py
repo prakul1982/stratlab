@@ -36,13 +36,13 @@ def test_a_share_is_of_the_companies_with_a_figure_on_the_parts_page(short):
     from app.theme_engine.docs.sections import pictures as P
     ctx, x = short()
     sec = P.part(ctx, x)
-    assert re.match(r"Of the \d+ companies with a revenue figure, .+ has [\d.]+% of the sales$", sec.headline), sec.headline
+    assert re.match(r"Of the \d+ companies with a revenue figure, .+ has [\d.]+% of the sales, counted whole$", sec.headline), sec.headline
     assert sec.blocks[0].meta["short"] is True
     ctx, x = short(1)
     assert " is the one company with a revenue figure in " in P.part(ctx, x).headline
     whole = F.golden("cement")[0]
     from app.theme_engine.docs.sections.base import Ctx
-    assert P.part(Ctx(whole, "analysis"), x).headline.endswith(f" of the sales of {x.def_.name}")
+    assert P.part(Ctx(whole, "analysis"), x).headline.endswith(f" of the sales of the companies in {x.def_.name}, counted whole")
 
 
 def test_a_rows_share_is_of_the_total_printed_when_companies_are_missing():
@@ -52,7 +52,7 @@ def test_a_rows_share_is_of_the_total_printed_when_companies_are_missing():
     whole = {"value": 87.0, "display": "₹87 cr"}
     said = lambda short: " ".join(files.page_text(bold.part_share([row(0), row(1), row(2)], w=11.0, h=5.0, whole=whole, short=short)).split())          # noqa: E731
     assert "50.5% of the ₹87 cr" in said(True) and "of the part's" not in said(True)
-    assert "50.5% of the part's" in said(False)
+    assert "50.5% of the companies' together" in said(False)
 
 
 def test_the_finding_about_the_largest_names_whose_total_it_is(short):

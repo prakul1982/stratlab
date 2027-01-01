@@ -632,7 +632,10 @@ def apply(model: ThemeModel, segment_maps: dict | None = None) -> ThemeModel:
         rows = status.get(family) or []
         pop = [r["id"] for r in rows if r["status"] == "populated"]
         nd = [r["id"] for r in rows if r["status"] != "populated"]
-        for a in (A.count("lens", "kpis_populated", pop, of=len(rows)), A.count("lens", "kpis_not_disclosed", nd, of=len(rows))):
+        main = [r for r in rows if r.get("core", True)]          # ov266: the ones its page lists, so its title counts its own table
+        for a in (A.count("lens", "kpis_populated", pop, of=len(rows)), A.count("lens", "kpis_not_disclosed", nd, of=len(rows)),
+                  A.count("lens", "kpis_main", [r["id"] for r in main if r["status"] == "populated"], of=len(main)),
+                  A.count("lens", "kpis_main_not", [r["id"] for r in main if r["status"] != "populated"], of=len(main))):
             aggs[a.id] = a
         segments, seg_aggs = _segments(model, family, fams, (segment_maps or {}).get(family) or {}, M)
         aggs.update(seg_aggs)

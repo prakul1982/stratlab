@@ -41,11 +41,13 @@ FILES_MAX_BYTES = 24_000_000
 FILES_TTL = 6 * 3600.0
 MIME = {"pdf": "application/pdf", "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"}
 SUBJECT = "company"
+QUICK = 2.0                                                # a build done this soon is waited for even when an earlier page could be shown
 
 _lock = threading.Lock()
 _clicks: dict[tuple, dict] = {}                           # (region, symbol) -> {"state": "running" | "done" | "failed", "at", "built"}
 _build_sem = threading.Semaphore(1)                       # one engine build at a time in the process
 _files: "collections.OrderedDict[tuple, tuple[float, bytes]]" = collections.OrderedDict()
+_last: "collections.OrderedDict[tuple, tuple]" = collections.OrderedDict()                         # (region, symbol, reader) -> its last page's key in _files
 
 
 class NotReady(RuntimeError):
@@ -216,6 +218,28 @@ def _file_put(k: tuple, body: bytes) -> None:
         _files[k] = (time.time(), body)
         while len(_files) > FILES_KEPT or sum(len(v[1]) for v in _files.values()) > FILES_MAX_BYTES:
             _files.popitem(last=False)
+
+
+def _last_page(r: str, sym: str, wide: str, store) -> tuple[float, bytes] | None:
+    """Release 266 (INFY and HDFCBANK said "preparing" for minutes an hour after their page was made, each read that landed starting another build): the
+    last page this reader's kind was given, (when it was made, the page): the process's own (one that still named a read under way included), else the
+    one kept in the store by this same release."""
+    from . import webkept
+    with _lock:
+        fk = _last.get((r, sym, wide))
+        got = _files.get(fk) if fk else None
+    if got and time.time() - got[0] <= FILES_TTL:
+        return got
+    return webkept.earlier(r, sym, wide, store)
+
+
+def _page_put(fk: tuple, body: bytes) -> None:
+    _file_put(fk, body)
+    with _lock:
+        _last[(fk[1], fk[2], fk[5])] = fk
+        _last.move_to_end((fk[1], fk[2], fk[5]))
+        while len(_last) > FILES_KEPT:
+            _last.popitem(last=False)
 
 
 def _click_build(r: str, sym: str, store, builder) -> None:
@@ -572,35 +596,42 @@ def web_page(model, audience: str = "", unread: list[str] | None = None, note=No
     return out
 
 
+def _with_note(page: dict, r: str, sym: str, audience: str, store) -> dict:
+    from . import changes as CH
+    note = CH.latest_note(r, sym, audience, store, served_only=False)
+    return {**page, "results_note": note} if note else page
+
+
 def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: float = CLICK_WAIT, audience: str = "",
            runners: dict | None = None, last_good: bool = False) -> dict:
     """Under v2: the company's web page for a reader of `audience` (the deck's facts, as the deck prints them), or the 202 body while the
     reads or the build run, or {"engine_mode": "v2", "engine_web_fallback": why} when the page is not served (today's company page shows
     as it is; rm199: "not_stored" or "deck_not_ready" with the reader's words when there is nothing to serve). The page is served only
     when its gates have no P0 and it agrees with the deck (parity P1). The results-day note (changes.py) rides with it. Kept in memory with
-    the files (FILES_TTL), and in the shared store, so a release doesn't work it out again (webkept.py). Never raises."""
+    the files (FILES_TTL), and in the shared store, so a release doesn't work it out again (webkept.py). Release 266: while
+    a newer build or its reads are under way, the last finished page is served at once, saying so ("newer_coming", "made_at"). Never raises."""
     import json
     try:
         if store is None:
             from ..theme_engine.store import Store
             store = Store()
-        got = _pick(r, sym, name, store, builder, wait, runners, last_good)
+        from .docs.sections import assumes
+        from .docs.sections import flags as flags_page
+        wide = ("assumes" if assumes.allowed(audience) else "") + ("+flags" if flags_page.allowed(audience) else "")
+        was = None if last_good else _last_page(r, sym, wide, store)
+        got = _pick(r, sym, name, store, builder, min(wait, QUICK) if was else wait, runners, last_good)
         if isinstance(got, dict):
-            return got
+            return _with_note({**json.loads(was[1]), "newer_coming": True, "made_at": was[0]}, r, sym, audience, store) if was else got
         if isinstance(got, Final):
             return {"engine_mode": "v2", "engine_web_fallback": got.code, "message": got.message}
         from ..theme_engine import known_issues
-        from . import changes as CH
         from . import reads, webkept
-        from .docs.sections import assumes
-        from .docs.sections import flags as flags_page
         model = got.model
-        wide = ("assumes" if assumes.allowed(audience) else "") + ("+flags" if flags_page.allowed(audience) else "")
         fk = ("web", r, sym, got.chosen.get("model_key") or got.built.model_key, known_issues.digest(got.note), wide)
         body = _file_get(fk)
         unread = reads.not_read(r, sym)
         if body is None and not unread and (body := webkept.get(r, sym, wide, fk, store)) is not None:      # S8: kept through a release
-            _file_put(fk, body)
+            _page_put(fk, body)
         if body is None:
             page = web_page(model, audience, unread, got.note)
             rep, par, left = page.pop("report"), page.pop("parity"), page.pop("left")
@@ -610,16 +641,14 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
             engine_watch.passed(SUBJECT, r, sym, part="web page")
             if left:
                 _left_out(r, sym, name, "web page", left)
+            else:
+                engine_watch.passed(SUBJECT, r, sym, part="web page, a page left out")
             page.update({"engine_mode": "v2", "web_grade": rep.grade, "parity": "ok" if not par else f"{len(par)} P1"})
             body = json.dumps(page, ensure_ascii=False, default=str).encode("utf-8")
-            _file_put(fk, body)
+            _page_put(fk, body)
             if not unread:                       # a page that says a read is still running is not the finished one
                 webkept.put(r, sym, wide, fk, body, store)
-        page = json.loads(body)
-        note = CH.latest_note(r, sym, audience, store, served_only=False)
-        if note:
-            page["results_note"] = note
-        return page
+        return _with_note(json.loads(body), r, sym, audience, store)
     except Exception as e:
         engine_watch.crashed(SUBJECT, r, sym, name or sym, e, part="web page")
         return {"engine_mode": "v2", "engine_web_fallback": "error"}

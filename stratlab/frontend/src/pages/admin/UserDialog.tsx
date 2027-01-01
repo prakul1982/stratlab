@@ -62,14 +62,14 @@ function PlanForm({ user, onBack, onSaved }: { user: UserRow; onBack: () => void
   return (
     <div className="k-stack">
       <p className="k-small k-muted">Now on <b>{PLAN_NAME[user.plan]}</b>{user.plan !== "free" ? ` (${planNote(user)})` : ""}.</p>
-      {user.paying && <Notice tone="warn">{PAYS_RAZORPAY}</Notice>}
+      {user.paying && !user.one_payment && <Notice tone="warn">{PAYS_RAZORPAY}</Notice>}
       <FormGrid label="Change plan" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <FieldGroup label="Plan" wide><Seg label="Plan" value={plan} onChange={(v) => setPlan(v as Plan)} options={(["free", "basic", "pro"] as Plan[]).map((p) => ({ value: p, label: PLAN_NAME[p] }))} /></FieldGroup>
         {plan !== "free" && (
           <FieldGroup label="For how long" info="When it ends, they go back to Free automatically." wide><Seg label="Duration" value={days} onChange={setDays} options={DURATIONS} /></FieldGroup>
         )}
         <FormActions>
-          <button type="submit" className="btn" disabled={busy || user.paying}>{busy ? "Saving…" : "Save"}</button>
+          <button type="submit" className="btn" disabled={busy || (user.paying && !user.one_payment)}>{busy ? "Saving…" : "Save"}</button>
           <button type="button" className="btn quiet" onClick={onBack}>Back</button>
         </FormActions>
       </FormGrid>

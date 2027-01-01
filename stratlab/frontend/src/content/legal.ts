@@ -15,7 +15,7 @@ export const DEFAULT_BUSINESS: Business = { name: "StratLab", email: "support@st
   privacy: "privacy@stratlab.studio", address: "", gstin: "" };
 
 /** The day each page's words last changed (the sitemap's dates, backend/app/site_pages.py, say the same). */
-export const LEGAL_UPDATED: Record<string, string> = { "/about": "31 December 2026", "/terms": "31 December 2026", "/privacy": "31 December 2026", "/refunds": "25 December 2026", "/contact": "26 September 2026" };
+export const LEGAL_UPDATED: Record<string, string> = { "/about": "31 December 2026", "/terms": "1 January 2027", "/privacy": "1 January 2027", "/refunds": "25 December 2026", "/contact": "26 September 2026" };
 
 export type Tok = { t: "text" | "b" | "code"; s: string } | { t: "link"; s: string; to: string } | { t: "mail"; s: string; to: string };
 
@@ -81,9 +81,9 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
     ] },
     { h: "Plans and payment" },
     { ul: [
-      "The Free plan costs nothing. Basic and Pro are subscriptions billed monthly or yearly at the prices on the Plans page when you subscribe: in Indian rupees for now, and in another currency only where the Plans page says so. When a price is shown in another currency but charged in rupees, your card provider converts it and may add its own fee. {gstin?Rupee prices include 18% GST.}",
-      "Payments are processed by Razorpay. {name} never sees or stores your card or bank details.",
-      "A subscription renews automatically at the end of each period until you cancel it. You can cancel any time from the Account page; see [Cancellation and refunds](/refunds).",
+      "The Free plan costs nothing. Basic and Pro are paid for monthly or yearly at the prices on the Plans page when you subscribe: in Indian rupees for now, and in another currency only where the Plans page says so. When a price is shown in another currency but charged in rupees, your card provider converts it and may add its own fee. {gstin?Rupee prices include 18% GST.}",
+      "Payments are processed by Razorpay or by Cashfree Payments; the payment window says which. {name} never sees or stores your card or bank details.",
+      "When you buy a plan, the Plans page says whether it renews. A subscription renews automatically at the end of each period until you cancel it; a plan sold as one payment ends by itself on its date and nothing more is charged. You can cancel any time from the Account page; see [Cancellation and refunds](/refunds).",
       "The **tax pass** is one payment, not a subscription: it opens the paid tax tools until the date shown when you buy it (a 31 October, after the last date for that year's return) and never renews.",
       "A **company deck** bought on its own is one payment too: it opens that one company's full analysis (its page, PDF, PowerPoint and Excel model) for 30 days, made again with what the company files in that time, and never renews.",
       "If we change a price, it applies from your next renewal after we've told you, and you can cancel before then.",
@@ -116,7 +116,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
       "**Alert contacts you choose to add:** an email address, each device's notification address if you turn on phone notifications, and a Telegram chat ID if Telegram is offered in Settings and you connect it.",
       "**Companies you follow by email:** which companies you chose and which updates were sent to you, so none is sent twice. They are used only for those emails, sent through our email provider to the address you sign in with, and kept until you stop following (one click in any of them) or close your account.",
       "**Advance tax reminders without an account:** the email address you type on the advance tax page, if you tick the box and confirm it from the email we send. It is used only for those reminders, sent through our email provider, and kept until you unsubscribe (one click in any reminder).",
-      "**Billing records:** your plan and Razorpay subscription ID. Card, UPI and bank details go to Razorpay only.",
+      "**Billing records:** your plan and the payment's or subscription's ID. Card, UPI and bank details go to the payment service only (Razorpay or Cashfree Payments). Cashfree also needs your mobile number: you type it when you pay, we pass it on with the order and don't keep it; your browser remembers it for next time.",
       "**Usage analytics:** which pages you open and which features you use (such as running a backtest or saving a screen), and when a page breaks, the error's type and message with any addresses, IDs and long numbers removed; without your holdings, symbols you search or amounts. No screen recordings or typed text. Before you sign in, this is tied only to a random ID made in your browser, not to any account. Once you sign in, it is linked to your account's internal ID, never your email or name. Not collected at all if your browser sends Do Not Track or Global Privacy Control.",
       "**Technical logs:** request logs and error reports kept to run and fix the service. Error reports carry no email, IP address or request contents.",
     ] },
@@ -137,7 +137,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
     { ul: [
       "Supabase (database and sign-in), Railway (server) and Vercel (website) host the service.",
       "Google (AdSense) serves the ads on public pages and to Free accounts, Meta (the Meta Pixel) measures StratLab's own advertising, and Microsoft (Clarity) records how pages are used, each only if you allow it.",
-      "Razorpay processes payments.",
+      "Razorpay and Cashfree Payments process payments.",
       "AI providers receive the text you type into AI features, like an idea to turn into rules, but not your email. StratLab can send it to any of these eleven: Anthropic, Cloudflare Workers AI, Google Gemini, Groq, Hugging Face, Mistral, NVIDIA API catalog, Ollama Cloud, OpenRouter, SambaNova and Z.ai. Which one answers a given request varies, and only those with a key set up on the server are used. Z.ai is a China-based service. Mistral and Google Gemini also read the public company filings that are scanned pictures. Some of these services are used on their free plans, whose terms let the provider keep what is sent and use it to improve or train their models (Google Gemini's free tier and Mistral's free plan say so): don't type anything into an AI feature that you wouldn't want a provider to keep.",
       "Our email provider delivers the alerts you turn on by email, and Telegram delivers them if it is offered in Settings and you connect it. Sentry receives error reports without personal details.",
       "PostHog (hosted in the US) receives the usage analytics described above.",
@@ -150,7 +150,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
       "**Your answer about ads and analytics:** `stratlab.ads`, \"yes\" or \"no\" with the date (and, for a yes about Google ads alone, a note saying so), kept in your browser for a year. It stays on your device.",
       "**While Google sign-in runs:** the page to come back to, and an invite code if you arrived by a friend's link.",
       "**After you sign in:** your sign-in session, which the sign-in service refreshes, and a few choices such as which menu is open and whether you have seen the tour.",
-      "**To pay:** Razorpay's payment window can set its own cookies and storage on its own pages and windows.",
+      "**To pay:** The payment window (Razorpay's or Cashfree's) can set its own cookies and storage on its own pages and windows.",
     ] },
     { p: "You can clear all of this from your browser's settings; you will be signed out and the choices above reset." },
     { h: "Keeping and deleting" },

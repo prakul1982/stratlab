@@ -280,7 +280,7 @@ SOURCES = [
      "url": "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=7&smid=0", "read": read_sebi, "expected": None,
      "where": "engine/costs.py, options/data.py, data/sessions.py", "used": "Indian trading costs, contract rules and market hours", "unit": "", "note": None, "list": "SEBI circular"},
     {"id": "bse_notices", "name": "BSE notices on charges and contract rules", "area": "market_rules", "how": "web",
-     "url": "https://www.bseindia.com/data/xml/notices.xml", "read": read_bse, "expected": None, "where": "engine/costs.py, options/data.py FREEZE",
+     "url": "https://www.bseindia.com/data/xml/notices.xml", "read": read_bse, "expected": None, "where": "engine/costs.py, options/data.py FREEZES",
      "used": "SENSEX and BANKEX costs, freeze limits and lots", "unit": "", "note": None, "list": "BSE notice"},
 ]
 
@@ -320,6 +320,18 @@ def _show(value) -> str:
     return f"{value:g}" if isinstance(value, float) else str(value)
 
 
+# circulars whose change the code already carries: none of them waits for a look (Release 266: one stood in Admin as the owner's to read)
+DONE = {"NSE/FAOP/78316": "the index freeze limits from 1 Jan 2027 (options/data.py FREEZES)"}
+
+
+def _not_done(pending):
+    """A list's new circulars without the ones in DONE; None when every one is."""
+    if not isinstance(pending, dict) or not isinstance(pending.get("items"), list):
+        return pending
+    items = [c for c in pending["items"] if str(c.get("no") or "") not in DONE]
+    return {**pending, "items": items} if items else None
+
+
 # ---------- the stored state ----------
 def state() -> dict:
     """{"sources": [...], "last_run"}: each source with its last value, what the code uses, the change waiting for an
@@ -335,7 +347,7 @@ def state() -> dict:
                     "used": src.get("used"), "unit": src.get("unit") or "", "note": src.get("note"),
                     "checked": s.get("checked"), "value": s.get("value"), "shown": s.get("shown"),
                     "expected": s.get("expected"), "error": _plain_error(s.get("error")), "fails": int(s.get("fails") or 0),
-                    "pending": _added_only(_once(s.get("pending"))), "in_use": used.get(src["id"]), "alerted": s.get("alerted"), "seen": s.get("seen") or []})
+                    "pending": _not_done(_added_only(_once(s.get("pending")))), "in_use": used.get(src["id"]), "alerted": s.get("alerted"), "seen": s.get("seen") or []})
     return {"sources": out, "last_run": got.get("last_run")}
 
 

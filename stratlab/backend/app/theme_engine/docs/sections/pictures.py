@@ -13,7 +13,7 @@ from ...narrative import layer_text as LT
 from .. import derived as D
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, layer_name, mostly_lenders, raw, size_why, theme_margin_key, usable
+from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, groups_apart, is_lender_layer, label, layer_name, mostly_lenders, of_part, raw, size_why, theme_margin_key, usable
 
 DECKS = ("analysis", "guide")
 MAP_MIN = 3              # companies with a market value the map needs
@@ -68,17 +68,26 @@ def cap_cell(ctx: Ctx, sym: str) -> dict:
     return S.ref_cell(ctx.model, f"co:{sym}:cap")
 
 
+def by_business(ctx: Ctx, syms: list[str], verb: str, verbs: str) -> list[dict]:
+    """Which of the companies drawn are there by one of their businesses, said where their size is set against their part's: [] when all are whole."""
+    some = [s for s in syms if refs.own_part(ctx.model, s)]
+    return [t(" "), *commas([S.name_cell(ctx.model, s) for s in some]), t((verb if len(some) == 1 else verbs) + (
+        f"its {refs.own_part(ctx.model, some[0])} business alone." if len(some) == 1 else "one of their businesses alone (which, is at the back)."))] if some else []
+
+
 # ---------- 26 and 27: the city, the map ----------
 def streets(ctx: Ctx) -> list[dict]:
     """Every part with its companies that have a market value, the largest first: the cover's streets and the map's groups."""
     m = ctx.model
     out = []
     for x in m.layers:
-        syms = [s for s in by_cap(ctx, x.members) if (D.fig(m, s, "cap") or 0) > 0]
+        worth = {s: v for s in by_cap(ctx, x.members) if isinstance(v := refs.value(m, refs.in_part(m, s, "cap")), int | float) and v > 0}
+        syms = sorted(worth, key=lambda s: -worth[s])
         if syms:
             share = f"pic:capshare:{x.def_.id}"
             out.append({"key": x.def_.id, "name": x.def_.name, **({"share": S.ref_cell(m, share)} if refs.usable(m, share) else {}),
-                        "items": [{"key": s, "name": S.name_cell(m, s)["text"], "cell": cap_cell(ctx, s)} for s in syms]})
+                        "items": [{"key": s, "name": S.name_cell(m, s)["text"], "cell": S.ref_cell(m, refs.in_part(m, s, "cap")),
+                                   **({"own": own} if (own := refs.own_part(m, s)) else {})} for s in syms]})
     return out
 
 
@@ -94,6 +103,7 @@ def value_map(ctx: Ctx, tiles: list[dict]) -> tuple[list[dict], object] | None:
     if usable(ctx, "theme:cap:sum"):
         lead += [t(", "), S.ref_cell(m, "theme:cap:sum"), t(" together")]
     lead += [t(". A bigger box is worth more; the boxes are grouped by part" + (", with each part's share." if any(g.get("share") for g in groups) else "."))]
+    lead += by_business(ctx, [i["key"] for g in groups for i in g["items"]], " is drawn as large as ", " are drawn as large as ")
     b = S.visual("value_map", "value_map", "Where the value sits", {"groups": groups, "lead": lead, "tiles": tiles},
                  "Each box is a company, as large as its market value, inside the box of its part.", min_h=3.6)
     head = H.headline("value_map", m)
@@ -223,11 +233,11 @@ def profit_pool(ctx: Ctx) -> tuple[list[dict], object] | None:
     n, of = refs.value(m, "pic:opn"), refs.value(m, "pic:opof")
     lead = [t("The wider a block, the more its companies sell; the taller, the more of each sale they keep; its area is their operating profit "
               "(EBITDA)."), *([t(" Drawn from the "), S.ref_cell(m, "pic:opn"), t(" of "), S.ref_cell(m, "pic:opof"),
-                               t(" companies that file both figures.")] if n != of else [])]
+                               t(" companies that file both figures.")] if n != of else []), *groups_apart(ctx)]
     none = [S.layer_cell(m, x.def_.id) for x in m.layers if x.members and x.def_.id not in got]
     foot = [t("Not drawn, no company with both figures: "), *commas(none), t(".")] if none else []
     b = S.visual("profit_pool", "profit_pool", "Who makes the operating profit", {"parts": parts, "lead": lead, "foot": foot},
-                 "Each block is a part: its width its companies' sales, its height the share of them kept as operating profit.", min_h=3.8)
+                 "Each block is a part: its width the sales of the companies in it, counted whole; its height the share of them kept as operating profit.", min_h=3.8)
     a, z = order[0], order[1]
     if len(made) > 2:
         head = [S.ref_cell(m, "pic:optop2"), t(" of the operating profit comes from "), S.layer_cell(m, a), t(" and "), S.layer_cell(m, z)]
@@ -261,10 +271,13 @@ def economics_table(ctx: Ctx, table):
     at = next((i for i, c in enumerate(cols) if c["id"] == k), 0) + 1
     cols[at:at] = [S.col("lo", "Lowest", True), S.col("hi", "Highest", True), S.col("n", "Companies", True)]
     cols = [c for c in cols if c["id"] == "part" or any(_has(r["cells"].get(c["id"])) for r in rows)]
-    words = f"Medians of each part's companies; lowest, highest and how many companies are of its {label(k)}; Together is the part's EBITDA over its revenue."
+    words = f"Medians of each part's companies; lowest, highest and how many companies are of its {label(k)}; Together is its companies' EBITDA over their revenue."
     from .figures import small_parts
-    if few := [layer_name(ctx, x) for x in small_parts(ctx)]:
+    mixed = {x.def_.id for x in m.layers if x.def_.no_business()}
+    if few := [layer_name(ctx, x) for x in small_parts(ctx) if x not in mixed]:
         words += " Not shown, with too few companies for a median: " + (", ".join(few[:-1]) + " and " + few[-1] if len(few) > 1 else few[0]) + "."
+    words += "".join(f" {layer_name(ctx, x.def_.id)} holds several businesses and has no median." for x in m.layers if x.def_.id in mixed and x.members)
+    words += "".join(z["text"] for z in groups_apart(ctx))
     return _behind(table.model_copy(update={"columns": cols, "rows": rows, "span": 12, "how_to_read": words, "excluded_note": words}),
                    H.for_section("economics", m))
 
@@ -339,7 +352,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
     lid = x.def_.id
     if not on(ctx, "analysis") or not usable(ctx, f"layer:{lid}:revenue:sum"):
         return None
-    ordered = by_revenue(ctx, x.members)
+    ordered = sorted(by_revenue(ctx, x.members), key=lambda s: -(refs.value(m, refs.in_part(m, s, "revenue")) or 0))
     top = ordered[0]
     share = f"co:{top}:share:{lid}"
     if not (D.fig(m, top, "revenue") or 0) > 0 or not refs.usable(m, share):
@@ -358,7 +371,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
         line = does_line(ctx, s, entry=True)
         line = "" if line and BL.weak(line, m.companies[s].company.name) else line
         said.append((s, line))
-        rows.append({"key": s, "name": S.name_cell(m, s), "sales": S.ref_cell(m, f"co:{s}:revenue"),
+        rows.append({"key": s, "name": S.name_cell(m, s), "sales": S.ref_cell(m, refs.in_part(m, s, "revenue")),
                      **({"share": S.ref_cell(m, own)} if refs.usable(m, own := f"co:{s}:share:{lid}") else {}),
                      "cells": {k: S.ref_cell(m, f"co:{s}:{k}") for k in keys}, **({"does": S.blurb_cell(m, s, line)} if line else {}), **({"theirs": True} if credit(ctx, [(s, line)]) else {})})
     med = f"layer:{lid}:{keys[0]}:median"
@@ -370,6 +383,9 @@ def part(ctx: Ctx, x) -> DocSection | None:
     if usable(ctx, med):
         lead += [t("; the median return on assets is " if keys[0] == "roa" else f"; the median {label(keys[0]) if label(keys[0])[1:2].isupper() else label(keys[0]).lower()} is "), S.ref_cell(m, med)]
     lead.append(t("."))
+    lead += by_business(ctx, ordered[:SHARE_ROWS], " is in it by ", " are in it by ")
+    if own := sum(1 for s in ordered[:SHARE_ROWS] if refs.own_part(m, s)):          # (₹36,279 cr of cigarettes beside the margin and the value of all of ITC)
+        lead.append(t(" Its other figures here are the whole group's." if own == 1 else " Their other figures here are the whole groups'."))
     others = refs.value(m, f"pic:others:{lid}")
     ring = [t("Light ring: the other "), S.ref_cell(m, f"pic:others:{lid}"), t(" company" if others == 1 else " companies")] if others and others > 1 else \
         [t("Light ring: the other company")] if others == 1 else []
@@ -389,7 +405,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
     b = S.visual("part_share", f"part:{lid}", "Its largest company, and the others",
                  {**wide, "whole": S.ref_cell(m, f"layer:{lid}:revenue:sum"), "others": ring, "lead": lead, "foot": foot, "noun": noun(lender), "short": bool(short),
                   "must": min(SHARE_MUST, len(rows))},
-                 "The blue circle is the largest company's sales, the light ring the rest of the part's; a row a company beside it.", min_h=3.8)
+                 "The blue circle is the largest company's sales, the light ring those of the others in the part, each counted whole; a row a company beside it.", min_h=3.8)
     beside: list[dict] = []
     if not fits(b):
         b = b.model_copy(update={"meta": {**b.meta, "cols": cols, "rows": rows}})
@@ -412,8 +428,8 @@ def part(ctx: Ctx, x) -> DocSection | None:
     if spans:
         blocks.append(S.words(f"what:{lid}", spans, priority=3))
     head = [S.name_cell(m, top), t(" is the one company with a revenue figure in "), S.layer_cell(m, lid), t(", "), S.ref_cell(m, f"co:{top}:revenue")] \
-        if short and short[0]["value"] == 1 else [t("Of the "), short[0], t(" companies with a revenue figure, "), S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)}")] if short else \
-        [S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)} of "), S.layer_cell(m, lid)]
+        if short and short[0]["value"] == 1 else [t("Of the "), short[0], t(" companies with a revenue figure, "), S.name_cell(m, top), t(" has "), S.ref_cell(m, share), *of_part(ctx, lid, noun(lender), named=False, sym=top)] if short else \
+        [S.name_cell(m, top), t(" has "), S.ref_cell(m, share), *of_part(ctx, lid, noun(lender), sym=top)]
     return S.section(f"layer:{lid}", "layer", x.def_.name, head, blocks)
 
 
@@ -462,7 +478,7 @@ def company(ctx: Ctx, sym: str) -> DocSection | None:
         foot += [t("  Revenue went from "), S.ref_cell(m, f"co:{sym}:hist:sales:{a}"), t(f" in {a} to "), S.ref_cell(m, f"co:{sym}:hist:sales:{z}"), t(f" in {z}.")]
     if refs.usable(m, share):
         some = _with_revenue(ctx, f"layer:{lid}:revenue:sum")
-        foot += [t("  It has "), S.ref_cell(m, share), t(" of the revenue of "), *([t("the "), some[0], t(" companies with a figure in " if some[0]["value"] != 1 else " company with a figure in ")] if some else []), S.layer_cell(m, lid), t(".")]
+        foot += [t("  It has "), S.ref_cell(m, share), *of_part(ctx, lid, "revenue", some=some[0] if some else None, sym=sym), t(".")]
     does = ctx.blurbs.get(sym) or ""
     if not priced:                                # the others have theirs drawn; with nobody's closes kept the pages stay as they were
         return _company_years(ctx, sym, whole, years, foot, does)
@@ -596,10 +612,10 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
     short = _with_revenue(ctx, "theme:revenue:sum")
     lead = [*([t("Together the "), short[0], t(" of "), short[1], t(" companies with a revenue figure ")] if short else [t("Together the companies ")]),
             t("have an income of " if lender else "sell "), S.ref_cell(m, "theme:revenue:sum"),
-            t(f" in a year. The thicker the band, the more that part {'takes in' if lender else 'sells'}.")]          # ov r1: an insurer's income is its investments' too
-    b = S.visual("parts_flow", "chain", "What each part sells", {"parts": parts, "total": S.ref_cell(m, "theme:revenue:sum"),
+            t(f" in a year. The thicker the band, the more its companies {'take in' if lender else 'sell'}, counted whole.")]          # ov r1: an insurer's income is its investments' too
+    b = S.visual("parts_flow", "chain", "What the companies of each part sell", {"parts": parts, "total": S.ref_cell(m, "theme:revenue:sum"),
                                                                 "count": [short[0], t(" companies")] if short else count_spans(ctx, "theme:members:count", "company", "companies"), "lead": lead, "noun": noun(lender)},
-                 "Each band is a part of the theme, as thick as its companies' sales in the latest year; beside it, its largest companies.", min_h=3.8)
+                 "Each band is a part of the theme, as thick as the sales of the companies in it, counted whole, in the latest year; beside it, the largest of them.", min_h=3.8)
     return b if fits(b) else None
 
 

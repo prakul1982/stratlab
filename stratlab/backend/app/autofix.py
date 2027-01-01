@@ -64,6 +64,7 @@ class Check:
     action: str = "Open Admin to see what failed."
     to: str = "/admin"
     owner_only: bool = False        # only the owner can fix it (a key, a payment, a setting): escalates at once
+    ours: bool = False              # nothing for the owner to do: the engine's next build or the next work on the code settles it (Release 266), listed apart
     mail: bool = True               # False: escalates into Needs your attention only, never mailed
     tries: int = TRIES
     backoff: tuple = BACKOFF
@@ -236,7 +237,7 @@ def sweep(checks: list[Check], now: datetime | None = None, st: dict | None = No
             if before and before["closed"] >= _at(now - timedelta(seconds=REOPEN)):
                 issue["mailed"] = before["mailed"]
             st["open"][c.id] = issue
-        issue.update(name=c.name, problem=_clean(c.problem), action=_clean(c.action), to=c.to)
+        issue.update(name=c.name, problem=_clean(c.problem), action=_clean(c.action), to=c.to, ours=c.ours)
         tried = issue["tried"]
         if c.fix and len(tried) < c.tries:
             if issue.get("next") and _at(now) >= issue["next"]:
@@ -392,7 +393,7 @@ def status(st: dict | None = None) -> dict:
         row = {"id": i["id"], "name": i["name"], "problem": i.get("problem"), "since": i.get("since"), "to": i.get("to", "/admin"),
                "tries": len(i.get("tried") or []), "of": i.get("tries", TRIES), "next": i.get("next")}
         if i.get("escalated"):
-            escalated.append({**row, "action": i.get("action"), "mailed": i.get("mailed"), "held": bool(i.get("held"))})
+            escalated.append({**row, "action": i.get("action"), "mailed": i.get("mailed"), "held": bool(i.get("held")), "ours": bool(i.get("ours"))})
         else:
             trying.append(row)
     return {"trying": trying, "escalated": escalated, "history": st["history"][:20]}

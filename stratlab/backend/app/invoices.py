@@ -172,7 +172,8 @@ def _body(payment: dict, user: dict, plan: str, period: str) -> dict:
             "user_id": user["id"], "kind": plan if plan in ("tax_pass", "deck_pass") else "plan", "seller": s, "buyer": buyer, "supply": supply, "note": note, "currency": currency,
             "item": {"description": (f"StratLab tax pass, tax tools until {_day_words(period)}, one-time" if plan == "tax_pass" else
                                      _deck_words(period) if plan == "deck_pass" else
-                                     f"StratLab {plan.title()} plan, {'yearly' if period == 'year' else 'monthly'} subscription"),
+                                     f"StratLab {plan.title()} plan, " + ({"month_once": "one month, one-time", "year_once": "one year, one-time"}.get(period)
+                                                                         or f"{'yearly' if period == 'year' else 'monthly'} subscription")),
                      "sac": SAC, "taxable": round(total - tax, 2)},
             "taxes": lines, "total": total,
             "place_of_supply": "Outside India" if country != "IN" else STATES.get(buyer["state"] or s.get("state"), "India")}

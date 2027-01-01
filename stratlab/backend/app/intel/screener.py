@@ -6,11 +6,13 @@ degrades to whatever it can still find instead of failing the whole page."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import re
+import time
 
 import httpx
 
 from .. import data_rules, figure_scale, half_years, html_tree, old_quarters, year_ends
-from .net import BROWSER_UA, Packed, Source, SourceError, TTLCache, num, in_job, rate_wait, with_rate_wait
+from . import last_pages
+from .net import BROWSER_UA, JOB_WAIT, Packed, Source, SourceError, TTLCache, num, in_job, rate_wait, with_rate_wait
 
 
 _CITE = re.compile(r"\s*\[\d{1,3}\]")
@@ -835,6 +837,8 @@ class Screener(Source):
         # problem 3: a Pro user's TCS deep dive answered "the fundamentals source is busy"). Read time stays the read's own
         # (`fetched_at`), so the page's "Reported numbers as of" is honest; bounded, and never handed to a background job
         self.kept = TTLCache(max_items=150, max_bytes=12 * 1024 * 1024)
+        self._behind: set[str] = set()           # the companies being read again behind a page (Release 266)
+        self._turned: dict[str, float] = {}      # those the source turned away behind one, and when
 
     def _page(self, path: str) -> dict | None:
         html = self.fetch(path, ttl=6 * 3600, kind="text")
@@ -956,6 +960,42 @@ class Screener(Source):
         """The company's figures. Busy under a person's request: the last read of the company that came whole, marked
         `kept_busy`, when there is one; a background job is told the source is busy and asks again later."""
         sym = re.sub(r"[^A-Z0-9&\-]", "", symbol.upper())
+        asked = not in_job()
+        if asked and sym and not self._at_hand(sym):           # Release 266: the last read at once, the source read again behind it
+            old = self.kept.get(sym) or last_pages.get(sym)
+            if old is not None:
+                down = time.time() < max(self._down_until, self._turned.get(sym, 0.0) + 120)          # the site turned us away a moment ago: said so, as before
+                self._read_behind(sym)
+                return {**old, "kept_busy": True} if down else old
+        return self._read(symbol, sym, asked)
+
+    def _at_hand(self, sym: str) -> bool:
+        """Whether the company's page is in the cache (then it costs nothing to read), or the site is known to have none."""
+        at = f"/company/{sym}/"
+        return any(self.cache.get(("parsed", p)) is not None and self.cache.get((p, (), "text")) is not None for p in (at, at + "consolidated/")) \
+            or self.cache.get(("missing", sym)) is not None
+
+    def _read_behind(self, sym: str) -> None:
+        import threading
+        if sym in self._behind:
+            return
+        self._behind.add(sym)
+
+        def run():
+            try:
+                with_rate_wait(JOB_WAIT, lambda: self._read(sym, sym, True))()
+            except Exception as e:                       # the last read stays; the next opening asks again
+                if getattr(e, "busy", False):
+                    if len(self._turned) > 500:
+                        self._turned.clear()
+                    self._turned[sym] = time.time()
+                print("company page not read again:", sym, type(e).__name__, str(e)[:100])
+            finally:
+                self._behind.discard(sym)
+        threading.Thread(target=run, daemon=True, name="company-page-behind").start()
+
+    def _read(self, symbol: str, sym: str, keep: bool) -> dict:
+        """The read itself; `keep`: a whole one is put in the shared store too (a person's, never a job's that walks every company)."""
         try:
             got = self._company(symbol)
         except SourceError as e:
@@ -966,6 +1006,8 @@ class Screener(Source):
         old = self.kept.get(sym)
         if (got.get("pl") or {}).get("cols") and (old is None or old.get("fetched_at") != got.get("fetched_at")):
             self.kept.set(sym, Packed.value(got), self.KEEP_FOR)
+            if keep:
+                last_pages.put(sym, got)
         return got
 
     def _company(self, symbol: str) -> dict:

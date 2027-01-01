@@ -369,6 +369,7 @@ class Parts:
     cols: set = field(default_factory=set)          # the measures the appendix prints for every company
     whole: bool = True                              # every company counted is in a part here
     once: set = field(default_factory=set)          # (measure, company, the one whose figure holds it): in the totals once, as the appendix says
+    seg: set = field(default_factory=set)           # the groups the appendix says are counted by one of their businesses: in no median, in a total by that amount
 
     def all(self) -> list[str]:
         return [s for xs in self.of.values() for s in xs]
@@ -399,13 +400,15 @@ def _parts(d: Doc) -> Parts:
                 else:
                     out.of[part] += [x for x in syms if x not in out.of[part]]
         elif re.fullmatch(r"notes(?::\d+)?", bid):
+            out.seg |= {str(r.get("key")).partition(":")[2] for r in b.get("rows") or [] if str(r.get("key") or "").startswith("counted:")}
             out.once |= {tuple(k[1:]) for r in b.get("rows") or [] if len(k := str(r.get("key") or "").split(":")) == 4 and k[0] == "once"}
     return out
 
 
 def _summed(d: Doc, p: Parts, syms: list[str], k: str) -> dict[str, float] | None:
-    """What each printed company brings to a total: a figure held by another's here is in it once. None where a stake's size isn't printed."""
-    vals = {s: x for s in syms if (x := d.v(f"co:{s}:{k}")) is not None}
+    """What each printed company brings to a total: a figure held by another's here is in it once, and a group counted by one of its businesses brings that
+    business's amount. None where a stake's size isn't printed."""
+    vals = {s: x for s in syms if (x := d.v(f"co:{s}:counted:{k}" if s in p.seg else f"co:{s}:{k}")) is not None}
     for what, sub, par in p.once:
         if what != k or par not in vals:
             continue
@@ -431,7 +434,7 @@ def _theme(d: Doc) -> Iterator[Fault]:
     scopes = {**{f"layer:{x}": syms for x, syms in p.of.items()}, "theme": p.all()}
     for scope, syms in scopes.items():
         for k in sorted(p.cols - {"revenue", "cap"}):
-            vals = [x for s in syms if (x := fig(s, k)) is not None]
+            vals = [x for s in syms if s not in p.seg and (x := fig(s, k)) is not None]
             c = d.cells.get(f"{scope}:{k}:median")
             n = d.v(f"{scope}:{k}:median#n")
             if c and vals and (n is None or n == len(vals)):          # (a median told of fewer companies than the table prints is of another set: its own page says which)
@@ -446,13 +449,13 @@ def _theme(d: Doc) -> Iterator[Fault]:
             out[f"{scope}:{k}:sum#n"] = (float(len(vals)) if vals else None), "the companies printed with one"
         if p.whole:
             out[f"{scope}:members:count"] = float(len(syms)), "the companies listed"
-        both = [(a, b) for s in syms if (a := fig(s, "revenue")) is not None and (b := fig(s, "ebitda")) is not None]
+        both = [(a, b) for s in syms if s not in p.seg and (a := fig(s, "revenue")) is not None and (b := fig(s, "ebitda")) is not None]
         if both and sum(a for a, _ in both):
             out[f"{scope}:ebitda:weighted"] = sum(a * b for a, b in both) / sum(a for a, _ in both), "the operating profit of all over the sales of all"
     caps = sorted((_summed(d, p, p.all(), "cap") or {}).values(), reverse=True)
     if len(caps) > 3:
         out["theme:cap:top3"] = sum(caps[:3]) / sum(caps) * 100, "the three largest over all"
-    op = {x: [(a, a * b / 100) for s in syms if (a := fig(s, "revenue")) is not None and (b := fig(s, "ebitda")) is not None] for x, syms in p.of.items()}
+    op = {x: [(a, a * b / 100) for s in syms if s not in p.seg and (a := fig(s, "revenue")) is not None and (b := fig(s, "ebitda")) is not None] for x, syms in p.of.items()}
     made = {x: sum(b for _, b in v) for x, v in op.items() if v}
     for x, syms in p.of.items():
         rev = _summed(d, p, syms, "revenue") or {}
@@ -820,7 +823,7 @@ def _lead_both(d, ln, m):
 @claim(r"net margins\) (spend more than they earn|keep <\d+> of revenue as net profit): ")
 def _bridge(d, ln, m):
     kept, costs, below = (d.v(f"theme:bridge_{k}:weighted") for k in ("net", "costs", "below"))
-    left = None if costs is None or below is None else 100 - costs - below
+    left = None if costs is None or below is None else round(100 - costs - below, 6)          # (nil is nil, never -3.6e-15: an industry that kept 0.0% "spent more than it earned")
     if left is not None and (m[1].startswith("spend") != (left < 0) or m[1].startswith("keep") and kept is not None and abs(kept - left) > 0.15 + NEAR):
         return f"{left:g} of every hundred is left"
 
@@ -865,7 +868,7 @@ def _weighted(d, ln, m):
         return f"{a:g} together, {b:g} in the middle"
 
 
-@claim(r"\{([^}:]+)\} leads with <(\d+)> of the part's ")
+@claim(r"\{([^}:]+)\} leads with <(\d+)> of (?:the part's|its companies') ")
 def _leads_part(d, ln, m):
     ref = str(ln.cells[int(m[2])].get("ref") or "")
     of = ref.split(":share:")[-1]
@@ -1091,7 +1094,24 @@ def mended(kind: str, spec: dict) -> tuple[dict, list[Fault]]:
                 for p in where:
                     at = at[p]
                 at[:] = [x for x in at if x is not None]
+        _with_their_table(s)
     return out, bad
+
+
+def _with_their_table(s: dict) -> None:
+    """A row that left a table takes its bar out of the picture drawn from that table: the two name the same parts (C5), so a picture that kept it failed with
+    its whole page."""
+    rows = {b.get("id"): {r.get("key") for r in b.get("rows") or []} for b in s.get("blocks") or [] if b.get("kind") == "table"}
+    for b in s.get("blocks") or []:
+        m = b.get("meta") or {}
+        if not m.get("members") or m.get("table") not in rows:
+            continue
+        gone = set(m["members"]) - rows[m["table"]]
+        if not gone:
+            continue
+        for k, v in m.items():
+            if isinstance(v, list):
+                m[k] = [x for x in v if (x.get("key") if isinstance(x, dict) else x) not in gone]
 
 
 _CLAIMING = re.compile(r"\b(?:every|largest|smallest|highest|lowest|fastest|slowest|widest|most|least|half(?!-year)|more than|less than|fewer|above|below|grew|fell|rose|shrank|higher|lower|leads?|only|"

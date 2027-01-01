@@ -404,6 +404,16 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: storage not cleaned:", type(e).__name__, str(e)[:120])
+            # Release 266: once a day, Bing is told which public pages are new or changed (indexnow)
+            try:
+                from .. import indexnow
+                if indexnow.due():
+                    with _turn("updates to Bing"):
+                        indexnow.run()
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: Bing not told:", type(e).__name__, str(e)[:120])
             # ov252: a changing sample of the decks made and checked again, once a night, with no AI (engine_nightly)
             try:
                 from .. import engine_nightly

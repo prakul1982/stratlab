@@ -325,3 +325,20 @@ export function atPrice<T extends { market_cap: number | null; metrics: MetricGr
 export function atLastClose<T extends Parameters<typeof atPrice>[0] & { market_open?: boolean; quote?: { price?: number | null; prev_close?: number | null } | null }>(c: T): T {
   return c.market_open ? { ...atPrice(c, c.quote?.price, c.quote?.prev_close), range52: c.range52 } : c;
 }
+
+/** The measures a company has no figure for, a sentence each reason: "Not meaningful for Net margin and Profit growth, 3 years: the last four reported quarters
+ * together are a loss." (Release 266: each was two notes run together, "no figure, gain-driven. Not meaningful: … are a loss", with no stop after it.) */
+export function noFigures(rows: { name: string; text?: string; note?: string | null }[]): string {
+  const why = new Map<string, { lead: string; reason: string; names: string[] }>();
+  for (const r of rows) {
+    const note = (r.note ?? "").trim().replace(/\.$/, "");
+    const said = note.match(/^(Not (?:meaningful|shown)): ([^]+)$/);
+    const own = r.text?.match(/^n\/m \((.+)\)$/)?.[1];
+    const lead = said ? said[1] : "No figure", reason = said ? said[2] : note || own || "";
+    const at = why.get(`${lead}|${reason}`) ?? { lead, reason, names: [] };
+    at.names.push(r.name);
+    why.set(`${lead}|${reason}`, at);
+  }
+  const join = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join("; ")} and ${n[n.length - 1]}` : n[0]);
+  return [...why.values()].map((x) => `${x.lead} for ${join(x.names)}${x.reason ? `: ${x.reason}` : ""}.`).join(" ");
+}

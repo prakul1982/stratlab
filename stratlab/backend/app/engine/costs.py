@@ -24,7 +24,7 @@ IN_OPTIONS = {"stt_sell": 0.0015, "exchange": 0.0003513, "sebi": 0.000001, "stam
 # paid by the holder (Budget 2026, from 1 Apr 2026, as the sale rate); the options backtest charges it on bought options
 # settled in the money (options/backtest.py)
 IN_OPTIONS_EXERCISE = 0.0015
-IN_BSE_OPTIONS = {**IN_OPTIONS, "exchange": 0.000325}   # BSE index options (SENSEX, BANKEX): ₹3,250 a crore of premium
+IN_BSE_OPTIONS = {**IN_OPTIONS, "exchange": 0.000355}   # BSE index options (SENSEX, BANKEX): ₹3,550 a crore of premium from 1 Jan 2027 (₹3,250 before)
 IN_MCX_OPTIONS = {"stt_sell": 0.0005, "exchange": 0.000418, "sebi": 0.000001, "stamp_buy": 0.00003}   # CTT, not STT
 IN_MCX_FUTURES = {"stt_sell": 0.0001, "exchange": 0.000021, "sebi": 0.000001, "stamp_buy": 0.00002}   # CTT on non-agri sells
 IN_CDS_FUTURES = {"stt_sell": 0.0, "exchange": 0.0000035, "sebi": 0.000001, "stamp_buy": 0.000001}  # no STT on currency

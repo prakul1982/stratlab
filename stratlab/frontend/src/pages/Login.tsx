@@ -4,7 +4,7 @@ import { aboutUsd, usdCheckoutOn, usdNote, usePriceCur, usePricing } from "../li
 import { foundingOf, foundingPrice } from "../lib/founding";
 import { cardPrice, checkoutCur, dollarText, freePrice, usdPricesNote, usdRowOf } from "../lib/priceCurrency";
 import { CurrencySwitch } from "../components/CurrencySwitch";
-import { finePrint, landingAction, pricingIntro, YEARLY_LABEL, YEARLY_LABEL_USD, YEARLY_SHORT, yearlySaving } from "../lib/offerCore";
+import { finePrint, landingAction, oneTimePlans, pricingIntro, YEARLY_LABEL, YEARLY_LABEL_USD, YEARLY_SHORT, yearlySaving } from "../lib/offerCore";
 import { INDIA_PRICING_LINE, KEY, LIMITS, PLAN_IDS, PLAN_NAME, PRICE, WHO, type PlanId } from "../lib/planCore";   // the cards only: the tables (plans.ts) stay off the landing download
 import { early, emailSignInOn, signIn, signInUnfinished, startSignIn } from "../lib/signin";
 import { rememberNext } from "../lib/returnTo";
@@ -26,7 +26,7 @@ import { plainTerms } from "../content/seo";
 import { checksLine, LOST_CHECKS, lostMoney, underHeadline } from "../lib/checksWords";
 import type { LibEntry } from "../components/LibraryBits";
 import { exampleEyebrow, heroExample, matchedHold, pickExamples } from "../lib/landingExamples";
-import { TRUST_LINE, DATA_LINE, CANCEL_NOTE, DECK_LINE } from "../content/trust";
+import { TRUST_LINE, DATA_LINE, CANCEL_NOTE, ONE_PAYMENT_NOTE, DECK_LINE } from "../content/trust";
 import { importWithRetry } from "../lib/lazyRetry";
 import { emailFormNow, emailFormSettled, loadEmailForm } from "../lib/emailForm";
 import { adsLive } from "../lib/ads";
@@ -673,7 +673,7 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
                   : <div className="lp-plan-ways"><button type="button" className={`btn ${p === "pro" ? "" : "outline"}`} disabled={loading} onClick={() => void signIn(act.buy ? `/plans?plan=${p}` : null)}>{act.label}</button>
                     <EmailWay next={act.buy ? `/plans?plan=${p}` : null} className="lp-plan-email" label={act.label.replace("Continue with Google", "Sign in with email")} />
                     {/* conv101 (P7): what lowers the risk of paying, beside the button, not only in the fine print */}
-                    <span className="small muted lp-plan-cancel" data-testid={`cancel-note-${p}`}>{p === "free" ? "7 days of Pro free · No card" : CANCEL_NOTE}</span></div>}
+                    <span className="small muted lp-plan-cancel" data-testid={`cancel-note-${p}`}>{p === "free" ? "7 days of Pro free · No card" : oneTimePlans(offer) ? ONE_PAYMENT_NOTE : CANCEL_NOTE}</span></div>}
                 {/* on a phone the five lines are one fold under the button (LIVE5 partial: three cards of five lines were 2,100 px) */}
                 <PhoneFold label={`What ${PLAN_NAME[p]} includes`}>
                 <ul className="lp-plan-list">

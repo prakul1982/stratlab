@@ -34,7 +34,9 @@ from ..figures import marks
 from ..lens import library as LIB
 from ..model import aggregates as A
 from ..model import build as B
+from ..narrative import layer_text as LT
 from ..narrative.text import number_word, short_name
+from ..universe import part_fit as PF
 from . import fmt
 from . import refs as R
 from .sections import appendix as APP
@@ -76,7 +78,8 @@ HEAD_ROW, FIRST = 5, 6             # the Companies sheet's heading row (the row 
 
 # why a company is listed and not counted, said of one company (the deck's bands say it of many)
 ONE_WHY = {"suppliers": "a supplier to the theme", "customers": "a customer of the theme", "their theme segment is not counted": "its theme segment is not counted",
-           "groups that don't file this business's figures apart": "a conglomerate with no filed figure for its segment of the theme"}
+           "groups that don't file this business's figures apart": "a conglomerate with no filed figure for its segment of the theme",
+           **dict(PF.LISTED.values())}
 
 # what a company's place in the theme rests on, the strongest first (l55, the owner: named, never one undifferentiated "confirmed")
 EVIDENCE = (("description_quote", "Checked in its own words"), ("filing", "Checked in its own words"), ("segment", "Reported segment"),
@@ -165,7 +168,8 @@ class _Builder:
         return text(short_name(name) if words and all(w.isupper() for w in words) else clean_name(as_written(name) or name))
 
     def evidence(self, s: str) -> str:
-        kinds = {e.kind for e in self.m.companies[s].decision.evidence}
+        ev = self.m.companies[s].decision.evidence          # (a quote that is not the first names the theme, not the part it stands in)
+        kinds = {e.kind for i, e in enumerate(ev) if not i or e.kind != "description_quote"}
         return next((w for k, w in EVIDENCE if k in kinds), "")
 
     def note(self, sh: X.Sheet, row: int, words: str, to: int, style: X.Style = S_NOTE) -> int:
@@ -401,7 +405,7 @@ class _Builder:
             row = self.note(sh, row, "The market value total is incomplete: no market value is stored for "
                             + (", ".join(miss[:4]) if miss else "a large company") + ", so shares of it run high.", wide)
         if any(x.def_.id not in self.own for x in self.layers):
-            row = self.note(sh, row, "A part of fewer than three companies has its totals and no median of its own (few); its companies are in the whole theme's.", wide)
+            row = self.note(sh, row, LT.no_median(m, "its totals (few)")[:-1] + ": its companies are in the whole theme's.", wide)
         row = self.note(sh, row, "few: fewer than three companies have the figure, or a few that are a small part of their group, so no median is given. "
                         + ("n.a.: the measure does not apply (a lender's debt is its business). " if lenders and "debt_equity" in keys else "")
                         + "–: not stored, or a market value that would leave out the part's largest companies. How each is built is on Sources and method.", wide)
@@ -507,7 +511,7 @@ class _Builder:
                           f"At the closes of {day(self.m.header.prices_as_of) or 'the latest day stored'}. Live formulas over the Companies sheet.",
                           "Market value" + "".join(f", {HEAD_OF[k][0] + HEAD_OF[k][1:].lower() if k == 'div_yield' else HEAD_OF[k]}" for k in keys)
                           + ": the median, the lowest and the highest of each part.", layers, groups)
-        self.note(sh, self.last_row + 1, ("A part of fewer than three companies has no median: its size is on Summary by part. " if len(layers) < len(self.layers) else "")
+        self.note(sh, self.last_row + 1, (LT.no_median(self.m, "its size on Summary by part") + " " if len(layers) < len(self.layers) else "")
                   + "A loss has no P/E. A median sits between the lowest and the highest company, so one extreme price does not move it.",
                   min(self.last_col, 9))
 
@@ -629,7 +633,7 @@ class _Builder:
         # the charts, above the tables
         rng = lambda r, a=2: f"{q}!${X.col_name(a)}${r}:${X.col_name(1 + n)}${r}"           # noqa: E731
         if "theme" in at:
-            sh.charts.append(X.Chart("column", f"The whole theme's revenue ({self.unit})", [("Revenue", rng(top), rng(at["theme"]), BAR, None)], (5, 1), (415, 370),
+            sh.charts.append(X.Chart("column", f"Revenue of the theme's companies, counted whole ({self.unit})", [("Revenue", rng(top), rng(at["theme"]), BAR, None)], (5, 1), (415, 370),
                                      BAR_MONEY[self.region]))
         big = sorted((lid for lid in idx if lid != "theme"), key=lambda i: -(R.value(self.m, f"layer:{i}:revenue:sum") or 0))[:CHART_PARTS]
         name_of = dict(self.rows_of(self.layers))
@@ -668,7 +672,7 @@ class _Builder:
                 else:
                     a = m.aggregates.get(ref)          # ov r37: "few" with the deck where some of the part's companies have both years, "–" where none has
                     sh.set(row, 2 + i, fmt.TOO_FEW if a is not None and a.n else fmt.DASH, st.but(color=MUTED, align="right"))
-        self.note(sh, row + 1, "Given where the companies with both years hold at least 70% of the part's revenue. These companies are not always the ones in the "
+        self.note(sh, row + 1, "Given where the companies with both years hold at least 70% of the revenue of the part's companies. These companies are not always the ones in the "
                                "tables above, which need every year shown.", 3 + n)
 
     def company_years(self) -> None:
@@ -942,16 +946,16 @@ class _Builder:
             ("Who is counted", "Companies whose own filings and description place them in the theme with high or medium confidence. A conglomerate is counted by its "
                                "segment of the theme only: in the totals, never in a median (Counted says Segment only)."),
             ("What that rests on", "; ".join(f"{w}: {fmt.count(n)}" for w, n in sorted(mix.items(), key=lambda t: -t[1])) + ". Checked in its own words: "
-             "the company's own description shows the theme's work." if mix else ""),
+             "the company's own description names the business of the part it is in." if mix else ""),
             ("A median", "The middle company of those counted in the part that have the figure, rounded to two places. Left out: a figure in words (n.m., n.a.) and one "
                          "our checks flagged (sheet Figures with care). Fewer than three companies with the figure, or a few that are a small part of their group: few, no median."),
-            ("Revenue and market value", "Added up over the companies counted. Where a parent and its listed subsidiary are both counted, the subsidiary's revenue and "
+            ("Revenue and market value", "Added up over the companies counted, each counted whole, whatever else it sells; a conglomerate by its segment. Where a parent and its listed subsidiary are both counted, the subsidiary's revenue and "
                                          "the parent's stake in it are counted once."),
             ("The years", "Each line is the same companies in every year shown. A margin together is their profit over their revenue, not an average of their margins."),
             ("Changing the file", "The parts' totals, medians and counts are formulas over Companies: type over a figure, or set Counted to No, and they follow. "
                                   "The years, the industry's measures, the marks and the companies listed do not read Counted.")])
         block("What each measure is", [(a, b) for k, a, b in GLOSSARY if k in self.has])
-        block("Terms", [(t, S_(w)) for t, w in marks.STATES] + [(g, S_(w)) for g, w in marks.MARKS.values()])
+        block("Terms", self.terms())
         items = [str(i.get("what") or "") for i in self.known.get("items") or [] if isinstance(i, dict)]
         if items:
             block("Under review", [(f"Point {i + 1}", t) for i, t in enumerate(items)])
@@ -960,6 +964,13 @@ class _Builder:
                                  "The companies' annual and quarterly reports as filed with the SEC") + ", kept on each company's StratLab page."),
             ("Prices", "The exchanges' daily closes."),
             ("Please note", "Facts from reported figures. Not investment advice, and no view on any share.")])
+
+    def terms(self) -> list[tuple[str, str]]:
+        """ov266: the marks this workbook prints, a cell's own value or what its formula can come to, and the flags its figures carry; never one that is on no sheet."""
+        cells = [c for sh in self.book.sheets for c in sh.cells.values()]
+        flags = {marks.mark_of(fv) for _x, s in self.syms for k in ("revenue", "cap", *self.has) if (fv := R.company_figure(self.m, s, k)) is not None}
+        return [(t, S_(w)) for t, w in marks.STATES if any(c.value == t or (c.formula and f'"{t}"' in c.formula) for c in cells)] + [
+            (g, S_(w)) for k, (g, w) in marks.MARKS.items() if k in flags]
 
     # ---------- the cover ----------
     def cover(self, sh: X.Sheet) -> None:

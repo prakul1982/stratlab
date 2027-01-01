@@ -146,6 +146,17 @@ def test_us_unknown_ticker(research):
         research.company("US", "NOPE")
 
 
+def test_a_share_without_the_brokers_candles_has_the_year_its_chart_draws(research, monkeypatch):
+    """Release 266 (Lasa Supergenerics): the price card said -64.4% over a year, from the chart's candles, and the numbers under it the source's own -68%."""
+    from datetime import date, timedelta
+    asked, day = [], date(2026, 1, 1)
+    bars = [{"t": (day + timedelta(days=i)).isoformat(), "o": p, "h": p, "l": p, "c": p, "v": 1} for i in range(0, 391) for p in [200.0 if i < 380 else 50.0]]
+    monkeypatch.setattr(research, "_quiet_candles", lambda s: asked.append(s) or bars)
+    c = research.company("IN", "reliance")
+    groups = {g["title"]: {i["label"]: i["value"] for i in g["items"]} for g in c["metrics"]}
+    assert groups["Stock price CAGR"]["1Y"] == pytest.approx(-75.0) and asked == ["RELIANCE.NS"]
+
+
 def test_india_company_profile_without_kite(research):
     c = research.company("IN", "reliance")
     assert c["name"] == "Reliance Industries Ltd" and c["currency"] == "INR"
@@ -159,7 +170,9 @@ def test_india_company_profile_without_kite(research):
     # compounded over the last five reported years, as the deep dive and the AI read's facts work it out (the source's
     # own table says 10%, counted to the trailing twelve months)
     assert groups["Sales growth"]["5Y CAGR"] == pytest.approx(10.09, abs=0.01)
-    assert groups["Stock price CAGR"]["1Y"] == -7
+    # (changed on purpose, Release 266: without the broker's candles the year is the one the chart draws, not the source's own -7)
+    from app.intel.company import own_year_change
+    assert groups["Stock price CAGR"]["1Y"] == pytest.approx(own_year_change(research.yahoo.chart("RELIANCE.NS", "1d", 400)["candles"])) != -7
     assert c["trend"]["revenue"][-1] == {"y": "FY25", "v": 964693}   # TTM column dropped
     # (changed on purpose, rel225: the margin is worked out from the quarter's own profit and sales; the source prints 18, a whole percent)
     assert c["quarters"]["opm"][-1] == 17.6
@@ -175,7 +188,8 @@ def test_india_company_profile_without_kite(research):
 def test_india_company_survives_screener_down(research):
     research.screener = Screener(transport=fake_screener())
     c = research.company("IN", "TCS")     # the fake Screener only knows RELIANCE
-    assert c["quote"]["price"] > 0 and c["metrics"] == []
+    # (changed on purpose, Release 266: the price's own year is still known from its candles; nothing of the source that didn't answer is)
+    assert c["quote"]["price"] > 0 and [(g["title"], [i["label"] for i in g["items"]]) for g in c["metrics"]] == [("Stock price CAGR", ["1Y"])]
     assert any(s["source"] == "Screener.in" and not s["ok"] for s in c["sources"])
 
 

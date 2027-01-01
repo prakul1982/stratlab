@@ -32,7 +32,7 @@ def test_the_flow_of_insurers_says_what_they_take_in():
     from pathlib import Path
     from app.theme_engine.docs.sections import pictures
     said = Path(pictures.__file__).read_text(encoding="utf-8")
-    assert "earns from its customers" not in said and "'takes in' if lender" in said
+    assert "earns from its customers" not in said and "its companies {'take in' if lender else 'sell'}, counted whole" in said
 
 
 def test_the_companies_the_title_counts_and_the_table_does_not_are_named(monkeypatch):

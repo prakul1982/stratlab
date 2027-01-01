@@ -185,6 +185,11 @@ def _bare(error: str | None) -> str:
     return (error or "no answer").rstrip(". ") or "no answer"
 
 
+def _cashfree() -> bool:
+    from . import cashfree
+    return cashfree.on()
+
+
 def owner_action(k: str, error: str | None) -> str:
     """What the owner does about an owner-fixed source that keeps failing, by what it said."""
     e = (error or "").lower()
@@ -195,6 +200,9 @@ def owner_action(k: str, error: str | None) -> str:
         if re.search(r"\b(401|403)\b|unauthori|invalid|key", e):
             return "The email service turned the server's key down: put a working key in Railway → Variables, then press Send a test email in Admin → System → Services."
         return "Press Send a test email in Admin → System → Services: if it fails too, the error there says what to change in the email service."
+    if k == "payments" and _cashfree():
+        return ("Cashfree turned the server's keys down: check CASHFREE_APP_ID and CASHFREE_SECRET_KEY in Railway, then press Check the setup in Admin → Money → Payments."
+                if re.search(r"\b(401|403)\b|authentication|unauthori|invalid|key", e) else "Press Check the setup in Admin → Money → Payments: it says what Cashfree answers.")
     if k == "payments":
         if re.search(r"\b(401|403)\b|authentication|unauthori|invalid|key", e):
             return "Razorpay turned the server's keys down: check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Railway, then press Check the setup in Admin → Money → Payments."
@@ -211,6 +219,8 @@ def judge(k: str, row: dict, now: float | None = None) -> dict:
     """One source's row: its light (ok, warn, bad), a word, the line that says what is true, and whether the owner must act."""
     now = time.time() if now is None else now
     label, what, owner_fix, to = KNOWN.get(k, (row.get("label") or k, "", False, "/admin/data/sources"))
+    if k == "payments" and _cashfree():          # the row is named for whoever takes the payments now
+        label = "Cashfree"
     ok_at, fail_at = row.get("ok_at"), row.get("fail_at")
     fails = int(row.get("fails") or 0)
     base = {"key": k, "label": label, "what": what, "to": to, "last_ok": _when(ok_at), "last_fail": _when(fail_at),
@@ -219,7 +229,7 @@ def judge(k: str, row: dict, now: float | None = None) -> dict:
     if not ok_at and not fail_at:
         idle = {"mail": "No email sent since the server started.", "x": "No post sent since the server started.",
                 "linkedin": "No post sent since the server started.",
-                "payments": "Not read since the server started: Money's lists, the setup check and Razorpay's payment events read it."}
+                "payments": "Not read since the server started: Money's lists, the setup check and the payment service's events read it."}
         return {**base, "state": "ok", "word": "Not asked yet", "detail": idle.get(k, "Not asked since the server started; it is read when a page or job needs it.")}
     failing = bool(fail_at) and (not ok_at or fail_at > ok_at) and fails > 0
     if not failing and k == "mail" and row.get("via"):

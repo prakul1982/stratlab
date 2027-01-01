@@ -79,6 +79,9 @@ class Settings:
     RAZORPAY_KEY_ID = _env("RAZORPAY_KEY_ID")
     RAZORPAY_KEY_SECRET = _env("RAZORPAY_KEY_SECRET")
     RAZORPAY_WEBHOOK_SECRET = _env("RAZORPAY_WEBHOOK_SECRET")
+    # Release 266: both set, every payment goes through Cashfree (cashfree.py); either unset, through Razorpay
+    CASHFREE_APP_ID = (_env("CASHFREE_APP_ID") or "").strip()
+    CASHFREE_SECRET_KEY = (_env("CASHFREE_SECRET_KEY") or "").strip()
     # "true" pauses new payments whatever Admin's switch says (pay_pause.py); prices, renewals, webhooks and refunds go on
     PAYMENTS_PAUSED = _env("PAYMENTS_PAUSED", "false").strip().lower() in ("true", "1", "yes", "on")
     RAZORPAY_PLAN_BASIC = _env("RAZORPAY_PLAN_BASIC")

@@ -163,7 +163,8 @@ def test_it_has_its_row_in_admin_and_its_place_in_the_idle_turn(kept):
     assert "engine_nightly.tick(turn=_turn)" in inspect.getsource(theme_recheck.Job.tick)
     N.tick(NIGHT, store=1, rows=_rows(), looker=lambda x, store: {**OK, "n": 1, "codes": ["F10"]} if x["id"] == "t0" else OK)
     row = N.admin_row()
-    assert row["id"] == "engine-nightly" and row["state"] == "warn" and "theme 0 (IN): F10" in row["error"]
+    # (changed on purpose, Release 266: a fault it finds is on the list of decks being put right; the job did its work)
+    assert row["id"] == "engine-nightly" and row["state"] == "ok" and "theme 0 (IN): F10" in row["log"]
 
 
 def test_an_older_version_served_says_what_refused_the_new_one(kept, capsys):

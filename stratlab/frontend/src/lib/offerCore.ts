@@ -66,7 +66,8 @@ export function pricingIntro(o: Offer | null | undefined, _pro: Record<string, u
   if (mode === "paid") return {
     title: where === "landing" ? "Free to start. Pay when you need more." : "Plans",
     lede: where === "landing"
-      ? "Every market and every space is on the Free plan. Paid plans raise the limits and add the scans, alerts, live tools, history and the deeper tax tools. Cancel any time."
+      ? "Every market and every space is on the Free plan. Paid plans raise the limits and add the scans, alerts, live tools, history and the deeper tax tools. " + (o?.provider === "cashfree" ? "One payment at a time; nothing renews by itself." : "Cancel any time.")
+      : o?.provider === "cashfree" ? "Pay for a month or a year at a time. Nothing renews by itself."
       : "Paid plans: cancel any time; the plan stays active until the paid period ends.",
   };
   // the offer couldn't be read (the server didn't answer): the same cards, with what is on them and no promise about what is on sale
@@ -100,6 +101,10 @@ export function yearlySaving(month: number, year: number): number | null {
   return save > 0 ? save : null;
 }
 
+/** Release 266: with Cashfree a plan is one payment for a month or a year: it ends by itself, and is paid for again when wanted. */
+export const oneTimePlans = (o: Offer | null | undefined): boolean => o?.provider === "cashfree";
+export const ONE_TIME_LINE = "A paid plan is one payment for a month or a year. Nothing renews by itself: it ends on its date unless you pay for more time.";
+
 /** The small print under the plans, for the currency shown. `year` is written in that currency ("₹4,999", "$80");
  * `charged` is the rupee price a card is charged while the currency isn't charged itself (`inRupees`). */
 export function finePrint(o: Offer | null | undefined, x: {
@@ -127,6 +132,6 @@ export function finePrint(o: Offer | null | undefined, x: {
     out.push(`Paying yearly: Basic ${x.year.basic}, Pro ${x.year.pro}${!rupeesYear ? "" : x.chargedYear
       ? `, charged in rupees: ${x.chargedYear.basic} (Basic) or ${x.chargedYear.pro} (Pro) a year` : ", charged in rupees"}.`);
   }
-  if (buy) out.push("Paid plans renew each month or year until you cancel, which you can do any time from Account.");
+  if (buy) out.push(oneTimePlans(o) ? ONE_TIME_LINE : "Paid plans renew each month or year until you cancel, which you can do any time from Account.");
   return out;
 }

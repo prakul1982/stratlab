@@ -121,11 +121,11 @@ def one_basis(p: dict) -> dict:
         keep = [i for i, c in enumerate(t.get("cols") or []) if (m := year_ends.month(c)) is None or m >= first]
         return {**t, "cols": [t["cols"][i] for i in keep], "rows": {k: [v[i] if i < len(v) else None for i in keep] for k, v in (t.get("rows") or {}).items()}}
     first_year = from_year[1] if from_year and from_year[1] > years[0][1] else None
-    whole = {"pl": pl, "quarters": no_growth_from(q, from_quarter), **({"cashflow": p["cashflow"]} if p.get("cashflow") else {})}
+    whole = {"pl": no_growth_from(pl, first_year) if first_year else pl, "quarters": no_growth_from(q, from_quarter), **({"cashflow": p["cashflow"]} if p.get("cashflow") else {})}
     out = {**p, "quarters": since(whole["quarters"], from_quarter)}
     gone = []
     if first_year:
-        out |= {k: since(p[k], from_year[1]) for k in ("pl", "cashflow") if p.get(k)}
+        out |= {k: since(t, from_year[1]) for k, t in (("pl", whole["pl"]), ("cashflow", p.get("cashflow"))) if t}
         if p.get("growth"):
             out["growth"] = {**p["growth"], "sales": {}, "profit": {}}          # (the source's own rates run over the years left out)
         gone.append(f"the years before {from_year[0]}")
@@ -141,7 +141,8 @@ def one_basis(p: dict) -> dict:
 
 
 def no_growth_from(t: dict, first: int) -> dict:
-    """The source's own row of growth on a year before ("YoY Sales growth") without the twelve months after a change of basis: each of them is over a period on the old one."""
+    """The source's own row of growth on a year before ("YoY Sales growth", and "Sales growth" of the years: Release 266, Vedanta's -56% for Mar 2025 stood under the sentence
+    that says no growth is worked out there) without the twelve months after a change of basis: each of them is over a period on the old one."""
     odd = {i for i, c in enumerate(t.get("cols") or []) if (m := year_ends.month(c)) is not None and first <= m < first + 12}
     return {**t, "rows": {k: [None if i in odd else x for i, x in enumerate(v)] if "growth" in str(k).lower() else v for k, v in (t.get("rows") or {}).items()}}
 

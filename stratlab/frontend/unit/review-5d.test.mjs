@@ -68,8 +68,8 @@ test("B4: View as takes the real billing actions off Account", () => {
 test("B5: a paying user's plan can't be saved from Admin, and the server's words are shown", () => {
   const d = src("pages/admin/UserDialog.tsx");
   assert.match(d, /PAYS_RAZORPAY = "Cancel their subscription in Razorpay first, then change the plan\."/);
-  assert.match(d, /\{user\.paying && <Notice tone="warn">\{PAYS_RAZORPAY\}<\/Notice>\}/);
-  assert.match(d, /disabled=\{busy \|\| user\.paying\}/);
+  assert.match(d, /\{user\.paying && !user\.one_payment && <Notice tone="warn">\{PAYS_RAZORPAY\}<\/Notice>\}/);
+  assert.match(d, /disabled=\{busy \|\| \(user\.paying && !user\.one_payment\)\}/);          // (changed on purpose, Release 266: one payment renews nowhere, so there is nothing to cancel first)
 });
 
 test("B6: the Users list says ends, not renews, for a cancelled subscription", () => {

@@ -30,6 +30,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from . import follow_mail  # noqa: E402  (follow211: a company followed by email)
 from . import refunds  # noqa: E402  (Release 229: what is still refunded on a change of mind)
 from . import engine_door  # noqa: E402  (ov252: the last check of every file)
+from . import cashfree, indexnow, plan_pass  # noqa: E402  (Release 266: payments through Cashfree, one payment a plan)
 from . import deck_pass  # noqa: E402  (follow211: one company's deck for one payment)
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
@@ -1333,6 +1334,8 @@ def admin_offer_plans(req: OfferPlansReq, who=Depends(admin.admin_profile)):
 def admin_make_offer_plans(who=Depends(admin.admin_profile)):
     """price102: make the three offer plans at Razorpay with the app's own key, in rupees, every year (as "Make the currency plans" does),
     and store their IDs. A plan already set is kept. Pressed by the owner in Admin → Money → Prices outside India; nothing calls it by itself."""
+    if cashfree.on():
+        err(409, "not_needed", "Cashfree needs no plans made: prices are charged as they stand.")
     made, error, have = {}, None, offers.plan_ids()
     for field in offers.FIELDS:
         if have[field]:
@@ -1386,6 +1389,8 @@ def admin_make_currency_plans(req: CurrencyPlansReq, who=Depends(admin.admin_pro
     "$8 should be what a US card pays"), one per plan and period, and store their IDs. A plan already stored is kept.
     Razorpay refuses a currency the account can't charge (International Payments off): that currency's error is
     returned and nothing is stored for it, so it stays charged in rupees."""
+    if cashfree.on():
+        err(409, "not_needed", "Cashfree needs no plans made: every price is charged in rupees.")
     out = {}
     names = {"basic": "Basic", "pro": "Pro"}
     for code in req.currencies:
@@ -1457,6 +1462,9 @@ def me(profile=Depends(current_profile)):
                     {"subscribed_plan": profile.get("plan"), "status": profile.get("plan_status"),
                      "renews_or_ends": profile.get("current_period_end"),
                      "cancel_at_period_end": bool(profile.get("cancel_at_period_end")),
+                     # Release 266: bought as one payment (Cashfree): it ends by itself; near its end it can be paid for again
+                     "one_payment": plan_pass.one_payment(profile), "pay_again": cashfree.on() and plan_pass.can_pay_again(profile),
+                     "pending_order": p if cashfree.on() and str(p := profile.get("pending_subscription_id") or "").startswith("sl_") else None,
                      # a paid plan the site owner gave by hand (Admin → Change plan): nothing renews and nothing to cancel
                      "given_by_owner": profile.get("_paid_plan", plan) != "free" and not profile.get("razorpay_subscription_id")}),
         "signed_in_with": profile.get("_signed_in_with"),
@@ -7016,12 +7024,27 @@ def stock_browse(request: Request, region: str, letter: str, page: str = "1"):
     return _dir_page(request, region, want, lambda r: stock_pages.letter_page(r, L, pg))
 
 
+@app.get("/stocks/{region}/index/{slug}/list.csv", include_in_schema=False)
+def stock_index_csv(region: str, slug: str):
+    """Release 266: an index's members as a file (name, symbol, sector, page): what most visitors to the list came for."""
+    r = stock_pages.REGIONS.get(region.lower())
+    got = stock_pages.index_csv(r, slug.lower()) if r and len(slug) <= 40 and not stock_pages.list_partial(r) else None
+    if not got:
+        return HTMLResponse(stock_pages.dir_not_found(r), status_code=404)
+    return Response(got[1], media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{got[0]}"', "X-Robots-Tag": "noindex", "Cache-Control": stock_pages.FEED_CACHE})
+
+
 @app.get("/stocks/{region}/index/{slug}", response_class=HTMLResponse)
 @app.get("/stocks/{region}/index/{slug}/{page}", response_class=HTMLResponse, include_in_schema=False)
 def stock_index_list(request: Request, region: str, slug: str, page: str = "1"):
     """SEO-1: an index's members that have a page (NIFTY 50, S&P 500…), A to Z, from the members the app already keeps."""
     pg = _dir_number(page)
-    want = stock_pages.index_path(region, slug.lower(), pg) if stock_pages.REGIONS.get(region.lower()) and pg and len(slug) <= 40 else None
+    R = stock_pages.REGIONS.get(region.lower())
+    held = stock_pages.index_lists(R).get(slug.lower()) if R and pg > 1 and len(slug) <= 40 else None
+    if held and pg <= stock_pages.pages_of(len(held[1])):        # Release 266: the list is on one page now; its old second page leads to it
+        pg = min(pg, stock_pages.pages_of(len(held[1]), stock_pages.INDEX_PAGE))
+    want = stock_pages.index_path(region, slug.lower(), pg) if R and pg and len(slug) <= 40 else None
     return _dir_page(request, region, want, lambda r: stock_pages.index_page_of_list(r, slug.lower(), pg))
 
 
@@ -8463,11 +8486,21 @@ def not_viewing(profile) -> None:
         err(409, "view_as_on", "You're viewing as another plan. Turn off View as to change your billing.")
 
 
+def pay_client(profile, phone: str | None):
+    """The payment service's client for this payer: Cashfree takes no order without a mobile number, which is passed on and not kept."""
+    if not cashfree.on():
+        return billing.client()
+    if cashfree.mode() == "test" and indexnow.live() and not admin.is_admin(profile):          # a test card pays nothing: on the live site only the owner may try one
+        err(503, "payments_off", "Payments aren't switched on yet.")
+    return billing.client({"id": profile["id"], "email": profile.get("email"), "phone": cashfree.phone(phone)})
+
+
 @app.post("/billing/subscribe")
 def subscribe(req: SubscribeReq, profile=Depends(current_profile), x_analytics: str | None = Header(None)):
     not_viewing(profile)
     pay_pause.check()           # before the counts of tries and any other answer: it is why nothing starts
-    if profile.get("_paid_plan", profile["_plan"]) == req.plan:
+    by_order = cashfree.on()
+    if profile.get("_paid_plan", profile["_plan"]) == req.plan and not (by_order and plan_pass.can_pay_again(profile)):
         err(400, "already_on_plan", f"You're already on {PLANS[req.plan]['name']}.")
     # a call can create a Razorpay subscription (an unpaid one for the same plan is used again: billing.create_subscription)
     throttle(profile, "subscribe", 5, 60, "That's a lot of checkouts in a minute. Try again in a minute.")
@@ -8475,7 +8508,10 @@ def subscribe(req: SubscribeReq, profile=Depends(current_profile), x_analytics: 
     try:
         # price102: the offer the page showed, when it said one (older pages send none and are charged what checkout charges)
         extra = {"expect_offer": req.offer} if "offer" in req.model_fields_set else {}
-        out = billing.create_subscription(profile, req.plan, req.period, req.currency, **extra)
+        out = (plan_pass.create_order(profile, req.plan, req.period, pay_client(profile, req.phone), **extra) if by_order
+               else billing.create_subscription(profile, req.plan, req.period, req.currency, **extra))
+    except plan_pass.PlanError as e:
+        err(409, "plan_held", str(e))
     except offers.OfferChanged as e:
         now = e.args[0] if e.args else None
         err(409, "price_changed", "The price changed just now: " + ("the founding-member price has ended" if req.offer == "founding" and not now
@@ -8527,9 +8563,29 @@ def analytics_signup(req: SignupReq, profile=Depends(current_profile), x_analyti
     return {"first": bool(product_analytics.signed_up(profile, req.source))}
 
 
+class SettleReq(BaseModel):
+    order_id: str = Field(..., max_length=64)
+
+
+@app.post("/billing/order/settle")
+def settle_order(req: SettleReq, profile=Depends(current_profile)):
+    """Release 266: back from Cashfree's window, or a page opened with an order still waiting: read from Cashfree and, if paid, turned on now."""
+    not_viewing(profile)
+    throttle(profile, "settle_order", 30, 600, "That's a lot of checks. Try again in a few minutes.")
+    try:
+        return billing.settle_order(profile, req.order_id)
+    except LookupError:
+        err(404, "no_order", "There is no such payment on this account.")
+    except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
+        print("order settle failed:", e)
+        err(502, "payment_pending", "The payment service didn't answer just now. If you paid, it turns on within a few minutes.")
+
+
 @app.post("/billing/verify")
 def verify(req: VerifyReq, profile=Depends(current_profile)):
     not_viewing(profile)
+    if cashfree.on():
+        err(410, "moved", "Payments have moved. Open Plans again.")
     try:
         billing.verify_checkout(profile, req.razorpay_payment_id, req.razorpay_subscription_id, req.razorpay_signature)
     except SignatureVerificationError:
@@ -8558,20 +8614,29 @@ class TaxPassVerifyReq(BaseModel):
     razorpay_signature: str = Field(..., max_length=256)
 
 
+class PayerReq(BaseModel):
+    phone: str | None = Field(None, max_length=24)          # passed to the payment service, never kept
+
+
+def paid_payment(req: TaxPassVerifyReq) -> str:
+    """The payment the page speaks of; Cashfree's window names none, so the order's own paid one is read."""
+    return req.razorpay_payment_id or (cashfree.paid_id(req.razorpay_order_id) if cashfree.on() else "")
+
+
 @app.post("/billing/tax-pass/order")
-def tax_pass_order(profile=Depends(current_profile)):
+def tax_pass_order(req: PayerReq | None = None, profile=Depends(current_profile)):
     """A one-time Razorpay order for the tax pass, and what Checkout needs to open it."""
     not_viewing(profile)
     pay_pause.check()
     if not billing.enabled():
         err(503, "payments_off", "Payments aren't switched on yet.")
     try:
-        return tax_pass.create_order(profile, billing.client(), settings.RAZORPAY_KEY_ID)
+        return tax_pass.create_order(profile, pay_client(profile, req.phone if req else None), settings.RAZORPAY_KEY_ID)
     except tax_pass.PassError as e:
         err(409, "tax_pass_held", str(e))
     except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
         print("tax pass order failed:", e)
-        err(502, "payment_start_failed", "Razorpay couldn't start the payment. Try again in a minute.")
+        err(502, "payment_start_failed", "The payment couldn't be started. Try again in a minute.")
 
 
 @app.post("/billing/tax-pass/verify")
@@ -8579,9 +8644,9 @@ def tax_pass_verify(req: TaxPassVerifyReq, profile=Depends(current_profile)):
     """Checkout's answer for a tax pass: checked with Razorpay, then the pass (the webhook grants it too, if this never arrives)."""
     not_viewing(profile)
     try:
-        return {"tax_pass": tax_pass.verify(profile, req.razorpay_order_id, req.razorpay_payment_id, req.razorpay_signature, billing.client())}
+        return {"tax_pass": tax_pass.verify(profile, req.razorpay_order_id, paid_payment(req), req.razorpay_signature, billing.client())}
     except SignatureVerificationError:
-        err(400, "payment_not_verified", "Payment could not be verified. If money was taken, the pass turns on within a few minutes or Razorpay refunds it.")
+        err(400, "payment_not_verified", "Payment could not be verified. If money was taken, the pass turns on within a few minutes or it is refunded.")
     except tax_pass.PassError as e:
         err(409, "payment_pending", str(e))
     except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
@@ -8593,6 +8658,7 @@ def tax_pass_verify(req: TaxPassVerifyReq, profile=Depends(current_profile)):
 class DeckPassReq(BaseModel):
     region: str = Field("IN", max_length=2)
     symbol: str = Field(..., max_length=20)
+    phone: str | None = Field(None, max_length=24)          # the payer's, on an order only; passed to the payment service, never kept
 
 
 def deck_covered(profile, region: str, sym: str) -> bool:
@@ -8623,9 +8689,9 @@ def deck_pass_verify(req: TaxPassVerifyReq, profile=Depends(current_profile)):
     """Checkout's answer for a company's deck: checked with Razorpay, then granted by the webhook's own path (whichever comes first)."""
     not_viewing(profile)
     try:
-        return {"held": deck_pass.verify(profile, req.razorpay_order_id, req.razorpay_payment_id, req.razorpay_signature, billing.client())}
+        return {"held": deck_pass.verify(profile, req.razorpay_order_id, paid_payment(req), req.razorpay_signature, billing.client())}
     except SignatureVerificationError:
-        err(400, "payment_not_verified", "Payment could not be verified. If money was taken, the deck opens within a few minutes or Razorpay refunds it.")
+        err(400, "payment_not_verified", "Payment could not be verified. If money was taken, the deck opens within a few minutes or it is refunded.")
     except deck_pass.PassError as e:
         err(409, e.code, str(e))
     except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
@@ -8641,12 +8707,12 @@ def deck_pass_check(req: DeckPassReq, profile=Depends(current_profile)):
     sym = deep_symbol(req.symbol, region)
     if (have := deck_pass.holding(profile["id"], region, sym)) or not deck_pass.open_orders(profile["id"], region, sym):
         return ok({"held": have})
-    throttle(profile, "deck_pass_check", 20, 600, "Asked Razorpay a few times just now. Try again in a few minutes.")
+    throttle(profile, "deck_pass_check", 20, 600, "Asked a few times just now. Try again in a few minutes.")
     try:
         return ok({"held": deck_pass.recheck(profile, region, sym, billing.client())})
     except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
         print("deck pass recheck failed:", e)
-        err(502, "payment_pending", "Razorpay didn't answer just now. Try again in a minute.")
+        err(502, "payment_pending", "The payment service didn't answer just now. Try again in a minute.")
 
 
 @app.post("/billing/deck-pass/order")
@@ -8658,6 +8724,7 @@ def deck_pass_order(req: DeckPassReq, profile=Depends(current_profile)):
     pay_pause.check()
     if not billing.enabled():
         err(503, "payments_off", "Payments aren't switched on yet.")
+    client = pay_client(profile, req.phone)        # first: a missing number is said before the deck is made
     region = deep_region(req.region)
     sym = deep_symbol(req.symbol, region)
     hit = stock_pages.find(region, sym)
@@ -8672,12 +8739,12 @@ def deck_pass_order(req: DeckPassReq, profile=Depends(current_profile)):
     try:
         if waiting := deck_pass.check(region, sym, name):
             return JSONResponse(status_code=202, content=waiting, headers={"Retry-After": str(waiting.get("retry_after") or 10)})
-        return deck_pass.create_order(profile, region, sym, name, billing.client(), settings.RAZORPAY_KEY_ID)
+        return deck_pass.create_order(profile, region, sym, name, client, settings.RAZORPAY_KEY_ID)
     except deck_pass.PassError as e:
         err(409, e.code, str(e))
     except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
         print("deck pass order failed:", e)
-        err(502, "payment_start_failed", "Razorpay couldn't start the payment. Try again in a minute.")
+        err(502, "payment_start_failed", "The payment couldn't be started. Try again in a minute.")
 
 
 @app.get("/admin/decks")
@@ -8769,9 +8836,28 @@ def webhook_info():
                                 "so opening it in a browser does nothing. Use Razorpay's webhook test to check it."}
 
 
+@app.post("/billing/cashfree")
+async def cashfree_webhook(request: Request):
+    """Release 266: Cashfree's events. Signed with the account's secret key; what was paid is then read from Cashfree, never from the event."""
+    if not cashfree.on():
+        err(503, "webhook_not_set", "Cashfree isn't set up on the server.")
+    try:
+        await run_in_threadpool(cashfree.handle_webhook, await request.body(), request.headers.get("x-webhook-signature", ""), request.headers.get("x-webhook-timestamp", ""))
+    except SignatureVerificationError:
+        err(400, "bad_signature", "The signature doesn't match.")
+    except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
+        print("cashfree webhook not handled:", str(e)[:160])
+        err(503, "try_again", "Not handled yet; send it again.")          # Cashfree sends it again
+    except ValueError:
+        err(400, "bad_payload", "The webhook body isn't valid JSON.")
+    return {"ok": True}
+
+
 @app.post("/billing/webhook")
 async def webhook(request: Request):
     body = await request.body()
+    if cashfree.on():          # payments moved: this address knows only Razorpay's signature, which the new client can't check
+        err(410, "moved", "Payments go through Cashfree now.")
     if not settings.RAZORPAY_WEBHOOK_SECRET:
         print("razorpay webhook refused: RAZORPAY_WEBHOOK_SECRET isn't set on the server")
         err(503, "webhook_not_set", "Webhook secret isn't set on the server: add RAZORPAY_WEBHOOK_SECRET and redeploy.")
@@ -8830,9 +8916,10 @@ def rules_watch_summary() -> dict:
     try:
         st = rules_watch.state()
     except Exception:
-        return {"failing": [], "pending": []}
+        return {"failing": [], "pending": [], "noted": []}
     return {"failing": [{"name": x["name"], "fails": x["fails"], "error": x["error"]} for x in st["sources"] if x["fails"] >= 3],
-            "pending": [x["name"] for x in st["sources"] if x["pending"]]}
+            "pending": [x["name"] for x in st["sources"] if x["pending"] and x["pending"].get("use")],              # a changed rate the owner can take up with a press
+            "noted": [x["name"] for x in st["sources"] if x["pending"] and not x["pending"].get("use")]}           # to be read into the code
 
 
 def audit_summary() -> tuple[dict, dict]:

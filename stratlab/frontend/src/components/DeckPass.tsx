@@ -13,6 +13,8 @@ import { inAndroidApp } from "../lib/androidApp";
 import { refusedAsPaused, usePaused } from "../lib/payPause";
 import { PayPausedButton, PaymentsPausedNotice } from "./PaymentsPaused";
 import { Card, Dialog, Working } from "./kit";
+import { goodPhone, phoneTyped } from "../lib/payPhone";
+import { PayPhone } from "./PayPhone";
 
 /* follow211 (owner, 23 Dec: "can do for 99"): one company's deck for one payment, for someone whose plan doesn't make it. Shown only where the
  * company deck is locked or the month's decks are used up, beside the plans, never instead of them; hidden while payments are off, while the
@@ -40,6 +42,8 @@ function Offer({ region, symbol, name, source, onDone }: { region: "IN" | "US"; 
   const [step, setStep] = useState<Step>("idle");
   const [note, setNote] = useState<string | null>(null);
   const paused = usePaused();
+  const [noPhone, setNoPhone] = useState(false);
+  const cashfree = pricing?.offer?.provider === "cashfree";
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   if (!offer) return null;
@@ -65,20 +69,21 @@ function Offer({ region, symbol, name, source, onDone }: { region: "IN" | "US"; 
   };
   const again = async () => {
     setNote(null);
-    try { const got = await lookUp(); if (got.held) await opened(got.held); else setNote("Razorpay hasn't confirmed it yet."); } catch (e) { setNote((e as Error).message); }
+    try { const got = await lookUp(); if (got.held) await opened(got.held); else setNote("It isn't confirmed yet."); } catch (e) { setNote((e as Error).message); }
   };
   const buy = async () => {
+    if (cashfree && !goodPhone(phoneTyped())) { setNoPhone(true); return; }
     track("deck_pass_clicked", { source, region });
     setStep("checking"); setNote(null);
     try {
       const start = Date.now();
-      let r = await api<Response>("/billing/deck-pass/order", { method: "POST", body: { region, symbol }, raw: true });
+      let r = await api<Response>("/billing/deck-pass/order", { method: "POST", body: { region, symbol, ...(cashfree ? { phone: goodPhone(phoneTyped()) } : {}) }, raw: true });
       while (r.status === 202) {
         const wait = Math.min(30, Math.max(3, Number((await r.json().catch(() => null))?.retry_after) || 10)) * 1000;
         if (!live.current) return;
         if (Date.now() - start + wait > CHECK_FOR) throw new Error(`${name}'s deck is still being made. Nothing was charged; try again in a few minutes.`);
         await pause(wait);
-        r = await api<Response>("/billing/deck-pass/order", { method: "POST", body: { region, symbol }, raw: true });
+        r = await api<Response>("/billing/deck-pass/order", { method: "POST", body: { region, symbol, ...(cashfree ? { phone: goodPhone(phoneTyped()) } : {}) }, raw: true });
       }
       const order = await r.json() as OneTimeOrder;
       if (!live.current) return;
@@ -97,13 +102,13 @@ function Offer({ region, symbol, name, source, onDone }: { region: "IN" | "US"; 
       <p className="deck-pass-price" data-testid="deck-pass-price">{deckPassPrice(offer, aboutUsd(offer.price, usdRate(pricing)), !!pricing?.invoice?.gst)}</p>
       <ul className="k-list">{deckPassLines(name, offer.days).map((x) => <li key={x}>{x}</li>)}</ul>
       <p className="k-small k-muted">One payment; nothing renews. {DECK_REFUND} See <Link className="link" to="/refunds">refunds</Link>. We make the files first, so you only pay for a deck that is ready.</p>
-      {step === "waiting" ? <Working small label="Razorpay has your payment. Turning the deck on" />
+      {step === "waiting" ? <Working small label="Confirming your payment and turning the deck on" />
         : step === "late" ? <>
-          <p className="k-small" role="status">Your payment went through and the deck opens as soon as Razorpay confirms it, here or the next time you open this page. Its receipt comes by email.</p>
+          <p className="k-small" role="status">Your payment went through and the deck opens as soon as the payment is confirmed, here or the next time you open this page. Its receipt comes by email.</p>
           <div className="k-row"><button type="button" className="btn outline" onClick={() => void again()}>Check again</button></div></>
         : step === "checking" ? <Working small label={`Checking that ${name}'s deck is ready, before anything is paid`} />
         : paused ? <><PaymentsPausedNotice /><div className="k-row"><PayPausedButton /></div></>
-        : <div className="k-row"><button type="button" className="btn outline" disabled={busy} onClick={() => void buy()} data-testid="deck-pass-buy">{step === "paying" ? "Opening…" : `Buy this deck for ₹${offer.price}`}</button></div>}
+        : <>{cashfree && <PayPhone missing={noPhone} />}<div className="k-row"><button type="button" className="btn outline" disabled={busy} onClick={() => void buy()} data-testid="deck-pass-buy">{step === "paying" ? "Opening…" : `Buy this deck for ₹${offer.price}`}</button></div></>}
       {note && <p className="k-small" role="status" data-testid="deck-pass-note">{note}</p>}
     </div>
   );

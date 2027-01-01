@@ -29,7 +29,7 @@ type Failed = { id: string; amount: number; currency: string; created_at: string
 type Month = { month: string; by_currency: Record<string, number>; bought?: Record<string, { count: number; by_currency: Record<string, number> }> };
 /** Straight from Razorpay (DJ-016, DJ-017), read only: the key's mode, the last webhook, and the newest subscriptions,
  * refunds and failed payments; with StratLab's own invoices of the last two financial years. */
-export type Activity = { mode: string; enabled: boolean; last_webhook: { at: string; event: string } | null; currency_plans: string[];
+export type Activity = { provider?: string; mode: string; enabled: boolean; last_webhook: { at: string; event: string } | null; currency_plans: string[];
   subscriptions: Sub[]; refunds: Refund[]; failed: Failed[]; errors: Record<string, string>; revenue_by_month?: Month[]; payments?: Payment[] };
 
 const subsCols = (rate: number): Column<Sub>[] => [
@@ -124,6 +124,7 @@ export function PaymentsPage() {
     setBusy(true);
     try { setCheck(await api<BillingCheck>("/admin/billing/check", { method: "POST" })); } catch (e) { fail(e); } finally { setBusy(false); }
   };
+  const cf = act?.provider === "cashfree", who = cf ? "Cashfree" : "Razorpay";
   const on = !!ov?.server.billing_enabled, st = ov?.stats, today = istToday();
   const empty = invoiceWarning(ov?.server.invoice_seller);        // R7M-001: the first invoice would contradict the Plans page
   const { from, to } = periodDays(view.period, today), word = q.trim().toLowerCase();
@@ -150,9 +151,9 @@ export function PaymentsPage() {
   const err = (key: string) => act?.errors[key] && <p className="k-small k-down">{act.errors[key]}</p>;
   return (
     <>
-      <AdminHead lede="Read from Razorpay now. Nothing on this page changes anything there. New payments can be paused here.">
-        <button type="button" className="btn outline sm" disabled={busy} onClick={run}>{busy ? "Asking Razorpay…" : "Check the setup"}</button>
-        <a className="btn outline sm" href="https://dashboard.razorpay.com/" target="_blank" rel="noopener noreferrer">Open Razorpay</a>
+      <AdminHead lede="Read from the payment service now. Nothing on this page changes anything there. New payments can be paused here.">
+        <button type="button" className="btn outline sm" disabled={busy} onClick={run}>{busy ? `Asking ${who}…` : "Check the setup"}</button>
+        <a className="btn outline sm" href={cf ? "https://merchant.cashfree.com/" : "https://dashboard.razorpay.com/"} target="_blank" rel="noopener noreferrer">Open {who}</a>
       </AdminHead>
       {empty && (
         <Notice tone="warn" role="status" label="Invoice seller details" className="adm-invoice-warning" action={{ label: "Fill them in", onClick: () => go("/admin/money/invoices") }}>{empty}</Notice>
@@ -168,10 +169,10 @@ export function PaymentsPage() {
       </FilterBar>
       {check && (
         <Card label="Payments setup" testId="billing-check">
-          <h2 className="adm-sub">The setup, as Razorpay answers it now</h2>
+          <h2 className="adm-sub">The setup, as {who} answers it now</h2>
           <StatusList label="Payments setup">
             <StatusRow state={check.keys_ok ? "ok" : "bad"} label={`Keys (${check.mode} mode)`}
-              detail={check.keys_ok ? `Razorpay accepts key ${check.key_id}` : `Key ${check.key_id}, secret ${check.secret_length} characters: ${check.keys_error}. Regenerate the key in Razorpay and paste BOTH the new Key ID and secret into Railway.`} />
+              detail={check.keys_ok ? `${who} accepts key ${check.key_id}` : `Key ${check.key_id}, secret ${check.secret_length} characters: ${check.keys_error}. Check the key in ${who} and paste BOTH the new Key ID and secret into Railway.`} />
             {check.plans.map((p) => <StatusRow key={p.label} state={p.ok ? "ok" : p.id ? "bad" : "warn"} label={p.label} detail={p.detail ?? ""} />)}
             <StatusRow state={check.webhook_secret_set ? "ok" : "bad"} label="Webhook secret" detail={check.webhook_secret_set ? "Set" : "RAZORPAY_WEBHOOK_SECRET is missing"} />
             {check.international && <StatusRow state={check.international.enabled === true ? "ok" : check.international.info ? "warn" : check.international.enabled === false ? "bad" : "warn"}
@@ -180,7 +181,7 @@ export function PaymentsPage() {
         </Card>
       )}
       <Card label="Money in" className="pay-card" testId="pay-picture">
-        {!act ? (actFailed ? <ErrorState title="Razorpay couldn't be read" /> : <Skeleton label="Reading Razorpay" lines={8} />) : <>
+        {!act ? (actFailed ? <ErrorState title={`${who} couldn't be read`} /> : <Skeleton label="Reading the payments" lines={8} />) : <>
           <div className="pay-two">
             <section aria-label="Money in, by what was bought">
               <div className="viz-headline"><h2>Money in, by what was bought</h2><span className="k-note">{total ? withUsd(Math.round(total), "INR", (v, c) => money(v, c), rate) : `${dateOnly(from)} to ${dateOnly(to)}`}</span></div>
@@ -203,7 +204,7 @@ export function PaymentsPage() {
             { label: "Checkouts not paid", value: String(unpaid), note: "opened, never finished" }]} />
         </>}
       </Card>
-      {act && (act.errors.all ? <Card label="Razorpay"><p className="k-small k-muted">{act.errors.all}</p></Card> : (
+      {act && (act.errors.all ? <Card label={who}><p className="k-small k-muted">{act.errors.all}</p></Card> : (
         <Behind page="admin-payments" title="The lists behind it" rows={[
           { id: "payments", icon: "wallet", tint: "green", name: "Payments", count: got.payments.length, what: "person, what they bought, amount, day, invoice", csv: { name: "payments", columns: payCols, rows: got.payments }, body: () => <DataTable label="Payments" rows={got.payments} rowKey={(p, i) => p.number ?? String(i)} columns={payCols} empty="No payment in this period." stack /> },
           { id: "subscriptions", icon: "calendar", tint: "blue", name: "Subscriptions", count: subs.filter((x) => x.status !== "created").length, what: "plan, started, paid to, how many payments", csv: { name: "subscriptions", columns: subsCols(rate), rows: subs.filter((x) => x.status !== "created") },
@@ -213,9 +214,9 @@ export function PaymentsPage() {
           { id: "failed", icon: "warn", tint: "red", name: "Failed payments", count: failed.length, what: "amount, and why it failed", csv: { name: "failed-payments", columns: FAILED, rows: failed }, body: () => <>{err("failed") || <DataTable label="Failed payments" rows={failed} rowKey={(x) => x.id} columns={FAILED} empty="No failed payment in this period." stack />}</> },
           { id: "refunds", icon: "swap", tint: "purple", name: "Refunds", count: refunds.length, what: "each refund and the payment it was for", csv: { name: "refunds", columns: REFUNDS, rows: refunds }, body: () => <>{err("refunds") || <DataTable label="Refunds" rows={refunds} rowKey={(x) => x.id} columns={REFUNDS} empty="No refund in this period." stack />}</> },
           { id: "months", icon: "bars", tint: "gold", name: "Money by month", count: got.bars.length, what: "what each plan, deck and pass brought in", csv: { name: "money-by-month", columns: monthCols, rows: got.bars }, body: () => <DataTable label="Money by month" rows={[...got.bars].reverse()} rowKey={(b) => b.month} columns={monthCols} stack /> },
-          { id: "razorpay", icon: "link", tint: "grey", name: "Razorpay's connection", what: on ? paymentsFacts(act) : "not set up", body: () => (
-            <StatusList label="Payments"><StatusRow state={on ? (act.mode === "live" && !act.last_webhook?.at ? "warn" : "ok") : "warn"} label="Razorpay"
-              detail={on ? `Connected. ${paymentsFacts(act)}${act.mode === "live" && !act.last_webhook?.at ? ". Send a test event from Razorpay's dashboard before the first payment: without a webhook a paid plan is not switched on by itself" : ""}` : "Not set up, so paid plans show \"Coming soon\". Grant plans by hand under Users until the Razorpay keys are on the server."} /></StatusList>) },
+          { id: "razorpay", icon: "link", tint: "grey", name: `${who}'s connection`, what: on ? paymentsFacts(act) : "not set up", body: () => (
+            <StatusList label="Payments"><StatusRow state={on ? (act.mode === "live" && !act.last_webhook?.at ? "warn" : "ok") : "warn"} label={who}
+              detail={on ? `Connected. ${paymentsFacts(act)}${act.mode === "live" && !act.last_webhook?.at ? ". Send a test event from ${who}'s dashboard before the first payment: without a webhook a paid plan is not switched on by itself" : ""}` : "Not set up, so paid plans show \"Coming soon\". Grant plans by hand under Users until the payment keys are on the server."} /></StatusList>) },
         ]} />))}
     </>
   );

@@ -771,6 +771,8 @@ class Web:
     def json(self, url: str, body: dict | None = None):
         r = self._send("POST" if body is not None else "GET", url, json=body,
                        headers={"Referer": "https://mospi.gov.in/release-calendar", "Origin": "https://mospi.gov.in"} if "mospi" in url else None)
+        if r.status_code == 204:          # "nothing there": the ministry's list of a year with no release yet (1 Jan 2027)
+            return None
         try:
             return r.json()
         except ValueError:

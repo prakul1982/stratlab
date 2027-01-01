@@ -108,7 +108,7 @@ def checks(today: date | None = None) -> list[autofix.Check]:
             problem, action = fn(today)
         except Exception as e:              # a table that can't be read is itself something to look at, and never hides the others
             problem, action = f"couldn't be checked: {str(e)[:120] or type(e).__name__}", IN_CODE
-        out.append(autofix.Check(id=f"table:{id}", name=name, problem=problem, owner_only=True, remind=EVERY, action=action, to=to))
+        out.append(autofix.Check(id=f"table:{id}", name=name, problem=problem, owner_only=True, ours=True, remind=EVERY, action=action, to=to))
     return out
 
 

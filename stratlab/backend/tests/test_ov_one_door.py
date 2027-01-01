@@ -22,7 +22,7 @@ FRONT = APP.parent.parent / "frontend"
 # the files that are a person's own records or a page's machinery, no research of ours: what each is
 OWN = {"doc_search.py": "a list of filings' addresses", "money_itr.py": "a person's tax schedules", "money_us_routes.py": "a person's foreign holdings",
        "money_networth.py": "a person's net worth", "money_calendar.py": "a calendar"}
-MAIN_OWN = {"my-data.json": "a person's own data", '{name}.json"': "a person's notebook", "trades_csv(exp)": "a person's test's trades", "tax_export.to_": "a person's tax report",
+MAIN_OWN = {"got[0]": "an index's public list of members (Release 266)", "my-data.json": "a person's own data", '{name}.json"': "a person's notebook", "trades_csv(exp)": "a person's test's trades", "tax_export.to_": "a person's tax report",
             "fixtures.pack": "prices for a test", "tax_calendar": "a calendar"}
 FILES = ("application/pdf", "openxmlformats", "text/csv", "application/zip", "application/gzip", "application/octet-stream")
 
@@ -446,3 +446,15 @@ def test_a_name_of_one_long_word_is_never_drawn_in_two_pieces_beside_or_in_its_c
             for w in (4.4, 7.2, 12.1):
                 sc = B.peer_circles(pts, w=w, h=4.6)
                 assert not sc.cut, (name, size, w, sc.cut)
+
+
+def test_the_turn_a_long_table_counts_in_its_own_titles_is_its_pages_to_say():
+    """ov266: "Every company counted, with its figures (7 of 11)": no document holds the 7, and eleven pages of companies left three decks for it. It is true where the
+    pages are as many as it says, each in its turn; a count that is not, and any other number of a title, is still found."""
+    spec = {"sections": [{"id": "s", "blocks": [{"rows": [{"v": "₹1,234 crore"}]}]}]}
+    run = lambda *ks, of=3, name="Every company": [_page(f"{name} ({k} of {of})", role="title") for k in ks]          # noqa: E731
+    found = lambda pages: [f.message.split(" ")[0] for f in D.page_faults("analysis", pages, spec)]          # noqa: E731
+    assert found(run(1, 2, 3)) == []
+    assert found(run(1, 2)) == ["1", "2"] and found(run(1, 3, 3)) == ["1", "3", "3"] and found(run(1, 2, 3, of=4)) == ["1", "2", "3"]
+    assert found(run(1, 2, 3, name="All 57 companies")) == ["57", "57", "57"]
+    assert found([_page("Every company (1 of 1)")]) == ["1"]          # words of the page, no title

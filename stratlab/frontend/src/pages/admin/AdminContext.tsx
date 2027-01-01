@@ -31,7 +31,7 @@ export interface Overview {
     payments_paused?: boolean;
     billing_enabled: boolean; billing_hook?: { mode: string; last_at: string | null }; ai: AIRow[]; research?: { finnhub: boolean }; promo_until?: string | null;
     calendar?: CalendarStatus; invoice_seller?: InvoiceSeller;
-    rules_watch?: { failing: { name: string; fails: number; error: string | null }[]; pending: string[] };
+    rules_watch?: { failing: { name: string; fails: number; error: string | null }[]; pending: string[]; noted?: string[] };
     audit_mismatches?: Partial<Record<"IN" | "US", number>>;
     /** when the whole-market audit's mismatched rows were checked (DJ-026) */
     audit_checked?: Partial<Record<"IN" | "US", { oldest: string; newest: string }>>;
@@ -83,7 +83,7 @@ export type SourceRow = { key: string; label: string; what: string; to: string; 
 export type SocialRow = { key: "x" | "linkedin"; name: string; configured: boolean; connected: boolean; enabled: boolean; expires_at: string | null;
   days_left: number | null; problem: string | null; failed: { at: string | null; status: "failed" | "unknown"; error: string | null; day: string | null } | null };
 
-export type AutofixIssue = { id: string; name: string; problem: string | null; since: string | null; to: string; tries: number; of: number; next: string | null;
+export type AutofixIssue = { id: string; name: string; problem: string | null; since: string | null; to: string; tries: number; of: number; next: string | null; ours?: boolean;
   action?: string | null; mailed?: string | null; held?: boolean };
 export type AutofixEvent = { at: string; id: string; name: string; event: "tried" | "fixed" | "escalated"; text: string; to: string };
 export type AutofixStatus = { trying: AutofixIssue[]; escalated: AutofixIssue[]; history: AutofixEvent[] };

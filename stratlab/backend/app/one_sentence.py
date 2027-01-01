@@ -55,7 +55,7 @@ _BASE_V = rf"(?:{'|'.join(sorted(map(re.escape, BASE), key=len, reverse=True))})
 _IS_DOING = re.compile(rf"^{_ADV}(?:making|manufacturing|developing|building|producing|providing|supplying|operating|running|selling|distributing|exploring|mining|generating|designing|marketing|"
                        r"trading|lending|advancing|constructing|offering|commercializing|creating|exporting|importing|processing|refining|leasing)\b(?! (?:in|its|their|on|a new)\b)", re.I)
 _IS_IN = re.compile(rf"^{_ADV}(?:engaged|involved|active|present|specialized|specialised|focused|concentrated) (?:{_ADV})?(?:in|on)\b|^{_ADV}(?:in(?:to)?) (?:the )?(?:(?:[\w&/-]+[ ,]+){{0,8}}?business|(?:[\w&/-]+ ){{0,3}}(?:manufactur|trading|production|field|sector|industry|trade))", re.I)
-_KIND = (r"(?:leaders? (?:in|that)|statutory body|(?:health ?care|hospital|banking|financial services|insurance|media|retail|hotel|engineering|steel|energy|telecom(?:munications)?) group|group (?:providing|engaged|that|which|offering|with|focused)|players? in (?!the industry\b)|(?:entertainment|streaming|media|information) services|manufacturers?|makers?|producers?|providers?|suppliers?|operators?|developers?|distributors?|retailers?|sellers?|traders?|dealers?|lenders?|insurers?|reinsurers?|bank|banks|builders?|"
+_KIND = (r"(?:leaders? (?:in|that)|(?:health ?care|hospital|banking|financial services|insurance|media|retail|hotel|engineering|steel|energy|telecom(?:munications)?) group|group (?:providing|engaged|that|which|offering|with|focused)|players? in (?!the industry\b)|(?:entertainment|streaming|media|information) services|manufacturers?|makers?|producers?|providers?|suppliers?|operators?|developers?|distributors?|retailers?|sellers?|traders?|dealers?|lenders?|insurers?|reinsurers?|bank|banks|builders?|"
          r"explorers?|miners?|refiners?|processors?|exporters?|importers?|designers?|owners?|contractors?|brewers?|carriers?|airlines?|brokers?|brokerage|exchanges?|utility|utilities|publishers?|"
          r"platforms?|chains?|marketers?|assemblers?|growers?|converters?|fabricators?|lessors?|hoteliers?|foundry|shipyard|refinery|REITs?|real estate investment trusts?|NBFC|financier|"
          r"compan(?:y|ies)|corporation|firm|firms|business|businesses|enterprise|organi[sz]ation|conglomerate|institution|undertaking|trust|fund|partnership|studio|network|manager|service|vendor|enabler|merchant|agency|consultancy|bottler|cultivator|franchisor|franchisee|integrator|lessee|roaster|spinner|weaver|restaurants?|hospitals?|hotels?)")
@@ -76,6 +76,8 @@ _TRADE = re.compile(r"\b(?:\w*(?:manufactur|stent|fuel|software park|IT park|ind
 
 # what a printed sentence may not hold
 _OUT = [
+    # ov266 (State Bank of India: "is an Indian Multinational, Public Sector banking and financial services statutory body"): what the law calls it is no business, and no English after a trade
+    ("a legal form, not a business", re.compile(r"\bstatutory (?:body|corporation)\b|\bbody corporate\b", re.I)),
     ("a figure", re.compile(r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|(?:hundred|thousand)s?|lakhs?|crores?|millions?|billions?|trillions?|dozens?)\b"
                             r"(?!(?:[- ]*(?:&|and|or|,|three|four)?)*[- ]?(?:wheel|star))", re.I)),
     ("history", re.compile(r"\b(?:was|were|had|founded|incorporated|(?<!\ban )(?<!well-)established|(?<!metal )(?<!roll )(?<!cold )formed|formerly|previously|earlier|initially|originally|since|began|begun|started|commenced|became|(?:is|are) now an?|"

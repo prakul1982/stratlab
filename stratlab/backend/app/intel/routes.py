@@ -71,10 +71,11 @@ def symbol_of(symbol: str, region: str | None = None) -> str:
     s = canon(region, s) if region else s
     if "/" in s:
         err(400, "bad_symbol", "That doesn't look like a ticker.")
-    if (region or "").upper() == "US" and s[0] != "^":
-        # an old ticker is its company as listed now, as India's are (31 Dec 2026: PSKY's own page showed $8.9bn beside Skydance's $41bn)
+    if (region or "").upper() in ("US", "IN") and s[0] != "^":
+        # an old ticker is its company as listed now (31 Dec 2026: PSKY's own page showed $8.9bn beside Skydance's $41bn), in India too (Release 266: ZOMATO's
+        # page was Eternal's, and its parts asked the sources for ZOMATO, which has nothing any more)
         from .. import stock_pages
-        s = stock_pages.current_symbol("US", s)
+        s = stock_pages.current_symbol(region.upper(), s)
     return s
 
 

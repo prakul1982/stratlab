@@ -79,7 +79,7 @@
   ],
   "ABSLAMC": [
    "adjacent",
-   "Home loan lenders",
+   "Other companies",
    "medium"
   ],
   "ADHBHUTIN": [
@@ -229,7 +229,7 @@
   ],
   "CHALET": [
    "adjacent",
-   "Rent-yielding commercial property trusts",
+   "Other companies",
    "medium"
   ],
   "CINEVISTA": [
@@ -294,7 +294,7 @@
   ],
   "EDELALTS": [
    "adjacent",
-   "Rent-yielding commercial property trusts",
+   "Other companies",
    "medium"
   ],
   "ELDEHSG": [
@@ -1129,6 +1129,12 @@
    "id": "project-and-consulting-services",
    "members": 1,
    "name": "Project and consulting services",
+   "role": "core"
+  },
+  {
+   "id": "other",
+   "members": 0,
+   "name": "Other companies",
    "role": "core"
   }
  ],

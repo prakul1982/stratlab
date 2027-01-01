@@ -163,6 +163,19 @@ def _numbers(x: Any) -> set[str]:
 
 
 _DRAWN = re.compile(r"\(n=(\d+)\)")
+_TURN = re.compile(r"\s*\((\d+) of (\d+)\)$")
+
+
+def _turns(pages: list) -> set[str]:
+    """The titles of a table that runs over several pages and counts them itself ("... (7 of 11)"): its page's own number, true where the pages of that title are
+    as many as it says and this is the one it says. ov266: the "7" stood in no document of a deck, and a theme's every company left it."""
+    from .theme_engine.layout.scene import Text
+    runs: dict[tuple[str, int], list[tuple[int, str]]] = {}
+    for sc in pages:
+        for it, *_ in sc.walk():
+            if isinstance(it, Text) and it.role == "title" and (m := _TURN.search(t := " ".join(it.lines))):
+                runs.setdefault((t[:m.start()], int(m.group(2))), []).append((int(m.group(1)), t))
+    return {t for (_name, of), got in runs.items() if [k for k, _t in got] == list(range(1, of + 1)) for _k, t in got}
 
 
 def _lengths(x: Any) -> set[int]:
@@ -228,7 +241,7 @@ def figureless(kind: str, spec: dict) -> list:
 def page_faults(kind: str, pages: list, holds: Any, known: tuple = (), first: int = 0) -> list:
     """Z3 what a finished page says that it may not, Z4 a number on it that its document doesn't hold (a chart's own scale and the page's number aside)."""
     from .theme_engine.layout.scene import Text
-    have, drawn = _numbers([holds, list(known)]), _lengths(holds)
+    have, drawn, turns = _numbers([holds, list(known)]), _lengths(holds), _turns(pages)
     out = []
     for n, sc in enumerate(pages, first):
         subj = f"{kind}:page {n}"
@@ -238,6 +251,8 @@ def page_faults(kind: str, pages: list, holds: Any, known: tuple = (), first: in
         for it, t in words:
             if w := words_fault(t):
                 out.append(_f("Z3", subj, f"{w}: '{t[:80]}'"))
+            if it.role == "title" and t in turns:
+                t = _TURN.sub("", t)
             t = _DRAWN.sub(lambda m: "" if int(m.group(1)) in drawn else m.group(0), t)          # "(n=56)": how many a chart draws, counted from its own rows
             if it.role in ("tick", "footer", "notice") or sc.meta.get("page_kind") == "known_issues" or t.isdigit() and 0 < int(t) < steps:
                 continue

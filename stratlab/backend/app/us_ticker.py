@@ -23,8 +23,10 @@ def canon_us(symbol: str | None) -> str:
     return f"{m.group(1)}-{m.group(2)}" if m else s
 
 
-# an Indian symbol as other sites and brokers write it: TCS.NS and TCS.BO (a price site's tickers), TCS-EQ (the exchange's series), NSE:TCS
-EXCHANGE = re.compile(r"^(?:NSE|BSE)\s*[:/]\s*|(?:\.NS|\.BO|\.NSE|\.BSE|-EQ)$")
+# an Indian symbol as other sites and brokers write it: TCS.NS and TCS.BO (a price site's tickers), TCS-EQ (the exchange's series), NSE:TCS. Release 266: the series the
+# broker lists a share under when every trade is by delivery, or on the small companies' board, is none of the company's name either (the search's HMT-BZ, ETML-SM opened
+# a page called "HMT -" with a price and nothing else, while /research/IN/HMT has all of it; 196 main board companies on 1 Jan 2027, and the small ones). kite_service.NSE_SERIES
+EXCHANGE = re.compile(r"^(?:NSE|BSE)\s*[:/]\s*|(?:\.NS|\.BO|\.NSE|\.BSE|(?<=\w)-(?:EQ|BE|BZ|SM|ST|SZ))$")
 
 
 def canon_in(symbol: str | None) -> str:

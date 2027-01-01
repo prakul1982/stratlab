@@ -146,3 +146,54 @@ def test_a_themes_figures_asked_beside_its_map_never_map_it(monkeypatch):
     monkeypatch.setattr(R, "theme_map", lambda *a, **k: (_ for _ in ()).throw(LookupError("asked for its figures")))
     with pytest.raises(LookupError):
         T.theme_dive(q="Biotech", region="US", kept=True, profile={"id": "u"})
+
+
+# ---------- Release 266: the last finished page while a newer one is made ----------
+@pytest.mark.parametrize("again", ["a read landed", "another process"])
+def test_the_last_finished_page_is_served_at_once_while_a_newer_one_is_made(settings, monkeypatch, again):  # noqa: F811
+    """1 Jan, live: Infosys's page took 3 minutes to make, and 17 minutes later said "preparing" again because a read it had started had landed."""
+    import threading
+    from app.company_engine import reads
+    store = Store(MemoryBackend())
+    _old, new = older_and_newer()
+    if again == "a read landed":             # a page that still names a read under way is this process's alone
+        monkeypatch.setattr(reads, "not_read", lambda r, s: ["the annual report"])
+    first = serve.v2_web("IN", "HOSPX", store=store, builder=lambda r, s, st: built(new), wait=30, audience="pro")
+    assert first["docspec_web"] and "newer_coming" not in first
+    gate = threading.Event()
+
+    def slow(r, s, st):
+        gate.wait(20)
+        return built(new)
+    if again == "a read landed":
+        monkeypatch.setattr(reads, "landed_at", lambda r, s: time.time() + 1)
+    else:
+        _a_new_process()
+        serve._last.clear()
+    t = time.time()
+    try:
+        got = serve.v2_web("IN", "HOSPX", store=store, builder=slow, wait=15, audience="pro")
+        assert time.time() - t < 5 and got["newer_coming"] is True and abs(got["made_at"] - time.time()) < 60
+        assert got["docspec_web"] == first["docspec_web"] and "preparing" not in got
+        # another kind of reader has no earlier page of its own, and is told it is being prepared
+        monkeypatch.setenv("COMPANY_ASSUMES_AUDIENCE", "admin")
+        other = serve.v2_web("IN", "HOSPX", store=store, builder=slow, wait=0, audience="admin")
+        assert other.get("preparing") or "newer_coming" not in other
+    finally:
+        gate.set()
+    monkeypatch.setattr(reads, "landed_at", lambda r, s: 0.0)
+    for _ in range(100):
+        if serve._clicks[("IN", "HOSPX")]["state"] != "running":
+            break
+        time.sleep(0.05)
+    done = serve.v2_web("IN", "HOSPX", store=store, builder=slow, wait=30, audience="pro")
+    assert "newer_coming" not in done
+
+
+def test_an_earlier_page_of_another_release_or_of_days_ago_is_not_shown(monkeypatch):
+    store = Store(MemoryBackend())
+    webkept.put("US", "AAPL", "", ("web", "m1"), b"{}", store, now=1000.0)
+    assert webkept.earlier("US", "AAPL", "", store, now=1000.0 + 86400) == (1000.0, b"{}")
+    assert webkept.earlier("US", "AAPL", "", store, now=1000.0 + webkept.EARLIER_AGE + 120) is None
+    monkeypatch.setattr(webkept, "code", lambda: "another release")
+    assert webkept.earlier("US", "AAPL", "", store, now=1000.0 + 60) is None

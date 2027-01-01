@@ -491,7 +491,7 @@ def measure_of(ref: str) -> str:
     if p[0] == "co" and len(p) >= 3:
         if p[2] == "kpi" and len(p) >= 5:
             return p[4]
-        if p[2] == "hist" and len(p) >= 4:
+        if p[2] in ("hist", "counted") and len(p) >= 4:          # (counted: the same measure, of the one business a group is counted by)
             return p[3]
         return p[2]
     if len(p) >= 2 and re.fullmatch(r"Q[1-4]|FY\d{2,4}|[A-Z][a-z]{2} \d{4}|\d{4}", p[-1]):      # one period of a measure
