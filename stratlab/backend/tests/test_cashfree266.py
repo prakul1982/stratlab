@@ -188,6 +188,13 @@ def test_razorpays_addresses_close_and_every_price_is_in_rupees(cf):
     assert all(r["charged_in"] == "INR" == r["yearly_charged_in"] for r in pricing.table().values()) and pricing.plan_id("USD", "pro", "month") is None
 
 
+def test_admins_sources_name_whoever_takes_the_payments(cf, monkeypatch):
+    from app import source_health
+    assert source_health.judge("payments", {})["label"] == "Cashfree" and "CASHFREE_APP_ID" in source_health.owner_action("payments", "Cashfree answered 401")
+    monkeypatch.setattr(settings, "CASHFREE_SECRET_KEY", "")
+    assert source_health.judge("payments", {})["label"] == "Razorpay" and "RAZORPAY_KEY_ID" in source_health.owner_action("payments", "401")
+
+
 def test_the_student_price_needs_no_plan_made(cf, monkeypatch):
     monkeypatch.setattr(offers, "student_of", lambda uid: {"status": "approved", "mode": "price"})
     assert buy(cf, period="year", offer="student").json()["amount"] == offers.STUDENT_PRICE["basic"] * 100
