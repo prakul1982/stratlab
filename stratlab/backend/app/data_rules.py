@@ -17,6 +17,26 @@ def sales_change(now: float | None, before: float | None) -> float | None:
     return None if now is None or before is None or before <= 0 or now < 0 else (now / before - 1) * 100
 
 
+def drop_growth_below_nil(p: dict) -> dict:
+    """Release 265: the source's own row of a period's sales growth ("YoY Sales growth") under sales_change's rule: none for sales below nil, none on nil or less a year before
+    (Lasa's quarter to Mar 2026 still said -100.33% in the quarters' table, beside a page that gave none). Changes `p` and returns it."""
+    for t in ("quarters", "pl"):
+        cols, rows = (p.get(t) or {}).get("cols") or [], (p.get(t) or {}).get("rows") or {}
+        sales = next((v for k, v in rows.items() if str(k).strip().lower().startswith(("sales", "revenue")) and "growth" not in str(k).lower()), None)
+        if not sales:
+            continue
+        at = {" ".join(str(c).split()): v for c, v in zip(cols, sales) if isinstance(v, (int, float))}
+
+        def no_change(c) -> bool:
+            label = " ".join(str(c).split())
+            month, _, year = label.partition(" ")
+            before = at.get(f"{month} {int(year) - 1}") if year.isdigit() else None
+            return at.get(label, 0) < 0 or (before is not None and before <= 0)
+        for k in [k for k in rows if "growth" in str(k).lower() and ("sales" in str(k).lower() or "revenue" in str(k).lower())]:
+            rows[k] = [None if i < len(cols) and no_change(cols[i]) else v for i, v in enumerate(rows[k])]
+    return p
+
+
 SHOWN = {"pl": 5, "quarters": 8}          # the years and quarters a page prints
 
 

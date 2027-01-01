@@ -21,6 +21,7 @@ the shareholding chart (feature tables); Pro downloads the statements as a workb
 (Pro's feature export, beside a notebook's export). The trimming is done here, so a locked figure never leaves the server.
 
 Facts only: no figure is called good or bad, no company is ranked as a choice."""
+import copy
 import csv
 import io
 import math
@@ -600,6 +601,22 @@ def _same(a: dict, b: dict) -> bool:
     return bool(a.get("name")) and a.get("name") == b.get("name") and last(a) is not None and last(a) == last(b)
 
 
+def kept_page(symbol: str) -> dict | None:
+    """Release 265: an Indian company's ten-year tables as its last whole read left them (company_engine/figures/keep), for when the source can't be asked right now:
+    six companies opened within seconds of a restart, and Reliance's statements said "busy". Its own read day goes with it. None without one. Never raises."""
+    from .company_engine.figures import keep
+    from .intel import screener
+    try:
+        piece = keep.ComputedStore().get("IN", symbol)
+        if not keep.current(piece) or not (piece.get("tables") or {}).get("pl"):
+            return None
+        page = {k: piece.get(k) for k in ("name", "basis", "basis_note", "industry_path", "bank", "unit", "fetched_at")}
+        return screener.told({**page, "basis": page["basis"] or "consolidated", **copy.deepcopy(piece["tables"])})
+    except Exception as e:
+        print("company tables: no kept page:", symbol, type(e).__name__, str(e)[:100])
+        return None
+
+
 def india_pages(symbol: str) -> dict[str, dict]:
     """{basis: page} for an Indian company: the page the company page reads (consolidated, unless those accounts go back much less
     far), and the other basis when the source keeps it for the same company."""
@@ -614,7 +631,10 @@ def india_pages(symbol: str) -> dict[str, dict]:
     try:
         p = scr.company(code or symbol)
     except SourceError as e:
-        err(*answered(e), str(e))
+        p = kept_page(symbol) if e.busy else None
+        if p is None:
+            err(*answered(e), str(e))
+        return {p["basis"]: p}
     basis = p.get("basis") or "consolidated"
     pages = {basis: p}
     other = "standalone" if basis == "consolidated" else "consolidated"
