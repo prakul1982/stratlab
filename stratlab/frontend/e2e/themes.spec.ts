@@ -48,7 +48,7 @@ test("the theme page is a deep dive made of tables, with each company only where
   // THEMES: every company of the theme's official industries (Iron & Steel, the mining industries) is in it, by part, whatever the AI said;
   // NTPC, from another industry, is kept in its own words; ONGC is left out by its own; Vedanta, which the map doesn't name, is in the
   // mining part
-  await expect(section("India steel and mining").getByTestId("te-headline")).toHaveText(/^India steel and mining: 6 companies counted, .*3 parts make it up$/);
+  await expect(section("India steel and mining").getByTestId("te-headline")).toHaveText(/^India steel and mining: 6 companies counted whole, .*3 parts make it up$/);
   const every = section("Appendix").getByRole("table", { name: "Every company counted, with its figures" });
   const names = (await every.locator("tbody tr").allInnerTexts()).map((t) => t.split(/\t|\n|₹|–/)[0].trim());
   const at = (n: string) => names.indexOf(n);

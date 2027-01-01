@@ -7,7 +7,7 @@ from fastapi.routing import APIRoute
 from app import guard, main
 from tests import world as W
 
-PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{token}", "/v/{token}.png", "/v/{token}", "/c/{card}.png", "/c/{card}", "/billing/webhook",
+PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{token}", "/v/{token}.png", "/v/{token}", "/c/{card}.png", "/c/{card}", "/billing/webhook", "/billing/cashfree", "/stocks/{region}/index/{slug}/list.csv",
           "/admin/kite/callback", "/unsubscribe", "/email/confirm",
           # (changed on purpose, rel106 merging lane-feat108: the public investor pages, their sort script and the holders' listings, like the company pages)
           "/investors", "/investors/", "/investors/in", "/investors/in/", "/investors/{region}/{slug}", "/investors/sort.js",
