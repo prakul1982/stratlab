@@ -5501,7 +5501,10 @@ def abroad_unfiled(symbol: str, facts: dict | None) -> str:
     f = facts or {}
     filed = str(f.get("annual_filed") or "")[:4]
     if str(f.get("annual_form") or "").startswith(("20-F", "40-F")):
-        stale = filed.isdigit() and date.today().year - int(filed) >= 2                    # (it has left the SEC's reporting since: its figures are of then)
+        # (two years to the day, it has left the SEC's reporting since: its figures are of then. By the calendar's year, Release 262: on 1 January eight companies of
+        # three captured themes, Endava's report of September 2025 among them, fell out of their themes overnight)
+        day = str(f.get("annual_filed") or "")[:10]
+        stale = filed.isdigit() and (day if len(day) == 10 else f"{filed}-12-31") < (date.today() - timedelta(days=731)).isoformat()
         return f"its last annual report at the SEC is of {filed}" if stale else ""
     return abroad_why(symbol, f)
 

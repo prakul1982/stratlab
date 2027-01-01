@@ -33,8 +33,8 @@ def test_the_decks_leave_it_out_too():
 def test_a_themes_piece_of_a_small_company_takes_the_page_built_under_todays_ebitda_rule(monkeypatch):
     """BOX in a captured theme: 9.9% of EBITDA, its operating profit alone, from before Release 236, whatever its page said since."""
     from app import data_rules
-    from app.intel import theme_routes as TR
-    old = {"region": "US", "symbol": "BOX", "v": SP.FACTS_VERSION, "market_cap": 900.0, "years": [{"year": "Jan 2026", "sales": 1177.25, "profit": 115.0, "opm": 9.9}]}
+    from app.intel import sec, theme_routes as TR
+    old = {"region": "US", "symbol": "BOX", "rev_rule": sec.PRINCIPAL_RULE, "v": SP.FACTS_VERSION, "market_cap": 900.0, "years": [{"year": "Jan 2026", "sales": 1177.25, "profit": 115.0, "opm": 9.9}]}
     new = {**old, "fig_rule": data_rules.FIGURE_RULE, "years": [{**old["years"][0], "opm": None}]}
     page = {"now": old}
     monkeypatch.setattr(TR.computed, "get", lambda *a, **k: {"value": old, "at": 1.0})

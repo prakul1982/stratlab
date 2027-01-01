@@ -10,7 +10,7 @@ from app.intel import sec, theme_routes
 
 @pytest.fixture(autouse=True)
 def listed(monkeypatch):
-    monkeypatch.setattr(refigured, "_list", lambda: {"WMB": "SOst", "BAC": "n", "BKNG": "Ep"})
+    monkeypatch.setattr(refigured, "_list", lambda *_: {"WMB": "SOst", "BAC": "n", "BKNG": "Ep"})
 
 
 def page(sym="WMB", **more):
@@ -91,6 +91,36 @@ def test_a_public_page_says_why_a_figure_is_not_there():
     f = {"region": "US", "symbol": "WMB", "name": "Williams Companies, Inc.", "unit": "$ million", "years": [{"year": "Dec 2024", "sales": 9.0, "profit": 1019.0}, {"year": "Dec 2025", "sales": 9.4, "profit": 1052.0}]}
     held = refigured.withheld({**f, "rev_rule": 2})
     assert held["years"][0]["sales"] is None and refigured.NOTE.split("'")[0] in stock_pages._table(held)
-    assert "data-why-blank" not in stock_pages._table({**f, "rev_rule": 3})
-    said = stock_pages._table({**f, "rev_rule": 3, "stated_apart": {"sales": ["Dec 2023"]}, "currency_note": sec.stated_apart_note({"sales": ["Dec 2023"], "net profit": ["the year to Dec 2021"]})})
+    assert "data-why-blank" not in stock_pages._table({**f, "rev_rule": sec.PRINCIPAL_RULE})
+    said = stock_pages._table({**f, "rev_rule": sec.PRINCIPAL_RULE, "stated_apart": {"sales": ["Dec 2023"]}, "currency_note": sec.stated_apart_note({"sales": ["Dec 2023"], "net profit": ["the year to Dec 2021"]})})
     assert "sales for the Dec 2023 quarter; net profit for the year to Dec 2021." in said
+
+
+def test_a_page_built_since_release_261_gives_up_only_the_lines_read_otherwise_since(tmp_path, monkeypatch):
+    monkeypatch.undo()
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "us_refigured.json").write_text('{"3": {"EOG": "S"}, "4": {"EOG": "KI", "NMRK": "m"}}')
+    monkeypatch.setattr(refigured, "__file__", str(tmp_path / "refigured.py"))
+    refigured._list.cache_clear()
+    try:
+        f = page("EOG", years=[{"year": "Dec 2025", "sales": 22632.0, "profit": 4980.0, "opm": 47.9, "cfo": 10000.0, "capex_pct_sales": 2.1, "interest": 148.0, "dep": 4461.0}], interest_cover=40.0)
+        y = refigured.withheld({**f, "rev_rule": 3})["years"][0]
+        assert (y["sales"], y["cfo"], y["dep"]) == (22632.0, 10000.0, 4461.0) and y["capex_pct_sales"] is None and y["interest"] is None
+        assert refigured.withheld({**f, "rev_rule": 3})["interest_cover"] is None and refigured.withheld({**f, "rev_rule": 2})["years"][0]["sales"] is None
+        assert refigured.withheld(page("NMRK", rev_rule=3))["market_cap"] is None and refigured.lines(page("WMB", rev_rule=3)) == ""
+        assert refigured.outdated("US", 3, ["NMRK"]) and not refigured.outdated("US", 4, ["NMRK"]) and not refigured.outdated("US", 3, ["WMB"])
+    finally:
+        refigured._list.cache_clear()
+
+
+def test_a_themes_filed_shares_of_an_old_reading_are_left_out_and_read_once_more(monkeypatch):
+    from app.intel import sector_metrics as M
+    monkeypatch.undo()
+    monkeypatch.setattr(refigured, "_list", lambda made=0: {"EOG": "K"} if made < 4 else {})
+    fig = lambda v: {"v": v, "period": "Dec 2025", "source": "10-K"}                                        # noqa: E731
+    old = {"family": "us", "end": "2025-12-31", "reit_v": 99, "rev_v": 99, "ins_v": 99, "metrics": {"fcf_margin": fig(42.3), "sbc_share": fig(1.0)},
+           "history": [{"end": "2024-12-31", "metrics": {"fcf_margin": fig(40.0)}}]}
+    got = M.without_old_cash("EOG", old)
+    assert set(got["metrics"]) == {"sbc_share"} and got["history"][0]["metrics"] == {} and not M.current_piece(got) and not M.fresh_piece(got)
+    for same in (M.without_old_cash("JNJ", old), M.without_old_cash("EOG", {**old, refigured.RULE_KEY: 4})):
+        assert set(same["metrics"]) == {"fcf_margin", "sbc_share"} and M.current_piece(same)

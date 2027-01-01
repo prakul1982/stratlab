@@ -45,12 +45,12 @@ def share_counts(facts: dict) -> dict[str, float]:
 def years_from(facts: dict) -> list[dict]:
     """[{"end", "dividends", "buybacks", "issued", "cfo", "capex", "profit", "shares"}] oldest first (pure); [] for a filer in another currency or
     with neither a dividend nor a buyback in its reports."""
-    from ...intel import sec
+    from ...intel import sec, us_cash
     facts = sec.drop_scale_slips(facts.get("facts") or {}) if "facts" in facts else facts
     if (sec.currency(facts) or "USD") != "USD":
         return []
     flow = lambda names: sec.flows(facts, names, "annual")                     # noqa: E731
-    lines = {"dividends": flow(sec.DIVIDENDS), "buybacks": flow(BUYBACKS), "issued": flow(ISSUED), "cfo": flow(sec.CFO), "capex": flow(sec.CAPEX),
+    lines = {"dividends": us_cash.dividends(facts), "buybacks": flow(BUYBACKS), "issued": flow(ISSUED), "cfo": us_cash.totals(facts)[0], "capex": us_cash.capital_spending(facts),
              "profit": flow(sec.NET_INCOME)}
     if not lines["dividends"] and not lines["buybacks"]:
         return []

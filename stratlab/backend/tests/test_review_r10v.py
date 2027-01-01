@@ -421,7 +421,7 @@ def cover_contexts():
 
 def test_a_cover_page_that_counts_shares_per_class_gives_every_ordinary_share_and_no_preference_share():
     got = sec.cover_shares(sec.instance(instance(BIDU_COVER, cover_contexts())))
-    assert got == {"value": 2_197_993_760 + 524_020_320, "end": "2025-12-31", "classes": 2}      # Baidu: Class A and Class B
+    assert got == {"value": 2_197_993_760 + 524_020_320, "end": "2025-12-31", "classes": 2, "each": [524_020_320, 2_197_993_760]}      # Baidu: Class A and Class B
     assert sec.cover_shares(sec.instance(instance("", []))) is None
     # an undimensioned count (the usual cover page) counts alone
     plain = instance('<dei:EntityCommonStockSharesOutstanding contextRef="x" unitRef="sh">1000</dei:EntityCommonStockSharesOutstanding>', [ctx("x", None, "2025-12-31")])

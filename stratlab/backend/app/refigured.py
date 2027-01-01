@@ -3,6 +3,8 @@ rules their stored page was built with. Their filings were set against each othe
 that change, LINES). Until such a page is built again:
 - its changed lines are not shown (withheld), on the page or in anything that reads it: the screens, compare, a theme's figures. A blank is right; an old
   figure we know to be read wrongly is not;
+- Release 262 adds the lines of cash flow, capital spending, interest, depreciation and the share count (rule 4). The list is kept by rule, so a page built
+  since Release 261 (rule 3) gives up only the lines read otherwise since;
 - it is built again when it is opened (stock_pages.fresh), and otherwise ahead of its turn, at most PER_RUN of them a run of the screens' indexer (every half
   hour), within the pages it builds anyway: no more reads of the source than on any other day.
 A page of a company not in the list is right as it stands and is never built again by this rule."""
@@ -17,30 +19,38 @@ LARGE = 10_000.0                 # $ million: the largest companies go first, th
 NOTE = "Some figures are being read again from the company's filings and will be back shortly."
 # the letters of the list: the lines of the yearly table, of the quarters, and of the last twelve months
 LINES = {"S": "yearly sales", "N": "yearly net profit", "O": "yearly margin", "E": "yearly earnings a share", "s": "quarterly sales", "n": "quarterly net profit",
-         "t": "twelve months' sales or margin", "p": "twelve months' net profit or earnings a share"}
+         "t": "twelve months' sales or margin", "p": "twelve months' net profit or earnings a share",
+         "C": "cash from operations", "K": "capital spending", "I": "interest", "D": "depreciation", "m": "the shares its market value counts"}
 # what a page holds that is worked out on each: its own keys, those of its years, its growth rates
 _PAGE = {"S": ("net_margin", "sales_usd", "opm"), "N": ("roe", "net_margin", "gain_why", "pe", "eps", "profit_usd", "pe_oneoff"), "O": ("opm", "roce", "interest_cover"),
          "E": ("pe", "eps"), "s": ("q", "latest_yoy"), "n": ("q", "latest_yoy"), "t": ("net_margin", "opm"),
-         "p": ("profit_ttm", "owners_ttm", "pe", "eps", "roe", "net_margin")}
-_YEAR = {"S": ("sales", "opm", "capex_pct_sales"), "N": ("profit", "roe", "owners"), "O": ("opm", "op", "dep")}
+         "p": ("profit_ttm", "owners_ttm", "pe", "eps", "roe", "net_margin"), "I": ("interest_cover", "roce"), "m": ("market_cap", "pe", "pb")}
+_YEAR = {"S": ("sales", "opm", "capex_pct_sales"), "N": ("profit", "roe", "owners"), "O": ("opm", "op", "dep"), "C": ("cfo",), "K": ("capex_pct_sales",), "I": ("interest",), "D": ("dep", "op")}
 _QUARTER = {"s": ("sales", "sales_yoy"), "n": ("profit",)}
 _GROWTH = {"S": "sales", "N": "profit"}
 
 
-@functools.lru_cache(maxsize=1)
-def _list() -> dict[str, str]:
+@functools.lru_cache(maxsize=8)
+def _list(made_with: int = 0) -> dict[str, str]:
+    """{symbol: the lines read otherwise by a rule later than `made_with`}."""
     try:
-        return json.loads((Path(__file__).parent / "data" / "us_refigured.json").read_text())
+        by_rule = json.loads((Path(__file__).parent / "data" / "us_refigured.json").read_text())
     except (OSError, ValueError):
         return {}
+    out: dict[str, str] = {}
+    for n, rows in sorted(by_rule.items()):
+        if int(n) > made_with:
+            for sym, got in rows.items():
+                out[sym] = out.get(sym, "") + "".join(a for a in got if a not in out.get(sym, ""))
+    return out
 
 
 def lines(f: dict | None) -> str:
     """The lines of a stored page that today's rules read otherwise; "" for a page built with them, or one they leave as it is."""
     if not isinstance(f, dict) or f.get("region") != "US":
         return ""
-    from .intel.sec import PRINCIPAL_RULE
-    return "" if (f.get("rev_rule") or 0) >= PRINCIPAL_RULE else _list().get(str(f.get("symbol") or "").upper(), "")
+    made = f.get("rev_rule") or 0
+    return "" if made >= rule() else _list(made).get(str(f.get("symbol") or "").upper(), "")
 
 
 def withheld(f: dict | None) -> dict | None:
@@ -58,6 +68,11 @@ def withheld(f: dict | None) -> dict | None:
     return out
 
 
+def read_otherwise(symbol: str, made_with, among: str) -> bool:
+    """Whether one of the lines `among` of a US company is read otherwise by a rule later than `made_with`."""
+    return bool(set(among) & set(_list(made_with or 0).get(str(symbol or "").upper(), "")))
+
+
 RULE_KEY = "figures_rule"         # on a theme's dive, a passing build's record, a kept page or deck: the rule its US figures were read with
 
 
@@ -68,8 +83,8 @@ def rule() -> int:
 
 def outdated(region: str, made_with, symbols) -> bool:
     """Whether something kept (a theme's dive or page, a passing build, a drawn deck) made from figures of the rule `made_with` counts a company whose sales,
-    net profit or earnings a share today's rules read otherwise: it isn't shown, not even for the seconds its new one takes to make."""
-    return region == "US" and (made_with or 0) < rule() and any(str(s or "").upper() in _list() for s in symbols)
+    net profit, earnings a share or cash flow today's rules read otherwise: it isn't shown, not even for the seconds its new one takes to make."""
+    return region == "US" and (made_with or 0) < rule() and any(str(s or "").upper() in _list(made_with or 0) for s in symbols)
 
 
 def symbols_of(dive: dict) -> set[str]:

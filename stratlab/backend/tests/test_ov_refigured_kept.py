@@ -14,7 +14,7 @@ DIVE = {"sector": "Ships", "as_of": "2026-12-18", "layers": [{"layer": "Yards", 
 
 @pytest.fixture(autouse=True)
 def listed(monkeypatch):
-    monkeypatch.setattr(refigured, "_list", lambda: {"WMB": "SOst"})
+    monkeypatch.setattr(refigured, "_list", lambda *_: {"WMB": "SOst"})
 
 
 @pytest.fixture()
@@ -42,9 +42,9 @@ def test_a_theme_page_of_old_figures_is_made_again_before_it_is_shown(us):
 
 
 def test_one_whose_companies_read_the_same_or_of_todays_rule_is_shown_at_once(us, monkeypatch):
-    monkeypatch.setattr(refigured, "_list", lambda: {"BAC": "n"})
+    monkeypatch.setattr(refigured, "_list", lambda *_: {"BAC": "n"})
     assert us["see"]()["mark"] == "old"
-    monkeypatch.setattr(refigured, "_list", lambda: {"WMB": "SOst"})
+    monkeypatch.setattr(refigured, "_list", lambda *_: {"WMB": "SOst"})
     assert served.get("US", us["tid"], True) is None
     served.put("US", us["tid"], {"all": {**DIVE, "mark": "today", refigured.RULE_KEY: refigured.rule()}, "gated": None}, "x", "y")
     assert served.get("US", us["tid"], True)["dive"]["mark"] == "today" and not refigured.old_dive("IN", DIVE)

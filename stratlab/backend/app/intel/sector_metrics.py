@@ -403,8 +403,6 @@ def read_india(symbol: str, family: str, nse, fetch=None, pause: float = PAUSE, 
 
 # ---------- the SEC's company facts ----------
 SBC = ("ShareBasedCompensation", "AllocatedShareBasedCompensationExpense", "ShareBasedPaymentArrangementNoncashExpense")
-CFO = ("NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations")
-CAPEX = ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets")
 RPO = ("RevenueRemainingPerformanceObligation",)
 DEFERRED = ("ContractWithCustomerLiability", "DeferredRevenue")
 DEFERRED_PARTS = (("ContractWithCustomerLiabilityCurrent", "ContractWithCustomerLiabilityNoncurrent"), ("DeferredRevenueCurrent", "DeferredRevenueNoncurrent"))
@@ -498,7 +496,7 @@ MILLION = 1e6
 def us_figures(facts: dict) -> dict:
     """A US company's figures from its company facts: shares of the latest fiscal year's revenue and growth on a year before, so the filing's
     currency doesn't matter. Each {"v", "period", "source"}."""
-    from . import sec
+    from . import sec, us_cash
     facts = sec.drop_scale_slips(facts.get("facts") or {}) if "facts" in facts else facts
     unit = sec.currency(facts) or "USD"
     rev = sec.revenue(facts, "annual", unit)
@@ -522,7 +520,7 @@ def us_figures(facts: dict) -> dict:
     share = lambda v: round(v / r * 100, 1) if v is not None and r and r > 0 else None      # noqa: E731
     sbc = sec.flows(facts, SBC, "annual", unit).get(end)
     out["sbc_share"] = _fig(_within(share(sbc), 0, 200), fy, src)
-    cfo, capex = sec.flows(facts, CFO, "annual", unit).get(end), sec.flows(facts, CAPEX, "annual", unit).get(end)
+    cfo, capex = us_cash.totals(facts, unit)[0].get(end), us_cash.capital_spending(facts, unit).get(end)          # as the company's page reads them
     out["fcf_margin"] = _fig(_within(share(cfo - abs(capex)) if cfo is not None and capex is not None else None, -500, 200), fy, src)
     # R27: a maker's own figures (semiconductors and hardware): capital spending, inventory days, R&D; each only where filed
     if capex is not None:
@@ -788,9 +786,22 @@ def without_total_as_cet1(piece: dict, stated: list[tuple[str, str, float]]) -> 
     return out
 
 
+CASH_SHARES = ("fcf_margin", "capex_share", "capex")
+
+
+def without_old_cash(symbol: str, piece: dict | None) -> dict | None:
+    """Release 262: a US piece read before its company's capital spending and cash from operations were as its newest report states them (EOG's free cash flow
+    after 479 of its 6,594): without the figures worked out on them, in every period kept, and read once more (stale_for_underwriting)."""
+    from .. import refigured
+    if not isinstance(piece, dict) or piece.get("family") != "us" or not refigured.read_otherwise(symbol, piece.get(refigured.RULE_KEY), "KC"):
+        return piece
+    drop = lambda per: {**per, "metrics": {k: m for k, m in (per.get("metrics") or {}).items() if k not in CASH_SHARES}}      # noqa: E731
+    return {**drop(piece), "cash_behind": True, **({"history": [drop(h) if isinstance(h, dict) else h for h in piece["history"]]} if piece.get("history") else {})}
+
+
 def stored(region: str, symbol: str) -> dict | None:
     """A company's kept piece, as every page and deck reads it: a bank's filed CET1 checked against the total ratio it states."""
-    piece = as_read(region, symbol)
+    piece = without_old_cash(symbol, as_read(region, symbol)) if region == "US" else as_read(region, symbol)
     if region != "IN" or not isinstance((piece or {}).get("metrics"), dict) or "cet1" not in piece["metrics"]:
         return piece
     try:
@@ -826,8 +837,11 @@ def read(region: str, symbol: str, family: str, kept: dict | None = None) -> dic
         print("sector metrics: not read:", region, symbol, type(e).__name__, str(e)[:100])
         return None
     if family == "us":
-        got = {**got, "reit_v": REIT_V, "rev_v": REV_V, "ins_v": INS_V}          # r69e: read with a property owner's FFO lines; e79: with its revenue
+        from .. import refigured
+        got = {**got, "reit_v": REIT_V, "rev_v": REV_V, "ins_v": INS_V, refigured.RULE_KEY: refigured.rule()}          # r69e: read with a property owner's FFO lines; e79: with its revenue
     was = as_read(region, symbol)
+    if family == "us":                          # (a figure we read wrongly is not one the filing restated)
+        was = without_old_cash(symbol, was)
     try:
         got = with_history(got, was)
     except Exception as e:                      # the earlier periods are a nicety: never a reason not to keep the new read
@@ -913,8 +927,9 @@ def stale_for_property(row: dict, piece: dict | None) -> bool:
 
 
 def stale_for_underwriting(piece: dict | None) -> bool:
-    """R211: a US insurer's piece whose expense and combined ratios may be of one of its two costs (read before INS_V): read once more."""
-    return (isinstance(piece, dict) and piece.get("family") == "us" and int(piece.get("ins_v") or 0) < INS_V
+    """R211: a US insurer's piece whose expense and combined ratios may be of one of its two costs (read before INS_V): read once more. Release 262: or a US
+    piece whose free cash flow and capital spending were left out as read before today's rules (without_old_cash)."""
+    return isinstance(piece, dict) and bool(piece.get("cash_behind")) or (isinstance(piece, dict) and piece.get("family") == "us" and int(piece.get("ins_v") or 0) < INS_V
             and any(k in (piece.get("metrics") or {}) for k in UNDERWRITING_RATIOS))
 
 

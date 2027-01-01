@@ -31,6 +31,7 @@ KIND = L.LONG_KIND
 SCHEMA = "company-long/1"
 # R218: the readers' version a piece was read with. Release 217 read more of a statement (standalone accounts when the group's skip years; the
 # US balance sheet's and cash flow's totals), and a piece kept before it is read again at the company's next click (current). Not in the hash.
+READER_US = 5               # Release 262: 5, a US company's cash flow, capital spending, dividends, interest and depreciation as its newest report states them
 READER = 4                  # Release 236: 4, an Indian company's filed capex and a US one's whole depreciation and amortisation; 3 (rel225), a US company's operating income as filed, its newest balance sheet and when its results came out
 TABLES = ("pl", "balance", "cashflow", "ratios_table", "quarters", "shareholding")
 TABLE_COLS = {"pl": 13, "balance": 13, "cashflow": 12, "ratios_table": 12, "quarters": 13, "shareholding": 12}
@@ -87,7 +88,7 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
     if isinstance(other, dict) and (other.get("pl") or {}).get("cols"):
         ob = "standalone" if (page.get("basis") or "consolidated") == "consolidated" else "consolidated"
         oth = {"basis": ob, "tables": {k: t for k in ("pl", "balance") if (t := _table(other.get(k), TABLE_COLS[k])) is not None}}
-    out = {"schema": SCHEMA, "reader": READER, "region": region, "symbol": symbol, "basis": page.get("basis") or "consolidated",
+    out = {"schema": SCHEMA, "reader": READER_US if region == "US" else READER, "region": region, "symbol": symbol, "basis": page.get("basis") or "consolidated",
            "basis_note": page.get("basis_note") or "", "name": page.get("name") or "", "industry_path": list(page.get("industry_path") or [])[:4],
            "about": str(page.get("about") or "")[:1200], "bank": bool(page.get("bank")), "unit": page.get("unit") or "",
            "url": page.get("url") or "", "fetched_at": page.get("fetched_at") or "", "tables": tables, "other": oth}
@@ -249,7 +250,7 @@ def keep(region: str, symbol: str, page: dict, screener=None, source_symbol: str
 
 def current(piece: dict | None) -> bool:
     """Whether a stored piece was read with today's readers (READER); an older one is read again at the company's next click."""
-    return isinstance(piece, dict) and int(piece.get("reader") or 1) >= READER
+    return isinstance(piece, dict) and int(piece.get("reader") or 1) >= (READER_US if piece.get("region") == "US" else READER)
 
 
 def landed_at(region: str, symbol: str) -> float:

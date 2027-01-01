@@ -154,7 +154,7 @@ def test_a_page_says_which_figures_it_leaves_out_and_why():
     p = sec.build({"facts": f}, {}, symbol="X")
     assert p["pl"]["cols"][-1] == "TTM" and p["pl"]["rows"]["Sales"][-1] == 480 and p["pl"]["rows"]["Net Profit"][-1] is None
     assert p["stated_apart"]["net profit"] == ["Dec 2025", "the last twelve months"] and "sales" not in p["stated_apart"]
-    assert p["restated_note"].startswith("Not shown: net profit for the Dec 2025 quarter, the last twelve months.") and p["rev_rule"] == sec.PRINCIPAL_RULE == 3
+    assert p["restated_note"].startswith("Not shown: net profit for the Dec 2025 quarter, the last twelve months.") and p["rev_rule"] == sec.PRINCIPAL_RULE == 4
     assert sec.stated_apart_note({"sales": [], "net profit": []}) == ""
 
 

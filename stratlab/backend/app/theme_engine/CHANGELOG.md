@@ -3,6 +3,15 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## Release 262 (round 44, from 1 Jan 2027), under the same versions
+
+- Done, piece 1: a company's own measure prints in the money of its market (docs/refs.py; a US order book read "₹3.40 lakh cr": the figure was in dollars). A credit whose
+  name carries its web address is checked as one sentence (docs/spec.py: 7 of 39 captured theme pages left a part's section out for "The line on").
+- Done, piece 2: US cash flow, capital spending, interest, depreciation and share counts as the newest report states them (intel/us_cash.py, sec.PRINCIPAL_RULE 4), a blank where
+  two filed totals disagree or nothing explains a nil. 1,495 companies' kept pages hold back only the lines read otherwise until they are built again (refigured, rule "4").
+- Also: a foreign issuer's last annual report is old two years to the day, not by the calendar's year (on 1 January eight companies of three captured themes fell out overnight).
+- Next, piece 3: half-yearly filers, changed year-ends, the wider EPS guard, LION March 2023.
+
 ## ov r1 (30 Dec 2026: the decks read page by page by a fresh reader)
 
 - 2026-12-30: figures 10. The latest year of an EBITDA margin's line is the figure its card prints (17.5%, not the source's whole 18%). A year's cash conversion
