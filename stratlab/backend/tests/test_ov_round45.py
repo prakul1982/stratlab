@@ -45,18 +45,18 @@ def test_two_years_that_share_months_are_one_column_and_a_bought_companys_are_no
     new = [year(y, v, filed="2026-03-19") for y, v in ((2023, 1429), (2024, 1474), (2025, 1676))]
     f = facts(Revenues=old + new)
     rev, other = ({r["end"]: r["val"] for r in old + new} for _ in range(2))
-    assert sec.one_calendar(f, "USD", rev, [other]) == "2023-12-31" and sorted(rev) == sorted(other) == ["2023-12-31", "2024-12-31", "2025-12-31"]
+    assert sec.one_calendar(f, "USD", rev, [other]) == "2026-03-19" and sorted(rev) == sorted(other) == ["2023-12-31", "2024-12-31", "2025-12-31"]
     # a company that only moved its year end keeps the years before (Greif)
     near = [dict(r, val=v * 1e6) for r, v in zip(old, (1300, 1400, 1450))]
     f, rev = facts(Revenues=near + new), {r["end"]: r["val"] for r in near + new}
-    assert sec.one_calendar(f, "USD", rev, [dict(rev)]) is None and sorted(rev) == ["2022-09-30", "2023-12-31", "2024-12-31", "2025-12-31"]
+    assert sec.one_calendar(f, "USD", rev, [dict(rev)]) == "" and sorted(rev) == ["2022-09-30", "2023-12-31", "2024-12-31", "2025-12-31"]
 
 
 def test_a_quarter_on_the_old_calendar_gives_way_to_the_new_reports():
     rows = [quarter("2024-11-01", "2025-01-31", 1266, "2025-03-01"), quarter("2025-01-01", "2025-03-31", 1078, "2026-05-01"), quarter("2025-02-01", "2025-04-30", 1386, "2025-06-01"),
             quarter("2025-04-01", "2025-06-30", 1126, "2026-08-01")]
     f, q = facts(Revenues=rows, NetIncomeLoss=rows), {r["end"]: 1.0 for r in rows}
-    assert sec.quarters_left_out(f, "USD", q, dict(q), set(), None, ["2025-09-30"]) == {"2025-01-31", "2025-04-30"}
+    assert sec.quarters_left_out(f, "USD", q, dict(q), set(), "", {}, ["2025-09-30"]) == {"2025-01-31", "2025-04-30"}
 
 
 def test_a_growth_rate_is_over_whole_years_or_none():
@@ -68,3 +68,23 @@ def test_a_growth_rate_is_over_whole_years_or_none():
     assert deepdive._by_year(["Jan 2024", "Jan 2025", "Dec 2025"], [1, 2, 3]) == [1, 2, 3]          # a 52/53-week year
     assert company_tables._growth([100.0, 110.0, 150.0, 165.0], ["Sep 2020", "Sep 2021", "Dec 2022", "Dec 2023"]) == [None, 10.0, None, 10.0]
     assert year_ends.apart("Mar 2026", "Sep 2026") is False and year_ends.apart("2024", "2025")
+
+
+def test_the_next_years_figure_under_a_years_name_gives_way_to_the_years_own():
+    """Burlington's report of Mar 2025 tagged its year to Jan 2022 with the next year's net profit: 230.1 stood for 408.8, beside an EPS of 6.00."""
+    rows = [year(2021, 408.839, filed="2022-03-28"), year(2021, 408.839, filed="2024-03-18"), year(2022, 230.123, filed="2024-03-18"), year(2021, 230.123, filed="2025-03-17"), year(2022, 230.123, filed="2025-03-17")]
+    got = sec.flows(sec.drop_scale_slips(facts(NetIncomeLoss=rows)), sec.NET_INCOME, "annual")
+    assert got == {"2021-12-31": 408.839e6, "2022-12-31": 230.123e6}
+    # two years that really were the same stay (Southwest's 465 and 465), and so does a year stated again
+    same = [year(2023, 465.0, filed="2024-02-06"), year(2023, 465.0, filed="2025-02-07"), year(2024, 465.0, filed="2025-02-07")]
+    assert len(sec.flows(sec.drop_scale_slips(facts(NetIncomeLoss=same)), sec.NET_INCOME, "annual")) == 2
+
+
+def test_the_years_before_another_companys_accounts_are_taken_over_are_left_out():
+    """Lionsgate Studios' year to Mar 2024: 2,986 and -94 of the studio alone, then 2,450 and -1,103 of the group; -0.3 the year before stood in the same row."""
+    sales = [year(2022, 3083.8, filed="2025-05-30"), year(2023, 2986.4, filed="2025-05-30"), year(2023, 2450.2, filed="2026-05-27"), year(2024, 2584.7, filed="2026-05-27")]
+    profit = [year(2022, -0.3, filed="2025-05-30"), year(2023, -93.5, filed="2025-05-30"), year(2023, -1102.9, filed="2026-05-27"), year(2024, -362.0, filed="2026-05-27")]
+    top = "RevenueFromContractWithCustomerExcludingAssessedTax"
+    assert sec.new_basis(facts(**{top: sales}, NetIncomeLoss=profit), "USD") == "2023-12-31"
+    # a business sold changes the sales alone
+    assert sec.new_basis(facts(**{top: sales}, NetIncomeLoss=[*profit[:2], year(2023, -93.5, filed="2026-05-27"), profit[3]]), "USD") is None

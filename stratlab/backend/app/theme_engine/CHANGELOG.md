@@ -10,7 +10,10 @@ and what its artifacts now hold differently. A test checks that every current ve
   a loss before tax filed without its sign).
 - Done (c1): changed year ends. Two years, or two quarters, that share months are one column, the newer report's; after a reverse purchase none of the bought company's stay
   (Republic Airways, fuboTV). A growth rate is over whole years or it is none (app/year_ends.py: Oshkosh's 15 months read as one year).
-- Next (c): half-yearly filers, the wider EPS guard, LION March 2023; then the kept pages' list for these lines (rule "5").
+- Done (c2): the next year's figure tagged under a year's name gives way to the year's own (Burlington's net profit to Jan 2022: 230 shown, 409 filed; Qualys, OLED, WMS, RF
+  Industries). Years before a change of basis (both sales and net profit of a year stated again) are left out with the reason (Lionsgate Studios Mar 2023; life insurers before 2021).
+  Half-yearly filers: 371 read; their years are shown, no half is ever called a quarter.
+- Next (c): the wider EPS guard, LION March 2023; then the kept pages' list for these lines (rule "5").
 
 ## Release 262 (round 44, from 1 Jan 2027), under the same versions
 

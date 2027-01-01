@@ -2299,37 +2299,75 @@ YEARS_SHARE, QUARTERS_SHARE = 330, 75          # two years, two quarters, ending
 ANOTHER = 1.5                                 # sales this many times each other for two years that share most of their months: two companies' (a reverse purchase)
 
 
-def one_calendar(facts: dict, unit: str, rev: dict, others: list[dict]) -> str | None:
+def one_calendar(facts: dict, unit: str, rev: dict, others: list[dict]) -> str:
     """Release 263: a year that shares months with one a newer report gives is left out, in place (Republic Airways' years to Sep 2024, 476, and Dec 2024, 1,474, side by side;
     fuboTV's to Dec and Sep). Where the two are far apart they are two companies', the newer one having bought the listed one and taken over its reports: every year before
-    is the other company's too. The end of the first year of the company's own is given back then, else None."""
+    is the other company's too. The day of the company's own first report is given back then, else ""."""
     flows_ = [rev, *others]
     filed = _filed_for(facts, unit, 340, 380)
     ends = sorted(set(rev) | set(others[0]))
     gone = _one_calendar(ends, filed, YEARS_SHARE)
-    first = None
+    first = own_since = ""
     for e, k in gone.items():
         a, b = rev.get(e), rev.get(k)
         if a and b and a > 0 and b > 0 and max(a / b, b / a) > ANOTHER and abs(_days(e, k)) <= 185 and filed.get(k, "") > filed.get(e, ""):
             day = filed[e]
             first = min(x for x in ends if x not in gone and filed.get(x, "") > day)
+            own_since = min(f["filed"] for c in TOP_LINE + NET_INCOME for f in _facts(facts, c, unit)
+                            if f["end"] == k and f.get("start") and f.get("filed") and 340 <= _days(f["start"], k) <= 380)
     for e in ends:
         if e in gone or first and e < first:
             for d in flows_:
                 d.pop(e, None)
+    return own_since
+
+
+ANOTHER_BASIS = (1.1, 0.05, 0.3)              # a year's sales this many times each other; its net profit apart by this share of sales and of itself
+
+
+def new_basis(facts: dict, unit: str) -> str | None:
+    """Release 263: the first year of the basis the company reports on now, where a newer report gave a year both other sales and another net profit. A business sold
+    changes the sales only; both change when the accounts are another company's (Lionsgate Studios' year to Mar 2024: -$94 m of the studio alone, then -$1,103 m of the
+    whole group it was part of), when a new rule is taken up (life insurers' of 2023) or a year is corrected. The years before, which no report gives on the new basis,
+    can't stand in one row with it (-$0.3 m, then -$1,103 m). None where no year was."""
+    def given(concepts: tuple) -> dict[str, dict[str, dict[str, float]]]:
+        out: dict = {}
+        for c in concepts:
+            for f in _facts(facts, c, unit):
+                if f.get("start") and f.get("val") is not None and f.get("form") in ANNUAL and 340 <= _days(f["start"], f["end"]) <= 380:
+                    out.setdefault((f.get("filed") or "", f.get("accn") or ""), {}).setdefault(f["end"], {})[c] = float(f["val"])
+        return out
+    top, own = given(TOP_LINE[:3] + ("Revenue",)), given(NET_INCOME[:2])
+    times, of_sales, of_itself = ANOTHER_BASIS
+    first = None
+    reports = sorted(set(top) & set(own))
+    for a, b in zip(reports, reports[1:]):
+        def again(e: str) -> bool:
+            sales = [(top[a][e][c], top[b][e][c]) for c in set(top[a].get(e, {})) & set(top[b].get(e, {}))]
+            profit = [(own[a][e][c], own[b][e][c]) for c in set(own[a].get(e, {})) & set(own[b].get(e, {}))]
+            return bool(sales and profit) and all(min(x, y) > 0 and max(x / y, y / x) > times and not _slip(max(x / y, y / x)) for x, y in sales) and all(
+                abs(x - y) > of_sales * max(sales[0]) and abs(x - y) > of_itself * max(abs(x), abs(y)) and abs(x + y) > 0.01 * abs(x) for x, y in profit)
+        both = [e for e in set(own[a]) & set(own[b]) if e in top[a] and e in top[b]]
+        # (every year both reports give, or it is one year's correction)
+        if both and again(min(both)) and not any(own[a][e] == own[b][e] and top[a][e] == top[b][e] for e in both):
+            first = min(set(top[b]) & set(own[b]), default=first)
     return first
 
 
-def quarters_left_out(facts: dict, unit: str, rev: dict, ni: dict, doubted: set, own_from: str | None, years: list[str]) -> set[str]:
+def quarters_left_out(facts: dict, unit: str, rev: dict, ni: dict, doubted: set, own_since: str, top: dict, years: list[str]) -> set[str]:
     """The quarters that share months with one a newer report gives (Greif's to Jan and Apr 2025, beside Mar and Jun on its new calendar), and, after a reverse purchase
-    (one_calendar), those of the company bought: before the newest year, or on another calendar than the year's."""
+    (one_calendar), those of the company bought: in no report since the buyer's first, or on another calendar than the year's."""
     every = set(rev) | set(ni) | doubted
     whole = {e for e in every if e in rev and e in ni}
     out = set(_one_calendar(sorted(whole), _filed_for(facts, unit, 80, LONG_QUARTER), QUARTERS_SHARE))
     out |= {e for e in every - whole if any(abs(_days(e, k)) < QUARTERS_SHARE for k in whole - out)}
-    if own_from and years:
+    if own_since and years:
+        filed = {**_filed_for(facts, unit, 80, LONG_QUARTER), **{e: d for e, d in _filed_for(facts, unit, 340, 380).items() if e in years}}
         month = lambda e: date.fromisoformat(fiscal_month_end(e)).month          # noqa: E731
-        out |= {e for e in every if len(years) > 1 and _days(years[-2], e) <= 10 or (month(e) - month(years[-1])) % 3}
+        year = lambda e: next((top[y] for y in years if y in top and y >= e), 0) or next((top[y] for y in reversed(years) if y in top), 0)          # noqa: E731
+        # (by the figures too: the buyer's first quarterly reports come before its first annual one)
+        apart = lambda e: e not in rev or not year(e) or not 1 / 2 < 4 * rev[e] / year(e) < 2          # noqa: E731
+        out |= {e for e in every if filed.get(e, "") < own_since and apart(e) or e not in rev or _days(e, years[0]) > 366 or (month(e) - month(years[-1])) % 3}
     return out
 
 
@@ -2400,6 +2438,7 @@ def drop_scale_slips(facts: dict) -> dict:
     share counts are left alone (a reverse split restates them by such a ratio for a reason).
 
     ov r31: where the company had filed the concept at one scale for years, the reports that changed it are the wrong ones, however many (_changed_scale)."""
+    facts = drop_next_years(facts)
     wrong = wrong_filings(facts)              # ov252: a whole filing first, or its figures would weigh in what a concept's scale is taken to be
     if wrong:
         facts = _without_filings(facts, wrong)
@@ -2435,6 +2474,40 @@ def drop_scale_slips(facts: dict) -> dict:
                         bad.update(big if len(small) > len(big) else small)
                 if bad:
                     bad = _changed_scale(rows) or bad
+                    units[unit] = [f for i, f in enumerate(rows) if i not in bad]
+            if units:
+                changed[name] = {**body, "units": {**body["units"], **units}}
+        if changed:
+            out[ns] = {**facts[ns], **changed}
+    return out
+
+
+def drop_next_years(facts: dict) -> dict:
+    """Release 263: the facts without a figure a report gave for a year that is the next year's, to the digit, where the reports before it gave the year another
+    (Burlington's of Mar 2025 tags the net profit of its year to Jan 2022 as $230.123 m, the next year's; the year's own is $408.839 m). Nor one month's under a quarter's
+    dates too (Aimco's January 2026, its last before liquidation)."""
+    out = dict(facts)
+    for ns in ("us-gaap", "ifrs-full"):
+        changed = {}
+        for name, body in (facts.get(ns) or {}).items():
+            units = {}
+            for unit, rows in (body.get("units") or {}).items():
+                by: dict[str, dict[str, tuple[int, float]]] = {}
+                for i, f in enumerate(rows):
+                    if f.get("start") and f.get("val") and f.get("accn") and f.get("form") in ANNUAL and 340 <= _days(f["start"], f["end"]) <= 380:
+                        by.setdefault(f["accn"], {})[f["end"]] = (i, float(f["val"]))
+                months = {(f.get("accn"), f["end"], f.get("val")) for f in rows if f.get("start") and f.get("val") and _days(f["start"], f["end"]) <= 45}
+                bad = {i for i, f in enumerate(rows) if months and f.get("start") and (f.get("accn"), f["end"], f.get("val")) in months and 80 <= _days(f["start"], f["end"]) <= LONG_QUARTER}
+                for accn, years in by.items():
+                    ends = sorted(years)
+                    for a, b in zip(ends, ends[1:]):
+                        i, v = years[a]
+                        if v != years[b][1] or not 340 <= _days(a, b) <= 390 or len(f"{abs(v):.10g}".replace(".", "").strip("0")) < (2 if "/" in unit else 4):
+                            continue
+                        before = [x[a][1] for k, x in by.items() if k != accn and a in x and (rows[x[a][0]].get("filed") or "") < (rows[i].get("filed") or "")]
+                        if before and not any(_alike(w, v) for w in before):
+                            bad.add(i)
+                if bad:
                     units[unit] = [f for i, f in enumerate(rows) if i not in bad]
             if units:
                 changed[name] = {**body, "units": {**body["units"], **units}}
@@ -2583,8 +2656,16 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     _another_companys_years(facts, cur, [rev_a, ni_a, op_a, filed_op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a])
     _merge_year_ends(rev_a, [ni_a, op_a, filed_op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a], [ppe, debt, equity, cash])
 
-    own_from = one_calendar(facts, cur, rev_a, [ni_a, op_a, filed_op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a])
-    other_calendar = quarters_left_out(facts, cur, rev_q, ni_q, in_doubt[0], own_from, sorted(ni_a or rev_a))
+    own_since = one_calendar(facts, cur, rev_a, [ni_a, op_a, filed_op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a])
+    basis_from = new_basis(facts, cur)
+    before_it = sorted(e for e in set(rev_a) | set(ni_a) if basis_from and e < basis_from and _days(e, basis_from) > 10)
+    for d in (rev_a, ni_a, op_a, filed_op_a, eb_a, dep_a, eps_a, cfo_a, cfi_a, capex_a, div_a) if before_it else ():
+        for e in [e for e in d if e <= before_it[-1]]:
+            del d[e]
+    basis_note_years = (f"Not shown: the years before {_label(ends_from)}. A newer report gives {_label(ends_from)} with other sales and another net profit (another company's accounts, a new "
+                        "accounting rule or a correction), and no report gives the years before on that basis.") if before_it and (
+        ends_from := min((e for e in set(rev_a) | set(ni_a)), default=basis_from)) else ""
+    other_calendar = {e for e in set(rev_q) | set(ni_q) | in_doubt[0] if before_it and e <= before_it[-1]} | quarters_left_out(facts, cur, rev_q, ni_q, in_doubt[0], own_since, rev_a, sorted(ni_a or rev_a))
     for e in other_calendar:
         for d in (rev_q, ni_q, op_q, filed_op_q, dep_q, eb_q):
             d.pop(e, None)
@@ -2844,7 +2925,8 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            # (None when the year has no revenue read: the key itself says the page was built with this rule, stock_pages.basis_missing)
            # e78: built with the principal revenue line read beside a part of it (principal_lines), so a page built before is built once more
            "rev_rule": PRINCIPAL_RULE,
-           **({"stated_apart": {k: v for k, v in stated_apart.items() if v}, "restated_note": stated_apart_note(stated_apart)} if any(stated_apart.values()) else {}),
+           **({"stated_apart": {k: v for k, v in stated_apart.items() if v}} if any(stated_apart.values()) else {}),
+           **({"restated_note": said} if (said := " ".join(x for x in (stated_apart_note(stated_apart), basis_note_years) if x)) else {}),
            "revenue_basis": {**revenue_parts(facts, ends[-1], rev_a[ends[-1]], cur), "year": _label(ends[-1]),
                              "filer": financial_filer(facts, subs) or ""} if rev_a.get(ends[-1]) else None,
            "url":f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={facts_json.get('cik')}&type=10-K"}
