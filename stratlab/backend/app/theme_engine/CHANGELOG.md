@@ -3,6 +3,15 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## Release 265 (round 47, from 1 Jan 2027), under the same versions
+
+- Done (the three left open in India, settled from the filings; ours is right in all three, nothing changed). Ambuja's year to Mar 2025 and its quarters to Dec 2025 are the restated ones after
+  its mergers: the year filed for Mar 2026 (5,637.08) is its four quarters as we show them (1,041 + 2,336 + 403 + 1,857), not as first filed (5,496.34). Varun's Jun 2026 and Sep 2025 quarters are
+  restated too: its nine months to Sep 2026 less the last quarter leave 2,371.71 for the half year first filed as 2,404.07. New India Assurance's filed "profit after tax" is before its
+  associates' share; the line under it, carried to the balance sheet (1,412.26 for Mar 2026, 1,036.64 for Mar 2025, -1,250.75 and -242.65), is the shareholders' profit we show.
+- Next: the minority-loss test; year-end gaps (grounding.py, adds_up._growth, figures/sector.py); CTOR, ZLME, ESGH; CCM 2024, BRLS 2025; LDI and FOA interest; round 44's small ones; two India
+  and two US decks read as a customer.
+
 ## Release 264
 India against what the companies filed with the exchange (the results filings in XBRL, the same reader the company decks use), year and quarters.
 - Done (sales below nil): Lasa's quarter to Mar 2026 (-0.13) is as filed, its year less its nine months; it stays, with a sentence that says so, India and US. A change of sales to or from
