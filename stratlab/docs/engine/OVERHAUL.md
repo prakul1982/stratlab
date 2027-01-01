@@ -201,3 +201,5 @@ Nine lines stood under Needs your attention; one was the owner's (new payments p
 - Rule kept: a job that failed after its retries still shows under Needs your attention.
 After 266 is live: refresh the three saved answers and run Admin's own rules over them; expect one line.
 
+- 1 Jan, 7 pm IST, the reviewers' "still to check" list, read on the live site: Infosys's promises and its ten-year tables, HDFC Bank's growth table and results date, /help#words, the tax page's jump and its basic-exemption line are right. Only "would you pay" (price, overnight paper options) stays a decision.
+- 266 also carries: a company's last finished analysis at once while a newer one is made; an Indian company's page from its last whole read, the source read behind it (first opens of the day took 3 to 6 s). Time both after 266 is live.
