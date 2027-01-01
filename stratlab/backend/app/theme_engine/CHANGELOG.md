@@ -3,6 +3,30 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## Release 266 (round 48, from 1 Jan 2027)
+
+- 2027-01-01: membership 18. Who is outside a theme, and who is of no part (universe/part_fit). A part whose own stored words say it holds companies outside the theme ("... and unrelated product
+  firms", "... shell companies grouped only by the exchange's filing") is read company by company: one whose own words name the theme's product stays, every other is listed under "Outside the
+  theme" with the reason, in no total, median, count or "largest". Over the 52 captured themes only US Quantum computing has such companies: 323 counted to 201, revenue of $2.08 tn to $1.03 tn. Its
+  name is shown without those words once they are out; a name is never shortened to say fewer companies than it holds. A company the map put in none of its named parts, whose official industry and own words
+  both say nothing of the part the engine gave it, is listed in "Other companies", a list with its sales in the totals and no median, rank or share (the gate's tenth holds: the largest go back). One
+  whose own words say the whole name of another part is in that part. Three golden themes changed for it, five companies, each read.
+- 2027-01-01: "checked in its own words" stands only where they name the business of the part (names_part): 128 of 1,939 rest now on the official industry (41) or the theme's own list (87), Siemens under
+  fuel retail among them.
+- 2027-01-01: model 8. A group counted by one of its businesses gives each total that business's revenue and the market value in proportion (by_segment); a part of several businesses has no peer shares.
+- 2027-01-01: docspec 27. The group counted by a business is said so at the back, beside its whole figures, and every figure set against a part's total is that business's: the Utilities and the FMCG theme had no build
+  that passed (31 and 33 P0; 32 and 29 here, now none). A row that leaves a table takes its bar with it (adds_up). The sales of a theme's companies, and of a part's, are said to be
+  theirs, "counted whole". The marks at the back are those the document prints, in the workbook too; the measures explained there are those with a figure, the rest named in one line; the measures page's
+  title counts the measures its own page lists ("2 of the 12 main measures", over a table of two).
+- 2027-01-01: lens 11, narrative 9. The findings and titles say "its companies' ... revenue, counted whole"; no part of several businesses is named as the largest; the count of the main measures is kept beside the
+  count of all.
+- 2027-01-01: layout 21. No title leaves one word alone on its last line.
+- Done (one line on a company): what the law calls a company ("statutory body", "body corporate") is no line on what it does; the next source is read.
+- Done (a claim read wrongly): an industry that keeps 0.0% of its revenue was read as one that spends more than it earns, by a rounding of a millionth of a millionth.
+- Done before this release, checked again here: a credit in several pieces read as one sentence, and no rupees in a US theme's measures (262), the growth of a balance told from its own two parts (263), the standing of a check in
+  words that read whole (264). A kept page logged before them goes on showing its old list until it is built again.
+- Next: the four decks read as a customer (India IT services and FMCG, US Software and Semiconductors) are reported before anything is changed for them.
+
 ## Release 265 (round 47, from 1 Jan 2027), under the same versions
 
 - Done (the three left open in India, settled from the filings; ours is right in all three, nothing changed). Ambuja's year to Mar 2025 and its quarters to Dec 2025 are the restated ones after

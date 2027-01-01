@@ -1352,7 +1352,7 @@ def _frame(page: PagePlan, n: int, of: int, footer: str, subject: str = "") -> S
         sc.text(tk.MARGIN + ind, KICKER_Y, tw - ind, kicker, tk.KICKER, max_lines=1, h=ms.lh(tk.KICKER), bold=True, color=tk.C["muted"],
                 role="kicker")
     size = title_size(title, tw)
-    sc.text(tk.MARGIN, TITLE_Y, tw, title, size, max_lines=2, h=min(2 * ms.lh(size), tk.CONTENT_Y - TITLE_Y - tk.S2), head=True,
+    sc.text(tk.MARGIN, TITLE_Y, ms.no_lone_word(title, size, tw, head=True), title, size, max_lines=2, h=min(2 * ms.lh(size), tk.CONTENT_Y - TITLE_Y - tk.S2), head=True,
             color=tk.C["ink"], role="title")
     from . import brand
     brand.mark(sc, tk.PAGE_W - tk.MARGIN - brand.mark_width(MARK_H), KICKER_Y, MARK_H)

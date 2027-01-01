@@ -140,6 +140,23 @@ def wrap(text, size: float, w: float, bold: bool = False, head: bool = False) ->
     return lines or [""]
 
 
+def no_lone_word(text, size: float, w: float, bold: bool = False, head: bool = False) -> float:
+    """ov266 (titles with "sales" or "2025" alone on their second line): the widest measure up to `w` that leaves at least two words on the last of the lines `text`
+    takes, as many lines as at `w`; `w` where there is none, or the last line has two already."""
+    lines = wrap(text, size, w, bold, head)
+    if len(lines) < 2 or " " in lines[-1]:
+        return w
+    last = words(text)[-2:]
+    at = w
+    while (at := at - 0.05) > max(width(" ".join(last), size, bold, head), w / 3):
+        got = wrap(text, size, at, bold, head)
+        if len(got) > len(lines):
+            break
+        if " " in got[-1]:
+            return at
+    return w
+
+
 def breaks_words(text, size: float, w: float, bold: bool = False, head: bool = False) -> bool:
     """Whether some word of `text` is wider than `w` (wrap would have to break it: never acceptable for a name or a number)."""
     return any(width(word, size, bold, head) > w for word in words(text))

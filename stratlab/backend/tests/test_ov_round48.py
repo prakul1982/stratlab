@@ -259,3 +259,29 @@ def test_the_back_lists_the_marks_and_measures_printed_and_the_lens_title_counts
         kpis = [r["key"] for r in notes.rows if str(r["key"]).startswith("kpi:")]
         assert set(kpis) - {"kpi:none"} == {f"kpi:{k['id']}" for k in model.lens.kpi_status[model.lens.family] if k["status"] == "populated"}
     assert "Counted" in seen
+
+
+def test_no_title_leaves_one_word_alone_on_its_last_line():
+    from app.theme_engine.layout import measure as ms
+    from app.theme_engine.layout import paginate as PG
+    w = PG.tk.CONTENT_W - PG.MARK_ROOM
+    base = "The companies counted keep a steady share of what they sell and the largest of them grew faster than all the others did in the latest full year of"
+    alone = 0
+    for n in range(8, len(base.split()) + 1):
+        for tail in ("sales", "2025", "revenue growth"):
+            title = " ".join(base.split()[:n] + [tail])
+            size = PG.title_size(title, w)
+            was, got = ms.wrap(title, size, w, head=True), ms.wrap(title, size, ms.no_lone_word(title, size, w, head=True), head=True)
+            alone += len(was) > 1 and " " not in was[-1]
+            assert len(got) == len(was) and " ".join(got) == title and (len(got) == 1 or " " in got[-1]), title
+    assert alone          # (some of them did)
+    assert ms.no_lone_word("Revenue", 20, w, head=True) == w
+
+
+@pytest.mark.parametrize("name,text", [("State Bank of Example", "It is an Indian Multinational, Public Sector banking and financial services statutory body headquartered in Mumbai."),
+                                       ("State Bank of Example", "State Bank of Example is an Indian multinational public sector bank and financial services statutory body headquartered in Mumbai."),
+                                       ("Example Water Corp", "The company is a water and sewer services body corporate based in Ohio.")])
+def test_what_the_law_calls_a_company_is_not_its_line(name, text):
+    from app import one_sentence as O
+    assert O.why_not(text, name) == "a legal form, not a business" and O.said(text, name) == ""
+    assert O.said("It is a public sector bank offering loans and deposits to households and businesses.", name).startswith(name + " is a public sector bank")

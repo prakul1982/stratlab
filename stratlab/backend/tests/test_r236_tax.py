@@ -113,7 +113,8 @@ STAKES = ("Example Industries Limited holds key business stakes, including 66.43
 
 # (changed on purpose, ov r1's one gate: by the company's name, and a sentence with a count of years or a rank in it is not the line)
 @pytest.mark.parametrize("name, about, says", [("Tata Consultancy Services Ltd", TCS, ""), ("Tata Consultancy Services Ltd", TCS.replace(" that has been partnering with many of the world's largest businesses in their transformation journeys for over 50 years", ""), "Tata Consultancy Services Ltd is an IT services, consulting"),
-                                               ("State Bank of India", SBI, "State Bank of India is an Indian Multinational, Public Sector banking"),
+                                               ("State Bank of India", SBI, ""),          # (ov266: "... financial services statutory body" is no line)
+                                               ("State Bank of India", SBI.replace("statutory body", "company"), "State Bank of India is an Indian Multinational, Public Sector banking"),
                                                ("Example Industries Limited", STAKES, ""), ("Foo Ltd", "Foo Ltd is a part of the Bar group.", ""),
                                                ("ITC Ltd", "ITC is the largest cigarette manufacturer and seller in the country. It was founded in 1910.", "")])
 def test_the_line_says_what_the_company_does_or_nothing(name, about, says):
