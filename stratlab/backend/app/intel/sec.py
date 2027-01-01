@@ -2196,23 +2196,44 @@ def whole_firms(facts: dict, unit: str, read, ni: dict[str, float], kind: str = 
     return corrected + [e for e, v in ni.items() if e not in corrected and total.get(e) == v and e not in said and e not in others and any(0 <= _days(e, y) < 350 for y in apart)]
 
 
-def owner_sign(owners: dict, total: dict, minority: dict, pretax: dict | None = None, per_share: dict | None = None) -> None:
+def owner_sign(owners: dict, total: dict, minority: dict, pretax: dict | None = None, per_share: dict | None = None, operating: dict | None = None,
+               ever: set | frozenset = frozenset()) -> None:
     """The shareholders' profit filed with the wrong sign, put right in place (R7V-003: Santander Chile's reports for
     2019 to 2021 tag the profit attributable to its shareholders as -842,467 for a year whose total profit was +852,428,
     so the page showed a bank losing money in a year it made one). A period whose shareholders' profit has the opposite
     sign to the total profit is a sign error when the minority's share says so (total less minority is the same size
     with the other sign) or, without the minority's figure, when the two are of about the same size; a real gap between
-    them (a large minority profit beside a shareholders' loss) stands. Release 263: so does a figure the earnings per share agree with (CEL-SCI's loss of $25.4 m,
-    -$6.27 a share, stood as a profit: its total is filed without the minus)."""
+    them (a large minority profit beside a shareholders' loss) stands.
+    Release 263: a minus is left out far more often than one is added, so which of the two slipped is asked of the statement's other lines. A loss stands unless the profit
+    before tax or a share is a profit (Ocular Therapeutix's loss of 2017, $63.4 m, printed as a profit: its total is filed without the minus; CEL-SCI's, Microbot's,
+    NioCorp's); a profit stands where a share earned one and the operations or the profit before tax did in some report (`ever`: those periods). Where nothing else is filed
+    to ask, there is no figure. A line of the same size as the total, with its sign, may lack the minus as the total does, and says nothing."""
     for end, v in list(owners.items()):
         t = total.get(end)
-        if not v or not t or (v > 0) == (t > 0) or ((per_share or {}).get(end) or 0) * v > 0:
+        if not v or not t or (v > 0) == (t > 0):
+            continue
+        if end in minority and abs(t - minority[end] - v) <= 0.02 * max(abs(t), abs(v)):          # the other owners' part is the gap between them
             continue
         # ...unless the profit before tax has the shareholders' sign and the total's is the one filed the wrong way round (lane dat57:
         # Aeluma's 10-K tags its net loss of $9.2 m as NetIncomeLoss -9.2 m, profit before tax -9.2 m, and ProfitLoss +9.2 m; the page
         # turned the loss into a 205% net margin)
-        p = (pretax or {}).get(end)
+        p, each, op = ((d or {}).get(end) or 0 for d in (pretax, per_share, operating))
         if p and (p > 0) == (v > 0) and 0.5 <= abs(v) / abs(p) <= 2:
+            continue
+        says = lambda x: bool(x) and not abs(x - t) <= 0.03 * abs(t)          # noqa: E731
+        if v < 0:
+            own_part = not p and not op and not each and 0.02 < abs(abs(v) / abs(t) - 1) <= 0.1          # (a figure of its own, near the total: read by the total as before)
+            if each < 0 or not (p > 0 and says(p) or each > 0 or own_part):
+                if op > 0 and says(op) and not each and not p:          # (the operations made a profit: neither figure is sure)
+                    del owners[end]
+                continue
+        elif each > 0:
+            if end in ever or end not in minority and not 0.9 <= v / abs(t) <= 1.1:
+                continue
+            if not op and not p:
+                del owners[end]
+                continue
+        elif not each and op > 0 and says(op) and p >= 0:
             continue
         if end in minority:
             parent = t - minority[end]
@@ -2700,7 +2721,7 @@ def mend_per_share(facts: dict) -> dict:
             if one(e, near, step):
                 said = [v for v in (above.get(k) or {}).values() if v and not _alike(v, profit)]
                 if profit < 0 and any(v > 0 and abs(v / profit) > 0.9 for v in ns.values()):          # the whole profit is one and the owners' a loss: which, the lines above say
-                    if said and all(v > 0 for v in said):
+                    if said and all(v > 0 for v in (above.get(k) or {}).values() if v):
                         mend.setdefault(k, {}).update({n: PROFIT for n, v in ns.items() if v < 0})
                     elif said and all(v < 0 for v in said):
                         mend.setdefault(k, {}).update({c: LOSS, **{n: LOSS for n, v in ns.items() if v > 0 and abs(v / profit) > 0.9}})
@@ -2810,7 +2831,9 @@ def _results(facts: dict, subs: dict, cur: str, lender: bool, kind: str) -> _Res
     pretax, tax = before_tax(facts, kind, cur), read(TAX)
     # (a report's other line for the parent's part speaks as its profit before tax does: Right on Brands' losses, its total filed without the minus sign)
     owner_sign(ni, read(PROFIT_TOTAL), read(MINORITY_PROFIT), {**read(("IncomeLossAttributableToParent",)), **pretax},
-               reader(facts, kind, f"{cur}/shares")(EPS) if kind in ("annual", "quarter") else None)
+               reader(facts, kind, f"{cur}/shares")(EPS) if kind in ("annual", "quarter") else None, read(OPERATING),
+               {f["end"] for c in PRETAX + OPERATING for f in facts_rows(facts, c, cur) if (f.get("val") or 0) > 0 and f.get("start") and
+                (340 <= _days(f["start"], f["end"]) <= 380 if kind == "annual" else 80 <= _days(f["start"], f["end"]) <= LONG_QUARTER)})
     if AS_GIVEN not in kind:
         for e in whole_firms(facts, cur, read, ni, kind):
             del ni[e]

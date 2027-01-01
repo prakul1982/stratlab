@@ -184,3 +184,30 @@ def test_an_insurers_revenue_that_its_lines_add_up_to_stays_beside_a_larger_prof
     rev, ni = {"2025-12-31": 34.049e6}, {"2025-12-31": 46.725e6}
     assert sec.reconcile_financial(facts(Revenues=[year(2025, 34.049)], InvestmentIncomeNet=[year(2025, 8.343)], **lines), None, "USD", dict(rev), ni, "annual") == []
     assert sec.reconcile_financial(facts(Revenues=[year(2025, 34.049)], InvestmentIncomeNet=[year(2025, 5)], **lines), None, "USD", dict(rev), ni, "annual")
+
+
+def test_which_of_two_profits_lost_its_minus_is_asked_of_the_other_lines():
+    end = "2017-12-31"
+    def own(v, t, minority=None, **lines):
+        got = {end: float(v)}
+        sec.owner_sign(got, {end: float(t)}, {end: minority} if minority is not None else {}, *({end: float(lines[k])} if k in lines else {} for k in ("pretax", "each", "operating")),
+                       {end} if lines.get("ever") else set())
+        return got.get(end)
+    assert own(-63.4, 63.4, operating=-61.9) == -63.4 and own(-40.3, 40.08, 0.228) == -40.3          # Ocular Therapeutix's 2017, NioCorp's: losses, whatever the total's sign
+    assert own(-9.85, 9.85, operating=9.87) == -9.85          # Tenax: its operations' line lacks the minus as the total does
+    assert own(-842.5, 852.4, 9.96, pretax=1010) == pytest.approx(842.44)          # Santander Chile's year of a profit
+    assert own(-7.6, 7.6, operating=5.3) is None          # its operations made a profit: nothing says which
+    assert own(5.9, -5.9, each=0.86, operating=-18.4) == -5.9          # PolyPid's loss, filed without a minus in the profit and a share
+    assert own(4.4, -4.4, each=0.0135, operating=10.1, ever=True) == 4.4          # SOS' profit
+    assert own(26.5, -51.2, each=0.29, pretax=-45) == 26.5          # HIVE's under US GAAP, beside the loss of its older statements
+    assert own(11.1, -11.1, each=0.54) is None          # Kintara's: nothing else filed to ask
+    assert own(-53, 28.7, 81.7, operating=158.3) == -53          # Surgery Partners': the other owners' part is the gap
+
+
+def test_an_older_years_line_filed_plus_in_a_newer_report_doesnt_make_the_loss_a_profit():
+    """Forrester's report of 2022 gives its 2019 loss of 9.57 as 9.57 in one line of two, with 0.52 a share; its loss before tax has the minus."""
+    at = lambda v: dict(year(2019, v, filed="2022-03-10"), accn="a")          # noqa: E731
+    f = facts(NetIncomeLoss=[at(-9.57)], ProfitLoss=[at(9.57)], OperatingIncomeLoss=[at(1.075)], WeightedAverageNumberOfSharesOutstandingBasic=[], **{sec.PRETAX[0]: [at(-9.599)]})
+    f["us-gaap"]["EarningsPerShareDiluted"] = {"units": {"USD/shares": [{**at(0), "val": 0.52}]}}
+    f["us-gaap"]["WeightedAverageNumberOfDilutedSharesOutstanding"] = {"units": {"shares": [{**at(0), "val": 18492000}]}}
+    assert [r["val"] for r in sec.mend_per_share(f)["us-gaap"]["NetIncomeLoss"]["units"]["USD"]] == [-9.57e6]

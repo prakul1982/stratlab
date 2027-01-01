@@ -17,6 +17,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   Arbe's losses stood as profits; Ivanhoe Electric's, Purple's and TMC's losses a share as gains; Ultralife's $0.38 as 38).
 - Done (spans): a year's figure on a quarter's dates (or a quarter's on a year's) is never printed as the quarter; it is the year's only where the report shows it is (L3Harris: 21,865
   stood as its Dec 2025 quarter and the twelve months as 39,550; now 5,648 and 23,333). NatWest's 2025 total from its four lines, Namib Minerals' and Kestrel's 2025 revenue back.
+- Done (signs): a loss stands unless another line of the statement says the year made a profit (Ocular Therapeutix's 2017 and 2018, Microbot's, NioCorp's and about 45 more filers'
+  losses were printed as profits, their total being filed without the minus). Where nothing else is filed to ask, the year has no figure.
 - Next: the two findings of the live pages (the check's reading of "a year before"; the reason of a line being read again), the standing check, rule "5" over the whole set, the freeze.
 
 ## Release 262 (round 44, from 1 Jan 2027), under the same versions
