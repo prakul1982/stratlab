@@ -203,3 +203,8 @@ After 266 is live: refresh the three saved answers and run Admin's own rules ove
 
 - 1 Jan, 7 pm IST, the reviewers' "still to check" list, read on the live site: Infosys's promises and its ten-year tables, HDFC Bank's growth table and results date, /help#words, the tax page's jump and its basic-exemption line are right. Only "would you pay" (price, overnight paper options) stays a decision.
 - 266 also carries: a company's last finished analysis at once while a newer one is made; an Indian company's page from its last whole read, the source read behind it (first opens of the day took 3 to 6 s). Time both after 266 is live.
+
+### Visitors and buyers (owner, 1 Jan evening: "All I need is visitors and people buying the actual thing"; "Do whatever you want to do")
+- ChatGPT opens our public pages live and sends people on: the movers, the S&P 500 list, India VIX, the F&O ban list, FII/DII, shareholding pages. 266: the index lists whole with sector, value and a file; Bing told daily (app/indexnow.py); visits to public pages no longer filed as robots.
+- Next: the same look at the other pages ChatGPT uses (movers first), each with a clear next step that needs no sign-in; then see which one brings sign-ups.
+- The sitemap stays whole (the 25 Dec idea of cutting it to 2,000 is dropped).
