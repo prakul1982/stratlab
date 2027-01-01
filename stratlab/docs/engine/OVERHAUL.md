@@ -168,3 +168,11 @@ Every agent commits often; this file gets a line per finished piece under "Done"
 - **Everything centre aligned (owner, 30 Dec 9:45 pm: "keep in check that keep everything center aligned").** In every box, on every page and size: the icon, the words and the buttons share one middle line; a box standing beside a taller one has its contents in its middle, with equal space over and under; a button's words and icon sit in its middle; figures in a row of tiles stand on one line. Paragraphs still start at the left and a table's figures keep their column. Tables, heads, folds and switches are held by the layout check already (R28, R29, R31); boxes with an icon and buttons get a rule of their own, run on every route.
 - **Shown to the owner:** real pictures of My space and Money (6 pm), Invest (6:45 pm), Trade (7:50 pm, approved from its real pictures 8:10 pm), company and Full analysis (8:55 pm, approved 9:45 pm; faults in `/tmp/hold/ov/r3/COMPANY-SEEN.md`; Trade's faults seen in `/tmp/hold/ov/r3/TRADE-SEEN.md`). Before any space goes live the owner sees its pictures with the boxes open.
 - **Tests:** a push to the draft tests nothing; take the `report` label off and on for one full run that stays green, then read the logs.
+
+## When the owner types "update" (owner, 1 Jan 2027)
+
+Always answer with all of these, short, in plain words: what is done, what is left, what is being done right now, how much time
+everything will take, and how much of the plan is done (where we are, part by part).
+
+Order of work while usage is short (80% of the week used on 1 Jan; it resets Wed 6 Jan, 10:30 am IST): Release 266 first, live and
+checked; then the deck readings one at a time; the whole-site review and the clean-up after the reset. One agent at a time.
