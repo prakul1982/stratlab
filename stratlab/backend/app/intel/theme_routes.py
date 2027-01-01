@@ -673,7 +673,7 @@ JOBS_MAX = 6                # AI parts being written at once, across every theme
 # ops20 (live 12 Dec: three themes put in shadow recorded no build for hours while the nightly re-check kept AI parts running): a kind of
 # background work with a pool of its own runs at most that many at once, apart from JOBS_MAX: it neither waits behind the people's AI parts
 # nor takes one of their places
-POOL_MAX = {"engine-shadow": 1, "theme-page": 2, "theme-file": 1, "theme-news": 1, "theme-check": 2}      # us211: a theme's page made behind it; its deck's file drawn
+POOL_MAX = {"engine-shadow": 1, "theme-page": 2, "theme-file": 1, "theme-news": 1, "theme-check": 2, "theme-look": 2}      # us211: a theme's page made behind it; its deck's file drawn
 _jobs: dict = {}            # (part, market, theme, ...) -> {"state": "running" | "done" | "failed", "message", "code", "at", "done": Event}
 _jobs_lock = threading.Lock()
 
@@ -2034,55 +2034,77 @@ def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depend
             refresh = False
     said = refresh or state != "done"
     ready_key = _ready_key(r, theme, m, profile) if BEHIND_ON and not said else ()
-    if (ready := _ready_answer(ready_key)) is not None:
+    if (ready := _ready_answer(ready_key, lambda: _answer_of(r, theme, m, profile, ready_key), late=bool(m.get("_older")))) is not None:
         return ready
     try:
-        dive = page_dive(r, theme, m, profile, refresh=refresh, by=by)
+        return _answer_of(r, theme, m, profile, ready_key, refresh=refresh, by=by, state=state if said else None)
     except Preparing as e:                     # us211: its first page is being made: said at once, the page asks again
         return preparing(str(e))
+
+
+def _answer_of(r: str, theme: str, m: dict, profile: dict | None, ready_key: tuple, refresh: bool = False, by: str | None = None, state: str | None = None):
+    """The theme page's whole answer, worked out, and kept as it is sent for the next reader (`ready_key`)."""
     from .theme_kinds import said_plainly
-    kept_dive = dive
-    dive = said_plainly(for_page(dive), m)     # rel236: no part named only by how its companies earn, in what changed too
-    out = R.ok({**dive, "refresh_state": state} if said else dive)
-    if ready_key and not said and not kept_dive.get("updating") and not kept_dive.get("checking"):
+    kept_dive = page_dive(r, theme, m, profile, refresh=refresh, by=by)
+    dive = said_plainly(for_page(kept_dive), m)     # rel236: no part named only by how its companies earn, in what changed too
+    out = _routes().ok({**dive, "refresh_state": state} if state is not None else dive)
+    if ready_key and state is None and not kept_dive.get("checking"):
         _keep_ready(ready_key, kept_dive, out)
     return out
 
 
 # Release 236 (the live US Biotech page: 2 to 2.8 s before the first byte, nearly all of it unpacking, checking and writing out the same 3 MB
-# again for every reader): the answer itself is kept, compressed, for the themes read last. It is used only while nothing about the theme has
-# moved and its page was looked at in the last LOOK_EVERY seconds; anything else goes the whole way (page_dive), which does the looking.
+# again for every reader): the answer itself is kept, compressed, for the themes read last, for as long as the page it was made from is the
+# one stored. Release 266 (1 Jan 2027: 7 to 10 s on a busy server, and never kept for a page waiting to be made again, nor for one not read
+# in a quarter of an hour): such a page is answered from it too, said to be "updating" when it is, and looked at again behind the reader.
 _READY: OrderedDict = OrderedDict()
 _READY_LOCK = threading.Lock()
-READY_KEEP = 16                # themes, about 0.4 MB each at most
+READY_KEEP = 24                # themes, about 0.4 MB each at most
+LOOK_AGAIN = 60.0              # seconds between two looks behind the readers of a page that is waiting to be made again
 
 
 def _ready_key(r: str, theme: str, m: dict, profile: dict | None) -> tuple:
     from ..theme_engine import plan_gate, serve, served
     tid = serve.theme_id(theme, m)
-    at = () if m.get("_older") or (r, tid) in served._due else served.stamp(r, tid)
+    at = served.stamp(r, tid)
     return (r, tid, plan_gate.allowed(profile), serve.served_mode(r, tid), served.code(), computed.hkey(dive_key(r, theme, m)), at) if at else ()
 
 
-def _ready_answer(key: tuple, now: float | None = None):
+def _ready_answer(key: tuple, again, now: float | None = None, late: bool = False):
+    """The answer kept under `key`, or None. `again()` works it out anew: behind the reader, when the page is known to be behind (`late`, its
+    figures or a newer close), or was not looked at for LOOK_EVERY seconds."""
     from fastapi import Response
 
     from ..theme_engine import served
     hit = _READY.get(key[:3]) if key else None
     now = time.time() if now is None else now
-    if hit is None or hit["key"] != key or now - _looked.get(key[:2], 0.0) > served.LOOK_EVERY or priced_mark(key[0], hit["syms"])[0] > hit["as_of"]:
+    if hit is None or hit["key"] != key:
         return None
+    late = late or key[:2] in served._due or priced_mark(key[0], hit["syms"])[0] > hit["as_of"]
     with _READY_LOCK:
         if key[:3] in _READY:
             _READY.move_to_end(key[:3])
-    return Response(content=zlib.decompress(hit["z"]), media_type="application/json")
+    body = zlib.decompress(hit["z"])
+    if now - hit["at"] > LOOK_AGAIN and (late or hit["updating"] or now - _looked.get(key[:2], 0.0) > served.LOOK_EVERY):
+        hit["at"] = now
+
+        def look():
+            try:
+                again()
+            except Preparing:                 # it may not be shown any more: the next reader is told the new one is being made
+                with _READY_LOCK:
+                    _READY.pop(key[:3], None)
+        later(("theme-look",) + key[:3], look, wait=0)
+    if late and not hit["updating"] and body[:1] == b"{":
+        body = b'{"updating":true,' + body[1:]
+    return Response(content=body, media_type="application/json")
 
 
 def _keep_ready(key: tuple, dive: dict, out) -> None:
     body, as_of = getattr(out, "body", None), str(dive.get("as_of") or "")[:10]
     if not body or not as_of:
         return
-    hit = {"key": key, "as_of": as_of, "z": zlib.compress(body, 6),
+    hit = {"key": key, "as_of": as_of, "z": zlib.compress(body, 6), "updating": bool(dive.get("updating")), "at": time.time(),
            "syms": [c.get("symbol") for b in dive.get("layers") or [] for c in b.get("companies") or [] if isinstance(c, dict)]}
     with _READY_LOCK:
         _READY[key[:3]] = hit

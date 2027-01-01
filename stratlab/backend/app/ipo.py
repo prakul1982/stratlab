@@ -18,6 +18,7 @@ import os
 import re
 import threading
 import time
+import zlib
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -2063,6 +2064,7 @@ class Job:
         n = backfill_listing_days(rows, now)
         if rows != got["rows"]:                  # a row tried (or filled): kept, so a try is made once a day
             save("IN", rows, got["checked"], as_of=got["as_of"])
+            keep_list("IN")
         return n
 
     def check_listings(self, now: datetime) -> int:
@@ -2073,6 +2075,7 @@ class Job:
         n = confirm_listings(rows, now, problems)
         if n:
             save("IN", rows, got["checked"], as_of=got["as_of"])
+            keep_list("IN")
         return n
 
     def live_due(self, now: datetime) -> bool:
@@ -2133,6 +2136,7 @@ class Job:
         checked = {**load_["checked"], "read": now.isoformat(timespec="seconds"), "problems": problems[:6], "missing": missing[:12]}
         if rows is not load_["rows"] or problems or missing:
             save(market, rows, checked, as_of=now.isoformat(timespec="seconds") if len(problems) < 4 else load_["as_of"])
+            keep_list(market)
         st = state()
         prev = st.get(market) or {}
         st[market] = {**prev, "read": now.isoformat(timespec="seconds"), "problems": problems[:6], "missing": missing[:12], "rows": len(rows)}
@@ -2196,6 +2200,7 @@ class Job:
         if n:
             load_ = load("IN")
             save("IN", rows, load_["checked"], as_of=load_["as_of"])
+            keep_list("IN")
         self._live_at = time.time()
         self.status.update(last_run=now.isoformat(timespec="seconds"), read="IN bids", problems=problems[:5], last_error=problems[0][:200] if problems else None)
         return n
@@ -2429,6 +2434,17 @@ def warm() -> None:
         for d in list(db._memo.get() or {}):
             if d.startswith(official_close.KEY):
                 official_close.stored(d[len(official_close.KEY):])
+    for market in ("IN", "US"):
+        keep_list(market)
+
+
+def keep_list(market: str) -> None:
+    """The list made ahead of its next visitor: after a restart, and when its rows were stored anew."""
+    try:
+        got = load(market)
+        shared_list(market, got, _now())
+    except Exception as e:                 # the page makes its own
+        print("ipo: list not made ahead:", market, str(e)[:120])
 
 
 @router.get("/invest/ipos")
@@ -2439,6 +2455,39 @@ def ipos_list(market: str = "IN", profile=Depends(current_profile)):
         err(404, "no_market", "That market isn't on the list.")
     now = _now()
     got = load(market)
+    return ok({**shared_list(market, got, now), "next_read": next_read(market, now, got["checked"].get("problems"), got["checked"].get("read")),
+               "prefs": prefs_view(profile)})
+
+
+LIST_FRESH, LIST_KEEP = 120, 6 * 3600  # seconds the made list is served as it is, and then served while it is made again behind the page
+FIRST_DAY_FRESH = 20                   # ...on a day an issue on it starts trading: its opening price comes in within the minute
+
+
+_list_key: dict[str, tuple] = {}       # market -> the key of the list kept now
+
+
+def shared_list(market: str, got: dict, now: datetime) -> dict:
+    """The part of a market's list that is the same for everyone, made once for all visitors. 1 Jan 2027: each visit made it again from some
+    280 issues, 2 to 17 s while the server was building decks, and the Calendar waited for it too. A kept one is for the rows as stored, the
+    day, each issue's stage and the closes stored: when one of them changes it is made again at once, never served as it was."""
+    rows, today = got["rows"], now.astimezone(IST if market == "IN" else NY).date().isoformat()
+    stages = [stage_of(r, now) for r in rows]
+    if not rows:
+        return make_list(market, got, now)
+    key = ("ipo-list", market, today, zlib.crc32("".join(stages).encode()), zlib.crc32(str(db.get_setting(ROWS_KEY + market)).encode()),
+           official_close.saves[0] if market == "IN" else 0)
+    if _list_key.get(market) != key:       # the one made before this change is of no use to anyone
+        swr.drop(_list_key.get(market))
+        _list_key[market] = key
+    first = any(s == "listed" and listing_session_now(r, now) for r, s in zip(rows, stages))
+
+    def read():
+        with db.reading():
+            return make_list(market, got, now)
+    return swr.get(key, read, fresh=FIRST_DAY_FRESH if first else LIST_FRESH, keep=LIST_KEEP)
+
+
+def make_list(market: str, got: dict, now: datetime) -> dict:
     tabs: dict[str, list] = {k: [] for k in ORDER}
     for r in got["rows"]:
         tabs.setdefault(stage_of(r, now), []).append(r)
@@ -2449,10 +2498,9 @@ def ipos_list(market: str = "IN", profile=Depends(current_profile)):
         out[k] = [list_row(r, now, first) for r in sorted(rows, key=key, reverse=rev)][:LIST_MAX]
     # the bids of the open issues are read through the day, the lists twice: when the newest bids were read, and when the lists' problems were noted
     reads = [r.get("sub_read") for r in tabs.get("open", []) if r.get("sub_read")]
-    return ok({"market": market, "as_of": got["as_of"], "bids_read": max(reads) if reads else None, "tabs": out, "counts": {k: len(v) for k, v in tabs.items()}, "note": NOTE[market],
-               "problems": (got["checked"].get("problems") or [])[:3], "problems_at": got["checked"].get("read") if got["checked"].get("problems") else None,
-               "next_read": next_read(market, now, got["checked"].get("problems"), got["checked"].get("read")),
-               "prefs": prefs_view(profile), "today": now.astimezone(IST if market == "IN" else NY).date().isoformat()})
+    return {"market": market, "as_of": got["as_of"], "bids_read": max(reads) if reads else None, "tabs": out, "counts": {k: len(v) for k, v in tabs.items()}, "note": NOTE[market],
+            "problems": (got["checked"].get("problems") or [])[:3], "problems_at": got["checked"].get("read") if got["checked"].get("problems") else None,
+            "today": now.astimezone(IST if market == "IN" else NY).date().isoformat()}
 
 
 _live: dict[str, float] = {}

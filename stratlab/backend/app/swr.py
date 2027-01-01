@@ -89,6 +89,12 @@ def _behind(key, read: Callable) -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
+def drop(key) -> None:
+    """Forget one kept answer (no error when there is none)."""
+    with _lock:
+        _kept.pop(key, None)
+
+
 def clear() -> None:
     with _lock:
         _kept.clear()

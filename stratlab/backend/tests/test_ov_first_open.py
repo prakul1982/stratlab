@@ -250,3 +250,32 @@ def test_the_start_s_one_warm_up_reads_both_pages():
     from app import main
     text = inspect.getsource(main.warm_caches)
     assert "ipo.warm()" in text and "redflags.warm()" in text
+
+
+def test_the_ipo_list_is_made_once_for_everyone_and_again_when_its_data_changes(store, monkeypatch):
+    """1 Jan 2027: every visit made the same list of some 280 issues again, 2 to 17 s on a busy server, and the Calendar waited for it."""
+    kept, _ = store
+    monkeypatch.setattr(db, "set_setting", lambda k, v: kept.__setitem__(k, v))
+    monkeypatch.setattr(ipo, "first_day_perfs", lambda rows, now: {})
+    clock = [NOW]
+    monkeypatch.setattr(ipo, "_now", lambda: clock[0])
+    row = {"id": "in-a", "market": "IN", "name": "A Limited", "symbol": "A", "open": "2026-10-28", "close": "2026-10-30", "high": 100.0, "lot": 10, "seen": "x"}
+
+    def put(**kw):
+        kept[ipo.ROWS_KEY + "IN"] = json.dumps({"as_of": "2026-10-28T05:00:00+00:00", "rows": [{**row, **kw}], "checked": {}})
+    put()
+    made, real = [], ipo.make_list
+    monkeypatch.setattr(ipo, "make_list", lambda *a: made.append(1) or real(*a))
+    people = [{"id": "u1", "_plan": "free"}, {"id": "u2", "_plan": "free"}]
+    kept[ipo.USER_KEY + "u2"] = json.dumps({"on": True})
+    one, two = (json.loads(ipo.ipos_list("IN", p).body) for p in people)
+    assert len(made) == 1 and one["tabs"] == two["tabs"] and len(one["tabs"]["open"]) == 1
+    assert (one["prefs"]["on"], two["prefs"]["on"]) == (False, True)                    # each person's own settings, never the other's
+    put(high=120.0)                                                                   # the stored issue changed
+    assert json.loads(ipo.ipos_list("IN", people[0]).body)["tabs"]["open"][0]["high"] == 120.0 and len(made) == 2
+    clock[0] = datetime(2026, 10, 30, 14, 0, tzinfo=timezone.utc)                       # bidding has closed: no longer under Open
+    got = json.loads(ipo.ipos_list("IN", people[0]).body)
+    assert not got["tabs"]["open"] and len(got["tabs"]["closed"]) == 1 and len(made) == 3
+    official_close.save("2026-10-29", {"A": 101.0})                                     # a day's closes came in
+    ipo.ipos_list("IN", people[0])
+    assert len(made) == 4

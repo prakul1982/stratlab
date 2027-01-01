@@ -27,6 +27,7 @@ PUBLISHED_AT = 18             # India hour after which a day's bhavcopy is asked
 RETRY = 20 * 60               # a day whose file isn't out is asked again after this long
 IST = timezone(timedelta(hours=5, minutes=30))
 _mem = TTLCache(max_items=2000, max_bytes=16 * 1024 * 1024)
+saves = [0]                   # how many times a day's closes were stored since the start: what a page keeps of them is made again after one
 _lock = threading.Lock()
 _src: dict = {"files": None, "quotes": None, "all": None}
 QUOTES_FOR = 10 * 60          # how long the broker's after-the-close quotes of every stock are reused
@@ -165,6 +166,7 @@ def save(day, rows: dict[str, float]) -> int:
     _mem.set(("day", d), rows, 6 * 3600)
     _mem.pop(("none", d))
     _mem.pop(("gone", d))
+    saves[0] += 1
     _prune(d)
     return len(rows)
 

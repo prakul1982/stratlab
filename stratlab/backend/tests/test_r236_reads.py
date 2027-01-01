@@ -230,17 +230,35 @@ def test_a_theme_nothing_moved_in_is_answered_from_the_answer_kept(monkeypatch):
     assert ask("free")["n"] == 2 and ask()["n"] == 1               # another plan never gets this one's answer
     at[0] = ("a2", None)
     assert ask()["n"] == 3                                         # the kept page was written again
+    # Release 266: a page that is behind is answered from what is kept, said to be updating, and looked at again behind the reader, who got the
+    # whole way of it (7 to 10 s on a busy server, 1 Jan 2027) on every open while it waited
+    monkeypatch.setattr(T, "LOOK_AGAIN", 60.0)
+
+    def looked():
+        for j in [j for k, j in list(T._jobs.items()) if k[0] == "theme-look"]:
+            assert j["done"].wait(5) and j["state"] == "done"
+        return len(built)
     close[0] = "2026-12-28"
-    assert ask()["n"] == 4                                         # a newer close is in: the page is looked at again
+    got = ask()
+    assert (got["n"], got["updating"]) == (3, True) and looked() == 3      # (looked at less than a minute ago: not again)
+    monkeypatch.setattr(T, "LOOK_AGAIN", -1.0)
+    assert ask()["n"] == 3 and looked() == 4 and ask()["n"] == 4 and looked() == 5
     close[0] = "2026-12-24"
-    assert ask()["n"] == 4                                         # (the answer of now)
+    assert "updating" not in ask() and looked() == 5                       # nothing is behind: no look
     T._looked[("IN", "defence")] = clock.time() - served.LOOK_EVERY - 5
-    assert ask()["n"] == 5                                         # not looked at lately
+    got = ask()
+    assert got["n"] == 5 and "updating" not in got and looked() == 6       # not looked at lately: answered at once, looked at behind
     served._due.add(("IN", "defence"))
     try:
-        assert ask()["n"] == 6                                     # something it reads was kept since
+        assert ask()["updating"] is True and looked() == 7                 # something it reads was kept since
     finally:
         served._due.discard(("IN", "defence"))
+
+    def gone(*a, **k):
+        raise T.Preparing("being made")
+    monkeypatch.setattr(T, "page_dive", gone)                              # it may not be shown any more: the next reader is told so
+    T._looked[("IN", "defence")] = 0.0
+    assert ask()["n"] == 7 and looked() == 7 and ask().get("preparing")
     for k in range(40):
         T._keep_ready(("IN", f"t{k}", True, 1), {"as_of": "2026-12-24"}, JSONResponse({"k": k}))
     assert len(T._READY) == T.READY_KEEP
