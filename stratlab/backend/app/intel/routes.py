@@ -369,10 +369,11 @@ PRICE_ITEMS = ("Beta", "1Y return", "Div yield")          # the key figures that
 def without_other_accounts(region: str, c: dict) -> dict:
     """Release 264 (HOS, KPLT, ALOY, RTB, OPNW): a US company whose filed years are another business's, by its public page (sec.ANOTHERS_YEARS), shows no
     margin, ratio, growth, result or trend of them here either: the quote source works those out from the same old years."""
-    if not anothers_years(region, c["symbol"]):
+    why = anothers_years(region, c["symbol"])
+    if not why:
         return c
     groups = [{**g, "items": [i for i in g["items"] if i["label"] in PRICE_ITEMS]} for g in c.get("metrics") or []]
-    return {**c, "market_cap": None, "margins": dict.fromkeys(c.get("margins") or {}), "metrics": [g for g in groups if g["items"]], "trend": None, "earnings": []}
+    return {**c, "market_cap": None, "margins": dict.fromkeys(c.get("margins") or {}), "metrics": [g for g in groups if g["items"]], "trend": None, "earnings": [], "no_figures": why}
 
 
 CLOSE_DAYS = 6               # a public page's close stands in for a quote that couldn't be read for at most this many days

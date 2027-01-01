@@ -53,7 +53,7 @@ export interface Company {
   about: { wiki: { title: string; description?: string; extract: string; url: string } | null; profile: string | null };
   sources: SourceStatus[]; links: { label: string; url: string; kind?: string }[];
   testable: boolean; instrument_id: string | null;
-  as_of?: string | null; numbers_at?: string | null;     // when the prices were read; when the reported numbers were
+  as_of?: string | null; numbers_at?: string | null; no_figures?: string;     // (why a company has no reported figures to show) when the prices were read; when the reported numbers were
   market_open?: boolean;                                   // false: the price is the last close (the market is shut)
   /** the trading day of the price (its last trade's, in the market's zone); null when the price has no time (review 5c) */
   quote_day?: string | null;

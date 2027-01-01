@@ -1993,6 +1993,25 @@ class Research:
         except TypeError:             # a feed without the wait (an older stand-in)
             return self.kite.quote([sym]).get(sym)
 
+    TRADED_WITHIN = 45        # days since its last trade for a share the broker's list leaves out to count as listed
+
+    def _still_trades(self, sym: str) -> bool:
+        """Release 265 (Lasa Supergenerics, 1 Jan 2027: "No listed company called LASA", four days after it traded): the broker's list leaves out the shares it takes no
+        orders in (one session a week, under the exchanges' watch), so the market's own quote of the symbol is asked before it is called no company. The listing
+        source busy is "busy", never "no such company"."""
+        try:
+            lst = self.yahoo.meta(_yahoo_in(sym)) or {}
+        except Exception as e:
+            if busy_error(e):
+                raise SourceError("Research", BUSY_TEXT, busy=True) from None
+            return False
+        if not lst.get("name") or lst.get("currency") != "INR" or lst.get("type") not in (None, "EQUITY") or lst.get("price") is None:
+            return False
+        try:
+            return (datetime.now(timezone.utc) - datetime.fromisoformat(str(lst.get("at")))).days <= self.TRADED_WITHIN
+        except (TypeError, ValueError):
+            return False
+
     def _company_in(self, sym: str, lean: bool = False) -> dict:
         # a BSE code of a company NSE lists too is that company's NSE page (DD-003: 500325 opened a page "on 500325" with no
         # prices and the fundamentals source's rounded 52-week range, while the search found nothing for it)
@@ -2012,9 +2031,10 @@ class Research:
                 now = self.renamed_in(sym) if callable(self.renamed_in) else None
                 at = self.kite.equity(now) if now and now != sym else None
                 renamed = [at] if at else []
-            if not renamed:
+            if renamed:
+                sym, inst = renamed[0]["symbol"], renamed[0]
+            elif not self._still_trades(sym):
                 raise NotFound("Research", f"Couldn't find {sym}. Use the NSE symbol (like RELIANCE or TCS), or the BSE code for a company listed only on BSE.")
-            sym, inst = renamed[0]["symbol"], renamed[0]
         # listed only on BSE: the company page is under its six-digit BSE code
         code = inst.get("bse_code") if inst and inst["exchange"] == "BSE" else (sym if sym.isdigit() and len(sym) == 6 else None)
         if inst and code:
