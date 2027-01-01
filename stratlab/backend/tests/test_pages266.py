@@ -31,3 +31,12 @@ def test_the_search_names_each_company_once_under_its_own_symbol(rows, want):
     r._kite = lambda: True
     r.kite = SimpleNamespace(search=lambda q, allow_fno, limit: [{"symbol": s, "name": n, "exchange": e, "type": "EQ"} for s, n, e in rows])
     assert [(x["symbol"], x["name"], x["exchange"]) for x in r.search("what", "IN")] == want
+
+
+def test_an_old_symbol_is_its_company_as_listed_now_on_every_part_of_its_page(monkeypatch):
+    from app import company_tables, stock_pages
+    from app.intel import routes
+    monkeypatch.setattr(stock_pages, "find", lambda region, s: ("ETERNAL", {}) if s == "ETERNAL" else None)
+    monkeypatch.setattr(stock_pages, "renamed_to", lambda region, s: "ETERNAL" if (region, s) == ("IN", "ZOMATO") else None)
+    for read in (routes.symbol_of, company_tables._symbol):
+        assert read("zomato", "IN") == "ETERNAL" and read("ETERNAL", "IN") == "ETERNAL" and read("NEWCO", "IN") == "NEWCO" and read("ZOMATO", "US") == "ZOMATO"

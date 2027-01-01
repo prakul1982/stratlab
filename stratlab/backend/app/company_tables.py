@@ -102,7 +102,8 @@ def _symbol(symbol: str, region: str) -> str:
         s = canon_in(s)
     if not _SYM.match(s):
         err(400, "bad_symbol", "That doesn't look like a ticker.")
-    return s
+    from . import stock_pages
+    return stock_pages.current_symbol(region, s)          # (an old ticker is its company as listed now: ZOMATO's statements said the source had nothing)
 
 
 def access(profile: dict) -> dict:
