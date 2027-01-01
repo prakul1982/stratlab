@@ -224,7 +224,10 @@ def test_a_class_with_votes_and_no_share_of_the_profit_is_not_counted():
     """DraftKings: 498 million Class A, all its accounts count, and 393 million Class B that own nothing; Carvana's Class B stand for the units others hold."""
     cs = cover([("CommonClassAMember", 498), ("CommonClassBMember", 393)])
     ours = {**OURS, "shares": 495.8e6}
-    assert sec.of_every_class({**ours, "outside_owners": False}, cs)["shares"] == 498e6
+    votes = {**ours, "outside_owners": False, "profit_shares": [463e6, 483e6]}
+    assert sec.of_every_class(votes, cs)["shares"] == 498e6
+    for other in ({"profit_shares": []}, {"profit_shares": [891e6, 890e6]}, {"profit_shares": [150e6, 496e6]}, {"outside_owners": True}):          # (a class that earns; an unknown)
+        assert sec.of_every_class({**votes, **other}, cs)["shares"] == 891e6
     assert sec.of_every_class({**ours, "outside_owners": True}, cs)["shares"] == 891e6
 
 
@@ -232,3 +235,10 @@ def test_a_count_typed_in_thousands_and_one_of_before_the_listing():
     cs = {"value": 1_071_859e6, "end": "2026-09-30", "classes": 2, "each": [1.0, 2.0]}
     assert sec.of_every_class({**OURS, "shares": 1109e6}, cs)["shares"] == pytest.approx(1071.859e6)          # JBS
     assert sec.of_every_class({**OURS, "shares": 1000.0}, {**cs, "value": 385.7e6})["shares"] == 385.7e6       # Galaxy Digital
+
+
+def test_a_smaller_count_of_one_class_needs_the_reports_own_average():
+    """Ferrari: 177.3 million ordinary shares on the cover, 178.1 on average, 242.4 in its accounts with the special voting shares."""
+    cs = {"value": 177.3e6, "end": "2026-09-30", "classes": 1}
+    assert sec.of_every_class({**OURS, "shares": 242.4e6}, {**cs, "avg": 178.1e6})["shares"] == 177.3e6
+    assert sec.of_every_class({**OURS, "shares": 242.4e6}, cs)["shares"] == 242.4e6

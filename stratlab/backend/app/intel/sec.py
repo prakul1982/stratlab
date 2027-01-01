@@ -2726,6 +2726,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            "cik": facts_json.get("cik"), "sic": sic, "shares": shares[1] if shares else None, "shares_at": shares[0] if shares else None,
            "fiscal_year_end": subs.get("fiscalYearEnd"),
            "shares_from": "cover" if shares and from_cover else None, "avg_shares": avg, "no_cover_count": not (shares and from_cover),
+           "profit_shares": [round(ni_a[e] / eps_basic[e]) for e in sorted(ni_a)[-3:] if abs(eps_basic.get(e) or 0) >= 0.05 and ni_a[e]],
            "outside_owners": any(x[max(x)] for c in OUTSIDE if (x := instants(facts, (c,), cur))),
            **({"cover_was": cover_was} if shares and from_cover and cover_was and cover_was["filed"] else {}),
            **({"shares_apart": True} if shares_apart else {}), **({"shares_agree": True} if shares_agree else {}),
@@ -4421,14 +4422,23 @@ def of_every_class(p: dict, cs: dict | None) -> dict:
     ours = 0 if ours < COUNT_MIN else ours              # (Galaxy Digital's one share of before its listing)
     n = next((n / k for k in (1e3, 1e6) if ours and abs(n / k - ours) <= 0.1 * ours), n)          # typed in thousands of what it is (JBS: 1,071,859 million)
     alone = next((v for v in cs.get("each") or () if ours and abs(v - ours) <= 0.03 * ours), None)
-    if alone is not None and n > 1.1 * ours and p.get("outside_owners") is False:
-        # one class is all its accounts count, and no one else owns a part of the business: the other class has votes and no share of the profit (DraftKings'
-        # 393 million Class B). Where others do own a part (Carvana's holders of units), their class stands for it and counts
+    by_profit = p.get("profit_shares") or []
+    if alone is not None and n > 1.1 * ours and p.get("outside_owners") is False and len(by_profit) > 1 and all(abs(v / alone - 1) <= 0.1 for v in by_profit):
+        # one class is all its accounts count, no one else owns a part of the business, and year after year the profit over the earnings per share is that class
+        # alone: the other class has votes and no share of the profit (DraftKings' 393 million Class B), never one that earns beside it (Richardson Electronics'
+        # Class B). Where others do own a part (Carvana's holders of units), their class stands for it and counts
+        if alone < n / 2:
+            return {**p, "shares_apart": True, "shares_agree": False}          # (the larger class may be newer than the last year's accounts: not known)
         n = alone
     if cs.get("classes", 0) > 1 and ours and not 0.5 <= n / ours <= 10:          # (under a half: split back between the two, UTime's 4.97 and 0.50)
         return {**p, "shares_apart": True, "shares_agree": False}
-    if n < ours and cs.get("classes", 0) < 2 or not cs.get("classes"):
+    # (a smaller count of one class is taken where the same report's own average for the year bears it out: Ferrari's 177.3 million, 242.4 with its special
+    # voting shares)
+    same = bool(cs.get("avg")) and abs(n / cs["avg"] - 1) <= 0.03 < abs(ours / cs["avg"] - 1)
+    if n < ours and cs.get("classes", 0) < 2 and not same or not cs.get("classes"):
         return p
+    if p.get("shares_apart") and not ours:
+        p = {k: v for k, v in p.items() if k != "shares_apart"}
     return {**p, "shares": n, "shares_from": "cover", "shares_at": cs.get("end") or p.get("shares_at")}
 
 
@@ -4469,7 +4479,7 @@ def cover_shares(inst: dict, cik: int | None = None) -> dict | None:
     total = next((m for m, v in by.items() if len(by) > 2 and abs(2 * v - sum(by.values())) <= 0.002 * v), None)
     if total is not None:
         by = {m: v for m, v in by.items() if m != total}
-    out = {"value": float(sum(by.values())), "end": end, "classes": len(by), "each": sorted(by.values())}
+    out = {"value": float(sum(by.values())), "end": end, "classes": len(by), **({"each": sorted(by.values())} if len(by) > 1 else {})}
     twins = [v for v in by.values() if list(by.values()).count(v) > 1]
     if twins:
         out["twin"] = float(twins[0])
