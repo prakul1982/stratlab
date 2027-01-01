@@ -2622,7 +2622,6 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
     # in its 2023 report; its later reports give each class on the cover, which the company facts leave out, and
     # 9,776,104,515 shares of both classes on the balance sheet at the end of 2024)
     from_cover = shares is not None
-    no_cover_count = not ((facts.get("dei") or {}).get("EntityCommonStockSharesOutstanding") or {}).get("units", {}).get("shares")
     if shares and shares[0] < (date.fromisoformat(ends[-1]) - timedelta(days=31)).isoformat():
         held = [f for c in SHARES_HELD for f in _facts(facts, c, "shares")
                 if f.get("val") and float(f["val"]) > 0 and not f.get("start") and f.get("end", "") >= ends[-1]]
@@ -2711,9 +2710,10 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
            "basis": "consolidated", "unit": "$ million" if cur == "USD" else f"{cur} million", "currency": cur, "region": "US",
            "cik": facts_json.get("cik"), "sic": sic, "shares": shares[1] if shares else None, "shares_at": shares[0] if shares else None,
            "fiscal_year_end": subs.get("fiscalYearEnd"),
-           "shares_from": "cover" if shares and from_cover else None, "avg_shares": avg, "no_cover_count": no_cover_count,
+           "shares_from": "cover" if shares and from_cover else None, "avg_shares": avg, "no_cover_count": not (shares and from_cover),
            **({"cover_was": cover_was} if shares and from_cover and cover_was and cover_was["filed"] else {}),
            **({"shares_apart": True} if shares_apart else {}), **({"shares_agree": True} if shares_agree else {}),
+           # (no_cover_count, Release 262: also where the only one is years old, StoneCo's from before its covers gave one per class, or can't be right)
            # the periods the latest figures run to, and earnings per share for the P/E (R7V-002, R7V-003)
            **({"eps_counts_to": day} if (day := counted_to(facts, f"{cur}/shares")) else {}),
            "year_end": ends[-1], "ttm_end": to if has_ttm else None, "eps": eps_ttm(facts, cur, ends[-1], eps_a, to if has_ttm else None),
@@ -3425,10 +3425,7 @@ class SEC(Source):
                 # does (R12-007: Legence's 107,976,000 Class A shares alone, a $5.6B value against $8.5B for both classes)
                 rep = latest_filing(subs, ANNUAL_FORMS + ("10-Q",))
                 got = self.filing_data(cik, rep) if rep else None
-                cs = (got or {}).get("cover_shares")
-                if (cs and cs.get("classes", 0) > 1 and cs["value"] > (p.get("shares") or 0)
-                        and cs.get("end", "") >= (date.fromisoformat(p["year_end"]) - timedelta(days=400)).isoformat()):
-                    p["shares"], p["shares_from"], p["shares_at"] = cs["value"], "cover", cs.get("end") or p.get("shares_at")
+                p = of_every_class(p, (got or {}).get("cover_shares"))
             elif p.get("shares") and not filed_with and not p.get("no_cover_count"):
                 p = self.newest_cover(cik, subs, p)
         except SourceError as e:
@@ -4389,7 +4386,24 @@ def instance_facts(inst: dict, form: str, filed: str, accn: str, cik: int | None
     return out
 
 
-NOT_ORDINARY = re.compile(r"prefer|debt|note|bond|warrant|unit|right|deposit|adr|ads|trust|capital", re.I)
+NOT_ORDINARY = re.compile(r"prefer|debt|note|bond|warrant|unit|right|deposit|adr|ads|trust|capital|special_?voting|dilut", re.I)
+
+
+def of_every_class(p: dict, cs: dict | None) -> dict:
+    """`p`, whose share count is its accounts' own (an average of the year's, often with the options counted), with the one its newest report's cover page
+    gives: every class together where it counts more than one (Release 262: also where that is the smaller, Newmark's 179.5 million shares for the 253.5 its
+    diluted average counts with its partners' units). A count of one class is only taken where it isn't under the accounts', which may hold another. Two counts
+    that can't be of the same shares (Ostin: 149.8 million on the cover, 2.3 million in its accounts) leave its market value out: shares_apart."""
+    if not cs or cs.get("treasury") or cs.get("end", "") < (date.fromisoformat(p["year_end"]) - timedelta(days=400)).isoformat():
+        return p
+    ours, n = p.get("shares") or 0, cs["value"]
+    if cs.get("twin") and ours and abs(n - cs["twin"] - ours) < 0.03 * ours < abs(n - ours):
+        n -= cs["twin"]                   # two classes of the same number are one share's two votes (Petco's Class B-1 and B-2)
+    if cs.get("classes", 0) > 1 and ours and not 0.1 <= n / ours <= 10:
+        return {**p, "shares_apart": True, "shares_agree": False}
+    if n < ours and cs.get("classes", 0) < 2 or not cs.get("classes"):
+        return p
+    return {**p, "shares": n, "shares_from": "cover", "shares_at": cs.get("end") or p.get("shares_at")}
 
 
 def cover_shares(inst: dict, cik: int | None = None) -> dict | None:
@@ -4422,7 +4436,25 @@ def cover_shares(inst: dict, cik: int | None = None) -> dict | None:
     if not by_end:
         return None
     end = max(by_end)
-    out = {"value": float(sum(by_end[end].values())), "end": end, "classes": len(by_end[end])}
+    by, whole = {m: v for m, v in by_end[end].items() if m}, by_end[end].get("")
+    if whole:          # a total beside its classes counts them already (111 Inc.: 175.7 million, of 103.7 and 72.0)
+        by = {"": whole} if len(by) > 1 and whole >= 0.98 * sum(by.values()) else {"": whole, **by}
+    out = {"value": float(sum(by.values())), "end": end, "classes": len(by)}
+    twins = [v for v in by.values() if list(by.values()).count(v) > 1]
+    if twins:
+        out["twin"] = float(twins[0])
+    # a cover page that counts the shares issued, its balance sheet giving those the company holds itself (Accenture: 671.3 million, 81.1 million of them its own)
+    issued, held = {}, {}
+    for ns, concept, cid, unit, text in inst["facts"]:
+        c = ctx.get(cid) or {}
+        of = {"CommonStockSharesIssued": issued, "TreasuryStockCommonShares": held, "TreasuryStockShares": held}.get(concept)
+        if of is not None and unit == "shares" and not entity and not c.get("start") and set(c.get("dims") or {}) <= {CLASS_AXIS} and (v := _x_num(text)) and v > 0:
+            of.setdefault(c.get("end") or "", {}).setdefault(next(iter((c.get("dims") or {}).values()), ""), v)
+    day = max(issued, default="")
+    if day in held:
+        a, b = (x[day][""] if "" in x[day] else sum(x[day].values()) for x in (issued, held))
+        if b > 0.01 * a and abs(out["value"] - a) < min(abs(out["value"] - (a - b)), 0.05 * a):
+            out["value"] = float(out["value"] - b)
     # the treasury shares the accounts count at that date, and the year's average ordinary shares: a cover page that
     # counts the shares issued (BP's 16,486,312,994 ordinary shares at 31 Dec 2025, of which 1,109,588,000 were held in
     # treasury: R12-005, a market value of $127B against $119B) is taken net of them (net_of_treasury)
