@@ -174,3 +174,15 @@ def test_a_cost_under_what_is_left_of_it_after_the_interest_received_is_a_part_o
     assert sec.interest_cost(f, "annual") == {"2022-12-31": 227e6}
     f = facts(InterestExpense=[year(2022, 0.3)], InterestIncomeExpenseNet=[year(2022, 75)])           # Shopify: more received than paid
     assert sec.interest_cost(f, "annual") == {"2022-12-31": pytest.approx(0.3e6)}
+
+
+def test_the_quarters_capital_spending_is_of_the_lines_of_its_year():
+    """EOG: its wells and its other property, in the quarters too; where a quarter lacks one of the two it is left out."""
+    f = facts(**{WELL_LAND: [year(2025, 6115), so_far(2025, 4300)], OTHER: [year(2025, 479), so_far(2025, 300)]})
+    held = {WELL_LAND: {"2026-03-31": 1400.0, "2026-06-30": 1500.0}, OTHER: {"2026-03-31": 100.0}}
+    assert us_cash.quarterly_spending(f, lambda cs: next((held[c] for c in cs if c in held), {})) == {"2026-03-31": 1500.0}
+
+
+def test_a_us_companys_kept_statements_are_read_again_and_an_indian_ones_are_not():
+    from app.company_engine.figures import keep
+    assert not keep.current({"region": "US", "reader": 4}) and keep.current({"region": "US", "reader": 5}) and keep.current({"region": "IN", "reader": 4})

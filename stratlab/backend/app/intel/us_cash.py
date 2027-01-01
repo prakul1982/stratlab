@@ -83,34 +83,49 @@ def in_parts(x: dict[str, float], alone) -> bool:
     return whole is not None and any(x[c] > (RENTED if c == LEASED else 1.0) * whole for c in _own_lines(x, alone))
 
 
-def spent(x: dict[str, float], alone, parts: bool = False) -> float | None:
-    """Capital spending out of one report's lines for a year. `parts`: the company's line for all plant and equipment is a part of it (in_parts)."""
+def spent(x: dict[str, float], alone, parts: bool = False) -> tuple[str, ...]:
+    """The lines capital spending is the sum of in one report's year. `parts`: the company's line for all plant and equipment is a part of it (in_parts)."""
     whole, own = next((c for c in WHOLE if c in x), None), _own_lines(x, alone)
     if whole and not (parts and own):
-        return x[whole]
+        return (whole,)
     if whole:                  # (a power plant bought beside the lines it builds, AEP's 3,453, is not one of them)
-        return sum({x[c] for c in own}) + (x[whole] if whole != WHOLE[1] else 0.0)
+        return (*own, *((whole,) if whole != WHOLE[1] else ()))
     if own:                    # (the same figure under two of the names is one line: Diana Shipping's 3.7)
-        return sum({x[c] for c in own})
-    return next((x[c] for c in OWN + BOUGHT + SOFTWARE if c in x), None)
+        return tuple(c for i, c in enumerate(own) if x[c] not in [x[o] for o in own[:i]])
+    return tuple(c for c in OWN + BOUGHT + SOFTWARE if c in x)[:1]
 
 
 def capital_spending(facts: dict, unit: str = "USD") -> dict[str, float]:
     """{year end: what the company spent on its own assets}, as the newest annual report that gives the year states it."""
+    return _spending(facts, unit)[0]
+
+
+def quarterly_spending(facts: dict, read) -> dict[str, float]:
+    """The quarters' capital spending by the lines the newest year's is made of; `read`: a list of names -> {quarter end: value} (sec.reader)."""
+    lines = _spending(facts, "USD")[1]
+    if len(lines) < 2:
+        return read(lines + tuple(c for c in CAPEX if c not in lines))
+    each = [read((c,)) for c in lines]
+    return {e: sum(abs(x.get(e, 0.0)) for x in each) for e in each[0] if all(e in x or not x for x in each)}
+
+
+def _spending(facts: dict, unit: str) -> tuple[dict[str, float], tuple[str, ...]]:
+    """({year end: capital spending}, the lines the newest year's is the sum of)."""
     from . import sec
     out = {e: abs(v) for e, v in sec.flows(facts, CAPEX, "annual", unit).items()}
     filed = sec._yearly_filings(facts, CAPEX, unit)
     alone = {e: (lambda c, e=e: sec._own_cash_line(facts, c, e, unit)) for e in filed}
     newest = sorted(e for e in filed if any(c in filed[e][0] for c in WHOLE))[-3:]
     parts = sum(in_parts(filed[e][0], alone[e]) for e in newest) * 2 > len(newest)          # one answer for all its years
-    for e, reports in filed.items():
-        got = [(spent(x, alone[e], parts), x) for x in reports]
-        v, x = got[0]
-        older = next(((w, y) for w, y in got[1:] if not set(x) & set(y) and w), None)
-        if older and v < PART * older[0] and not (set(x) & set(ONE_LINE) and set(older[1]) & set(ONE_LINE)):
-            v = older[0]
+    lines: tuple[str, ...] = ()
+    for e, reports in sorted(filed.items()):
+        got = [(sum(x[c] for c in cs), cs, x) for x in reports for cs in (spent(x, alone[e], parts),)]
+        v, lines, x = got[0]
+        older = next((g for g in got[1:] if not set(x) & set(g[2]) and g[0]), None)
+        if older and v < PART * older[0] and not (set(x) & set(ONE_LINE) and set(older[2]) & set(ONE_LINE)):
+            v, lines = older[:2]
         out[e] = v
-    return out
+    return out, lines
 
 
 def dividends(facts: dict, unit: str = "USD") -> dict[str, float]:

@@ -14,10 +14,11 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 
 from ...data_rules import fiscal_month_end
+from ...intel import us_cash
 
 # R211: 2 reads the quarterly reports the SEC's facts lack and dates a fiscal quarter by its month; 3 keeps the years' cash returned to
 # shareholders (figures/us_returns); 4 the lines every US family's own measures are worked out from (LINES, STOCKS, COUNTS)
-READER = 6                  # Release 236: 5, depreciation and amortisation by the one definition (sec.da_lines); Release 261: 6, a quarter only where the filings settle it
+READER = 7                  # Release 262: 7, capital spending, dividends and interest by the lines of the page's year; Release 236: 5, depreciation and amortisation by the one definition (sec.da_lines); Release 261: 6, a quarter only where the filings settle it
 QUARTERS = 9                     # eight quarters and the one a year before the oldest rate's average needs
 EVERY_DAYS = 7
 MILLION = 1e6
@@ -44,17 +45,14 @@ LINES = {
     "operating_income": ("OperatingIncomeLoss",), "sga": ("SellingGeneralAndAdministrativeExpense",),
     "ga": ("GeneralAndAdministrativeExpense",), "sm": ("SellingAndMarketingExpense", "MarketingExpense"),
     "sbc": ("ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"),
-    "capex": ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsToAcquireOilAndGasPropertyAndEquipment",
-              "PaymentsForCapitalImprovements", "PaymentsToAcquireOtherPropertyPlantAndEquipment"),
     "cfo": ("NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"),
-    "dividends": ("PaymentsOfDividends", "PaymentsOfDividendsCommonStock", "PaymentsOfOrdinaryDividends"),
+    "dividends": us_cash.DIVIDENDS,
     "buybacks": ("PaymentsForRepurchaseOfCommonStock", "PaymentsForRepurchaseOfEquity"),
     "claims": ("PolicyholderBenefitsAndClaimsIncurredNet",), "dac": ("DeferredPolicyAcquisitionCostAmortizationExpense",),
     "premiums_written": ("PremiumsWrittenNet",), "investment_income": ("NetInvestmentIncome",),
     "nco": ("FinancingReceivableExcludingAccruedInterestAllowanceForCreditLossWriteoffAfterRecovery", "FinancingReceivableAllowanceForCreditLossesWriteOffsNet",
             "AllowanceForLoanAndLeaseLossesWriteoffsNet"),
     "interest_deposits": ("InterestExpenseDeposits",),
-    "interest": ("InterestExpense", "InterestExpenseNonoperating", "InterestAndDebtExpense", "InterestExpenseDebt"),
     "labor": ("LaborAndRelatedExpense",), "fuel": ("FuelCosts", "AircraftFuelExpense"), "exploration": ("ExplorationExpense",),
     "om": ("UtilitiesOperatingExpenseMaintenanceAndOperations", "UtilitiesOperatingExpenseMaintenanceOperationsAndOtherCostsAndExpenses"),
     "costs": ("CostsAndExpenses", "OperatingExpenses"),
@@ -92,6 +90,7 @@ def _own_lines(facts: dict, q, at) -> tuple[dict, dict]:
     lines (sector_metrics.RD: a total tagged below its own part); a deferred revenue in its two parts when no total is filed."""
     from ...intel import sec, sector_metrics
     flows = {k: q(cs) for k, cs in LINES.items()}
+    flows["capex"], flows["interest"] = us_cash.quarterly_spending(facts, q), sec.interest_cost(facts, "quarter")          # Release 262: the lines of the page's year
     flows["depreciation"] = sec._depreciation(facts, "quarter")         # Release 236: the page's own, never the first tag held
     rds = [q((c,)) for c in sector_metrics.RD]
     flows["rd"] = {e: max(r[e] for r in rds if e in r) for e in {e for r in rds for e in r}}
