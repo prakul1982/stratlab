@@ -124,3 +124,28 @@ def test_a_themes_filed_shares_of_an_old_reading_are_left_out_and_read_once_more
     assert set(got["metrics"]) == {"sbc_share"} and got["history"][0]["metrics"] == {} and not M.current_piece(got) and not M.fresh_piece(got)
     for same in (M.without_old_cash("JNJ", old), M.without_old_cash("EOG", {**old, refigured.RULE_KEY: 4})):
         assert set(same["metrics"]) == {"fcf_margin", "sbc_share"} and M.current_piece(same)
+
+
+def test_a_withheld_figure_says_it_is_being_read_again_never_that_the_filing_has_none(monkeypatch):
+    """Reddit's public page said "Some figures are being read again" and "this page has no count of the shares in issue": its count was there, its market value held back."""
+    monkeypatch.setattr(refigured, "_list", lambda *_: {"RDDT": "m", "BKNG": "Ep", "NWG": "S"})
+    notes = lambda f: " ".join(stock_pages._notes(f))          # noqa: E731
+    held = figure_scale.facts_checked(page("RDDT", price=150.0, market_cap=28_000.0))
+    assert held["market_cap"] is None and stock_pages.cap_missing_reason(held) == "again"
+    said = notes(held)
+    assert "no count of the shares" not in said and f"Market cap isn't shown: {refigured.AGAIN}".replace("'", "&#x27;") in said.replace("'", "&#x27;")
+    assert stock_pages.pe_missing_why(held) == refigured.AGAIN and "data-pe-why" in said          # the signed-in page reads the same words
+    # a reason kept with the old page doesn't speak for a figure being read again, and a loss stays the reason where the profit is known
+    held = figure_scale.facts_checked(page("BKNG", price=150.0, pe_why="Two ways of working it out disagree"))
+    assert stock_pages.pe_missing_why(held) == refigured.AGAIN and "Two ways" not in notes(held) and "two ways" not in notes(held)
+    lossy = figure_scale.facts_checked(page("RDDT", price=150.0, pe=None, profit_ttm=-40.0))
+    assert "made a loss" in stock_pages.pe_missing_why(lossy)
+    # the yearly lines' reasons too; those of other lines stay
+    kept = "Reported in GBP. Revenue isn't shown for Dec 2025: the bank's total income isn't in the data its filings give, only its net interest income and fees, which are a part of it."
+    f = figure_scale.facts_checked(page("NWG", currency_note=kept))
+    assert f["currency_note"] == f"Reported in GBP. {refigured.NOTE}"
+    f = figure_scale.facts_checked(page("RDDT", currency_note=kept))
+    assert f["currency_note"] == f"{kept} {refigured.NOTE}"
+    # a page that truly has none, and one read with today's rules
+    none = page("RDDT", price=150.0, market_cap=None, rev_rule=sec.PRINCIPAL_RULE)
+    assert stock_pages.cap_missing_reason(figure_scale.facts_checked(none)) == "unknown" and "no count of the shares" in notes(none)

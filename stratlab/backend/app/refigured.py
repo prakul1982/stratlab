@@ -12,11 +12,13 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 from pathlib import Path
 
 PER_RUN = 60
 LARGE = 10_000.0                 # $ million: the largest companies go first, then the ones a stored theme counts, then the rest by size
 NOTE = "Some figures are being read again from the company's filings and will be back shortly."
+AGAIN = "it is being read again from the company's filings and will be back shortly"          # why a withheld figure isn't there, in a sentence of its own
 # the letters of the list: the lines of the yearly table, of the quarters, and of the last twelve months
 LINES = {"S": "yearly sales", "N": "yearly net profit", "O": "yearly margin", "E": "yearly earnings a share", "s": "quarterly sales", "n": "quarterly net profit",
          "t": "twelve months' sales or margin", "p": "twelve months' net profit or earnings a share",
@@ -64,8 +66,29 @@ def withheld(f: dict | None) -> dict | None:
         out["quarters"] = drop(f["quarters"], _QUARTER)
     if isinstance(f.get("growth"), dict):
         out["growth"] = {k: None if any(k.startswith(_GROWTH[a]) for a in got if a in _GROWTH) else v for k, v in f["growth"].items()}
-    out["currency_note"] = " ".join(x for x in (f.get("currency_note"), NOTE) if x)
+    out["currency_note"] = " ".join(x for x in (_without_old_reasons(f.get("currency_note"), got), NOTE) if x)
     return out
+
+
+# the reasons a page keeps for a blank of its yearly and quarterly tables (sec.two_totals_note and its like; sec.stated_apart_note): {the letters they speak of: the sentence}
+_REASONS = ((re.compile(r"Revenue isn't shown for .*?\.(?= |$)"), "Ss"),
+            (re.compile(r"Not shown: [^.]*\. The company's reports give these periods.*?for sure\.(?= |$)"), "SsNnOtp"))
+
+
+def _without_old_reasons(note: str | None, got: str) -> str:
+    """Release 263: a page's note without its reasons for the lines being read again: today's reading may have the figure they say the filings don't give (NatWest's 2025)."""
+    said = str(note or "")
+    for pattern, of in _REASONS:
+        if set(of) & set(got):
+            said = pattern.sub("", said)
+    return " ".join(said.split())
+
+
+def again(f: dict | None, key: str) -> bool:
+    """Release 263: whether a figure of a page (`key`: market_cap, pe, opm...) is blank because its line is being read again: then that is its reason (AGAIN), never
+    that the filings don't have it (Reddit's page said it had "no count of the shares in issue")."""
+    f = f or {}
+    return f.get(key) is None and any(key in _PAGE.get(a, ()) for a in f.get("refigured") or "")
 
 
 def read_otherwise(symbol: str, made_with, among: str) -> bool:

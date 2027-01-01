@@ -19,7 +19,10 @@ and what its artifacts now hold differently. A test checks that every current ve
   stood as its Dec 2025 quarter and the twelve months as 39,550; now 5,648 and 23,333). NatWest's 2025 total from its four lines, Namib Minerals' and Kestrel's 2025 revenue back.
 - Done (signs): a loss stands unless another line of the statement says the year made a profit (Ocular Therapeutix's 2017 and 2018, Microbot's, NioCorp's and about 45 more filers'
   losses were printed as profits, their total being filed without the minus). Where nothing else is filed to ask, the year has no figure.
-- Next: the two findings of the live pages (the check's reading of "a year before"; the reason of a line being read again), the standing check, rule "5" over the whole set, the freeze.
+- Done (live page lines): "X $69.6 bn, against $61.5 bn a year before" of a worked-out growth is read as what it is, its two figures a year apart, held to the growth printed (77 of
+  341 US companies lost a true line to the check); two figures of one date, of two measures or the wrong way round are refused as before.
+- Done (reasons): a figure held back because it is being read again says so (market cap, P/E, the yearly and quarterly lines), never that the filings have none.
+- Next: the standing check's two new questions, rule "5" over the whole set, the merges, the freeze.
 
 ## Release 262 (round 44, from 1 Jan 2027), under the same versions
 

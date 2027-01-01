@@ -211,3 +211,21 @@ def test_an_older_years_line_filed_plus_in_a_newer_report_doesnt_make_the_loss_a
     f["us-gaap"]["EarningsPerShareDiluted"] = {"units": {"USD/shares": [{**at(0), "val": 0.52}]}}
     f["us-gaap"]["WeightedAverageNumberOfDilutedSharesOutstanding"] = {"units": {"shares": [{**at(0), "val": 18492000}]}}
     assert [r["val"] for r in sec.mend_per_share(f)["us-gaap"]["NetIncomeLoss"]["units"]["USD"]] == [-9.57e6]
+
+
+def test_the_two_figures_a_growth_was_worked_out_from_are_a_year_apart():
+    """"Deferred revenue $69.6 bn, against $61.5 bn a year before" (Microsoft), a true line left out of the live page: the two are named by their place alone."""
+    from app import adds_up as A
+    cell = lambda ref, text, v, kind="amt": {"text": text, "ref": ref, "value": v, "kind": kind, "state": "ok"}          # noqa: E731
+    now, was = cell("kpi:deferred_revenue_growth:part:0", "$69.6 bn", 69600.0), cell("kpi:deferred_revenue_growth:part:1", "$61.5 bn", 61500.0)
+
+    def told(a, b, growth=13.17):
+        line = [{"text": "Deferred revenue "}, a, {"text": ", against "}, b, {"text": " a year before"}]
+        table = {"id": "t", "type": "table", "title": "", "payload": {"rows": [{"cells": {"v": cell("kpi:deferred_revenue_growth@Sep 2026", f"{growth}%", growth, "pct")}}]}}
+        return [f.what for f in A.faults("company", {"header": {"symbol": "ME", "region": "US"},
+                                                     "sections": [{"id": "q", "title": "Measures", "headline_spans": line, "blocks": [table]}]}) if "against" in f.what or "beside a growth" in f.what]
+    assert told(now, was) == []
+    assert told(was, now) and told(now, now)          # the wrong way round, and two readings of one date
+    assert told(now, cell("kpi:rpo_growth:part:1", "$61.5 bn", 61500.0))          # another measure's
+    assert "beside a growth" in told(now, was, 25.0)[0]          # not the two its growth stands on
+    assert told(cell("st:revenue@Sep 2026", "$69.6 bn", 69600.0), cell("st:revenue@Sep 2026", "$61.5 bn", 61500.0))          # the same months

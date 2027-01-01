@@ -1897,7 +1897,7 @@ def cap_gap_due(f: dict | None, age: float) -> bool:
         sales = next((v for y in reversed(f.get("years") or []) if isinstance(y, dict) and (v := _num(y.get("sales"))) is not None), None)
     if sales is None or sales < CAP_GAP_SALES:
         return False
-    if cap_missing_reason(f) == "unknown":
+    if cap_missing_reason(f) in ("unknown", "again"):
         # rel247 (Karur Vysya Bank, ₹29,848 crore on its company page and nothing on its stored one, which a theme's deck reads): no market
         # value and no reason for it, so nothing says the next build won't have it
         return age >= CAP_UNKNOWN_RETRY
@@ -1941,6 +1941,8 @@ def cap_missing_reason(f: dict | None) -> str | None:
         return None
     if f.get("no_numbers"):
         return "no_numbers"
+    if refigured.again(f, "market_cap"):
+        return "again"                            # Release 263: withheld, not missing
     return f["cap_why"] if f.get("cap_why") in ("shares", "subsidiary") else "unknown"
 
 
@@ -2010,6 +2012,8 @@ def pe_missing_why(f: dict | None) -> str | None:
     if shown_pe(f) is not None or f.get("thin_trading"):
         return None
     pe, eps = _num(f.get("pe")), _num(f.get("eps"))
+    if refigured.again(f, "pe") and not (_num(f.get("profit_ttm")) or 0) < 0:          # Release 263: withheld, whatever its old page said of it
+        return refigured.AGAIN
     if f.get("pe_why"):                          # two ways of working it out disagree (LIVE2-025)
         return str(f["pe_why"])[:1].lower() + str(f["pe_why"])[1:]
     if (eps is not None and eps <= 0) or (pe is not None and pe <= 0) or (_num(f.get("profit_ttm")) or 0) < 0:
@@ -5132,6 +5136,8 @@ def _notes(f: dict) -> list[str]:
     elif why == "unknown":
         out.append('<p class="note" data-cap-missing>Market cap isn\'t shown: this page has no count of the shares in issue to '
                    "multiply the price by.</p>")
+    elif why == "again":
+        out.append(f'<p class="note" data-cap-missing>Market cap isn\'t shown: {e(refigured.AGAIN)}.</p>')
     if figures_stale(f):
         out.append(f'<p class="note" data-figures-old>Return on equity, margins and debt to equity aren\'t shown: the newest year in '
                    f'the table ended on {e(_date(figures_end(f)))}, more than 15 months before this price, and a newer annual '
@@ -5142,7 +5148,9 @@ def _notes(f: dict) -> list[str]:
                    "report's figures aren't on the page yet.</p>")
     if shown_pe(f) is None and not cap_problem(f) and not pe_stale(f):
         loss = _num(f.get("profit_ttm"))
-        if f.get("pe_why"):
+        if refigured.again(f, "pe") and not (loss is not None and loss < 0):
+            out.append(f'<p class="note" data-pe-why>P/E isn\'t shown: {e(refigured.AGAIN)}.</p>')
+        elif f.get("pe_why"):
             # LIVE2-025: two ways of working it out disagree and nothing settles which is right: not published until they agree
             out.append(f'<p class="note" data-pe-why>P/E isn\'t shown: {e(str(f["pe_why"])[:1].lower() + str(f["pe_why"])[1:])}.</p>')
         elif loss is not None and loss < 0:
