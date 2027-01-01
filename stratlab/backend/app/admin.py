@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException
 
-from . import db, leader, referrals
+from . import db, leader, plan_pass, referrals
 from .auth import current_profile
 from .config import settings
 from .kite_service import IST
@@ -332,7 +332,7 @@ def users(q: str, month_start: str, limit: int = 200, plan: str | None = None, i
         "id": r["id"], "email": r.get("email"), "created_at": r.get("created_at"),
         "plan": effective_plan(r), "plan_set": r.get("plan"), "plan_status": r.get("plan_status"),
         "plan_until": r.get("current_period_end"), "cancel_at_period_end": bool(r.get("cancel_at_period_end")),
-        "paying": _paying(r, given), "test": is_test(r),
+        "paying": _paying(r, given), "one_payment": plan_pass.one_payment(r), "test": is_test(r),
         "last_sign_in": (seen.get(r["id"]) or {}).get("last_sign_in_at"),
         "last_active": _later((seen.get(r["id"]) or {}).get("last_sign_in_at"), last.get(r["id"])),
         "sign_ins_unread": bool(seen_error),
@@ -522,7 +522,7 @@ def set_plan(user_id: str, plan: str, days: int | None) -> dict:
     if plan not in PLANS:
         raise HTTPException(400, {"code": "bad_plan", "message": "Unknown plan."})
     found = db.sb().table("profiles").select("id,plan_status,razorpay_subscription_id").eq("id", user_id).limit(1).execute().data
-    if found and _paying(found[0], granted()):
+    if found and _paying(found[0], granted()) and not plan_pass.one_payment(found[0]):          # one payment renews nowhere: nothing to cancel first
         raise HTTPException(409, {"code": "pays_razorpay", "message": "This user pays through Razorpay. "
                                   "Cancel their subscription in Razorpay first, then change the plan."})
     if plan == "free":

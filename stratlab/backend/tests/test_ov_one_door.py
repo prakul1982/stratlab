@@ -22,7 +22,7 @@ FRONT = APP.parent.parent / "frontend"
 # the files that are a person's own records or a page's machinery, no research of ours: what each is
 OWN = {"doc_search.py": "a list of filings' addresses", "money_itr.py": "a person's tax schedules", "money_us_routes.py": "a person's foreign holdings",
        "money_networth.py": "a person's net worth", "money_calendar.py": "a calendar"}
-MAIN_OWN = {"my-data.json": "a person's own data", '{name}.json"': "a person's notebook", "trades_csv(exp)": "a person's test's trades", "tax_export.to_": "a person's tax report",
+MAIN_OWN = {"got[0]": "an index's public list of members (Release 266)", "my-data.json": "a person's own data", '{name}.json"': "a person's notebook", "trades_csv(exp)": "a person's test's trades", "tax_export.to_": "a person's tax report",
             "fixtures.pack": "prices for a test", "tax_calendar": "a calendar"}
 FILES = ("application/pdf", "openxmlformats", "text/csv", "application/zip", "application/gzip", "application/octet-stream")
 

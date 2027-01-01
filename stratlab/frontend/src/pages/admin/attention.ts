@@ -197,8 +197,8 @@ export function services(ov: Overview | null, jobs: JobRow[] | null = null): Ser
   const lastEvent = sv.billing_hook?.last_at ? ` · last payment event ${ago(sv.billing_hook.last_at)}` : "";
   const paused = sv.payments_paused ? "New payments paused · " : "";
   out.push({ key: "pay", label: "Payments", state: sv.billing_enabled ? (rz?.owner ? "bad" : noHook ? "warn" : "ok") : "warn",
-    detail: !sv.billing_enabled ? "Not set up" : rz?.owner ? `Razorpay turns the server down: ${rz.error ?? "no answer"}`
-      : noHook ? "Connected, but Razorpay has never sent a payment event: send a test event before the first payment" : `${paused}Connected${lastEvent}`, to: "/admin/money/payments",
+    detail: !sv.billing_enabled ? "Not set up" : rz?.owner ? `The payment service turns the server down: ${rz.error ?? "no answer"}`
+      : noHook ? "Connected, but no payment event has ever arrived: send a test event before the first payment" : `${paused}Connected${lastEvent}`, to: "/admin/money/payments",
     fix: rz?.owner ? rz.detail : undefined });
   if (sv.calendar?.days_left != null) {
     // the holidays on file and the exchange's live list are two facts: with the daily read failing the light says both, so

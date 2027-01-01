@@ -6,7 +6,7 @@ import type { Plan } from "./AdminContext";
 
 export interface UserRow {
   id: string; email: string | null; created_at: string | null; plan: Plan; plan_set: string; plan_status: string | null;
-  plan_until: string | null; cancel_at_period_end?: boolean; paying: boolean; experiments: number; ai_builds: number; referrals?: number; free_months?: number; /** a count only: no member's name or PAN reaches Admin (feat111) */ family_members?: number;
+  plan_until: string | null; cancel_at_period_end?: boolean; paying: boolean; one_payment?: boolean; experiments: number; ai_builds: number; referrals?: number; free_months?: number; /** a count only: no member's name or PAN reaches Admin (feat111) */ family_members?: number;
   /** a test account (DJ-001), the last sign-in, and the later of it and the last experiment or AI build (DJ-009) */
   test?: boolean; last_sign_in?: string | null; last_active?: string | null; sign_ins_unread?: boolean;
   /** auto105: the 7-day Pro trial of a new account: its end, and whether it runs, ended by a payment, or is over */
@@ -33,8 +33,9 @@ export const PLAN_RANK: Record<Plan, number> = { free: 0, basic: 1, pro: 2 };
 
 /** How a paid plan came and how long it runs: "Razorpay", "Razorpay · renews 5 Nov 2026", "Razorpay · ends 5 Nov 2026" (cancelled), "Given · until 6 Nov 2026",
  * "Given · no end date". Empty for Free. */
-export function planNote(u: Pick<UserRow, "plan" | "plan_until" | "paying" | "cancel_at_period_end">, now: Date = new Date()): string {
+export function planNote(u: Pick<UserRow, "plan" | "plan_until" | "paying" | "cancel_at_period_end" | "one_payment">, now: Date = new Date()): string {
   if (u.plan === "free") return "";
+  if (u.paying && u.one_payment) return `One payment · ends ${u.plan_until ? dateOnly(u.plan_until) : "by itself"}`;
   if (u.paying) return u.plan_until ? `Razorpay · ${u.cancel_at_period_end ? "ends" : "renews"} ${dateOnly(u.plan_until)}` : "Razorpay";
   return u.plan_until ? `Given · ${untilWords(u.plan_until, now)}` : "Given · no end date";
 }

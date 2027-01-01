@@ -522,6 +522,7 @@ class SubscribeReq(BaseModel):
     # price102: the offer the page showed for this plan and period ("founding", "student", or null for the standard price); when it is
     # sent and checkout would charge another, the call is refused (409 price_changed) before anything is made at Razorpay
     offer: Literal["founding", "student"] | None = None
+    phone: str | None = Field(None, max_length=24)          # the payer's mobile, which Cashfree asks for; passed on, never kept
 
 
 class StudentReq(BaseModel):

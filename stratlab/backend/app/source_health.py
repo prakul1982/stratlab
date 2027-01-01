@@ -47,7 +47,7 @@ KNOWN: dict[str, tuple[str, str, bool, str]] = {
     "us-calendar": ("US market calendar", "US IPO dates, results days and dividends going ex", False, "/admin/data/sources"),
     "scans": ("Scanned PDF reader", "the text of filings that are pictures of pages", False, "/admin/data/sources"),
     "mail": ("Email service", "alert emails, newsletters and sign-in links", True, "/admin/system/services"),
-    "payments": ("Razorpay", "subscriptions and payment events", True, "/admin/money/payments"),
+    "payments": ("Payments", "subscriptions and payment events", True, "/admin/money/payments"),
     # social103: the daily theme post; a post that fails its one retry is the owner's to look at (a sign-in turned down, a key)
     "x": ("X (daily post)", "the daily theme post on X", True, "/admin/posts/linkedin"),
     "linkedin": ("LinkedIn (daily post)", "the daily theme post on LinkedIn", True, "/admin/posts/linkedin"),
@@ -219,7 +219,7 @@ def judge(k: str, row: dict, now: float | None = None) -> dict:
     if not ok_at and not fail_at:
         idle = {"mail": "No email sent since the server started.", "x": "No post sent since the server started.",
                 "linkedin": "No post sent since the server started.",
-                "payments": "Not read since the server started: Money's lists, the setup check and Razorpay's payment events read it."}
+                "payments": "Not read since the server started: Money's lists, the setup check and the payment service's events read it."}
         return {**base, "state": "ok", "word": "Not asked yet", "detail": idle.get(k, "Not asked since the server started; it is read when a page or job needs it.")}
     failing = bool(fail_at) and (not ok_at or fail_at > ok_at) and fails > 0
     if not failing and k == "mail" and row.get("via"):

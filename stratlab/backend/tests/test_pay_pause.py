@@ -325,7 +325,7 @@ def test_the_check_above_sees_a_missing_one():
 # every route that changes something about paying, and whether it starts a payment
 STARTS = {"/billing/subscribe", "/billing/tax-pass/order", "/billing/deck-pass/order"}
 GOES_ON = {"/billing/verify", "/billing/tax-pass/verify", "/billing/deck-pass/verify", "/billing/deck-pass/check", "/billing/checkout-event",
-           "/billing/cancel", "/billing/webhook", "/billing/details"}
+           "/billing/cancel", "/billing/webhook", "/billing/details", "/billing/cashfree", "/billing/order/settle"}
 NOT_MONEY = {"/watch/order", "/push/subscribe"}            # the watchlist's row order, a phone's notifications
 
 

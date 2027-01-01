@@ -6,13 +6,16 @@ from datetime import datetime, timedelta, timezone
 import razorpay
 from razorpay.errors import BadRequestError, SignatureVerificationError
 
-from . import db, invite_rewards, invoices, lifecycle, pay_pause, pricing, product_analytics
+from . import cashfree, db, invite_rewards, invoices, lifecycle, pay_pause, pricing, product_analytics
 from .config import settings
 
 _client = None
 
 
-def client() -> razorpay.Client:
+def client(buyer: dict | None = None):
+    """The payment service's client: Cashfree's once its keys are set (cashfree.py; `buyer`: who pays, their email and mobile), else Razorpay's."""
+    if cashfree.on():
+        return cashfree.Client(buyer)
     global _client
     if _client is None:
         _client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
@@ -32,11 +35,11 @@ def plan_ids(period: str = "month") -> dict:
 
 
 def enabled() -> bool:
-    return bool(settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET and all(plan_ids().values()))
+    return cashfree.on() or bool(settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET and all(plan_ids().values()))
 
 
 def yearly_enabled() -> bool:
-    return enabled() and all(plan_ids("year").values())
+    return cashfree.on() or enabled() and all(plan_ids("year").values())
 
 
 def plan_for(sub: dict) -> str | None:
@@ -82,6 +85,8 @@ LAST_WEBHOOK = "billing:last-webhook"       # {"at", "event"}: the last signed e
 
 
 def mode() -> str:
+    if cashfree.on():
+        return cashfree.mode()
     key = settings.RAZORPAY_KEY_ID or ""
     return "live" if key.startswith("rzp_live_") else "test" if key.startswith("rzp_test_") else "unknown"
 
@@ -129,6 +134,10 @@ def activity(count: int = 50) -> dict:
     out: dict = {"mode": mode(), "enabled": enabled(), "last_webhook": db.json_value(db.get_setting(LAST_WEBHOOK), {}) or None,
                  "currency_plans": sorted({cur for cur, _, _ in pricing.all_plan_ids().values()}),
                  "subscriptions": [], "refunds": [], "failed": [], "errors": {}}
+    if cashfree.on():          # it lists no account's payments: what it told us of
+        rows = [{"id": x.get("id"), "payment_id": x.get("id"), "amount": x.get("amount"), "currency": "INR", "created_at": x.get("at"), "status": "processed",
+                 "kind": x.get("kind"), "why": x.get("why")} for x in cashfree.log()]
+        return {**out, "provider": "cashfree", "currency_plans": [], "refunds": [x for x in rows if x["kind"] == "refunded"][:count], "failed": [x for x in rows if x["kind"] == "failed"][:count]}
     if not (settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET):
         out["errors"]["all"] = "Razorpay's keys aren't set on the server."
         return out
@@ -171,6 +180,10 @@ def _health(ok: bool, error: str | None = None) -> None:
 def check_setup() -> dict:
     """Ask Razorpay whether the keys work and each plan exists, for the admin's "Check payments setup" button.
     Nothing secret is returned: the key ID is shortened and the secret only reported by length."""
+    if cashfree.on():
+        out = cashfree.check_setup()
+        _health(out["keys_ok"], out["keys_error"])
+        return out
     key, secret = settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET
     mode = "live" if key.startswith("rzp_live_") else "test" if key.startswith("rzp_test_") else "unknown"
     out = {"key_id": _mask(key), "mode": mode, "secret_length": len(secret),
@@ -477,12 +490,7 @@ def handle_webhook(body: bytes, signature: str, event_id: str = ""):
         raise SignatureVerificationError("Webhook secret is not configured.")
     client().utility.verify_webhook_signature(body.decode(errors="replace"), _sig(signature), settings.RAZORPAY_WEBHOOK_SECRET)
     event = json.loads(body)
-    _health(True)
-    try:                                # when Razorpay last reached us, for Admin's Payments row (DJ-017)
-        db.set_setting(LAST_WEBHOOK, json.dumps({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                                                 "event": str(event.get("event") or "")[:60]}))
-    except Exception as e:
-        print("could not record the webhook's time:", str(e)[:160])
+    heard(str(event.get("event") or ""))
     # The event id is a header Razorpay doesn't sign, so the signed body's hash is always a key too; either one seen skips it.
     keys = ["rzp-body:" + hashlib.sha256(body).hexdigest()]
     if event_id:
@@ -500,6 +508,15 @@ def handle_webhook(body: bytes, signature: str, event_id: str = ""):
         for c in claimed:                      # not handled: free the marks so Razorpay's retry of a failed one still runs
             db.update_setting(c, lambda cur: db.REMOVE)
         raise
+
+
+def heard(event: str) -> None:
+    """A signed event arrived: when the payment service last reached us, for Admin's Payments row (DJ-017)."""
+    _health(True)
+    try:
+        db.set_setting(LAST_WEBHOOK, json.dumps({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "event": event[:60]}))
+    except Exception as e:
+        print("could not record the webhook's time:", str(e)[:160])
 
 
 def _claim_mark(key: str) -> bool:
@@ -564,7 +581,9 @@ def _paid_in_full(event: dict, payment_id: str) -> bool:
 def _end_plan(event: dict, payment_id: str):
     """A full refund or a lost chargeback ends the plan, if the payment was for the current subscription (pass146: or the tax pass, if it
     paid for one)."""
-    from . import deck_pass, refunds, tax_pass
+    from . import deck_pass, plan_pass, refunds, tax_pass
+    if plan_pass.reversed_payment(payment_id):
+        return
     if tax_pass.reversed_payment(payment_id) or deck_pass.reversed_payment(payment_id):      # (follow211: or one company's deck)
         return
     sub_id, profile = _payment_owner(event, payment_id)
@@ -599,8 +618,8 @@ _confirmed = _confirmed_check          # what _act calls (tests, which have no R
 def _act(event: dict):
     name = event.get("event", "")
     if name in ("order.paid", "payment.captured"):     # pass146: a tax pass paid by a one-time order (subscriptions' payments are no orders of ours)
-        from . import deck_pass, tax_pass
-        if not tax_pass.from_webhook(name, event, client()):
+        from . import deck_pass, plan_pass, tax_pass
+        if not plan_pass.from_webhook(event, client()) and not tax_pass.from_webhook(name, event, client()):
             deck_pass.from_webhook(event, client())        # follow211: one company's deck
         return
     if name in REVERSALS:                      # these carry no subscription: invite rewards, and a full refund or lost dispute
@@ -643,7 +662,35 @@ def _act(event: dict):
                 lifecycle.later(lifecycle.plan_ended, profile, sub["id"], profile.get("plan"))
 
 
+def act(event: dict) -> None:
+    """An event from Cashfree, already in the shape _act reads (cashfree.as_event)."""
+    if event["event"] == "refund.processed":
+        pay = _entity(event, "payment")
+        if pay.get("amount_refunded"):
+            cashfree.note("refunded", pay["order_id"], id=pay["id"], amount=pay["amount_refunded"] / 100)
+    _act(event)
+
+
+def settle_order(profile: dict, order_id: str) -> dict:
+    """The page back from paying, or opened again with an order still waiting: the order read from Cashfree and, when paid, what it bought turned on.
+    {"paid", "kind"}; an order that closed unpaid is forgotten. LookupError: not this person's."""
+    if not cashfree.on() or not cashfree.ORDER_ID.match(order_id):
+        raise LookupError("No such order.")
+    order = client().order.fetch(order_id)
+    if order["notes"].get("user_id") != profile["id"]:
+        raise LookupError("No such order.")
+    paid = bool(cashfree.paid_id(order_id))
+    if paid:
+        _act({"event": "order.paid", "payload": {"order": {"entity": {"id": order_id}}}})
+    elif order["status"] != "active" and profile.get("pending_subscription_id") == order_id:
+        db.update_profile(profile["id"], pending_subscription_id=None)
+    return {"paid": paid, "open": order["status"] == "active", "kind": order["notes"].get("kind"), "plan": order["notes"].get("plan")}
+
+
 def cancel(profile: dict):
+    from . import plan_pass
+    if plan_pass.one_payment(profile):
+        raise ValueError("Your plan was one payment: nothing renews, and it ends by itself.")
     sid = profile.get("razorpay_subscription_id")
     if not sid or profile.get("plan_status") != "active":
         raise ValueError("No active subscription.")

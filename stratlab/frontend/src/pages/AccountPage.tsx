@@ -1,3 +1,4 @@
+import { useSettleOrder } from "../lib/settleOrder";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, supabase } from "../lib/api";
@@ -41,6 +42,7 @@ const DATA: { to: string; title: string; what: string; icon: IconName; tint: Tin
 ];
 
 export function AccountPage() {
+  useSettleOrder();
   const { me, session, fail, notify, refreshMe } = useApp();
   const [ask, setAsk] = useState<"cancel" | "everywhere" | "erase" | "close" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,6 +85,7 @@ export function AccountPage() {
     ...(row ? [me.promo && row[0] === "Given by StratLab" ? ["After the launch offer", `${planName}, given by StratLab. ${row[1]}`] as [string, string]
       : row] : []),
     ...(row && !me.promo && row[0] === "Given by StratLab" ? [["Renewal", "Nothing renews"], ["To cancel", "Nothing to cancel"]] as [string, string][] : []),
+    ...(run === "once" ? [["Renewal", "Nothing renews: it was one payment"]] as [string, string][] : []),
     ...(run === "renews" && b.renews_or_ends ? [["If you cancel", `You keep ${planName} until ${dateOnly(b.renews_or_ends)}`] as [string, string]] : []),
   ];
   const email = me.email ?? session?.user.email ?? "–", google = method === "Google";
@@ -122,7 +125,7 @@ export function AccountPage() {
             <div className="set-btns">
               {run === "free" ? <Link to="/plans" className="btn">See paid plans</Link>
                 : run === "renews" ? <><Link to="/plans" className="btn quiet">Change plan</Link><button type="button" className="btn quiet danger" onClick={() => setAsk("cancel")}>Cancel subscription</button></>
-                  : <Link to="/plans" className="btn quiet">Compare plans</Link>}
+                  : b.pay_again ? <Link to="/plans" className="btn">Add more time</Link> : <Link to="/plans" className="btn quiet">Compare plans</Link>}
             </div>
           </div>
           {why && <div className="xs-panel"><ExitSurvey send={(reason, text) => api("/me/exit-survey", { method: "POST", body: { reason, text, where: "cancel" } })}
@@ -169,7 +172,7 @@ export function AccountPage() {
 }
 
 /** What the plan opens, in a line under its name. */
-const planLine = (run: ReturnType<typeof planRun>, trial: boolean, promo: boolean) => trial || promo ? "Every Pro feature is open" : run === "free" ? "No paid plan" : run === "given" ? "Nothing to pay" : run === "viewing" ? "Only a preview" : "Paid plan";
+const planLine = (run: ReturnType<typeof planRun>, trial: boolean, promo: boolean) => trial || promo ? "Every Pro feature is open" : run === "free" ? "No paid plan" : run === "once" ? "One payment" : run === "given" ? "Nothing to pay" : run === "viewing" ? "Only a preview" : "Paid plan";
 const BoxPlan = ({ name, line, tag }: { name: ReactNode; line: string; tag: ReactNode }) => (
   <div className="acc-who"><IconSquare icon="wallet" tint="blue" size={44} /><div className="set-words"><b>{name}</b><span>{line}</span></div>{tag}</div>);
 

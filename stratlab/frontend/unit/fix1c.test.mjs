@@ -55,10 +55,10 @@ test("LIVE1C-008: live keys that never got a payment event are a Check on Servic
   const ov = (hook) => ({ server: { ...base, billing_hook: hook }, stats: {} });
   const pay = (o) => services(o).find((s) => s.key === "pay");
   assert.equal(pay(ov({ mode: "live", last_at: null })).state, "warn");
-  assert.match(pay(ov({ mode: "live", last_at: null })).detail, /never sent a payment event: send a test event before the first payment/);
+  assert.match(pay(ov({ mode: "live", last_at: null })).detail, /no payment event has ever arrived: send a test event before the first payment/);
   assert.equal(pay(ov({ mode: "live", last_at: "2026-10-28T10:00:00Z" })).state, "ok");
   assert.equal(pay(ov({ mode: "test", last_at: null })).state, "ok");
-  assert.ok(attention(ov({ mode: "live", last_at: null }), null, []).some((a) => a.text.startsWith("Payments: Connected, but Razorpay has never sent")));
+  assert.ok(attention(ov({ mode: "live", last_at: null }), null, []).some((a) => a.text.startsWith("Payments: Connected, but no payment event has ever arrived")));
 });
 
 test("LIVE1C-009: the prices table marks only what differs, and one picker opens a currency's Razorpay plans", () => {

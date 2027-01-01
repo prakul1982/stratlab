@@ -142,7 +142,8 @@ test("a picture's box is measured when it appears, not only when its page first 
 
 test("Payments keeps every list and figure Money had, read only", () => {
   const s = read("src/pages/admin/PaymentsPage.tsx");
-  for (const n of ["Payments", "Subscriptions", "Unpaid checkouts", "Failed payments", "Refunds", "Money by month", "Razorpay's connection"]) assert.ok(s.includes(`name: "${n}"`), n);
+  for (const n of ["Payments", "Subscriptions", "Unpaid checkouts", "Failed payments", "Refunds", "Money by month"]) assert.ok(s.includes(`name: "${n}"`), n);
+  assert.ok(s.includes("name: `${who}'s connection`"));          // (changed on purpose, Release 266: Razorpay or Cashfree, whichever takes the payments)
   assert.doesNotMatch(s, /method: "(PUT|DELETE)"/);
   assert.equal((s.match(/method: "POST"/g) ?? []).length, 1);            // "Check the setup", which only asks Razorpay
 });

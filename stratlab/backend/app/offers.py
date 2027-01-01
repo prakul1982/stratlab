@@ -236,12 +236,18 @@ def student_of(uid: str) -> dict | None:
     return row or None
 
 
+def _student_sold() -> bool:
+    """The student price can be charged: on its own plan at Razorpay, or as any amount through Cashfree."""
+    from . import cashfree
+    return cashfree.on() or bool(plan_ids()["student_basic_year"])
+
+
 def student_public(uid: str) -> dict | None:
     """The person's own request, for /me: its status, and the price their Basic yearly checkout is at once approved at it."""
     row = student_of(uid)
     if not row:
         return None
-    priced = row.get("status") == "approved" and row.get("mode") == "price" and bool(plan_ids()["student_basic_year"])
+    priced = row.get("status") == "approved" and row.get("mode") == "price" and _student_sold()
     return {"status": row.get("status"), "mode": row.get("mode"), "at": row.get("at"), "decided_at": row.get("decided_at"),
             "price": STUDENT_PRICE["basic"] if priced else None}
 
@@ -301,7 +307,7 @@ def decide(uid: str, decision: str, who: str | None = None, now: datetime | None
         raise LookupError("No student request from that user.")
     if decision not in ("price", "grant", "reject"):
         raise ValueError("Approve at the student price, give Basic for a year by hand, or turn it down.")
-    if decision == "price" and not plan_ids()["student_basic_year"]:
+    if decision == "price" and not _student_sold():
         raise ValueError("The student plan isn't set in Admin → Money → Offers and students yet: make or paste it there first, or give Basic for a year by hand.")
     if decision == "grant":
         from . import admin

@@ -164,7 +164,7 @@ def create_order(profile: dict, region: str, symbol: str, name: str, client, key
         return json.dumps({**row, "uid": uid, "orders": [*(row.get("orders") or []), made][-ORDERS_KEPT:]}, ensure_ascii=False)
     db.update_setting(KEY + uid, note)
     return {"order_id": order["id"], "key_id": key_id, "amount": AMOUNT, "currency": "INR", "email": profile.get("email"),
-            "name": "StratLab", "description": f"{name or symbol}: full analysis for {DAYS} days", "days": DAYS}
+            "name": "StratLab", "description": f"{name or symbol}: full analysis for {DAYS} days", "days": DAYS, **one_time.window(order)}
 
 
 def _asked(kept: str) -> int:
@@ -207,7 +207,7 @@ def verify(profile: dict, order_id: str, payment_id: str, signature: str, client
         raise PassError("That payment isn't for a company's deck started from this account.")
     client.utility.verify_payment_signature({"razorpay_order_id": order_id, "razorpay_payment_id": payment_id, "razorpay_signature": signature})
     if not _settle(kept, order_id, payment_id, client):
-        raise PassError("Razorpay hasn't confirmed that payment yet. If money left your account, the deck opens within a few minutes.", "payment_pending")
+        raise PassError("The payment isn't confirmed yet. If money left your account, the deck opens within a few minutes.", "payment_pending")
     return holding(profile["id"], was["region"], was["symbol"]) or {}
 
 

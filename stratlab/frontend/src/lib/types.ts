@@ -165,7 +165,9 @@ export interface Me {
   internal?: boolean;
   id: string; email: string | null; plan: "free" | "basic" | "pro"; plan_info: PlanInfo;
   /** given_by_owner: a paid plan the site owner gave by hand, with no subscription behind it (nothing renews, nothing to cancel). */
-  billing: { subscribed_plan: string | null; status: string | null; renews_or_ends: string | null; cancel_at_period_end: boolean; given_by_owner?: boolean };
+  billing: { subscribed_plan: string | null; status: string | null; renews_or_ends: string | null; cancel_at_period_end: boolean; given_by_owner?: boolean;
+    /** Release 266: bought as one payment (nothing renews); near its end it can be paid for again; an order not known to be paid yet */
+    one_payment?: boolean; pay_again?: boolean; pending_order?: string | null };
   /** How the person signed in, as the sign-in service says ("google", "email"), when the session itself doesn't say. */
   signed_in_with?: string | null;
   usage: { backtests_used: number; backtests_limit: number | null; ai_used: number; ai_limit: number | null;
@@ -223,6 +225,8 @@ export interface Offer {
   free_now: Record<string, number | null>; free_trial_days: number | null;
   /** new payments are paused for now (backend app/pay_pause.py): prices stay, nothing can be bought; `payments` stays true. Read lib/payPause.ts */
   paused?: boolean;
+  /** who takes the payment; with "cashfree" every plan is one payment for a month or a year and nothing renews */
+  provider?: "cashfree" | "razorpay";
   /** price102: the founding-member yearly prices while they can be bought (backend offers.founding_public), else null */
   founding?: Founding | null;
   /** LIVE20B-005 (auto105): the student price, said signed out too (backend offers.student_offer) */
