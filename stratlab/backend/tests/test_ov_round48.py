@@ -285,3 +285,21 @@ def test_what_the_law_calls_a_company_is_not_its_line(name, text):
     from app import one_sentence as O
     assert O.why_not(text, name) == "a legal form, not a business" and O.said(text, name) == ""
     assert O.said("It is a public sector bank offering loans and deposits to households and businesses.", name).startswith(name + " is a public sector bank")
+
+
+def test_a_refiner_held_by_its_parent_is_in_the_themes_sales_once():
+    """Oil and gas, asked of the live theme: HPCL and MRPL are in ONGC's consolidated sales, Chennai Petroleum in Indian Oil's. The names as the filings have them."""
+    from app.intel import theme_data as D
+    from app.theme_engine.figures import consolidation as C
+    names = {"ONGC": "Oil & Natural Gas Corporation Limited", "HINDPETRO": "Hindustan Petroleum Corporation Limited", "MRPL": "Mangalore Refinery and Petrochemicals Limited",
+             "IOC": "Indian Oil Corporation Limited", "CHENNPETRO": "Chennai Petroleum Corporation Limited"}
+    held = {"MRPL": [("Oil and Natural Gas Corporation Ltd", 71.6), ("Hindustan Petroleum Corporation Limited", 17.0)],
+            "HINDPETRO": [("Oil and Natural Gas Corporation Limited", 54.9)], "CHENNPETRO": [("INDIAN OIL CORPORATION LIMITED", 51.9), ("NAFTIRAN INTER TRADE COMPANY LTD", 15.4)]}
+
+    class Filed:
+        def shareholding(self, s):
+            return {"q": {"2026-09-30": {"rows": [[n, "", "promoter", 1, p] for n, p in held[s]]}}} if s in held else None
+    got = D.parents_of(list(names), names, Filed())
+    assert {s: p["parent"] for s, p in got.items()} == {"MRPL": "ONGC", "HINDPETRO": "ONGC", "CHENNPETRO": "IOC"}
+    sales = {"ONGC": 608663.0, "HINDPETRO": 441771.0, "MRPL": 88667.0, "IOC": 784415.0, "CHENNPETRO": 63148.0}
+    assert sum(C.netted(sales, "revenue", got)[0].values()) == 608663.0 + 784415.0
