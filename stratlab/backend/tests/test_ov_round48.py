@@ -367,3 +367,17 @@ def _spans(x):
         x = list(x.values())
     for z in x if isinstance(x, list) else []:
         yield from _spans(z)
+
+
+def test_other_companies_is_no_part_more_for_the_parts_table():
+    """A theme of six parts lost the table of their sizes once "Other companies" stood beside them; a theme of seven parts has it on other pages."""
+    from app.theme_engine.contracts import LIST_ONLY
+    from app.theme_engine.docs.sections import chain as C
+    from tests.theme_engine import r2b_fixtures as F
+    model, _ = F.golden("automotive")
+    ids = [x.def_.id for x in model.layers if x.members]
+    def tabled(n, others):
+        keep = [x.model_copy(update={"def_": x.def_.model_copy(update={"min_members": LIST_ONLY})}) if others and i == n else x for i, x in enumerate([x for x in model.layers if x.members][:n + others])]
+        return any(b.id == "chain_table" for b in C.value_chain(C.Ctx(model=model.model_copy(update={"layers": keep}), kind="analysis")).blocks)
+    at = C.TABLE_PARTS
+    assert len(ids) > at and tabled(at, 0) and tabled(at, 1) and not tabled(at + 1, 0)

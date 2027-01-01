@@ -126,7 +126,7 @@ def value_chain(ctx: Ctx) -> DocSection | None:
     blocks = [drawn] if drawn is not None else [S.visual("value_chain", "chain", "The parts and their largest companies", {"stages": st, "members": [x["key"] for x in st]},
                        "Each arrow is one part of the theme; under it, its companies counted, their "
                        "revenue and the largest of them.", min_h=1.6)]
-    if len(shown) <= TABLE_PARTS and (t := chain_table(ctx)) is not None:
+    if sum(not x.def_.no_business() for x in shown) <= TABLE_PARTS and (t := chain_table(ctx)) is not None:          # ov266: "Other companies" is a list, no seventh part
         blocks.append(t if drawn is None else t.model_copy(update={"priority": 3}))          # a few parts: their sizes in a table under the arrows (many parts: the arrows fill the page)
     empty = [x for x in shown_layers(ctx) if not x.members]
     if empty:                   # a part with no company counted: named in one line, its listed companies in the appendix

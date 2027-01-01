@@ -22,6 +22,7 @@ and what its artifacts now hold differently. A test checks that every current ve
   A page of margins, profits or whole sales that leaves out a group counted by one of its businesses says so, and why; the part's page and the cover say which of its figures are the whole group's.
 - 2027-01-01: lens 11, narrative 9. The findings and titles say "its companies' ... revenue, counted whole"; no part of several businesses is named as the largest; the count of the main measures is kept beside the
   count of all.
+  "Other companies" is no seventh part: a theme of six keeps the table of their sizes. A long table's own count of its pages in its title is checked against its pages (engine_door), not its document.
 - 2027-01-01: layout 21. No title leaves one word alone on its last line.
 - Done (one line on a company): what the law calls a company ("statutory body", "body corporate") is no line on what it does; the next source is read.
 - Done (a claim read wrongly): an industry that keeps 0.0% of its revenue was read as one that spends more than it earns, by a rounding of a millionth of a millionth.
