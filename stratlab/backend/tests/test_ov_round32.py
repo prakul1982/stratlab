@@ -75,7 +75,10 @@ def test_the_workbook_gives_each_company_in_a_median_its_figure_and_each_one_lef
             seen += 1
     assert seen
     told = " ".join(str(c.value) for c in next(s for s in book.sheets if s.name == "Sources and method").cells.values() if c.value)
-    assert all(w[1:].rstrip(".") in told for _a, w in marks.STATES[:4])
+    # every mark the file prints is explained, as a cell's own value or what its formula can come to, and none that is on no sheet (ov266)
+    cells = [c for s in book.sheets for c in s.cells.values()]
+    stands = {a for a, _w in marks.STATES if any(c.value == a or (c.formula and f'"{a}"' in c.formula) for c in cells)}
+    assert len(stands) >= 2 and {a for a, w in marks.STATES if w[1:].rstrip(".") in told} == stands
 
 
 # ---------- 3. labels are whole ----------

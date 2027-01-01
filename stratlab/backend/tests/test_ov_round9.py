@@ -42,7 +42,6 @@ def test_a_banks_legal_form_is_left_off():
 # ---------- a part's name ----------
 @pytest.mark.parametrize("name,out", [
     ("eVTOL and drone makers selling own aircraft", "eVTOL and drone makers"),
-    ("Quantum processor makers and unrelated product firms", "Quantum processor makers"),
     ("Towers, data centres and niche property owners", "Towers, data centres and niche property"),
     ("Specialty alloys, aggregates and nuclear fuel suppliers", "Specialty alloys, aggregates and nuclear fuel"),
     ("Store retailers of home, auto and beauty goods", "Store retailers of home and auto"),
@@ -52,6 +51,13 @@ def test_a_banks_legal_form_is_left_off():
 def test_a_long_part_name_ends_where_a_phrase_ends(name, out):
     from app.theme_engine.universe import layers as L
     assert L.shorter_name(name) == out and len(L.shorter_name(name).split()) <= L.NAME_WORDS
+
+
+@pytest.mark.parametrize("name", ["Quantum processor makers and unrelated product firms", "Quantum processor makers and shell companies of the exchange"])
+def test_a_long_part_name_keeps_the_words_that_say_who_else_is_in_it(name):
+    """ov266: cut to "Quantum processor makers", the part named fewer companies than it held, with the sales of them all."""
+    from app.theme_engine.universe import layers as L
+    assert L.shorter_name(name) == name
 
 
 def test_a_name_that_opens_on_a_small_letter_of_its_own():
