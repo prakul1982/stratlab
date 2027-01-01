@@ -35,3 +35,16 @@ def test_a_credit_with_the_address_of_its_name_is_read_as_one_sentence():
     assert got == ["The line on  is from Wikipedia, CC BY-SA."] and not any(T.placeholder(t) for t in got)
     cut = S.words("credit:x", spans[:2])                       # a line that is cut is still one
     assert any(T.placeholder(t) for _, t in S._span_texts(cut.rows, "x"))
+
+
+def test_a_new_year_does_not_put_a_company_based_abroad_out_of_its_theme(monkeypatch):
+    """1 January 2027: Endava's annual report of September 2025, 16 months old, was "of 2025", two calendar years back, and the company left US Software overnight."""
+    import datetime as dt
+    from app.intel import theme_data as T
+    at = lambda *d: type("Day", (dt.date,), {"today": classmethod(lambda c: dt.date(*d))})                         # noqa: E731
+    page = lambda filed: {"annual_form": "20-F", "annual_filed": filed}                                            # noqa: E731
+    monkeypatch.setattr(T, "date", at(2027, 1, 1))
+    assert T.abroad_unfiled("DAVA", page("2025-09-04")) == T.abroad_unfiled("DAVA", page("2025-01-15")) == ""
+    assert T.abroad_unfiled("OLD", page("2024-12-20")) == "its last annual report at the SEC is of 2024"
+    monkeypatch.setattr(T, "date", at(2027, 10, 1))
+    assert T.abroad_unfiled("DAVA", page("2025-09-04")) == "its last annual report at the SEC is of 2025"

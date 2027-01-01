@@ -9,6 +9,7 @@ and what its artifacts now hold differently. A test checks that every current ve
   name carries its web address is checked as one sentence (docs/spec.py: 7 of 39 captured theme pages left a part's section out for "The line on").
 - Done, piece 2: US cash flow, capital spending, interest, depreciation and share counts as the newest report states them (intel/us_cash.py, sec.PRINCIPAL_RULE 4), a blank where
   two filed totals disagree or nothing explains a nil. 1,495 companies' kept pages hold back only the lines read otherwise until they are built again (refigured, rule "4").
+- Also: a foreign issuer's last annual report is old two years to the day, not by the calendar's year (on 1 January eight companies of three captured themes fell out overnight).
 - Next, piece 3: half-yearly filers, changed year-ends, the wider EPS guard, LION March 2023.
 
 ## ov r1 (30 Dec 2026: the decks read page by page by a fresh reader)
