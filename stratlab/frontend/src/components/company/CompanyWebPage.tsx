@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { heldDeck } from "../../lib/deckPass";
-import { askLine, noteHeading, webAskIn, webNote, webPath, webState, type CompanyWeb, type ResultsNote, type WebState } from "../../lib/companyPage";
+import { askLine, noteHeading, webAskIn, webNote, webPath, webState, newerLine, type CompanyWeb, type ResultsNote, type WebState } from "../../lib/companyPage";
 import { assumesOf } from "../../lib/priceAssumes";
 import { AssumesTool } from "./AssumesTool";
 import { resultDay } from "../../lib/resultDay";
@@ -118,8 +118,10 @@ export function useCompanyWeb({ region, symbol, name, on }: { region: "IN" | "US
     );
   }
   const issues = knownIssues({ known_issues: web?.known_issues });
+  const newer = newerLine(web);
   return at(null, (
     <>
+      {newer && <Card label="Newer version" testId="company-v2-newer"><p className="k-small" role="status">{newer}</p></Card>}
       {issues && (
         <Card id="co-known-issues" label="Known issues" testId="company-v2-issues">
           <CardHead title={issues.title} />
@@ -130,5 +132,5 @@ export function useCompanyWeb({ region, symbol, name, on }: { region: "IN" | "US
       <DeckPassHeld region={region} symbol={symbol} />
       {web?.results_note && <ResultsNoteCard note={web.results_note} />}
     </>
-  ), !!issues || !!web?.results_note);
+  ), !!newer || !!issues || !!web?.results_note);
 }

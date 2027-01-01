@@ -15,7 +15,16 @@ export type CompanyWeb = {
   engine_web_fallback?: string; web_grade?: string;
   header?: Record<string, unknown>; docspec_web?: DocSpecWeb; scenes?: Record<string, SceneSet>;
   known_issues?: KnownIssues; results_note?: ResultsNote | null;
+  /** Release 266: the last finished page, shown while a newer one is made (`made_at`: when it was made, in seconds) */
+  newer_coming?: boolean; made_at?: number;
 };
+
+/** What stands over a page whose newer version is being made; null when it is the newest. */
+export function newerLine(w: CompanyWeb | null | undefined): string | null {
+  if (!w?.newer_coming) return null;
+  const made = w.made_at ? ` This one was made on ${new Date(w.made_at * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}.` : "";
+  return `A newer version is being made with the latest figures.${made} Open the page again in a few minutes to see it.`;
+}
 
 export type WebState = "none" | "locked" | "ask" | "preparing" | "page";
 

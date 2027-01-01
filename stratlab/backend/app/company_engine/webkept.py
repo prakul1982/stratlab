@@ -21,6 +21,7 @@ KIND = "engine:company_page"
 KEEP_MOST = 400
 DROP = 40                           # removed together once past KEEP_MOST, so the kind's index isn't written on every page after it
 MAX_AGE = 7 * 86400.0
+EARLIER_AGE = 3 * 86400.0           # an earlier page shown while the newer one is made
 _code: list[str] = []
 
 
@@ -42,6 +43,12 @@ def _of(made_from) -> str:
     return hashlib.sha256(json.dumps([list(made_from), code(), engine_door.check_key()], default=str).encode()).hexdigest()      # ov252: today's checks
 
 
+def _by() -> str:
+    """The code and the checks alone, whatever the page was made from."""
+    from .. import engine_door
+    return hashlib.sha256(json.dumps([code(), engine_door.check_key()], default=str).encode()).hexdigest()
+
+
 def _key(r: str, sym: str, wide: str) -> str:
     return f"{r}:{sym}:{wide}"
 
@@ -60,11 +67,26 @@ def get(r: str, sym: str, wide: str, made_from, store, now: float | None = None)
         return None
 
 
+def earlier(r: str, sym: str, wide: str, store, now: float | None = None) -> tuple[float, bytes] | None:
+    """Release 266: the page as it was last finished, (when, the page), made by today's code under today's checks from figures that may since have
+    changed: what a reader sees while the newer one is made. None past EARLIER_AGE, or when another release made it. Never raises."""
+    from ..theme_engine.store import _unpack
+    try:
+        got = _unpack(store.backend.get(KIND, _key(r, sym, wide)))
+        now = time.time() if now is None else now
+        if not isinstance(got, dict) or got.get("by") != _by() or not 0 <= now - float(got.get("at") or 0) + 60 < EARLIER_AGE:
+            return None
+        return float(got["at"]), str(got["page"]).encode("utf-8")
+    except Exception as e:
+        print("company engine: earlier page not read:", r, sym, type(e).__name__, str(e)[:100])
+        return None
+
+
 def put(r: str, sym: str, wide: str, made_from, body: bytes, store, now: float | None = None) -> None:
     """Keep a page that passed its checks. Never raises: a page not kept is worked out again, as before."""
     from ..theme_engine.store import _pack
     try:
-        entry = {"of": _of(made_from), "at": time.time() if now is None else now, "page": body.decode("utf-8")}
+        entry = {"of": _of(made_from), "by": _by(), "at": time.time() if now is None else now, "page": body.decode("utf-8")}
         store.backend.put(KIND, _key(r, sym, wide), _pack(entry), label=sym, region=r)
         trim()
     except Exception as e:
