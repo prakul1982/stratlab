@@ -233,3 +233,7 @@ Calendar, IPOs, company and theme pages on phone and computer, Cashfree's event 
 To check after the next nightly run: Admin's list down to the owner's own line (the older entries clear when each job runs again), Bing's first daily send.
 Seen 2 Jan, 5:45 am IST (next release): "Deal alerts: the exchange feed refused the request (403)" stands on the owner's list; an exchange's refusal is nothing
 the owner can fix, so it belongs with the lines handled apart (app/autofix.py), as the fund house's and the ministry's do. Bing's first send went out (500 pages).
+Daily deck check, 2 Jan, 3:53 pm IST (next release, first deck item): IN utility and consumer staple still serve no deck; their last graded builds are of
+31 Dec, before 266's fixes. Cause, for every theme: theme_recheck.mark() holds no engine-code version, so a release that fixes the builder queues nothing, and
+engine_nightly.served() skips a theme that serves none, so nobody tries it again by itself. Rule to write: a theme (or company) left with no deck that passes is
+built once more after each new release, in the nightly run, before the sample. New since 266: one P0 only, LHX ownership page, a dagger printed after a name.
