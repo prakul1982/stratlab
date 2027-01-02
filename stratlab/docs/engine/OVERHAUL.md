@@ -231,3 +231,5 @@ Small: back pages titled only "Appendix"; "Other (3)" naming four parts; one col
 Merge d8761c5, no outage at the switch. Checked live: old names open the current company, search, S&P 500 and NIFTY lists with their files, Plans, Account,
 Calendar, IPOs, company and theme pages on phone and computer, Cashfree's event address present and closed until its keys are set. Theme pages whole in 3 to 5 s.
 To check after the next nightly run: Admin's list down to the owner's own line (the older entries clear when each job runs again), Bing's first daily send.
+Seen 2 Jan, 5:45 am IST (next release): "Deal alerts: the exchange feed refused the request (403)" stands on the owner's list; an exchange's refusal is nothing
+the owner can fix, so it belongs with the lines handled apart (app/autofix.py), as the fund house's and the ministry's do. Bing's first send went out (500 pages).
